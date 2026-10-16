@@ -1,0 +1,37 @@
+# Dependencies and generated installers
+node_modules/
+dist/
+out/
+release/*.exe
+*.log
+npm-debug.log*
+
+# Local operational data and backup archives
+DuLieu/
+KhoDamKeo_DuLieu/
+backups/
+backup/
+*.sqlite
+*.sqlite3
+*.db
+*.db-wal
+*.db-shm
+*.db-journal
+*.bak
+
+# Credentials and machine-local config
+.env
+.env.*
+!.env.example
+*.pem
+*.p12
+*.pfx
+*.key
+
+# OS/editor cache
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+__pycache__/
+*.pyc
