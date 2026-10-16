@@ -39,3 +39,6 @@ __pycache__/
 # Private operational inputs excluded from public source
 /tools/hak_muon.json
 /renderer-src/hd_*.jpg
+
+# Local quality reports and Observer cache
+.qa/

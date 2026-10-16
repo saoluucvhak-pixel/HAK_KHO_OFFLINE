@@ -1,0 +1,43 @@
+{
+  "project": "HAK_KHO_OFFLINE",
+  "checks": [
+    {
+      "name": "Warehouse regression, database, PDF and startup tests",
+      "command": [
+        "node",
+        "--test",
+        "tests/engine.test.js",
+        "tests/db.test.js",
+        "tests/paths.test.js",
+        "tests/pdftext.test.js",
+        "tests/startup.test.js",
+        "tests/regression.test.js",
+        "tests/xuatban.test.js"
+      ],
+      "timeoutSeconds": 180
+    },
+    {
+      "name": "Quality tools regression tests",
+      "command": [
+        "python",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "HAK_CODE_QUALITY_TEST/tests",
+        "-p",
+        "test_*.py",
+        "-v"
+      ],
+      "timeoutSeconds": 120
+    },
+    {
+      "name": "Renderer build with private screenshots omitted",
+      "command": [
+        "node",
+        "scripts/build-renderer.js"
+      ],
+      "timeoutSeconds": 120
+    }
+  ]
+}

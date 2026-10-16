@@ -1,0 +1,91 @@
+name: HAK Kho Quality
+on:
+  push:
+    branches: [main, audit/hak-kho-quality]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: hak-kho-quality-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  quality:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Install locked dependencies
+        run: npm ci
+      - name: Prepare reports
+        if: always()
+        run: New-Item -ItemType Directory -Force .qa | Out-Null
+      - name: Restore Observer history (push runs only)
+        if: github.event_name == 'push'
+        uses: actions/cache/restore@v4
+        with:
+          path: .qa/memory.jsonl
+          key: hak-kho-memory-${{ github.ref_name }}-${{ github.run_id }}
+          restore-keys: |
+            hak-kho-memory-${{ github.ref_name }}-
+      - name: Code Quality
+        id: quality
+        if: always()
+        continue-on-error: true
+        run: python HAK_CODE_QUALITY_TEST/quality_gate.py --root . --config HAK_CODE_QUALITY_TEST/config/hak-kho.json --out .qa/quality.json
+      - name: Static security review
+        id: security
+        if: always()
+        continue-on-error: true
+        run: python HAK_CODE_QUALITY_TEST/security_audit.py --root . --exclude "tests/*" --exclude "HAK_CODE_QUALITY_TEST/*" --exclude "src/renderer/index.html" --out .qa/security.json
+      - name: Architecture Analyzer
+        id: architecture
+        if: always()
+        continue-on-error: true
+        run: python HAK_CODE_QUALITY_TEST/architecture_analyzer.py --root . --changed renderer-src/engine.js --changed src/db.js --out .qa/architecture.json
+      - name: Quality Observer
+        id: observer
+        if: always()
+        continue-on-error: true
+        env:
+          QA_BRANCH: ${{ github.head_ref || github.ref_name }}
+          QA_COMMIT: ${{ github.sha }}
+        run: python HAK_CODE_QUALITY_TEST/ci_observer.py --quality .qa/quality.json --security .qa/security.json --architecture .qa/architecture.json --project HAK_KHO_OFFLINE --branch "$env:QA_BRANCH" --commit "$env:QA_COMMIT" --memory .qa/memory.jsonl --out .qa/observer.json
+      - name: Save Observer history (push runs only)
+        if: always() && github.event_name == 'push' && steps.observer.outcome == 'success'
+        uses: actions/cache/save@v4
+        with:
+          path: .qa/memory.jsonl
+          key: hak-kho-memory-${{ github.ref_name }}-${{ github.run_id }}
+      - name: Publish readable summary
+        if: always()
+        run: python HAK_CODE_QUALITY_TEST/report_summary.py --reports .qa --out .qa/summary.md --github-summary
+      - name: Upload quality reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: hak-kho-quality-${{ github.run_id }}
+          path: .qa/
+          include-hidden-files: true
+          retention-days: 30
+          if-no-files-found: error
+      - name: Enforce checks
+        if: always()
+        env:
+          QUALITY: ${{ steps.quality.outcome }}
+          SECURITY: ${{ steps.security.outcome }}
+          ARCHITECTURE: ${{ steps.architecture.outcome }}
+          OBSERVER: ${{ steps.observer.outcome }}
+        run: |
+          foreach ($check in @($env:QUALITY, $env:SECURITY, $env:ARCHITECTURE, $env:OBSERVER)) {
+            if ($check -ne 'success') { throw "Quality stage failed or did not run. Read the summary and reports." }
+          }
