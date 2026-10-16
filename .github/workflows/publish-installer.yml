@@ -1,0 +1,40 @@
+name: Publish Windows installer 3.1.49
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/publish-installer.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Verify successful build and source commit
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh api repos/"$GH_REPO"/actions/runs/38924571907 --jq '.head_sha + " " + .conclusion' > build-source.txt
+          test "$(cat build-source.txt)" = "cf7d0b2475f9f40f5ea0b964702607a83b35746c success"
+      - name: Download verified installer build
+        uses: actions/download-artifact@v4
+        with:
+          name: ban-cai
+          path: installers
+          run-id: 38924571907
+          github-token: ${{ github.token }}
+      - name: Publish installer and portable download
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd installers
+          test -s KhoDamKeoHAK-Setup-3.1.49.exe
+          test -s KhoDamKeoHAK-Portable-3.1.49.exe
+          sha256sum *.exe > SHA256SUMS.txt
+          gh release create v3.1.49 *.exe SHA256SUMS.txt --repo "$GH_REPO" --target cf7d0b2475f9f40f5ea0b964702607a83b35746c --title "Kho Dam Keo HAK v3.1.49 - Windows" --notes "Bộ cài Windows 64-bit. Tải KhoDamKeoHAK-Setup-3.1.49.exe để cài đặt, hoặc bản Portable để chạy không cần cài. Đóng gói từ mã nguồn đã rà soát; không kèm dữ liệu kho nội bộ. Kiểm thử: 92 đạt, 1 bỏ qua. Chưa kiểm tra cài đặt tương tác trên máy người dùng."
