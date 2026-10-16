@@ -103,7 +103,7 @@ function kiemXuatVuot(q, old) {
   if (old && old.kho === q.kho && old.ngay === q.ngay && (q.mt || 0) <= (old.mt || 0) + 1e-9) return null; // không tăng lượng xuất
   const ton = tonMTNgay(q.kho, q.ngay, old && old.id);
   if (!(q.mt > ton + 0.005)) return null;
-  const msg = `Kho ${q.kho} đến ngày ${dVN(q.ngay)} chỉ còn ${f2(Math.max(ton, 0))} MT${ton < 0 ? ` (đang âm ${f2(ton)} MT)` : ''}, phiếu xuất ${f2(q.mt)} MT sẽ vượt tồn.`;
+  const msg = `Kho ${esc(q.kho)} đến ngày ${dVN(q.ngay)} chỉ còn ${f2(Math.max(ton, 0))} MT${ton < 0 ? ` (đang âm ${f2(ton)} MT)` : ''}, phiếu xuất ${f2(q.mt)} MT sẽ vượt tồn.`;
   return md === 'CHAN' ? { chan: true, msg: msg + ' Không ghi được (Cài đặt → Xuất vượt tồn: Chặn).' } : { chan: false, msg: msg + ' Bấm Lưu lần nữa nếu vẫn ghi (phần vượt tạm dùng độ khô lô gần nhất, chờ hàng về bù).' };
 }
 let autoBusy = false;
@@ -465,7 +465,7 @@ function chotKhoCanhBao(kho, lo, ngay) {
   const out = [], truoc = (cfg().chotKhoTruoc || { TS: ['DQ'] })[kho] || [];
   truoc.forEach(k => { if (!(S.chotDa || []).some(c => c.kho === k && c.lo === lo && c.ngay <= ngay)) out.push(`Kho <b>${esc(kho)}</b> chốt sau kho <b>${esc(k)}</b>, nhưng <b>${esc(k)}</b> chưa được chốt kho trong lô ${esc(lo)}.`); });
   const hh = vcDangCho().filter(x => x.kho === kho && x.lo === lo);
-  if (hh.length) out.push(`Còn <b>${hh.length}</b> tháng hao hụt vận chuyển chưa lập phiếu (${hh.map(x => x.ym).join(', ')}), tổng <b>${f2(hh.reduce((a, x) => a + x.dm, 0))}</b> BDMT.`);
+  if (hh.length) out.push(`Còn <b>${hh.length}</b> tháng hao hụt vận chuyển chưa lập phiếu (${hh.map(x => esc(x.ym)).join(', ')}), tổng <b>${f2(hh.reduce((a, x) => a + x.dm, 0))}</b> BDMT.`);
   return out;
 }
 function chotKho() {
@@ -473,7 +473,7 @@ function chotKho() {
   const khos = S.danhMuc.kho.filter(k => k.active !== false).map(k => k.ma), loMo = (S.danhMuc.lo || []).filter(l => l.trangThai !== 'DONG').map(l => l.ma), khoDf = cfg().khoTrungChuyen || khos[0];
   modal('Chốt kho (kiểm kê nhanh)', `<div class="msg ok" style="margin-bottom:10px">Dùng sau mỗi tàu cho kho xuất bán (thực tế thường bằng 0), hoặc khi kiểm kê một kho giữa kỳ. Phần mềm đưa tồn sổ của kho chốt về đúng số thực tế tại cuối ngày chốt. Phần chênh BDMT được <b>chuyển về kho nhà máy</b> (mặc định, như cân đối tàu cũ – xác nhận khi kiểm kê / đóng lô kho nhà máy) hoặc ghi ngay thành thừa / hao hụt tại kho chốt. Số phiếu tự tính lại khi sửa phiếu trước ngày chốt.</div><div class="form f2">
     <label for="ck_kho">Kho</label><select id="ck_kho">${khos.map(k => `<option ${k === khoDf ? 'selected' : ''}>${esc(k)}</option>`).join('')}</select>
-    <label for="ck_ngay">Ngày chốt</label><input type="date" id="ck_ngay" value="${todayISO()}">
+    <label for="ck_ngay">Ngày chốt</label><input type="date" id="ck_ngay" value="${esc(todayISO())}">
     <label for="ck_dot">Lô</label><select id="ck_dot">${loMo.map(l => `<option>${esc(l)}</option>`).join('')}</select>
     <label>Tồn sổ cuối ngày</label><div id="ck_so" style="padding-top:7px">—</div>
     <label for="ck_mt">Thực tế MT</label><input id="ck_mt" inputmode="decimal" value="0">
@@ -734,7 +734,7 @@ VIEWS['tong-quan'] = {
     <div class="ledger">
       <div><small>Tồn sổ BDMT</small><strong class="${sgn(g.clBD)}">${f2(g.clBD)}</strong><em>Nhập ${f2(g.tnBD)} · Xuất ${f2(g.xBD)}</em></div>
       <div><small>Tồn sổ MT</small><strong class="${sgn(g.clMT)}">${f2(g.clMT)}</strong><em>Nhập ${f2(g.tnMT)} · Xuất ${f2(g.xMT)}</em></div>
-      <div><small>Lệch so với kiểm kê (BDMT)</small><strong class="${lech == null ? 'muted' : sgn(-Math.abs(lech))}" ${lech == null ? 'style="font-size:19px"' : ''}>${lech == null ? (TQ.lo ? 'Theo toàn kho' : 'Chưa kiểm kê') : f2(lech)}</strong><em>${kk ? `Kiểm kê ${kk.ngay}: ${f2(kk.total)}` : TQ.lo ? 'Kiểm kê tính trên toàn kho – chọn Mọi lô' : '<a href="#kiem-ke">Nhập biên bản kiểm kê</a>'}</em></div>
+      <div><small>Lệch so với kiểm kê (BDMT)</small><strong class="${lech == null ? 'muted' : sgn(-Math.abs(lech))}" ${lech == null ? 'style="font-size:19px"' : ''}>${lech == null ? (TQ.lo ? 'Theo toàn kho' : 'Chưa kiểm kê') : f2(lech)}</strong><em>${kk ? `Kiểm kê ${esc(kk.ngay)}: ${f2(kk.total)}` : TQ.lo ? 'Kiểm kê tính trên toàn kho – chọn Mọi lô' : '<a href="#kiem-ke">Nhập biên bản kiểm kê</a>'}</em></div>
       <div><small>Hàng tồn lâu (trên ${cfg().tonLauNgay || 60} ngày)</small>${(() => { const lim = new Date(Date.now() - (cfg().tonLauNgay || 60) * 864e5).toISOString().slice(0, 10); let m = 0, b = 0; const ks = new Set(); for (const k of RS().kho.values()) for (const l of k.q) if (l.ngay < lim && (!TQ.lo || l.dot === TQ.lo)) { m += l.mt; b += l.bd; ks.add(k.kho); } return `<strong class="${b > 0.5 ? 'neg' : ''}">${f2(b)}</strong><em>BDMT · ${f2(m)} MT${ks.size ? ' · kho ' + [...ks].join(', ') : ''}</em>`; })()}</div>
       <div><small>Nghi vấn chưa xem xét</small><strong class="${cao ? 'neg' : ''}">${iss.length}</strong><em>${cao} mức cao · <a href="#nghi-van">xem danh sách</a></em></div>
     </div>
@@ -746,7 +746,7 @@ VIEWS['tong-quan'] = {
     <div class="grid2">
       <div class="panel"><header><h2>Tồn BDMT lũy kế theo kho</h2></header><div class="pad">${rb.map(s => spark(s)).join('')}</div></div>
       <div class="panel"><header><h2>Cần xem trước</h2><a class="btn sm" href="#nghi-van">Tất cả</a></header>
-        <table class="g compact"><tbody>${top.map(i => { const p = m.get(i.id); return `<tr class="${p ? 'click' : ''}" data-id="${i.id || ''}"><td><span class="lv ${i.level}">${LV[i.level]}</span></td><td>${p ? `${LOAI[p.loai]} · ${p.ngay}` : ''}</td><td class="wrap">${esc(i.msg)}</td></tr>`; }).join('') || '<tr><td class="empty">Không có nghi vấn.</td></tr>'}</tbody></table>
+        <table class="g compact"><tbody>${top.map(i => { const p = m.get(i.id); return `<tr class="${p ? 'click' : ''}" data-id="${esc(i.id || '')}"><td><span class="lv ${i.level}">${LV[i.level]}</span></td><td>${p ? `${LOAI[p.loai]} · ${esc(p.ngay)}` : ''}</td><td class="wrap">${esc(i.msg)}</td></tr>`; }).join('') || '<tr><td class="empty">Không có nghi vấn.</td></tr>'}</tbody></table>
       </div>
     </div>`;
   },
@@ -848,10 +848,10 @@ VIEWS['phieu'] = {
     <div class="panel">
       <div class="bar-f">
         <input type="search" id="fq" placeholder="Tìm nhanh…" value="${esc(PF.q)}" style="min-width:160px">
-        <label>Từ <input type="date" id="ffrom" value="${PF.from || ''}"></label><label>đến <input type="date" id="fto" value="${PF.to || ''}"></label>${PF.from || PF.to ? '<button class="btn sm" id="fclrd" title="Bỏ lọc ngày">✕</button>' : ''}
+        <label>Từ <input type="date" id="ffrom" value="${esc(PF.from || '')}"></label><label>đến <input type="date" id="fto" value="${esc(PF.to || '')}"></label>${PF.from || PF.to ? '<button class="btn sm" id="fclrd" title="Bỏ lọc ngày">✕</button>' : ''}
         ${sel('fdot', L.dot, PF.dot, 'Mọi lô')}${sel('fkho', L.kho, PF.kho, 'Mọi kho')}${sel('fht', L.hinhThuc, PF.ht, 'Mọi hình thức')}
         <select id="flv"><option value="">Mọi dòng</option><option value="any" ${PF.lv === 'any' ? 'selected' : ''}>Có nghi vấn</option><option value="CAO" ${PF.lv === 'CAO' ? 'selected' : ''}>Nghi vấn cao</option></select>
-        <label>Nhóm theo <select id="fgr">${Object.entries(GROUPS).map(([k, t]) => `<option value="${k}" ${PF.group === k ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
+        <label>Nhóm theo <select id="fgr">${Object.entries(GROUPS).map(([k, t]) => `<option value="${esc(k)}" ${PF.group === k ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
         <label><input type="checkbox" id="fdel" ${PF.del ? 'checked' : ''}> Phiếu đã huỷ</label>
         <span style="flex:1"></span>
         <span class="muted" id="gsel">${rows.length} dòng${nSel ? ` · <b>${nSel} đang chọn</b>` : ''}</span>
@@ -878,7 +878,7 @@ VIEWS['phieu'] = {
         const it = items[i];
         if (it.g != null) { html += `<tr class="grp" data-g="${esc(it.g)}"><td class="fz c0"></td><td class="fz c1">${PF.collapsed.has(it.g) ? '▸' : '▾'}</td>${cols.map((c, ci) => ci === 0 ? `<td class="fz c2" colspan="1"><b>${esc(it.label)}</b> <span class="muted">(${it.n})</span></td>` : `<td class="${c.n ? 'num' : ''}">${c.sum ? '<b>' + f2(it.sums[c.k]) + '</b>' : ''}</td>`).join('')}</tr>`; continue; }
         const p = it.p, iss = st.ibp.get(p.id), w = worst(iss), on = PF.sel.has(p.id);
-        html += `<tr class="click ${on ? 'on' : ''} ${p.deleted ? 'del' : ''} ${E.isActive(p) ? '' : 'plan'}" data-id="${p.id}" data-i="${i}"><td class="fz c0"><input type="checkbox" class="gchk" ${on ? 'checked' : ''}></td><td class="fz c1">${w ? `<span class="dot ${w}" title="${esc(iss.map(x => x.msg).join('\n'))}"></span>` : ''}</td>${cols.map(c => `<td class="${c.n ? 'num' : ''} ${c.frz ? 'fz c2' : ''} ${c.wide ? 'gw' : ''}" ${c.tip ? `title="${esc(c.tip(p))}"` : ''}>${esc(c.txt(p))}</td>`).join('')}</tr>`;
+        html += `<tr class="click ${on ? 'on' : ''} ${p.deleted ? 'del' : ''} ${E.isActive(p) ? '' : 'plan'}" data-id="${esc(p.id)}" data-i="${i}"><td class="fz c0"><input type="checkbox" class="gchk" ${on ? 'checked' : ''}></td><td class="fz c1">${w ? `<span class="dot ${w}" title="${esc(iss.map(x => x.msg).join('\n'))}"></span>` : ''}</td>${cols.map(c => `<td class="${c.n ? 'num' : ''} ${c.frz ? 'fz c2' : ''} ${c.wide ? 'gw' : ''}" ${c.tip ? `title="${esc(c.tip(p))}"` : ''}>${esc(c.txt(p))}</td>`).join('')}</tr>`;
       }
       html += `<tr class="sp"><td colspan="${cs}" style="padding:0;border:0;height:${Math.max(0, items.length - end) * RH}px"></td></tr>`;
       if (!items.length) html = `<tr><td colspan="${cs}" class="empty">Không có phiếu phù hợp bộ lọc.</td></tr>`;
@@ -1079,7 +1079,7 @@ function ctThemDTChoNay(box, ten, onAdded) {
   box.innerHTML = `<div class="form" style="margin-top:6px;padding:8px;border:1px solid var(--line,#d0d5dd);border-radius:8px;grid-template-columns:auto 1fr">
     <label>Mã</label><input class="ctdt_ma" value="${esc(ctMaDT(ten0))}" style="max-width:140px">
     <label>Tên</label><input class="ctdt_ten" value="${esc(ten0)}">
-    <label>Loại</label><select class="ctdt_lo">${Object.entries(DT_LOAI).map(([k, t]) => `<option value="${k}" ${k === 'KHACH' ? 'selected' : ''}>${t}</option>`).join('')}</select>
+    <label>Loại</label><select class="ctdt_lo">${Object.entries(DT_LOAI).map(([k, t]) => `<option value="${esc(k)}" ${k === 'KHACH' ? 'selected' : ''}>${t}</option>`).join('')}</select>
     <div class="full ctdt_err"></div>
     <div class="full"><button type="button" class="btn sm pri ctdt_ok">Lưu đối tác</button> <button type="button" class="btn sm ctdt_huy">Bỏ qua</button></div></div>`;
   box.querySelector('.ctdt_huy').onclick = () => { box.hidden = true; box.innerHTML = ''; };
@@ -1213,23 +1213,23 @@ function editPhieu(id, loaiNew, tpl, preset) {
   const lockKy = !!old && daKhoa(old.ngay), locked = !!old && (loDong(old.dot) || lockKy);
   const body = `${locked ? `<div class="msg err">${lockKy && !loDong(old.dot) ? `Đã khóa sổ đến ${dVN(khoaDen())} – phiếu chỉ xem. Muốn sửa phải mở khóa sổ (Cân đối kho định kỳ), hoặc điều chỉnh bằng phiếu DC ở kỳ đang mở.` : `Lô ${esc(old.dot)} đã đóng – phiếu chỉ xem, không sửa / hủy được. Sai sót xử lý bằng phiếu DC ở lô đang mở.`}</div>` : ''}${iss.map(i => `<div class="msg ${i.level === 'CAO' ? 'err' : 'warn'}">${esc(i.msg)}</div>`).join('')}
   <div class="form">
-    <label>Loại phiếu</label><div><b>${LOAI[p.loai]}</b> <span class="muted">${p.nguon === 'CAN' ? `· tạo từ ${(p.canIds || []).length} phiếu cân` + (pairOf(p) ? ` · đi cặp với ${LOAI[pairOf(p).loai]} ${esc(pairOf(p).kho)}` : '') : p.src && p.src.row ? `· dòng ${p.src.row} sheet ${esc(p.src.sheet)}` : '· nhập thủ công'}</span></div>
-    <label for="e_ngay">Ngày</label><input type="date" id="e_ngay" value="${p.ngay || ''}" required>
+    <label>Loại phiếu</label><div><b>${LOAI[p.loai]}</b> <span class="muted">${p.nguon === 'CAN' ? `· tạo từ ${(p.canIds || []).length} phiếu cân` + (pairOf(p) ? ` · đi cặp với ${LOAI[pairOf(p).loai]} ${esc(pairOf(p).kho)}` : '') : p.src && p.src.row ? `· dòng ${esc(p.src.row)} sheet ${esc(p.src.sheet)}` : '· nhập thủ công'}</span></div>
+    <label for="e_ngay">Ngày</label><input type="date" id="e_ngay" value="${esc(p.ngay || '')}" required>
     <label for="e_dot">Lô (đợt vét bãi)</label><select id="e_dot"><option value="">— Chọn lô —</option>${loMoList(p.dot).map(m => `<option ${m === p.dot ? 'selected' : ''}>${esc(m)}</option>`).join('')}</select>
     <label for="e_ht">Hình thức N/X</label><select id="e_ht">${htOptions(p.hinhThuc, p.loai, { blank: '— Chọn hình thức —' })}</select>
     <label for="e_kho">${p.loai === 'XK' ? 'Kho xuất' : 'Kho nhập'}</label><div><select id="e_kho" style="width:100%">${khoOptions(p.kho, { blank: '— Chọn kho —' })}</select>${p.loai !== 'SX' ? '<div class="muted" id="e_kmh" style="font-size:12px"></div>' : ''}</div>
-    ${isSX ? `<label for="e_kl">KL gỗ keo nhập (tấn)</label><input type="text" inputmode="decimal" autocomplete="off" step="0.01" id="e_kl" value="${vnIn(p.klGo, 4)}" data-raw="${p.klGo ?? ''}" data-goc="${vnIn(p.klGo, 4)}" ${p.nguon === 'CAN' && !p.slTay ? 'readonly title="Tính từ phiếu cân"' : ''}>${p.nguon === 'CAN' ? `<label class="full" style="grid-column:2;font-size:12.5px"><input type="checkbox" id="e_sltay" ${p.slTay ? 'checked' : ''}> Sửa tay số lượng (không lấy theo phiếu cân)</label>` : ''}
-    <label for="e_mdn">Mẫu ĐN</label><input type="text" inputmode="decimal" autocomplete="off" step="0.0001" id="e_mdn" value="${p.mauDN ?? ''}" placeholder="ưu tiên 1">
-    <label for="e_mdh">Mẫu ĐH</label><input type="text" inputmode="decimal" autocomplete="off" step="0.0001" id="e_mdh" value="${p.mauDH ?? ''}" placeholder="ưu tiên 2">
-    <label for="e_dk">Độ khô áp dụng</label><input type="text" inputmode="decimal" autocomplete="off" step="0.0001" id="e_dk" value="${p.mauDN == null && p.mauDH == null ? vnIn(p.doKho) : ''}" data-raw="${p.mauDN == null && p.mauDH == null ? (p.doKho ?? '') : ''}" data-goc="${p.mauDN == null && p.mauDH == null ? vnIn(p.doKho) : ''}" placeholder="để trống: theo mẫu hoặc bình quân tháng">`
-    : `<label for="e_mt">Số lượng MT</label><input type="text" inputmode="decimal" autocomplete="off" step="0.01" id="e_mt" value="${vnIn(p.mt, 4)}" data-raw="${p.mt ?? ''}" data-goc="${vnIn(p.mt, 4)}" ${p.nguon === 'CAN' && !p.slTay ? 'readonly title="Tính từ phiếu cân"' : ''}>${p.nguon === 'CAN' ? `<label class="full" style="grid-column:2;font-size:12.5px"><input type="checkbox" id="e_sltay" ${p.slTay ? 'checked' : ''}> Sửa tay số lượng (không lấy theo phiếu cân)</label>` : ''}
+    ${isSX ? `<label for="e_kl">KL gỗ keo nhập (tấn)</label><input type="text" inputmode="decimal" autocomplete="off" step="0.01" id="e_kl" value="${esc(vnIn(p.klGo, 4))}" data-raw="${esc(p.klGo ?? '')}" data-goc="${vnIn(p.klGo, 4)}" ${p.nguon === 'CAN' && !p.slTay ? 'readonly title="Tính từ phiếu cân"' : ''}>${p.nguon === 'CAN' ? `<label class="full" style="grid-column:2;font-size:12.5px"><input type="checkbox" id="e_sltay" ${p.slTay ? 'checked' : ''}> Sửa tay số lượng (không lấy theo phiếu cân)</label>` : ''}
+    <label for="e_mdn">Mẫu ĐN</label><input type="text" inputmode="decimal" autocomplete="off" step="0.0001" id="e_mdn" value="${esc(p.mauDN ?? '')}" placeholder="ưu tiên 1">
+    <label for="e_mdh">Mẫu ĐH</label><input type="text" inputmode="decimal" autocomplete="off" step="0.0001" id="e_mdh" value="${esc(p.mauDH ?? '')}" placeholder="ưu tiên 2">
+    <label for="e_dk">Độ khô áp dụng</label><input type="text" inputmode="decimal" autocomplete="off" step="0.0001" id="e_dk" value="${esc(p.mauDN == null && p.mauDH == null ? vnIn(p.doKho) : '')}" data-raw="${esc(p.mauDN == null && p.mauDH == null ? (p.doKho ?? '') : '')}" data-goc="${p.mauDN == null && p.mauDH == null ? vnIn(p.doKho) : ''}" placeholder="để trống: theo mẫu hoặc bình quân tháng">`
+    : `<label for="e_mt">Số lượng MT</label><input type="text" inputmode="decimal" autocomplete="off" step="0.01" id="e_mt" value="${esc(vnIn(p.mt, 4))}" data-raw="${esc(p.mt ?? '')}" data-goc="${vnIn(p.mt, 4)}" ${p.nguon === 'CAN' && !p.slTay ? 'readonly title="Tính từ phiếu cân"' : ''}>${p.nguon === 'CAN' ? `<label class="full" style="grid-column:2;font-size:12.5px"><input type="checkbox" id="e_sltay" ${p.slTay ? 'checked' : ''}> Sửa tay số lượng (không lấy theo phiếu cân)</label>` : ''}
     ${p.loai === 'XK' ? `<label for="e_dkt">Cách tính độ khô</label><select id="e_dkt"><option value="BQ_TT" ${isAutoDk(dkt) ? 'selected' : ''}>Tự tính: bình quân thời điểm của kho</option><option value="TAY" ${!isAutoDk(dkt) ? 'selected' : ''}>Nhập tay</option></select>`
-      : partnerSrc || dkt === 'THEO_XUAT' ? `<label for="e_dkt">Cách tính độ khô</label><select id="e_dkt"><option value="THEO_XUAT" ${dkt === 'THEO_XUAT' ? 'selected' : ''}>Theo độ khô phiếu xuất đối ứng${partnerSrc ? ` (${esc(partnerSrc.kho)} ${partnerSrc.ngay})` : ''}</option><option value="TAY" ${dkt !== 'THEO_XUAT' ? 'selected' : ''}>Nhập tay</option></select>` : ''}
-    <label for="e_dk">Độ khô</label><input type="text" inputmode="decimal" autocomplete="off" step="0.0001" id="e_dk" value="${(isAutoDk(dkt) || dkt === 'THEO_XUAT') && resolved ? vnIn(resolved.doKho) : vnIn(p.doKho)}" data-raw="${(isAutoDk(dkt) || dkt === 'THEO_XUAT') && resolved ? (resolved.doKho ?? '') : (p.doKho ?? '')}" data-goc="${(isAutoDk(dkt) || dkt === 'THEO_XUAT') && resolved ? vnIn(resolved.doKho) : vnIn(p.doKho)}" placeholder="VD 0,4773">
-    <label for="e_bd">BDMT</label><div style="display:flex;gap:10px;align-items:center"><input type="text" inputmode="decimal" autocomplete="off" step="0.000001" id="e_bd" value="${vnIn(p.bdmt, 4)}" data-raw="${p.bdmt ?? ''}" data-goc="${vnIn(p.bdmt, 4)}" ${p.bdmtTay ? '' : 'readonly'} style="flex:1"><label><input type="checkbox" id="e_tay" ${p.bdmtTay ? 'checked' : ''}> Nhập tay</label></div>`}
+      : partnerSrc || dkt === 'THEO_XUAT' ? `<label for="e_dkt">Cách tính độ khô</label><select id="e_dkt"><option value="THEO_XUAT" ${dkt === 'THEO_XUAT' ? 'selected' : ''}>Theo độ khô phiếu xuất đối ứng${partnerSrc ? ` (${esc(partnerSrc.kho)} ${esc(partnerSrc.ngay)})` : ''}</option><option value="TAY" ${dkt !== 'THEO_XUAT' ? 'selected' : ''}>Nhập tay</option></select>` : ''}
+    <label for="e_dk">Độ khô</label><input type="text" inputmode="decimal" autocomplete="off" step="0.0001" id="e_dk" value="${esc((isAutoDk(dkt) || dkt === 'THEO_XUAT') && resolved ? vnIn(resolved.doKho) : vnIn(p.doKho))}" data-raw="${esc((isAutoDk(dkt) || dkt === 'THEO_XUAT') && resolved ? (resolved.doKho ?? '') : (p.doKho ?? ''))}" data-goc="${(isAutoDk(dkt) || dkt === 'THEO_XUAT') && resolved ? vnIn(resolved.doKho) : vnIn(p.doKho)}" placeholder="VD 0,4773">
+    <label for="e_bd">BDMT</label><div style="display:flex;gap:10px;align-items:center"><input type="text" inputmode="decimal" autocomplete="off" step="0.000001" id="e_bd" value="${esc(vnIn(p.bdmt, 4))}" data-raw="${esc(p.bdmt ?? '')}" data-goc="${vnIn(p.bdmt, 4)}" ${p.bdmtTay ? '' : 'readonly'} style="flex:1"><label><input type="checkbox" id="e_tay" ${p.bdmtTay ? 'checked' : ''}> Nhập tay</label></div>`}
     ${p.loai !== 'SX' ? `<label for="e_dt" class="dtf">Đối tác</label><select id="e_dt" class="dtf"><option value="">— Không —</option>${(S.danhMuc.doiTac || []).filter(d => d.active || d.ma === p.doiTac).map(d => `<option value="${esc(d.ma)}" ${d.ma === (p.doiTac || (dtOfHt(p.hinhThuc) || {}).ma) ? 'selected' : ''}>${esc(d.ma)} — ${esc(d.ten)}</option>`).join('')}</select>
-    <label for="e_cm" class="mf">Chiều mượn / trả</label><select id="e_cm" class="mf"><option value="">— Chưa xác định —</option>${Object.entries(CHIEU).filter(([k]) => p.loai === 'XK' ? ['CHO_MUON', 'DI_TRA'].includes(k) : ['NHAN_MUON', 'NHAN_TRA'].includes(k)).map(([k, t]) => `<option value="${k}" ${p.chieuMuon === k ? 'selected' : ''}>${t}</option>`).join('')}</select>` : ''}
-    ${p.loai === 'XK' ? `<label for="e_dktt" class="mtt">Độ khô thực tế (giao dịch, chứng thư)</label><div class="mtt"><div style="display:flex;gap:10px;align-items:center"><input type="text" inputmode="decimal" autocomplete="off" id="e_dktt" value="${vnIn(p.dkThucTe)}" data-raw="${p.dkThucTe ?? ''}" data-goc="${vnIn(p.dkThucTe)}" placeholder="${p.dkTraTheoXuat ? 'theo độ khô xuất – không phát sinh chênh lệch' : 'độ khô đối tác xác nhận – để trống nếu bằng độ khô xuất'}" style="flex:1" ${p.dkTraTheoXuat ? 'disabled' : ''}><label style="white-space:nowrap;font-size:12.5px"><input type="checkbox" id="e_dkttx" ${p.dkTraTheoXuat ? 'checked' : ''}> Lấy độ khô xuất</label></div><div class="muted" style="font-size:12px;margin-top:3px">Có giá trị: lưu phiếu là có phiếu chênh lệch tại kho xuất (BDMT ghi sổ − MT × độ khô thực tế); trả mượn: sổ mượn tính theo độ khô này.</div></div>` : ''}
+    <label for="e_cm" class="mf">Chiều mượn / trả</label><select id="e_cm" class="mf"><option value="">— Chưa xác định —</option>${Object.entries(CHIEU).filter(([k]) => p.loai === 'XK' ? ['CHO_MUON', 'DI_TRA'].includes(k) : ['NHAN_MUON', 'NHAN_TRA'].includes(k)).map(([k, t]) => `<option value="${esc(k)}" ${p.chieuMuon === k ? 'selected' : ''}>${t}</option>`).join('')}</select>` : ''}
+    ${p.loai === 'XK' ? `<label for="e_dktt" class="mtt">Độ khô thực tế (giao dịch, chứng thư)</label><div class="mtt"><div style="display:flex;gap:10px;align-items:center"><input type="text" inputmode="decimal" autocomplete="off" id="e_dktt" value="${esc(vnIn(p.dkThucTe))}" data-raw="${esc(p.dkThucTe ?? '')}" data-goc="${vnIn(p.dkThucTe)}" placeholder="${p.dkTraTheoXuat ? 'theo độ khô xuất – không phát sinh chênh lệch' : 'độ khô đối tác xác nhận – để trống nếu bằng độ khô xuất'}" style="flex:1" ${p.dkTraTheoXuat ? 'disabled' : ''}><label style="white-space:nowrap;font-size:12.5px"><input type="checkbox" id="e_dkttx" ${p.dkTraTheoXuat ? 'checked' : ''}> Lấy độ khô xuất</label></div><div class="muted" style="font-size:12px;margin-top:3px">Có giá trị: lưu phiếu là có phiếu chênh lệch tại kho xuất (BDMT ghi sổ − MT × độ khô thực tế); trả mượn: sổ mượn tính theo độ khô này.</div></div>` : ''}
     ${p.loai === 'XK' && !locked && !p.tuDong ? cttHtml() : ''}
     ${p.loai === 'XK' && old && !old.tuDong ? ctFileHtml(p, locked) : ''}
     <label for="e_tt">Trạng thái</label>${p.trangThai === 'CHO_DUYET' ? '<div><span class="lv TRUNG_BINH">Chờ duyệt</span> <span class="muted">duyệt ở mục Phiếu chờ duyệt</span></div><input type="hidden" id="e_tt" value="CHO_DUYET">' : `<select id="e_tt"><option value="THUC_TE">Ghi sổ (tính vào tồn)</option><option value="NHAP" ${p.trangThai === 'NHAP' ? 'selected' : ''}>Nháp (chưa tính)</option><option value="KE_HOACH" ${p.trangThai === 'KE_HOACH' ? 'selected' : ''}>Kế hoạch (chưa tính)</option></select>`}
@@ -1282,7 +1282,7 @@ function editPhieu(id, loaiNew, tpl, preset) {
     if (isSX ? (q.klGo == null || q.klGo < 0) : (q.mt == null && q.bdmt == null)) err.push(isSX ? 'KL gỗ keo phải là số ≥ 0.' : 'Cần ít nhất MT hoặc BDMT.');
     if (q.mt != null && q.mt < 0) err.push('MT không được âm.');
     if (q.doKhoTheo === 'THEO_XUAT' && !partnerSrc) err.push('Chưa có phiếu xuất đối ứng để lấy độ khô.');
-    if (loDong(q.dot)) err.push(`Lô ${q.dot} đã đóng, không ghi thêm được.`);
+    if (loDong(q.dot)) err.push(`Lô ${esc(q.dot)} đã đóng, không ghi thêm được.`);
     if (daKhoa(q.ngay)) err.push(`Đã khóa sổ đến ${dVN(khoaDen())}: không ghi được phiếu ngày ${dVN(q.ngay)}.`);
     const hardErr = err.length; // các cảnh báo mềm (xuất vượt tồn, phiếu lùi ngày, phiếu đã cân đối) hiện cùng lúc – bấm Lưu lần nữa là ghi
     if (!hardErr) { const xv = kiemXuatVuot(q, old); if (xv && (xv.chan || !xvOk)) { err.push(xv.msg); if (!xv.chan) xvOk = true; } }
@@ -1290,7 +1290,7 @@ function editPhieu(id, loaiNew, tpl, preset) {
     if (cfg().chanLoiCao !== false && (q.trangThai || 'THUC_TE') === 'THUC_TE' && q.ngay) {
       const chk = Object.assign({}, q, { id: '__chk__', deleted: false });
       E.validate([chk], S.tieuHao, cfg(), todayISO()).filter(i => i.id === '__chk__' && i.level === 'CAO' && PER_PHIEU_CAO.includes(i.rule))
-        .forEach(i => err.push(`Lỗi mức Cao – ${i.msg} Sửa lại, hoặc lưu ở trạng thái Nháp (tắt chặn trong Cài đặt nếu đang chuyển dữ liệu cũ).`));
+        .forEach(i => err.push(`Lỗi mức Cao – ${esc(i.msg)} Sửa lại, hoặc lưu ở trạng thái Nháp (tắt chặn trong Cài đặt nếu đang chuyển dữ liệu cũ).`));
     }
     const isDC = (cfg().dcCodes || []).includes(q.hinhThuc);
     if (old && (old.canDoiId || (old.canDoiTcId && !String(old.canDoiTcId).startsWith('CDTCA-')) || (S.buTruMuon || []).some(b => b.phieuIds.includes(old.id))) && (E.r6(q.mt || 0) !== E.r6(old.mt || 0) || q.doKho !== old.doKho || q.kho !== old.kho) && !ackLocked) {
@@ -1361,8 +1361,8 @@ function editPhieu(id, loaiNew, tpl, preset) {
     if (isSX) {
       const qd = Object.assign({}, q, { doKho: q.mauDN != null ? q.mauDN : q.mauDH != null ? q.mauDH : q.doKho });
       const r = E.calc(qd, E.thMap(S.tieuHao));
-      c.innerHTML = r.thieuTieuHao ? `<span class="neg">Chưa có tỷ lệ tiêu hao cho kỳ ${kyTxt(q.ky)} / đợt ${esc(q.dot)}. Thêm tại mục Tỷ lệ tiêu hao, nếu không phiếu này sẽ không được tính.</span>`
-        : `Kỳ ${kyTxt(q.ky)} · tiêu hao ${E.fmt(r.tieuHao * 100, 2)}% → nhập <b>${f2(r.sMT)}</b> MT, <b>${f2(r.sBD)}</b> BDMT`;
+      c.innerHTML = r.thieuTieuHao ? `<span class="neg">Chưa có tỷ lệ tiêu hao cho kỳ ${esc(kyTxt(q.ky))} / đợt ${esc(q.dot)}. Thêm tại mục Tỷ lệ tiêu hao, nếu không phiếu này sẽ không được tính.</span>`
+        : `Kỳ ${esc(kyTxt(q.ky))} · tiêu hao ${E.fmt(r.tieuHao * 100, 2)}% → nhập <b>${f2(r.sMT)}</b> MT, <b>${f2(r.sBD)}</b> BDMT`;
     } else {
       const auto = isAutoDk(q.doKhoTheo) || q.doKhoTheo === 'THEO_XUAT';
       d.querySelector('#e_dk').readOnly = auto; d.querySelector('#e_tay').disabled = auto;
@@ -1378,7 +1378,7 @@ function editPhieu(id, loaiNew, tpl, preset) {
       if (!q.bdmtTay) d.querySelector('#e_bd').value = q.bdmt == null ? '' : vnIn(q.bdmt);
       d.querySelector('#e_bd').readOnly = !q.bdmtTay;
       const implied = q.mt && q.bdmt ? q.bdmt / q.mt : null;
-      c.innerHTML = `Kỳ ${kyTxt(q.ky)} · BDMT = ${q.bdmtTay ? 'nhập tay' : 'MT × độ khô'} = <b>${f2(q.bdmt)}</b>` + (implied && q.doKho && Math.abs(implied - q.doKho) > 0.0005 ? ` · <span class="neg">độ khô ngầm ${f4(implied)} khác độ khô ghi ${f4(q.doKho)}</span>` : '') + (implied && (implied < cfg().doKhoMin || implied > cfg().doKhoMax) ? ` · <span class="neg">tỷ lệ BDMT/MT ${f4(implied)} bất thường</span>` : '');
+      c.innerHTML = `Kỳ ${esc(kyTxt(q.ky))} · BDMT = ${q.bdmtTay ? 'nhập tay' : 'MT × độ khô'} = <b>${f2(q.bdmt)}</b>` + (implied && q.doKho && Math.abs(implied - q.doKho) > 0.0005 ? ` · <span class="neg">độ khô ngầm ${f4(implied)} khác độ khô ghi ${f4(q.doKho)}</span>` : '') + (implied && (implied < cfg().doKhoMin || implied > cfg().doKhoMax) ? ` · <span class="neg">tỷ lệ BDMT/MT ${f4(implied)} bất thường</span>` : '');
     }
   };
   d.querySelectorAll('input,select').forEach(i => i.addEventListener('input', upd));
@@ -1420,7 +1420,7 @@ function fifoHtml(m) {
   const pm = new Map(S.phieu.map(p => [p.id, p]));
   return `<details open style="margin-top:12px"><summary>Lô nhập được xuất theo FIFO (${m.lots.length} lô${m.thieu > 0.005 ? `, vượt tồn ${f2(m.thieu)} MT` : ''})</summary>
   <table class="g"><thead><tr><th>Ngày nhập</th><th>Hình thức</th><th>Đợt</th><th class="num">MT lấy</th><th class="num">Độ khô</th><th class="num">BDMT</th></tr></thead><tbody>
-  ${m.lots.map(l => { const s = pm.get(l.id) || {}; return `<tr><td>${l.ngay}</td><td>${esc(l.hinhThuc)}</td><td>${esc(s.dot || '')}</td><td class="num">${f2(l.mt)}</td><td class="num">${f4(l.dk)}</td><td class="num">${f2(l.mt * l.dk)}</td></tr>`; }).join('')}
+  ${m.lots.map(l => { const s = pm.get(l.id) || {}; return `<tr><td>${esc(l.ngay)}</td><td>${esc(l.hinhThuc)}</td><td>${esc(s.dot || '')}</td><td class="num">${f2(l.mt)}</td><td class="num">${f4(l.dk)}</td><td class="num">${f2(l.mt * l.dk)}</td></tr>`; }).join('')}
   ${m.thieu > 0.005 ? `<tr><td colspan="3" class="muted">Phần vượt tồn (tạm theo lô gần nhất)</td><td class="num">${f2(m.thieu)}</td><td class="num">${f4(m.fallback)}</td><td class="num">${f2(m.thieu * (m.fallback || 0))}</td></tr>` : ''}</tbody></table></details>`;
 }
 // Xóa phiếu (xóa mềm: giữ lịch sử, khôi phục được); hỏi xóa luôn phiếu đi cặp
@@ -1469,7 +1469,7 @@ function ghepTay(id) {
     .map(q => Object.assign({ q }, { dd: days(q.ngay, p.ngay), dm: Math.abs((q.mt || 0) - (p.mt || 0)) })).sort((a, b) => a.dd - b.dd || a.dm - b.dm).slice(0, 40);
   if (!cand.length) return modal('Ghép cặp', `<p>Không có phiếu ${want === 'TT' ? 'nhập' : 'xuất'} hình thức ${esc(p.hinhThuc)} ở kho khác, chưa ghép, trong vòng 31 ngày.</p>${want === 'TT' ? '<p class="muted">Dùng nút "Tạo phiếu nhập đối ứng" trong phiếu xuất để tạo phiếu nhập mới.</p>' : ''}`, [{ label: 'Đóng' }]);
   modal(`Ghép ${p.loai === 'XK' ? 'phiếu xuất' : 'phiếu nhập'} ${p.soCT || ''} (${dVN(p.ngay)}, ${p.kho}, ${f2(p.mt)} MT) với ${want === 'TT' ? 'phiếu nhập' : 'phiếu xuất'}`, `<div class="tw" style="max-height:55vh"><table class="g compact"><thead><tr><th></th><th>Ngày</th><th>Số phiếu</th><th>Kho</th><th>Lô</th><th class="num">MT</th><th class="num">Lệch MT</th><th class="num">Độ khô</th><th>Ghi chú</th></tr></thead><tbody>
-    ${cand.map((c, i) => `<tr><td><input type="radio" name="gt" value="${c.q.id}" ${i === 0 ? 'checked' : ''}></td><td>${dVN(c.q.ngay)}${c.dd ? ` <span class="muted">(${c.dd > 0 ? '±' : ''}${c.dd} ngày)</span>` : ''}</td><td><b>${esc(c.q.soCT || '')}</b></td><td>${esc(c.q.kho)}</td><td>${esc(c.q.dot)}</td><td class="num">${f2(c.q.mt)}</td><td class="num ${c.dm > 0.01 ? 'neg' : ''}">${f2(c.dm)}</td><td class="num">${f4(c.q.doKho)}</td><td class="muted">${esc((c.q.ghiChu || '').slice(0, 60))}</td></tr>`).join('')}</tbody></table></div>
+    ${cand.map((c, i) => `<tr><td><input type="radio" name="gt" value="${esc(c.q.id)}" ${i === 0 ? 'checked' : ''}></td><td>${dVN(c.q.ngay)}${c.dd ? ` <span class="muted">(${c.dd > 0 ? '±' : ''}${c.dd} ngày)</span>` : ''}</td><td><b>${esc(c.q.soCT || '')}</b></td><td>${esc(c.q.kho)}</td><td>${esc(c.q.dot)}</td><td class="num">${f2(c.q.mt)}</td><td class="num ${c.dm > 0.01 ? 'neg' : ''}">${f2(c.dm)}</td><td class="num">${f4(c.q.doKho)}</td><td class="muted">${esc((c.q.ghiChu || '').slice(0, 60))}</td></tr>`).join('')}</tbody></table></div>
     <p class="muted">Gợi ý theo ngày gần nhất rồi MT gần nhất. Hai phiếu khác MT vẫn ghép được (VD hao hụt trên đường) – phiếu chênh lệch tính theo BDMT của từng phiếu.</p>`,
     [{ label: 'Huỷ' }, { label: 'Ghép cặp', cls: 'pri', fn: d => {
       const v = (d.querySelector('input[name=gt]:checked') || {}).value, q = S.phieu.find(x => x.id === v); if (!q) return false;
@@ -1531,7 +1531,7 @@ function tkChart(rows) {
   const pts = rows.filter(r => r.dkN != null || r.dkX != null); if (pts.length < 2) return '';
   const vals = pts.flatMap(r => [r.dkN, r.dkX]).filter(v => v != null), lo = Math.min(...vals) - 0.01, hi = Math.max(...vals) + 0.01;
   const W = 900, H = 220, L = 46, B = 30, T = 14, xs = i => L + i * (W - L - 12) / (pts.length - 1), ys = v => T + (hi - v) / (hi - lo) * (H - T - B);
-  const line = (k, col) => { const seg = pts.map((r, i) => (r[k] == null ? null : `${xs(i).toFixed(1)},${ys(r[k]).toFixed(1)}`)).filter(Boolean); return `<polyline fill="none" stroke="${col}" stroke-width="2.2" points="${seg.join(' ')}"/>` + pts.map((r, i) => (r[k] == null ? '' : `<circle cx="${xs(i).toFixed(1)}" cy="${ys(r[k]).toFixed(1)}" r="3" fill="${col}"><title>${r.ten}: ${f4(r[k])}</title></circle>`)).join(''); };
+  const line = (k, col) => { const seg = pts.map((r, i) => (r[k] == null ? null : `${xs(i).toFixed(1)},${ys(r[k]).toFixed(1)}`)).filter(Boolean); return `<polyline fill="none" stroke="${col}" stroke-width="2.2" points="${seg.join(' ')}"/>` + pts.map((r, i) => (r[k] == null ? '' : `<circle cx="${xs(i).toFixed(1)}" cy="${ys(r[k]).toFixed(1)}" r="3" fill="${col}"><title>${esc(r.ten)}: ${f4(r[k])}</title></circle>`)).join(''); };
   const ticks = [0, 0.25, 0.5, 0.75, 1].map(t => lo + t * (hi - lo));
   const step = Math.ceil(pts.length / 12);
   return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto" role="img" aria-label="Biểu đồ độ khô nhập và xuất bán">${ticks.map(v => `<line x1="${L}" x2="${W - 12}" y1="${ys(v)}" y2="${ys(v)}" stroke="var(--line)"/><text x="${L - 6}" y="${ys(v) + 4}" text-anchor="end" font-size="11" fill="var(--ink2)">${E.fmt(v, 3)}</text>`).join('')}
@@ -1552,11 +1552,11 @@ function tkModel(d) {
 VIEWS['tk-do-kho'] = {
   html() {
     const d = tkDoKho(), dn = d.tN[0] ? d.tN[1] / d.tN[0] : null, dx = d.tX[0] ? d.tX[1] / d.tX[0] : null;
-    const sel = (id, opts, cur) => `<select id="${id}">${opts.map(([v, t]) => `<option value="${v}" ${v === cur ? 'selected' : ''}>${t}</option>`).join('')}</select>`;
+    const sel = (id, opts, cur) => `<select id="${id}">${opts.map(([v, t]) => `<option value="${esc(v)}" ${v === cur ? 'selected' : ''}>${t}</option>`).join('')}</select>`;
     const cl = v => (v == null ? '' : v > 0.0005 ? 'pos' : v < -0.0005 ? 'neg' : '');
     return `<div class="panel"><div class="bar-f">${sel('tk_ky', [['thang', 'Theo tháng'], ['quy', 'Theo quý'], ['nam', 'Theo năm']], TKD.ky)}${sel('tk_nh', Object.entries(TKD_NHOM), TKD.nhom)}
       <select id="tk_kho"><option value="">Mọi kho</option>${lists().kho.map(k => `<option ${k === TKD.kho ? 'selected' : ''}>${esc(k)}</option>`).join('')}</select>
-      <label>Từ <input type="date" id="tk_f" value="${TKD.from}"></label><label>đến <input type="date" id="tk_t" value="${TKD.to}"></label>
+      <label>Từ <input type="date" id="tk_f" value="${esc(TKD.from)}"></label><label>đến <input type="date" id="tk_t" value="${esc(TKD.to)}"></label>
       <span style="flex:1"></span><button class="btn sm" id="tk_in">In / PDF</button><button class="btn sm pri" id="tk_x">Xuất Excel</button></div>
       <div class="ledger" style="grid-template-columns:repeat(4,minmax(0,1fr));margin:12px 16px">
         <div><small>Độ khô nhập bình quân</small><strong>${f4(dn)}</strong><em>${f2(d.tN[0])} MT · ${d.tN[2]} phiếu</em></div>
@@ -1751,7 +1751,7 @@ VIEWS['ton-lo'] = {
     if (TL.lo && !loChoices().includes(TL.lo)) TL.lo = '';
     const den = TL.den || todayISO(), ps = S.phieu.filter(p => p.ngay <= den && (!TL.lo || p.dot === TL.lo)), R = E.resolve(ps, S.tieuHao, cfg()), rows = E.doiSoatLo(R, S.tieuHao).filter(r => !TL.kho || r.kho === TL.kho);
     const pm = new Map(S.phieu.map(p => [p.id, p])), tuoi = d => Math.round((new Date(den) - new Date(d)) / 864e5);
-    return `<div class="panel"><div class="bar-f"><label>Đến ngày <input type="date" id="tl_den" value="${den}"></label><label>Lô <select id="tl_lo"><option value="">Mọi lô</option>${loChoices().map(l => `<option ${l === TL.lo ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></label><select id="tl_kho"><option value="">Mọi kho</option>${lists().kho.map(k => `<option ${k === TL.kho ? 'selected' : ''}>${esc(k)}</option>`).join('')}</select>
+    return `<div class="panel"><div class="bar-f"><label>Đến ngày <input type="date" id="tl_den" value="${esc(den)}"></label><label>Lô <select id="tl_lo"><option value="">Mọi lô</option>${loChoices().map(l => `<option ${l === TL.lo ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></label><select id="tl_kho"><option value="">Mọi kho</option>${lists().kho.map(k => `<option ${k === TL.kho ? 'selected' : ''}>${esc(k)}</option>`).join('')}</select>
       <span class="muted" style="font-size:12.5px">Tồn theo sổ (cộng trừ phiếu) phải bằng tổng phần còn lại của các phiếu nhập (mỗi lần xuất lấy đều theo tỷ lệ, độ khô bình quân thời điểm): MT sổ = Σ MT còn − xuất vượt chờ bù; BDMT sổ = Σ BDMT còn + BDMT dư không còn MT − BDMT xuất vượt − BDMT tạm của phiếu chờ độ khô.</span></div></div>
     ${rows.map(r => { const ok = Math.abs(r.lechMT) <= 0.01 && Math.abs(r.lechBD) <= 0.01; const kd = r.loMT > 1e-9 ? r.loBD / r.loMT : null; return `<div class="panel"><header><h2>Kho ${esc(r.kho)} – ${esc(khoTen(r.kho))}${TL.lo ? ' · lô ' + esc(TL.lo) : ''}</h2><span class="lv ${ok ? 'THAP' : 'CAO'}">${ok ? 'Sổ khớp phiếu nhập ✓' : 'Lệch sổ – phiếu nhập'}</span><span class="hint">Cách tính độ khô xuất: ${DK_TEN[khoMethod(r.kho)] || ''}</span></header>
       <div class="ledger" style="grid-template-columns:repeat(5,minmax(0,1fr));margin:12px 16px">
@@ -1761,7 +1761,7 @@ VIEWS['ton-lo'] = {
         <div><small>Xuất vượt tồn chờ bù</small><strong class="${r.debt > 0.005 ? 'neg' : ''}">${f2(r.debt)}</strong><em>MT · ${f2(r.debtBD)} BDMT</em></div>
         <div><small>Phiếu chờ độ khô</small><strong class="${r.nTam ? 'neg' : ''}">${r.nTam}</strong><em>BDMT tạm ${f2(r.tamBD)}</em></div></div>
       <div class="tw"><table class="g compact"><thead><tr><th>Ngày nhập</th><th>Số phiếu</th><th>Hình thức</th><th>Lô</th><th class="num">MT còn</th><th class="num">Độ khô</th><th class="num">BDMT còn</th><th class="num">Tuổi (ngày)</th><th></th></tr></thead><tbody>
-      ${r.lots.map(l => { const p = pm.get(l.id) || {}; return `<tr class="click" data-id="${p.id ? p.id : ''}"><td>${dVN(l.ngay)}</td><td><b>${esc(p.soCT || '')}</b></td><td>${esc(l.hinhThuc)}</td><td>${esc(l.dot)}</td><td class="num">${f2(l.mt)}</td><td class="num">${f4(l.bd != null ? l.bd / l.mt : null)}</td><td class="num">${f2(l.bd)}</td><td class="num">${tuoi(l.ngay)}</td><td>${l.tam ? '<span class="lv TRUNG_BINH">chờ độ khô (tạm tính)</span>' : ''}</td></tr>`; }).join('') || '<tr><td colspan="9" class="empty">Kho không còn lô nào.</td></tr>'}
+      ${r.lots.map(l => { const p = pm.get(l.id) || {}; return `<tr class="click" data-id="${esc(p.id ? p.id : '')}"><td>${dVN(l.ngay)}</td><td><b>${esc(p.soCT || '')}</b></td><td>${esc(l.hinhThuc)}</td><td>${esc(l.dot)}</td><td class="num">${f2(l.mt)}</td><td class="num">${f4(l.bd != null ? l.bd / l.mt : null)}</td><td class="num">${f2(l.bd)}</td><td class="num">${tuoi(l.ngay)}</td><td>${l.tam ? '<span class="lv TRUNG_BINH">chờ độ khô (tạm tính)</span>' : ''}</td></tr>`; }).join('') || '<tr><td colspan="9" class="empty">Kho không còn lô nào.</td></tr>'}
       </tbody><tfoot><tr><td colspan="4">${r.lots.length} phiếu nhập còn tồn</td><td class="num">${f2(r.loMT)}</td><td class="num">${f4(kd)}</td><td class="num">${f2(r.loBD)}</td><td colspan="2"></td></tr></tfoot></table></div></div>`; }).join('')}`;
   },
   bind() {
@@ -1840,7 +1840,7 @@ VIEWS['xuat-ban'] = {
     let tb = '';
     if (XB.nhom === '1') { const g = new Map(); a.forEach(o => { const k = o.tau || '(chưa gắn tàu)'; if (!g.has(k)) g.set(k, []); g.get(k).push(o); }); [...g.entries()].sort((x, y) => x[0].localeCompare(y[0])).forEach(([k, arr]) => { tb += arr.map(hang).join('') + sub('Tàu ' + k, xbTong(arr)); }); }
     else tb = a.map(hang).join('');
-    return `<div class="panel"><div class="bar-f"><label>Từ <input type="date" id="xb_from" value="${XB.from}"></label><label>đến <input type="date" id="xb_to" value="${XB.to}"></label>
+    return `<div class="panel"><div class="bar-f"><label>Từ <input type="date" id="xb_from" value="${esc(XB.from)}"></label><label>đến <input type="date" id="xb_to" value="${esc(XB.to)}"></label>
       ${opt('xb_kho', lists().kho, XB.kho, 'Mọi kho')}${opt('xb_lo', loChoices(), XB.lo, 'Mọi lô')}${opt('xb_tau', tauL, XB.tau, 'Mọi tàu')}${opt('xb_kh', khL, XB.kh, 'Mọi khách')}
       <select id="xb_tt"><option value="">Mọi trạng thái</option><option value="CHUA_CT" ${XB.tt === 'CHUA_CT' ? 'selected' : ''}>Chưa có độ khô chứng thư</option><option value="CHUA_FILE" ${XB.tt === 'CHUA_FILE' ? 'selected' : ''}>Chưa đính kèm file chứng thư</option><option value="CANH" ${XB.tt === 'CANH' ? 'selected' : ''}>Có cảnh báo</option><option value="CHENH" ${XB.tt === 'CHENH' ? 'selected' : ''}>Có chênh lệch BDMT</option></select>
       <label><input type="checkbox" id="xb_nhom" ${XB.nhom === '1' ? 'checked' : ''}> Nhóm theo tàu</label></div></div>
@@ -1958,7 +1958,7 @@ VIEWS['kiem-tra'] = {
     const b = kiemTraBaoToan(KT_NGAY || undefined), ok = Math.abs(b.lech) < 0.05 && !b.loi.length && !b.soLo.length, g = b.g;
     const thang = []; { const ms = [...new Set(RP().filter(p => E.isActive(p)).map(p => p.ngay.slice(0, 7)).concat(...(XEM_LT ? [] : S.luuTru || []).map(e => Object.keys(e.thang || {}))))].sort(); let truoc = 0; ms.forEach(m => { const [y, mm] = m.split('-').map(Number); const den = new Date(Date.UTC(y, mm, 0)).toISOString().slice(0, 10); const x = kiemTraBaoToan(den); thang.push({ m, so: x.so, tinh: x.tinh, lech: x.lech, moi: x.lech - truoc, nloi: x.loi.length }); truoc = x.lech; }); }
     const dong = (t, v, c) => `<tr><td>${t}</td><td class="num ${c || ''}"><b>${f2(v)}</b></td></tr>`;
-    return `<div class="panel"><header><h2>Tính đến ngày</h2><span class="hint">Chọn ngày để xem tồn, đối soát và lô tại thời điểm đó; để trống = toàn bộ dữ liệu</span></header><div class="pad" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><input type="date" id="kt_ngay" value="${KT_NGAY}"><button id="kt_all" type="button">Toàn bộ dữ liệu</button></div></div>
+    return `<div class="panel"><header><h2>Tính đến ngày</h2><span class="hint">Chọn ngày để xem tồn, đối soát và lô tại thời điểm đó; để trống = toàn bộ dữ liệu</span></header><div class="pad" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><input type="date" id="kt_ngay" value="${esc(KT_NGAY)}"><button id="kt_all" type="button">Toàn bộ dữ liệu</button></div></div>
     <div class="panel"><header><h2>Kiểm tra tính đúng của tồn kho</h2><span class="lv ${ok ? 'THAP' : 'CAO'}">${ok ? '✓ Đúng – bảo toàn và khớp sổ – lô' : '✗ Có sai lệch – xem bên dưới'}</span></header>
       <div class="pad muted" style="font-size:12.5px">Cách kiểm tra <b>không dựa vào phiếu tự động</b>: mọi phiếu nội bộ (trung chuyển, trao đổi, phiếu chênh lệch, cân đối tàu, chuyển tồn sang lô sau, đánh giá lại) chỉ chuyển BDMT giữa các kho hoặc giữa ghi sổ và thực tế, nên tổng của chúng phải bằng 0. Do đó <b>tồn BDMT toàn hệ thống phải bằng: nhập từ ngoài − xuất ra ngoài theo thực tế (chứng thư / đối tác xác nhận) + kết quả kiểm kê</b>. Phiếu tự động nào thừa, thiếu hay sai số đều làm đẳng thức này lệch và được chỉ ra từng phiếu. Phần mềm còn đối chiếu tồn theo sổ với tồn theo từng lô hàng.</div>
       <div class="ledger" style="grid-template-columns:repeat(5,minmax(0,1fr));margin:12px 16px">
@@ -1977,7 +1977,7 @@ ${doiSoatNhanh(KT_NGAY || undefined)}
 ${tableLo(KT_NGAY || undefined)}
     <div class="panel"><header><h2>Phiếu gây lệch</h2><span class="hint">${b.loi.length} vấn đề – bấm dòng để mở phiếu</span></header>
       <div class="tw"><table class="g compact"><thead><tr><th>Nhóm</th><th>Diễn giải</th><th class="num">Lệch BDMT</th></tr></thead><tbody>
-      ${b.loi.map(l => `<tr class="${l.id ? 'click' : ''}" data-id="${l.id || ''}"><td>${esc(l.nhom)}</td><td class="wrap">${esc(l.msg)}</td><td class="num neg">${f2(l.lech)}</td></tr>`).join('') || '<tr><td colspan="3" class="empty">Không có phiếu gây lệch.</td></tr>'}</tbody></table></div></div>
+      ${b.loi.map(l => `<tr class="${l.id ? 'click' : ''}" data-id="${esc(l.id || '')}"><td>${esc(l.nhom)}</td><td class="wrap">${esc(l.msg)}</td><td class="num neg">${f2(l.lech)}</td></tr>`).join('') || '<tr><td colspan="3" class="empty">Không có phiếu gây lệch.</td></tr>'}</tbody></table></div></div>
     <div class="panel"><header><h2>Theo từng tháng (lũy kế đến cuối tháng)</h2><span class="hint">tháng đầu tiên lệch khác 0 là nơi bắt đầu sai</span></header>
       <div class="tw"><table class="g compact"><thead><tr><th>Tháng</th><th class="num">Tồn theo sổ</th><th class="num">Tồn phải có</th><th class="num">Lệch lũy kế</th><th class="num">Phát sinh lệch trong tháng</th><th class="num">Số vấn đề</th></tr></thead><tbody>
       ${thang.map(t => `<tr><td>${t.m.slice(5)}/${t.m.slice(0, 4)}</td><td class="num">${f2(t.so)}</td><td class="num">${f2(t.tinh)}</td><td class="num ${Math.abs(t.lech) < 0.05 ? '' : 'neg'}">${f2(t.lech)}</td><td class="num ${Math.abs(t.moi) < 0.05 ? '' : 'neg'}">${f2(t.moi)}</td><td class="num">${t.nloi || ''}</td></tr>`).join('')}</tbody></table></div></div>`;
@@ -2061,7 +2061,7 @@ function khoiHub() {
     const chuaCD = 0, coCL = ps.filter(p => coCLset.has(p.id)).length;
     const thieuGD = k === 'XMU' ? ps.filter(p => p.dkThucTe == null && !p.dkTraTheoXuat && !p.canDoiTcId).length : k === 'XBA' ? 0 : 0;
     return `<div class="panel khoi" data-kmo="${k}" style="cursor:pointer;border-top:4px solid ${b.mau};margin:0">
-      <div class="pad" style="display:flex;gap:12px;align-items:flex-start"><div style="font-size:30px;line-height:1">${b.icon}</div><div style="flex:1"><div style="font-weight:700;font-size:16px">${b.ten}</div><div class="muted" style="font-size:12px">Hình thức: ${hs.join(', ') || '—'}</div></div><button class="btn sm pri" data-klap="${k}">+ Lập phiếu</button></div>
+      <div class="pad" style="display:flex;gap:12px;align-items:flex-start"><div style="font-size:30px;line-height:1">${b.icon}</div><div style="flex:1"><div style="font-weight:700;font-size:16px">${b.ten}</div><div class="muted" style="font-size:12px">Hình thức: ${esc(hs.join(', ') || '—')}</div></div><button class="btn sm pri" data-klap="${k}">+ Lập phiếu</button></div>
       <div class="pad" style="padding-top:0;font-size:12.5px"><div>Độ khô ghi sổ: <b>${b.ghiSo}</b></div>${b.doiChieu ? `<div>Độ khô đối chiếu: <b>${b.doiChieu}</b></div>` : ''}</div>
       <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:0 16px 14px">
         <div><div class="muted" style="font-size:11px">PHIẾU (THÁNG NÀY)</div><b>${ps.length}</b> <span class="muted">(${th.length})</span></div>
@@ -2101,9 +2101,9 @@ function khoiTrang(k) {
   const L = lists(), selx = (id, opts, cur, all) => `<select id="${id}"><option value="">${all}</option>${opts.map(o => `<option ${o === cur ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select>`;
   return `<div style="display:flex;align-items:center;gap:12px;margin-bottom:12px"><button class="btn sm" id="kh_back">← Các khối phiếu</button><div style="font-size:26px">${b.icon}</div><h2 style="margin:0;font-size:19px">${b.ten}</h2><span style="flex:1"></span>${b.chieu === 'X' && k !== 'XKH' && k !== 'XHH' ? '<button class="btn sm" id="kh_tinhlai">↻ Tính lại phiếu chênh lệch</button>' : ''}${b.nhom.length ? `<button class="btn pri" data-klap="${k}">+ Lập phiếu ${b.ten.toLowerCase()}</button>` : ''}</div>
     <div class="msg ok" style="margin-bottom:12px"><b>Độ khô ghi sổ:</b> ${b.ghiSo}${b.doiChieu ? ` · <b>Độ khô đối chiếu:</b> ${b.doiChieu}` : ''}${b.canDoi ? ' · chênh lệch cân đối ở <b>Cân đối</b>' : ''}</div>
-    <div class="panel"><div class="bar-f"><input type="search" id="kh_q" placeholder="Tìm số phiếu, ghi chú…" value="${esc(KH.q)}" style="min-width:180px"><label>Từ <input type="date" id="kh_f" value="${KH.from}"></label><label>đến <input type="date" id="kh_t" value="${KH.to}"></label>${selx('kh_kho', L.kho, KH.kho, 'Mọi kho')}${selx('kh_dot', L.dot, KH.dot, 'Mọi lô')}${hs.length > 1 ? selx('kh_ht', hs, KH.ht, 'Mọi hình thức') : ''}<span style="flex:1"></span><span class="muted">${ps.length} phiếu</span></div>
+    <div class="panel"><div class="bar-f"><input type="search" id="kh_q" placeholder="Tìm số phiếu, ghi chú…" value="${esc(KH.q)}" style="min-width:180px"><label>Từ <input type="date" id="kh_f" value="${esc(KH.from)}"></label><label>đến <input type="date" id="kh_t" value="${esc(KH.to)}"></label>${selx('kh_kho', L.kho, KH.kho, 'Mọi kho')}${selx('kh_dot', L.dot, KH.dot, 'Mọi lô')}${hs.length > 1 ? selx('kh_ht', hs, KH.ht, 'Mọi hình thức') : ''}<span style="flex:1"></span><span class="muted">${ps.length} phiếu</span></div>
     <div class="tw" style="max-height:calc(100vh - 290px)"><table class="g compact"><thead><tr>${C.map(c => `<th class="${c.num ? 'num' : ''}">${c.t}</th>`).join('')}</tr></thead><tbody>
-    ${ps.map(p => `<tr class="click" data-id="${p.id}">${C.map(c => `<td class="${c.num ? 'num' : ''}">${c.f(p) ?? ''}</td>`).join('')}</tr>`).join('') || `<tr><td colspan="${C.length}" class="empty">Chưa có phiếu. Bấm "+ Lập phiếu".</td></tr>`}
+    ${ps.map(p => `<tr class="click" data-id="${esc(p.id)}">${C.map(c => `<td class="${c.num ? 'num' : ''}">${c.f(p) ?? ''}</td>`).join('')}</tr>`).join('') || `<tr><td colspan="${C.length}" class="empty">Chưa có phiếu. Bấm "+ Lập phiếu".</td></tr>`}
     </tbody><tfoot><tr>${C.map((c, i) => `<td class="${c.num ? 'num' : ''}">${i === 0 ? 'Cộng' : c.sum ? f2(ps.reduce((a, p) => a + (c.sum(p) || 0), 0)) : ''}</td>`).join('')}</tr></tfoot></table></div></div>`;
 }
 // ---------- Lập phiếu theo kiểu nghiệp vụ ----------
@@ -2167,7 +2167,7 @@ function lapPhieu(kieu, pre) {
   modal(tieuDe, `<div class="msg ok" style="margin-bottom:12px"><b>Quy tắc độ khô:</b> ${K0.rule}</div><div class="form">
     <label for="lp_ht">Loại phiếu</label><select id="lp_ht">${hts.map(h => `<option value="${esc(h.ma)}" ${h.ma === (pre.ht || (hts[0] || {}).ma) ? 'selected' : ''}>${esc(h.ma)} — ${esc(h.ten)}</option>`).join('')}</select>
     <label for="lp_dot">Lô</label><select id="lp_dot">${loMo.map(l => `<option ${l === (pre.dot || loDf) ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>
-    <label for="lp_ngay">Ngày</label><input type="date" id="lp_ngay" value="${pre.ngay || todayISO()}">
+    <label for="lp_ngay">Ngày</label><input type="date" id="lp_ngay" value="${esc(pre.ngay || todayISO())}">
     <label for="lp_kho">${xk ? 'Kho xuất' : 'Kho nhập'}</label><div><select id="lp_kho" style="width:100%">${khoOptions(pre.kho || khoDf)}</select><div class="muted" id="lp_khm" style="font-size:12px;margin-top:3px"></div></div>
     ${K0.sx ? `<label for="lp_kl">KL gỗ keo (tấn)</label><input type="text" inputmode="decimal" id="lp_kl"><label for="lp_dn">Mẫu ĐN</label><input type="text" inputmode="decimal" id="lp_dn" placeholder="VD 0,4520"><label for="lp_dh">Mẫu ĐH</label><input type="text" inputmode="decimal" id="lp_dh" placeholder="để trống nếu không có">` : ''}
     ${xk ? `<label for="lp_dkx">Độ khô xuất (ghi sổ)</label><div><input type="text" inputmode="decimal" id="lp_dkx" placeholder="để trống = tự tính theo kho xuất"><div class="muted" id="lp_dkxm" style="font-size:12px;margin-top:3px"></div></div>` : ''}
@@ -2214,7 +2214,7 @@ function lapPhieu(kieu, pre) {
     if (!xk && !K0.sx && v.dk == null) err.push('Chưa nhập độ khô ghi sổ.');
     if (kieu === 'XUAT_TRA' && !v.theoXuat && num('#lp_dktt') == null) err.push('Trả mượn: nhập độ khô thực tế (giao dịch) hoặc tích "Lấy theo độ khô xuất" – số dư mượn tính theo số này.');
     if (K0.sx && v.dn == null && v.dh == null) err.push('Nhập sản xuất cần mẫu ĐN hoặc ĐH.');
-    if (dot && loDong(dot)) err.push(`Lô ${dot} đã đóng.`); if (daKhoa(v.ngay)) err.push(`Đã khóa sổ đến ${dVN(khoaDen())}.`);
+    if (dot && loDong(dot)) err.push(`Lô ${esc(dot)} đã đóng.`); if (daKhoa(v.ngay)) err.push(`Đã khóa sổ đến ${dVN(khoaDen())}.`);
     if (!err.length && xk) { const xv = kiemXuatVuot({ loai: 'XK', kho: v.kho, ngay: v.ngay, mt: v.mt, trangThai: 'THUC_TE' }, null); if (xv && (xv.chan || xvKey !== v.kho + v.ngay + v.mt)) { err.push(xv.msg); if (!xv.chan) xvKey = v.kho + v.ngay + v.mt; } }
     if (err.length) { g('#lp_err').innerHTML = `<div class="msg err">${err.join('<br>')}</div>`; return false; }
     const base = { ngay: v.ngay, ky: E.kyOf(v.ngay), dot, hinhThuc: ht, trangThai: 'THUC_TE', deleted: false, ghiChu: gc, doiTac: dt || undefined, createdAt: nowStr(), createdBy: curUser(), version: 1 };
@@ -2373,7 +2373,7 @@ VIEWS['tieu-hao'] = {
     const have = new Set(S.tieuHao.map(t => `${t.thang}|${t.dot}`));
     const miss = need.filter(k => !have.has(k));
     const kyTxt = k => (k && k.length >= 5 ? `${k.slice(0, k.length - 4)}/${k.slice(-4)}` : k);
-    return `${miss.length ? `<div class="msg err">Thiếu tỷ lệ tiêu hao cho: ${miss.map(k => { const [a, b] = k.split('|'); return `tháng ${kyTxt(a)} / lô ${b}`; }).join(', ')}. Các phiếu nhập sản xuất này đang không được tính vào tồn.</div>` : ''}
+    return `${miss.length ? `<div class="msg err">Thiếu tỷ lệ tiêu hao cho: ${miss.map(k => { const [a, b] = k.split('|'); return `tháng ${esc(kyTxt(a))} / lô ${esc(b)}`; }).join(', ')}. Các phiếu nhập sản xuất này đang không được tính vào tồn.</div>` : ''}
     <div class="panel"><header><h2>Tỷ lệ tiêu hao áp dụng</h2><span class="hint">Thay đổi tỷ lệ sẽ tính lại MT / BDMT các phiếu sản xuất của tháng – lô đó</span><button class="btn pri sm" id="thAdd">Thêm tỷ lệ</button></header>
     <table class="g"><thead><tr><th>Tháng</th><th>Lô</th><th class="num">Tỷ lệ (%)</th><th class="num">Số phiếu SX dùng</th><th class="num">MT sau tiêu hao</th><th></th></tr></thead><tbody>
     ${S.tieuHao.map((t, i) => { const ps = S.phieu.filter(p => p.loai === 'SX' && E.isActive(p) && p.ky === t.thang && p.dot === t.dot), thm = E.thMap(S.tieuHao); return `<tr><td>${esc(kyTxt(t.thang))}</td><td>${esc(t.dot)}</td><td class="num"><b>${E.fmt(t.tyLe * 100, 2)}</b></td><td class="num">${ps.length}</td><td class="num">${f2(ps.reduce((a, p) => a + E.calc(p, thm).sMT, 0))}</td>
@@ -2405,15 +2405,15 @@ function editTieuHao(i) {
   const ymOf = k => (k ? `${k.slice(-4)}-${String(k.slice(0, k.length - 4)).padStart(2, '0')}` : '');
   let xacNhan = false;
   modal(i >= 0 ? 'Sửa tỷ lệ tiêu hao' : 'Thêm tỷ lệ tiêu hao', `<div class="form">
-    <label for="th_m">Tháng</label><input type="month" id="th_m" value="${ymOf(t0.thang)}">
+    <label for="th_m">Tháng</label><input type="month" id="th_m" value="${esc(ymOf(t0.thang))}">
     <label for="th_lo">Lô</label><select id="th_lo">${(S.danhMuc.lo || []).map(l => `<option ${l.ma === t0.dot ? 'selected' : ''}>${esc(l.ma)}</option>`).join('')}</select>
-    <label for="th_tl">Tỷ lệ (%)</label><input type="text" inputmode="decimal" id="th_tl" value="${vnIn(t0.tyLe * 100)}">
+    <label for="th_tl">Tỷ lệ (%)</label><input type="text" inputmode="decimal" id="th_tl" value="${esc(vnIn(t0.tyLe * 100))}">
     <div class="full" id="th_msg"></div></div>`,
     [{ label: 'Huỷ' }, { label: 'Lưu', cls: 'pri', fn: d => {
       const ym = d.querySelector('#th_m').value, dot = d.querySelector('#th_lo').value, v = E.toNum(d.querySelector('#th_tl').value), box = d.querySelector('#th_msg');
       const thang = ym ? E.kyOf(ym + '-01') : '';
       const err = !thang ? 'Chưa chọn tháng.' : !dot ? 'Chưa chọn lô.' : v == null || v < 0 || v >= 100 ? 'Tỷ lệ phải từ 0 đến dưới 100%.' : S.tieuHao.some((x, j) => j !== i && x.thang === thang && x.dot === dot) ? 'Tháng – lô này đã có tỷ lệ.' : null;
-      if (err) { box.innerHTML = `<div class="msg err">${err}</div>`; return false; }
+      if (err) { box.innerHTML = `<div class="msg err">${esc(err)}</div>`; return false; }
       const nt = { thang, dot, tyLe: v / 100 }, newList = S.tieuHao.slice(); if (i >= 0) newList[i] = nt; else newList.push(nt);
       const keys = [...new Set([`${thang}|${dot}`].concat(i >= 0 ? [`${t0.thang}|${t0.dot}`] : []))];
       const a = anhHuongTH(S.tieuHao, newList, keys);
@@ -2447,7 +2447,7 @@ VIEWS['kiem-ke'] = {
       ${rows.map(r => `<tr><td>${esc(r.kho)}</td><td class="num">${f2(r.so)}</td><td class="num">${r.tt == null ? '—' : f2(r.tt)}</td><td class="num ${r.tt == null ? '' : sgn(-Math.abs(r.so - r.tt))}">${r.tt == null ? '—' : f2(r.so - r.tt)}</td></tr>`).join('')}
       </tbody></table><div class="pad muted">Tồn sổ tính đến hết dữ liệu hiện có, gồm mọi đợt. Nếu biên bản kiểm kê chỉ có số tổng, chọn kho "TẤT CẢ".</div></div>
       <div class="panel"><header><h2>Nhập biên bản kiểm kê</h2></header><div class="pad"><div class="form">
-        <label for="k_ngay">Ngày kiểm kê</label><input type="date" id="k_ngay" value="${todayISO()}">
+        <label for="k_ngay">Ngày kiểm kê</label><input type="date" id="k_ngay" value="${esc(todayISO())}">
         <label for="k_kho">Kho</label>${sel('k_kho', ['TẤT CẢ', ...L.kho], '')}
         <label for="k_bd">Tồn thực tế BDMT</label><input type="text" inputmode="decimal" autocomplete="off" step="0.01" id="k_bd">
         <label for="k_mt">Tồn thực tế MT</label><input type="text" inputmode="decimal" autocomplete="off" step="0.01" id="k_mt" placeholder="Không bắt buộc">
@@ -2486,12 +2486,12 @@ VIEWS['nghi-van'] = {
     const cnt = l => issues().filter(i => i.level === l && !S.reviewed[revKey(i)]).length;
     const rules = [...new Set(issues().map(i => i.rule))];
     return `<div class="panel"><div class="bar-f">
-      <select id="nlv"><option value="">Mọi mức (${openIssues().length})</option>${['CAO', 'TRUNG_BINH', 'THAP'].map(l => `<option value="${l}" ${NV.lv === l ? 'selected' : ''}>${LV[l]} (${cnt(l)})</option>`).join('')}</select>
-      <select id="nrule"><option value="">Mọi loại lỗi</option>${rules.map(r => `<option value="${r}" ${NV.rule === r ? 'selected' : ''}>${RULES[r] || r}</option>`).join('')}</select>
+      <select id="nlv"><option value="">Mọi mức (${openIssues().length})</option>${['CAO', 'TRUNG_BINH', 'THAP'].map(l => `<option value="${esc(l)}" ${NV.lv === l ? 'selected' : ''}>${LV[l]} (${cnt(l)})</option>`).join('')}</select>
+      <select id="nrule"><option value="">Mọi loại lỗi</option>${rules.map(r => `<option value="${esc(r)}" ${NV.rule === r ? 'selected' : ''}>${RULES[r] || r}</option>`).join('')}</select>
       <label><input type="checkbox" id="nshow" ${NV.show ? 'checked' : ''}> Hiện cả dòng đã xem xét</label>
       <span style="flex:1"></span><button class="btn sm" data-x="nv">Xuất Excel</button></div>
     <div class="tw"><table class="g"><thead><tr><th>Mức</th><th>Loại</th><th>Phiếu</th><th class="num">MT</th><th class="num">BDMT</th><th>Nhận xét</th><th>Xem xét</th></tr></thead><tbody>
-    ${list.slice(0, NV.lim).map(i => { const p = m.get(i.id), rv = S.reviewed[revKey(i)]; return `<tr class="${p ? 'click' : ''}" data-id="${i.id || ''}">
+    ${list.slice(0, NV.lim).map(i => { const p = m.get(i.id), rv = S.reviewed[revKey(i)]; return `<tr class="${p ? 'click' : ''}" data-id="${esc(i.id || '')}">
       <td><span class="lv ${i.level}">${LV[i.level]}</span></td><td>${RULES[i.rule] || i.rule}</td><td>${p ? `<b>${LOAI[p.loai]}</b> ${p.ngay}<br><span class="muted">${esc(p.kho)} · ${esc(p.hinhThuc)} · đợt ${esc(p.dot)}${p.src ? ' · dòng ' + p.src.row : ''}</span>` : ''}</td>
       <td class="num">${p ? f2(p.loai === 'SX' ? p.klGo : p.mt) : ''}</td><td class="num">${p && p.loai !== 'SX' ? f2(E.effBdmt(p)) : ''}</td>
       <td class="wrap">${esc(i.msg)}</td><td>${rv ? `<span class="muted" title="${esc(rv.note)}">Đã xem ${esc(rv.at)}</span> <button class="btn sm" data-unrv="${esc(revKey(i))}">Mở lại</button>` : `<button class="btn sm" data-rv="${esc(revKey(i))}">Đánh dấu đã xem</button>`}</td></tr>`; }).join('') || '<tr><td colspan="7" class="empty">Không còn nghi vấn nào.</td></tr>'}
@@ -2557,7 +2557,7 @@ function lkThuModal() {
   const ko = cur => khos.map(k => `<option value="${esc(k.ma)}" ${k.ma === cur ? 'selected' : ''}>${esc(k.ma)}</option>`).join('');
   modal('Chạy thử xuất – nhập (không ghi sổ)', `<div class="form">
     <label for="th_ht">Hình thức</label><select id="th_ht">${hs.map(h => `<option>${esc(h)}</option>`).join('')}</select>
-    <label for="th_ng">Ngày</label><input type="date" id="th_ng" value="${todayISO()}">
+    <label for="th_ng">Ngày</label><input type="date" id="th_ng" value="${esc(todayISO())}">
     <label for="th_kx">Kho xuất</label><select id="th_kx">${ko(khos[0] && khos[0].ma)}</select><label for="th_mx">MT xuất</label><input type="number" step="0.01" id="th_mx"><label for="th_dx">Độ khô xuất</label><input type="number" step="0.0001" id="th_dx" placeholder="VD 0,5000">
     <label for="th_kn">Kho nhập</label><select id="th_kn">${ko(khos[1] && khos[1].ma)}</select><label for="th_mn">MT nhập</label><input type="number" step="0.01" id="th_mn"><label for="th_dn">Độ khô nhập</label><input type="number" step="0.0001" id="th_dn" placeholder="trống = lấy theo độ khô xuất"></div>
     <div id="th_kq" style="margin-top:10px"></div><p class="muted">Dựng hai phiếu tạm rồi tính bằng đúng bộ máy của phần mềm (ghép cặp, độ khô, chênh lệch). Không lưu gì vào sổ.</p>`,
@@ -2592,8 +2592,8 @@ VIEWS['doi-chieu-lk'] = {
       const all = lkCap(), rows = LK.st ? all.filter(r => r.status === LK.st) : all, tong = rows.reduce((a, r) => a + (r.chenh || 0), 0);
       body = `<div class="bar-f"><select id="lk_kho"><option value="">Mọi kho</option>${khos.map(k => `<option ${LK.kho === k ? 'selected' : ''}>${esc(k)}</option>`).join('')}</select>
         <select id="lk_dot"><option value="">Mọi đợt</option>${dots.map(k => `<option ${LK.dot === k ? 'selected' : ''}>${esc(k)}</option>`).join('')}</select>
-        <input type="date" id="lk_tu" value="${LK.tu}"> – <input type="date" id="lk_den" value="${LK.den}">
-        <select id="lk_st"><option value="">Mọi trạng thái</option>${Object.keys(LK_ST).filter(k => all.some(r => r.status === k)).map(k => `<option value="${k}" ${LK.st === k ? 'selected' : ''}>${LK_ST[k]}</option>`).join('')}</select>
+        <input type="date" id="lk_tu" value="${esc(LK.tu)}"> – <input type="date" id="lk_den" value="${esc(LK.den)}">
+        <select id="lk_st"><option value="">Mọi trạng thái</option>${Object.keys(LK_ST).filter(k => all.some(r => r.status === k)).map(k => `<option value="${esc(k)}" ${LK.st === k ? 'selected' : ''}>${LK_ST[k]}</option>`).join('')}</select>
         <span style="flex:1"></span><button class="btn sm" id="lk_fix">↻ Tính lại phiếu CL</button><button class="btn sm" data-lkx="cap">Xuất Excel</button></div>
         <p>${lkTomTat(all)} <span class="muted">· ${all.length} cặp · tổng chênh lệch đang lọc ${f2(tong)} BDMT</span></p>
         <div class="tw"><table class="g"><thead><tr><th>Ngày</th><th>Hình thức</th><th>Đợt</th><th>Phiếu xuất</th><th class="num">MT xuất</th><th class="num">BDMT xuất</th><th>Phiếu nhập</th><th class="num">MT nhập</th><th class="num">BDMT nhập</th><th class="num">Chênh lệch</th><th class="num">Phiếu CL</th><th>Trạng thái</th></tr></thead><tbody>
@@ -2608,7 +2608,7 @@ VIEWS['doi-chieu-lk'] = {
         ${LK.dt ? `<select id="lk_ht">${hs.map(h => `<option value="${esc(h.ma)}" ${h.ma === LK.dtHt ? 'selected' : ''}>${esc(h.ma)}${dtOfHt(h.ma) ? ' – ' + esc(dtOfHt(h.ma).ten) : ''}</option>`).join('')}</select><span class="muted">${esc(LK.dtTen)}</span><span style="flex:1"></span><button class="btn sm" data-lkx="dt">Xuất Excel</button>` : ''}</div>
         ${LK.dt ? `<p>${lkTomTat(rows)} <span class="muted">· ${rows.length} dòng · số dư theo đối tác ${f2(tk(rows))} BDMT (${LK.dt.tu ? esc(LK.dt.tu.tat) : 'đối tác'} ${tk(rows) >= 0 ? 'đang mượn' : 'cho mượn'}) · chỉ so sánh, không ghi vào sổ</span></p>
         <div class="tw"><table class="g"><thead><tr><th>Ngày</th><th>Đối tác</th><th class="num">MT</th><th class="num">BDMT</th><th>Sổ mình</th><th class="num">MT</th><th class="num">BDMT</th><th class="num">Lệch BDMT</th><th>Trạng thái</th></tr></thead><tbody>
-        ${rows.map(r => { const q = r.dt || r.p; return `<tr class="${r.p ? 'click' : ''}" data-id="${r.p ? esc(r.p.id) : ''}"><td>${dVN(q.ngay)}</td><td>${r.dt ? esc(r.dt.so) : '—'}</td><td class="num">${r.dt ? f2(r.dt.mt) : ''}</td><td class="num">${r.dt ? f2(r.dt.bdmt) : ''}</td>
+        ${rows.map(r => { const q = r.dt || r.p; return `<tr class="${r.p ? 'click' : ''}" data-id="${esc(r.p ? esc(r.p.id) : '')}"><td>${dVN(q.ngay)}</td><td>${r.dt ? esc(r.dt.so) : '—'}</td><td class="num">${r.dt ? f2(r.dt.mt) : ''}</td><td class="num">${r.dt ? f2(r.dt.bdmt) : ''}</td>
           <td>${r.p ? esc(r.p.soCT || r.p.id) : '—'}</td><td class="num">${r.p ? f2(r.p.mt) : ''}</td><td class="num">${r.bdM == null ? '' : f2(r.bdM)}</td><td class="num">${r.dt && r.bdM != null ? f2(r.bdM - r.dt.bdmt) : ''}</td>
           <td><span class="lv ${lkXau(r.status) === 'err' ? 'CAO' : 'THAP'}">${LK_ST[r.status]}</span>${r.ghiChu.length ? `<br><span class="muted">${esc(r.ghiChu.join(' '))}</span>` : ''}</td></tr>`; }).join('') || '<tr><td colspan="9" class="empty">File không có phiếu.</td></tr>'}</tbody></table></div>`
         : '<div class="msg">Chọn file <b>Phiếu_muon_…json</b> do đối tác xuất (Sổ mượn → Xuất phiếu mượn). Phần mềm so từng phiếu theo mã/ngày/MT/BDMT với sổ của mình và liệt kê phiếu lệch hoặc thiếu ở một trong hai bên. Không sửa gì vào sổ; muốn nhận phiếu thì dùng Sổ mượn → Nhập phiếu mượn.</div>'}`;
@@ -2634,7 +2634,7 @@ VIEWS['doi-chieu'] = {
   html() {
     const opts = [['CUR', 'Dữ liệu hiện tại'], ...S.snapshots.map(s => [s.id, `${s.ten} (${s.createdAt})`])];
     if (!DC.a && S.snapshots.length) DC.a = S.snapshots[0].id;
-    const o = cur => opts.map(([v, t]) => `<option value="${v}" ${v === cur ? 'selected' : ''}>${esc(t)}</option>`).join('');
+    const o = cur => opts.map(([v, t]) => `<option value="${esc(v)}" ${v === cur ? 'selected' : ''}>${esc(t)}</option>`).join('');
     const r = DC.res;
     let out = '';
     if (r) {
@@ -2697,7 +2697,7 @@ VIEWS['nhat-ky'] = {
   html() {
     return `<div class="panel"><header><h2>Nhật ký thao tác</h2><span class="hint">${S.log.length} dòng · không sửa, không xoá được</span></header>
     <div class="tw"><table class="g"><thead><tr><th>Thời điểm</th><th>Thao tác</th><th>Phiếu</th><th>Chi tiết</th></tr></thead><tbody>
-    ${(() => { const PM = new Map(S.phieu.map(x => [x.id, x])); return S.log.slice(0, 1000).map(l => { const p = l.id && PM.get(l.id); return `<tr class="${p ? 'click' : ''}" data-id="${p ? p.id : ''}"><td class="muted">${esc(l.at)}</td><td>${esc(l.action)}</td><td>${p ? `${LOAI[p.loai]} ${p.ngay}` : ''}</td><td class="wrap">${esc(l.detail)}</td></tr>`; }).join('') || '<tr><td colspan="4" class="empty">Chưa có thao tác nào.</td></tr>'; })()}
+    ${(() => { const PM = new Map(S.phieu.map(x => [x.id, x])); return S.log.slice(0, 1000).map(l => { const p = l.id && PM.get(l.id); return `<tr class="${p ? 'click' : ''}" data-id="${esc(p ? p.id : '')}"><td class="muted">${esc(l.at)}</td><td>${esc(l.action)}</td><td>${p ? `${LOAI[p.loai]} ${p.ngay}` : ''}</td><td class="wrap">${esc(l.detail)}</td></tr>`; }).join('') || '<tr><td colspan="4" class="empty">Chưa có thao tác nào.</td></tr>'; })()}
     </tbody></table></div></div>`;
   }, bind: bindRowOpen,
 };
@@ -2707,23 +2707,23 @@ VIEWS['cai-dat'] = {
   html() {
     const c = cfg(), L = lists();
     return ltPanel() + `<div class="grid2"><div class="panel"><header><h2>Quy tắc kiểm tra</h2></header><div class="pad"><div class="form">
-      <label for="c_min">Độ khô tối thiểu</label><input type="text" inputmode="decimal" autocomplete="off" step="0.01" id="c_min" value="${c.doKhoMin}">
-      <label for="c_max">Độ khô tối đa</label><input type="text" inputmode="decimal" autocomplete="off" step="0.01" id="c_max" value="${c.doKhoMax}">
-      <label for="c_dk">Sai lệch độ khô ngầm cho phép</label><input type="text" inputmode="decimal" autocomplete="off" step="0.0001" id="c_dk" value="${c.dkTol}">
+      <label for="c_min">Độ khô tối thiểu</label><input type="text" inputmode="decimal" autocomplete="off" step="0.01" id="c_min" value="${esc(c.doKhoMin)}">
+      <label for="c_max">Độ khô tối đa</label><input type="text" inputmode="decimal" autocomplete="off" step="0.01" id="c_max" value="${esc(c.doKhoMax)}">
+      <label for="c_dk">Sai lệch độ khô ngầm cho phép</label><input type="text" inputmode="decimal" autocomplete="off" step="0.0001" id="c_dk" value="${esc(c.dkTol)}">
 
-      <label for="c_day">Lệch ngày tối đa khi ghép cặp</label><input type="text" inputmode="decimal" autocomplete="off" id="c_day" value="${c.pairDayTol}">
-      <label for="c_tol">Sai số khi đối chiếu tách/gộp (MT)</label><input type="text" inputmode="decimal" autocomplete="off" step="0.01" id="c_tol" value="${c.diffTol}">
-      <label for="c_dkcl">Chênh độ khô xuất so với nhập lô (cảnh báo)</label><input type="text" inputmode="decimal" autocomplete="off" step="0.001" id="c_dkcl" value="${c.dkChenhLo}">
-      <label for="c_dcn">Ngưỡng tổng DC / tổng nhập lô (%)</label><input type="text" inputmode="decimal" autocomplete="off" step="0.01" id="c_dcn" value="${vnIn(c.dcNguong * 100)}">
-      <label for="c_mds">Dung sai tất toán mượn (BDMT)</label><input type="text" inputmode="decimal" autocomplete="off" step="0.01" id="c_mds" value="${c.muonDungSai}">
-      <label for="c_tdcl" hidden>Tự động phiếu chênh lệch</label><label hidden><input type="checkbox" id="c_tdcl" ${c.tuDongChenhLech === true ? 'checked' : ''}></label><input type="date" id="c_tdtn" value="${c.tuDongTuNgay || ''}" hidden>
-      <label for="c_hhdm">Định mức hao hụt (% BDMT tồn / tháng)</label><input type="text" inputmode="decimal" id="c_hhdm" value="${c.haoHutDinhMuc ?? 0.3}">
-      <label for="c_hhvc">Định mức hao hụt vận chuyển (% BDMT mỗi lần bốc xếp)</label><input type="text" inputmode="decimal" id="c_hhvc" value="${c.haoHutVanChuyen ?? 0}">
+      <label for="c_day">Lệch ngày tối đa khi ghép cặp</label><input type="text" inputmode="decimal" autocomplete="off" id="c_day" value="${esc(c.pairDayTol)}">
+      <label for="c_tol">Sai số khi đối chiếu tách/gộp (MT)</label><input type="text" inputmode="decimal" autocomplete="off" step="0.01" id="c_tol" value="${esc(c.diffTol)}">
+      <label for="c_dkcl">Chênh độ khô xuất so với nhập lô (cảnh báo)</label><input type="text" inputmode="decimal" autocomplete="off" step="0.001" id="c_dkcl" value="${esc(c.dkChenhLo)}">
+      <label for="c_dcn">Ngưỡng tổng DC / tổng nhập lô (%)</label><input type="text" inputmode="decimal" autocomplete="off" step="0.01" id="c_dcn" value="${esc(vnIn(c.dcNguong * 100))}">
+      <label for="c_mds">Dung sai tất toán mượn (BDMT)</label><input type="text" inputmode="decimal" autocomplete="off" step="0.01" id="c_mds" value="${esc(c.muonDungSai)}">
+      <label for="c_tdcl" hidden>Tự động phiếu chênh lệch</label><label hidden><input type="checkbox" id="c_tdcl" ${c.tuDongChenhLech === true ? 'checked' : ''}></label><input type="date" id="c_tdtn" value="${esc(c.tuDongTuNgay || '')}" hidden>
+      <label for="c_hhdm">Định mức hao hụt (% BDMT tồn / tháng)</label><input type="text" inputmode="decimal" id="c_hhdm" value="${esc(c.haoHutDinhMuc ?? 0.3)}">
+      <label for="c_hhvc">Định mức hao hụt vận chuyển (% BDMT mỗi lần bốc xếp)</label><input type="text" inputmode="decimal" id="c_hhvc" value="${esc(c.haoHutVanChuyen ?? 0)}">
       <label>Cách lập phiếu hao hụt vận chuyển</label><div><label><input type="radio" name="c_vccd" value="THU_CONG" ${(c.vcCheDo || 'THU_CONG') !== 'TU_DONG' ? 'checked' : ''}> Thủ công định kỳ (nhắc, bấm lập từng tháng hoặc lập tất cả)</label><br><label><input type="radio" name="c_vccd" value="TU_DONG" ${c.vcCheDo === 'TU_DONG' ? 'checked' : ''}> Tự động khi lập phiếu (cập nhật phiếu hao hụt của tháng mỗi khi lưu phiếu áp dụng)</label></div>
-      <label>Phiếu áp dụng định mức vận chuyển <span class="muted">(bắt buộc chọn khi định mức &gt; 0)</span></label><div>${['TC', 'TTXB', 'MUON_DN', 'MUON_QS', 'MUON_QC', 'MUON_DH'].map(ma => `<label style="margin-right:12px"><input type="checkbox" class="c_vcht" value="${ma}" ${(c.vcHinhThuc || ['TC', 'TTXB', 'MUON_DN', 'MUON_QS', 'MUON_QC', 'MUON_DH']).includes(ma) ? 'checked' : ''}> ${ma} – ${esc(htTen(ma))}</label>`).join('')}</div>
-      <label for="c_cxa">Xuất vượt tồn</label><select id="c_cxa">${[['CANH_BAO', 'Cảnh báo – bấm Lưu lần nữa mới ghi'], ['CHAN', 'Chặn – không cho ghi'], ['KHONG', 'Không kiểm tra']].map(([v, t]) => `<option value="${v}" ${(c.xuatVuot || (c.chanXuatAm === false ? 'KHONG' : 'CANH_BAO')) === v ? 'selected' : ''}>${t}</option>`).join('')}</select>
+      <label>Phiếu áp dụng định mức vận chuyển <span class="muted">(bắt buộc chọn khi định mức &gt; 0)</span></label><div>${['TC', 'TTXB', 'MUON_DN', 'MUON_QS', 'MUON_QC', 'MUON_DH'].map(ma => `<label style="margin-right:12px"><input type="checkbox" class="c_vcht" value="${esc(ma)}" ${(c.vcHinhThuc || ['TC', 'TTXB', 'MUON_DN', 'MUON_QS', 'MUON_QC', 'MUON_DH']).includes(ma) ? 'checked' : ''}> ${ma} – ${esc(htTen(ma))}</label>`).join('')}</div>
+      <label for="c_cxa">Xuất vượt tồn</label><select id="c_cxa">${[['CANH_BAO', 'Cảnh báo – bấm Lưu lần nữa mới ghi'], ['CHAN', 'Chặn – không cho ghi'], ['KHONG', 'Không kiểm tra']].map(([v, t]) => `<option value="${esc(v)}" ${(c.xuatVuot || (c.chanXuatAm === false ? 'KHONG' : 'CANH_BAO')) === v ? 'selected' : ''}>${t}</option>`).join('')}</select>
       <label for="c_clc">Chặn ghi sổ khi lỗi mức Cao</label><label><input type="checkbox" id="c_clc" ${c.chanLoiCao !== false ? 'checked' : ''}> Độ khô ngoài khoảng, thiếu tỷ lệ tiêu hao… (tắt khi đang chuyển dữ liệu cũ)</label>
-      <label for="c_tl">Hàng tồn lâu (ngày)</label><input type="text" inputmode="decimal" autocomplete="off" step="1" id="c_tl" value="${c.tonLauNgay}">
+      <label for="c_tl">Hàng tồn lâu (ngày)</label><input type="text" inputmode="decimal" autocomplete="off" step="1" id="c_tl" value="${esc(c.tonLauNgay)}">
       <div class="full muted" style="font-size:12.5px">Kho nhà máy: <b>${esc(c.khoNhaMay)}</b> · Kho xuất bán: <b>${esc((c.khoXuatBan || [c.khoTrungChuyen]).join(', '))}</b> · TTXB: <b>${esc(c.ttxbCodes.join(', ') || '—')}</b> · Cần phiếu đối ứng: <b>${esc(c.noiBo.join(', ') || '—')}</b>. Thay đổi ở mục <a href="#danh-muc">Danh mục</a>.</div>
       <div class="full"><button class="btn pri" id="c_save">Lưu quy tắc</button></div></div></div></div>
       <div class="panel"><header><h2>Sao lưu và khôi phục</h2></header><div class="pad">
@@ -2804,7 +2804,7 @@ VIEWS['can-doi'] = {
     const sumBD = a => a.reduce((s, p) => s + (E.effBdmt(p) || 0), 0), sumMT = a => a.reduce((s, p) => s + (p.mt || 0), 0);
     const tblP = (title, arr, set, tag) => `<div class="panel"><header><h2>${title}</h2><span class="hint">${arr.filter(p => set.has(p.id)).length}/${arr.length} chọn</span><button class="btn sm" data-all="${tag}">Chọn hết</button><button class="btn sm" data-none="${tag}">Bỏ chọn</button></header>
       <div class="tw" style="max-height:46vh"><table class="g compact nostick"><thead><tr><th></th><th>Ngày</th><th>Hình thức</th><th>Lô</th><th class="num">MT</th><th class="num">Độ khô</th><th class="num">BDMT</th></tr></thead><tbody>
-      ${arr.slice(0, CD.lim || 400).map(p => `<tr class="${p.canDoiId ? 'plan' : ''}"><td><input type="checkbox" class="cdk" data-tag="${tag}" data-id="${p.id}" ${set.has(p.id) ? 'checked' : ''} ${p.canDoiId ? 'disabled title="Đã cân đối"' : ''}></td><td>${dVN(p.ngay)}</td><td>${esc(p.hinhThuc)}</td><td>${esc(p.dot)}</td><td class="num">${f2(p.mt)}</td><td class="num">${f4(p.doKho)}</td><td class="num">${f2(E.effBdmt(p))}</td></tr>`).join('') || '<tr><td colspan="7" class="empty">Không có phiếu.</td></tr>'}
+      ${arr.slice(0, CD.lim || 400).map(p => `<tr class="${p.canDoiId ? 'plan' : ''}"><td><input type="checkbox" class="cdk" data-tag="${tag}" data-id="${esc(p.id)}" ${set.has(p.id) ? 'checked' : ''} ${p.canDoiId ? 'disabled title="Đã cân đối"' : ''}></td><td>${dVN(p.ngay)}</td><td>${esc(p.hinhThuc)}</td><td>${esc(p.dot)}</td><td class="num">${f2(p.mt)}</td><td class="num">${f4(p.doKho)}</td><td class="num">${f2(E.effBdmt(p))}</td></tr>`).join('') || '<tr><td colspan="7" class="empty">Không có phiếu.</td></tr>'}
       ${arr.length > (CD.lim || 400) ? `<tr><td colspan="7" class="muted" style="white-space:normal">Đang hiện ${CD.lim || 400} / ${arr.length} phiếu cũ nhất – lọc Từ / đến ngày để thu hẹp ("Chọn hết" chọn cả phiếu chưa hiện).</td></tr>` : ''}
       </tbody><tfoot><tr><td></td><td colspan="3">Cộng phiếu chọn</td><td class="num">${f2(sumMT(arr.filter(p => set.has(p.id))))}</td><td></td><td class="num">${f2(sumBD(arr.filter(p => set.has(p.id))))}</td></tr></tfoot></table></div></div>`;
     if (CD.tab === 'kho') {
@@ -2816,7 +2816,7 @@ VIEWS['can-doi'] = {
       const sn = nh.filter(p => CD.selN.has(p.id)), sx = xu.filter(p => CD.selX.has(p.id)), sxb = sx.filter(p => p.hinhThuc === 'XB');
       const nBD = sumBD(sn), xBD = sumBD(sx), remain = nBD - xBD, base = sxb.length ? sxb : sx, dkXB = sumMT(base) > 0 ? sumBD(base) / sumMT(base) : null;
       return tabs + `<div class="panel"><div class="bar-f"><label>Kho <select id="cd_kho">${khos.map(k => `<option ${k === CD.kho ? 'selected' : ''}>${esc(k)}</option>`).join('')}</select></label>
-        <label>Từ <input type="date" id="cd_tu" value="${CD.tu}"></label><label>đến <input type="date" id="cd_den" value="${CD.den}"></label>
+        <label>Từ <input type="date" id="cd_tu" value="${esc(CD.tu)}"></label><label>đến <input type="date" id="cd_den" value="${esc(CD.den)}"></label>
         <label><input type="checkbox" id="cd_done" ${CD.showDone ? 'checked' : ''}> Hiện phiếu đã cân đối</label></div>
         ${true ? `<div class="msg ok" style="margin:10px 16px 0">Kho <b>${esc(CD.kho)}</b> cân đối <b>theo tàu</b>: sau mỗi tàu chọn các phiếu nhập và xuất bán của tàu – phiếu cân đối đưa kho về 0 cả <b>BDMT</b> (chuyển phần chênh về kho nhà máy theo độ khô xuất bán) và <b>MT</b> (phần MT còn lại do chênh cân – giám định ghi phiếu cân bằng MT tại kho). Phiếu tự động không chọn được ở đây.</div>` : ''}
         ${autoTu !== '9999' ? `<div class="msg warn" style="margin:10px 16px 0">Từ ngày <b>${dVN(autoTu)}</b> chênh lệch được xử lý bằng <b>phiếu tự động</b> (chênh lệch trung chuyển / trao đổi / trả mượn, cân bằng độ khô khi xuất bán) – màn hình này chỉ cân đối phiếu <b>trước ngày ${dVN(autoTu)}</b> để không tính hai lần. Phiếu tự động không chọn được ở đây.</div>` : ''}
@@ -2855,7 +2855,7 @@ VIEWS['can-doi'] = {
       const last = ps.map(p => p.ngay).sort().pop(), c0 = cfg(), htTD = (S.danhMuc.hinhThuc.find(h => h.nhom === 'TRAO_DOI') || {}).ma || 'TĐ';
       const khoDf = ch > 0 ? ((sn[0] || {}).kho || c0.khoNhaMay) : ((sg[0] || {}).kho || c0.khoNhaMay);
       modal('Ghi phiếu cân đối trao đổi', `<p>Chênh ${f2(ch)} BDMT (${ch > 0 ? 'HAK nhận nhiều hơn giao → ghi <b>xuất bù</b>' : 'HAK giao nhiều hơn nhận → ghi <b>nhập bù</b>'}) ${f2(Math.abs(ch) / dk)} MT, độ khô ${f4(dk)}.</p>
-        <div class="form"><label for="tg_ngay">Ngày ghi</label><input type="date" id="tg_ngay" value="${last}"><label for="tg_kho">Kho ghi</label><select id="tg_kho">${khoOptions(khoDf)}</select>
+        <div class="form"><label for="tg_ngay">Ngày ghi</label><input type="date" id="tg_ngay" value="${esc(last)}"><label for="tg_kho">Kho ghi</label><select id="tg_kho">${khoOptions(khoDf)}</select>
         <label for="tg_dot">Lô</label><select id="tg_dot">${(S.danhMuc.lo || []).filter(l => l.trangThai !== 'DONG').map(l => `<option ${l.ma === (ps[ps.length - 1] || {}).dot ? 'selected' : ''}>${esc(l.ma)}</option>`).join('')}</select></div>`,
         [{ label: 'Huỷ' }, { label: 'Ghi phiếu', cls: 'pri', fn: d => {
           const ngay = d.querySelector('#tg_ngay').value, kho = d.querySelector('#tg_kho').value, dot = d.querySelector('#tg_dot').value;
@@ -2893,7 +2893,7 @@ VIEWS['can-doi'] = {
       modal(`Cân đối kho ${CD.kho}`, `<div class="kv"><span>BDMT nhập (${sn.length} phiếu)</span><b class="num">${f2(sB(sn))}</b><span>BDMT xuất (${sx.length} phiếu)</span><b class="num">${f2(sB(sx))}</b><span>Còn lệch</span><b class="num ${sgn(remain)}">${f2(remain)} BDMT</b><span>Độ khô xuất bán</span><b class="num">${f4(dk)}</b><span>Lượng tươi quy đổi</span><b class="num">${f2(Math.abs(remain / dk))} MT</b></div>
         <div class="msg warn">Sẽ ghi: <b>xuất ${esc(from)}</b> → <b>nhập ${esc(to)}</b>, hình thức CDXB. ${sn.length + sx.length} phiếu được đánh dấu đã cân đối.</div>
         ${Math.abs((sM(sn) - sM(sx)) - (pos ? 1 : -1) * Math.abs(remain / dk)) >= 0.005 ? `<div class="msg ok">MT nhập − xuất = ${f2(sM(sn) - sM(sx))}; sau khi chuyển phần BDMT còn <b>${f2((sM(sn) - sM(sx)) - (pos ? 1 : -1) * Math.abs(remain / dk))} MT</b> (chênh cân – giám định) → ghi thêm <b>phiếu cân bằng MT</b> tại kho ${esc(CD.kho)} (BDMT 0) để kho về 0 cả MT.</div>` : ''}
-        <div class="form"><label for="cg_ngay">Ngày ghi phiếu</label><input type="date" id="cg_ngay" value="${last}"><label for="cg_dot">Lô</label><select id="cg_dot">${loMoList(dotDf).map(d => `<option ${d === dotDf ? 'selected' : ''}>${esc(d)}</option>`).join('')}</select></div>`,
+        <div class="form"><label for="cg_ngay">Ngày ghi phiếu</label><input type="date" id="cg_ngay" value="${esc(last)}"><label for="cg_dot">Lô</label><select id="cg_dot">${loMoList(dotDf).map(d => `<option ${d === dotDf ? 'selected' : ''}>${esc(d)}</option>`).join('')}</select></div>`,
         [{ label: 'Huỷ' }, { label: 'Ghi phiếu cân đối', cls: 'pri', fn: d => {
           const ngay = d.querySelector('#cg_ngay').value || last, dot = d.querySelector('#cg_dot').value; if (loDong(dot)) { toast('Lô đã đóng.'); return false; } if (chanKhoa(ngay, 'lập phiếu cân đối')) return false;
           snapshotUndo();
@@ -2981,7 +2981,7 @@ VIEWS['pivot'] = {
   html() {
     const r = pvBuild(), mea = PV.mea.filter(k => PV_MEA[k]);
     const views = S.pivotViews || [];
-    const dimOpts = (cur, blank) => `${blank ? `<option value="">${blank}</option>` : ''}${Object.entries(PV_DIM).map(([k, [t]]) => `<option value="${k}" ${cur === k ? 'selected' : ''}>${t}</option>`).join('')}`;
+    const dimOpts = (cur, blank) => `${blank ? `<option value="">${blank}</option>` : ''}${Object.entries(PV_DIM).map(([k, [t]]) => `<option value="${esc(k)}" ${cur === k ? 'selected' : ''}>${t}</option>`).join('')}`;
     const fmtM = (k, a) => { const v = PV_MEA[k][1](a), f = PV_MEA[k][2]; return v == null ? '' : f === 'n4' ? f4(v) : f === 'n0' ? String(v) : f2(v); };
     const cls = (k, a) => { const v = PV_MEA[k][1](a); return /cl|cuoi|dau/.test(k) ? sgn(v) : ''; };
     const groups = PV.col ? [...r.colVals, 'all'] : ['all'];
@@ -2994,8 +2994,8 @@ VIEWS['pivot'] = {
       <span style="flex:1"></span><button class="btn sm" id="pv_xls">Xuất Excel</button><button class="btn sm" id="pv_print">In / PDF</button></div>
       <div class="bar-f"><label>Hàng</label><select class="pvr" data-i="0">${dimOpts(PV.rows[0])}</select>→<select class="pvr" data-i="1">${dimOpts(PV.rows[1], '—')}</select>→<select class="pvr" data-i="2">${dimOpts(PV.rows[2], '—')}</select>
         <label style="margin-left:10px">Cột</label><select id="pv_col">${dimOpts(PV.col, 'Không chia cột')}</select>
-        <div style="position:relative;display:inline-block"><button class="btn sm" id="pv_mb">Chỉ tiêu (${mea.length}) ▾</button><div class="pop" id="pv_mp" hidden>${Object.entries(PV_MEA).map(([k, [t]]) => `<label><input type="checkbox" class="pvme" value="${k}" ${mea.includes(k) ? 'checked' : ''}> ${t}</label>`).join('')}</div></div></div>
-      <div class="bar-f"><label>Từ <input type="date" id="pv_from" value="${PV.from}"></label><label>đến <input type="date" id="pv_to" value="${PV.to}"></label>
+        <div style="position:relative;display:inline-block"><button class="btn sm" id="pv_mb">Chỉ tiêu (${mea.length}) ▾</button><div class="pop" id="pv_mp" hidden>${Object.entries(PV_MEA).map(([k, [t]]) => `<label><input type="checkbox" class="pvme" value="${esc(k)}" ${mea.includes(k) ? 'checked' : ''}> ${t}</label>`).join('')}</div></div></div>
+      <div class="bar-f"><label>Từ <input type="date" id="pv_from" value="${esc(PV.from)}"></label><label>đến <input type="date" id="pv_to" value="${esc(PV.to)}"></label>
         ${pvMulti('kho', 'Kho')}${pvMulti('dot', 'Lô')}${pvMulti('hinhThuc', 'Hình thức')}${pvMulti('loai', 'Loại phiếu')}${pvMulti('nhomHT', 'Nhóm')}${pvMulti('doiTac', 'Đối tác')}${pvMulti('thang', 'Tháng')}
         <label><input type="checkbox" id="pv_hz" ${PV.hideZero ? 'checked' : ''}> Ẩn dòng bằng 0</label>
         <button class="btn sm" id="pv_open">Mở hết</button><button class="btn sm" id="pv_close">Thu gọn</button>${Object.values(PV.f).some(v => v && v.length) ? '<button class="btn sm" id="pv_clr">Bỏ lọc</button>' : ''}</div>
@@ -3446,7 +3446,7 @@ function gbcCaiDatHtml() {
         <label for="gb_url">Địa chỉ Web App</label><input id="gb_url" value="${esc(cf.url)}" placeholder="https://script.google.com/macros/s/…/exec">
         <div class="full muted">Lấy trong Apps Script: Triển khai → Quản lý triển khai → sao chép URL ứng dụng web (kết thúc bằng /exec).</div>
         <label for="gb_dv">Đơn vị báo cáo</label><select id="gb_dv">${GBC_DONVI.map(d => `<option ${d === cf.donVi ? 'selected' : ''}>${esc(d)}</option>`).join('')}</select>
-        ${(S.danhMuc.kho || []).map(k => `<label>Kho ${esc(k.ma)}</label><select data-gbk="${esc(k.ma)}">${GBC_COT.map(([c, t]) => `<option value="${c}" ${cf.map[k.ma] === c ? 'selected' : ''}>${t}</option>`).join('')}</select>`).join('')}
+        ${(S.danhMuc.kho || []).map(k => `<label>Kho ${esc(k.ma)}</label><select data-gbk="${esc(k.ma)}">${GBC_COT.map(([c, t]) => `<option value="${esc(c)}" ${cf.map[k.ma] === c ? 'selected' : ''}>${t}</option>`).join('')}</select>`).join('')}
         <div class="full"><button class="btn sm" id="gb_luu">Lưu cài đặt</button></div>
       </div></details></div>`;
 }
@@ -3555,12 +3555,12 @@ VIEWS['so-nhat-ky'] = {
     if (ym && loc0) out.push({ sub: `Cộng tháng ${ym.slice(5)}/${ym.slice(0, 4)}`, v: mm, t: tB });
     const nm = x => (x ? f2(x) : '');
     const body = out.slice(0, NKK.lim).map(r => r.sub ? `<tr class="sub"><td colspan="8">${r.sub}</td><td class="num">${f2(r.v[0])}</td><td class="num">${f2(r.v[1])}</td><td class="num">${f2(r.v[2])}</td><td class="num">${f2(r.v[3])}</td><td></td><td class="num">${f2(r.t)}</td><td></td></tr>`
-      : `<tr class="click" data-id="${r.p.id}"><td class="num muted">${''}</td><td>${dVN(r.p.ngay)}</td><td><b>${esc(r.p.soCT || '')}</b></td><td>${esc(kieuOf(r.p))}</td><td>${esc(r.p.hinhThuc)}</td><td>${esc(r.p.kho)}</td><td class="muted">${esc(r.du)}</td><td>${esc(r.p.dot)}</td><td class="num">${nm(r.v[0])}</td><td class="num">${nm(r.v[1])}</td><td class="num">${nm(r.v[2])}</td><td class="num">${nm(r.v[3])}</td><td class="num">${f4((r.v[0] || r.v[2]) > 0 && (r.v[1] || r.v[3]) > 0 ? (r.v[1] || r.v[3]) / (r.v[0] || r.v[2]) : null)}</td><td class="num ${sgn(r.t)}"><b>${f2(r.t)}</b></td><td class="wrap muted">${esc((r.p.ghiChu || '').slice(0, 140))}</td></tr>`).join('');
+      : `<tr class="click" data-id="${esc(r.p.id)}"><td class="num muted">${''}</td><td>${dVN(r.p.ngay)}</td><td><b>${esc(r.p.soCT || '')}</b></td><td>${esc(kieuOf(r.p))}</td><td>${esc(r.p.hinhThuc)}</td><td>${esc(r.p.kho)}</td><td class="muted">${esc(r.du)}</td><td>${esc(r.p.dot)}</td><td class="num">${nm(r.v[0])}</td><td class="num">${nm(r.v[1])}</td><td class="num">${nm(r.v[2])}</td><td class="num">${nm(r.v[3])}</td><td class="num">${f4((r.v[0] || r.v[2]) > 0 && (r.v[1] || r.v[3]) > 0 ? (r.v[1] || r.v[3]) / (r.v[0] || r.v[2]) : null)}</td><td class="num ${sgn(r.t)}"><b>${f2(r.t)}</b></td><td class="wrap muted">${esc((r.p.ghiChu || '').slice(0, 140))}</td></tr>`).join('');
     let i = 0; const bodyN = body.replace(/<td class="num muted"><\/td>/g, () => `<td class="num muted">${++i}</td>`);
     const sel2 = (id, opts, cur, all) => `<select id="${id}"><option value="">${all}</option>${opts.map(o => `<option ${o === cur ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select>`;
     return `<div class="panel"><div class="bar-f">
       <input type="search" id="nk_q" placeholder="Tìm số phiếu, diễn giải…" value="${esc(NKK.q)}" style="min-width:200px">
-      <label>Từ <input type="date" id="nk_f" value="${NKK.from}"></label><label>đến <input type="date" id="nk_t" value="${NKK.to}"></label>
+      <label>Từ <input type="date" id="nk_f" value="${esc(NKK.from)}"></label><label>đến <input type="date" id="nk_t" value="${esc(NKK.to)}"></label>
       ${sel2('nk_k', L.kho, NKK.kho, 'Mọi kho')}${sel2('nk_d', L.dot, NKK.dot, 'Mọi lô')}${sel2('nk_h', L.hinhThuc, NKK.ht, 'Mọi hình thức')}${sel2('nk_ki', kieus, NKK.kieu, 'Mọi kiểu phiếu')}
       <span style="flex:1"></span><span class="muted">${n} phiếu</span><button class="btn sm" id="nk_in">In / PDF</button><button class="btn sm pri" id="nk_x">Xuất Excel</button></div>
       <div class="ledger" style="grid-template-columns:repeat(4,minmax(0,1fr));margin:12px 16px">
@@ -3592,8 +3592,8 @@ VIEWS['bao-cao'] = {
     const kOpts = BC.kind === 'can' || BC.kind === 'cancT' ? trams : L.kho;
     if (BC.kind === 'the' && !BC.kho) BC.kho = L.kho[0] || '';
     return `<div class="panel"><div class="bar-f">
-      <select id="bk">${Object.entries(BC_KINDS).map(([k, t]) => `<option value="${k}" ${BC.kind === k ? 'selected' : ''}>${t}</option>`).join('')}</select>
-      ${BC.kind === 'dgl' ? `<label>Tháng <input type="month" id="bto" value="${(BC.to || endOfMonth(prevMonth())).slice(0, 7)}"></label>` : BC.kind === 'lo' ? `<label>Đến ngày <input type="date" id="bden" value="${BC.den || todayISO()}"></label>` : BC.kind === 'cdxb' ? `<label>Lũy kế đến ngày <input type="date" id="bto" value="${BC.to || todayISO()}"></label>` : `<label>Từ <input type="date" id="bfrom" value="${BC.from}"></label><label>đến <input type="date" id="bto" value="${BC.to}"></label>`}
+      <select id="bk">${Object.entries(BC_KINDS).map(([k, t]) => `<option value="${esc(k)}" ${BC.kind === k ? 'selected' : ''}>${t}</option>`).join('')}</select>
+      ${BC.kind === 'dgl' ? `<label>Tháng <input type="month" id="bto" value="${esc((BC.to || endOfMonth(prevMonth())).slice(0, 7))}"></label>` : BC.kind === 'lo' ? `<label>Đến ngày <input type="date" id="bden" value="${esc(BC.den || todayISO())}"></label>` : BC.kind === 'cdxb' ? `<label>Lũy kế đến ngày <input type="date" id="bto" value="${esc(BC.to || todayISO())}"></label>` : `<label>Từ <input type="date" id="bfrom" value="${esc(BC.from)}"></label><label>đến <input type="date" id="bto" value="${esc(BC.to)}"></label>`}
       ${`<select id="bkho">${BC.kind === 'the' ? '' : `<option value="">${BC.kind === 'can' || BC.kind === 'cancT' ? 'Mọi trạm cân' : 'Mọi kho'}</option>`}${kOpts.map(k => `<option ${BC.kho === k ? 'selected' : ''}>${esc(k)}</option>`).join('')}</select>`}
       ${['nxt', 'the', 'ct', 'muonCT', 'dcCT', 'kql', 'nkk'].includes(BC.kind) ? sel('bdot', L.dot, BC.dot, 'Mọi lô') : ''}
       ${BC.kind === 'nkk' ? sel('bht', L.hinhThuc, BC.ht, 'Mọi hình thức') + `<select id="bloai"><option value="">Nhập và xuất</option><option value="N" ${BC.loai === 'N' ? 'selected' : ''}>Chỉ nhập</option><option value="X" ${BC.loai === 'X' ? 'selected' : ''}>Chỉ xuất</option></select>` : ''}
@@ -3657,7 +3657,7 @@ VIEWS['danh-muc'] = {
     $('#tc_add').onclick = () => editTram(-1);
     document.querySelectorAll('[data-etc]').forEach(b => b.onclick = () => editTram(+b.dataset.etc));
     document.querySelectorAll('[data-edt]').forEach(b => b.onclick = () => editDT(+b.dataset.edt));
-    $('#dl_add').onclick = () => modal('Thêm lô', `<div class="form"><label for="nl_ma">Mã lô</label><input id="nl_ma" placeholder="VD 32026"><label for="nl_ten">Tên</label><input id="nl_ten" placeholder="VD Lô 3 năm 2026"><label for="nl_ngay">Ngày mở</label><input type="date" id="nl_ngay" value="${todayISO()}"></div>`, [{ label: 'Huỷ' }, { label: 'Thêm', cls: 'pri', fn: d => {
+    $('#dl_add').onclick = () => modal('Thêm lô', `<div class="form"><label for="nl_ma">Mã lô</label><input id="nl_ma" placeholder="VD 32026"><label for="nl_ten">Tên</label><input id="nl_ten" placeholder="VD Lô 3 năm 2026"><label for="nl_ngay">Ngày mở</label><input type="date" id="nl_ngay" value="${esc(todayISO())}"></div>`, [{ label: 'Huỷ' }, { label: 'Thêm', cls: 'pri', fn: d => {
       const ma = d.querySelector('#nl_ma').value.trim(); if (!ma || loOf(ma)) { toast(ma ? 'Mã lô đã có.' : 'Nhập mã lô.'); return false; }
       S.danhMuc.lo.push({ ma, ten: d.querySelector('#nl_ten').value.trim() || 'Lô ' + ma, ngayMo: d.querySelector('#nl_ngay').value || todayISO(), trangThai: 'MO' }); log('DANH_MUC', null, 'Thêm lô ' + ma); save(); render();
     } }]);
@@ -3694,7 +3694,7 @@ function editLo(i) {
       const ma = khoaMa ? l0.ma : d.querySelector('#el_ma').value.trim(), ten = d.querySelector('#el_ten').value.trim() || 'Lô ' + ma;
       const ngay = (dong || kiemKe) ? l0.ngayMo : (d.querySelector('#el_ngay').value || l0.ngayMo);
       const err = !ma ? 'Chưa nhập mã lô.' : (S.danhMuc.lo || []).some((x, j) => j !== i && x.ma === ma) ? `Mã lô ${ma} đã có.` : null;
-      if (err) { d.querySelector('#el_err').innerHTML = `<div class="msg err">${err}</div>`; return false; }
+      if (err) { d.querySelector('#el_err').innerHTML = `<div class="msg err">${esc(err)}</div>`; return false; }
       snapshotUndo();
       let n = 0;
       if (ma !== l0.ma) {
@@ -3725,7 +3725,7 @@ function editTram(i) {
     { label: 'Huỷ' }, { label: 'Lưu', cls: 'pri', fn: d => {
       const ma = d.querySelector('#tc_ma').value.trim().toUpperCase(), ten = d.querySelector('#tc_ten').value.trim() || 'Trạm cân ' + ma;
       const err = !ma ? 'Chưa nhập mã trạm.' : S.danhMuc.tramCan.some((x, j) => j !== i && x.ma === ma) ? `Mã ${ma} đã có.` : null;
-      if (err) { d.querySelector('#tc_err').innerHTML = `<div class="msg err">${err}</div>`; return false; }
+      if (err) { d.querySelector('#tc_err').innerHTML = `<div class="msg err">${esc(err)}</div>`; return false; }
       snapshotUndo();
       const nt = { ma, ten, kho: d.querySelector('#tc_kho').value, ghiChu: d.querySelector('#tc_gc').value.trim(), active: d.querySelector('#tc_act').checked };
       if (i >= 0 && t0.ma !== ma) S.canXe.forEach(x => { if (x.tram === t0.ma) x.tram = ma; });
@@ -3739,14 +3739,14 @@ function editDT(i) {
   modal(i >= 0 ? `Sửa đối tác ${d0.ma}` : 'Thêm đối tác', `<div class="form">
     <label for="dt_ma">Mã</label><input id="dt_ma" value="${esc(d0.ma)}" placeholder="VD QS">
     <label for="dt_ten">Tên</label><input id="dt_ten" value="${esc(d0.ten)}">
-    <label for="dt_lo">Loại</label><select id="dt_lo">${Object.entries(DT_LOAI).map(([k, t]) => `<option value="${k}" ${d0.loai === k ? 'selected' : ''}>${t}</option>`).join('')}</select>
+    <label for="dt_lo">Loại</label><select id="dt_lo">${Object.entries(DT_LOAI).map(([k, t]) => `<option value="${esc(k)}" ${d0.loai === k ? 'selected' : ''}>${t}</option>`).join('')}</select>
     <label for="dt_ht">Hình thức mượn / trao đổi</label><select id="dt_ht"><option value="">— Không —</option>${mh.map(m => `<option ${m === d0.htMuon ? 'selected' : ''}>${esc(m)}</option>`).join('')}</select>
     <label for="dt_gc">Ghi chú</label><input id="dt_gc" value="${esc(d0.ghiChu || '')}">
     <label>Trạng thái</label><label><input type="checkbox" id="dt_act" ${d0.active ? 'checked' : ''}> Đang dùng</label><div class="full" id="dt_err"></div></div>`,
     [{ label: 'Huỷ' }, { label: 'Lưu', cls: 'pri', fn: d => {
       const ma = d.querySelector('#dt_ma').value.trim().toUpperCase(), ten = d.querySelector('#dt_ten').value.trim();
       const err = !ma ? 'Chưa nhập mã.' : S.danhMuc.doiTac.some((x, j) => j !== i && x.ma === ma) ? `Mã ${ma} đã có.` : !ten ? 'Chưa nhập tên.' : null;
-      if (err) { d.querySelector('#dt_err').innerHTML = `<div class="msg err">${err}</div>`; return false; }
+      if (err) { d.querySelector('#dt_err').innerHTML = `<div class="msg err">${esc(err)}</div>`; return false; }
       snapshotUndo();
       const nd = { ma, ten, loai: d.querySelector('#dt_lo').value, htMuon: d.querySelector('#dt_ht').value, ghiChu: d.querySelector('#dt_gc').value.trim(), active: d.querySelector('#dt_act').checked };
       if (i >= 0 && d0.ma !== ma) S.phieu.forEach(p => { if (p.doiTac === d0.ma) p.doiTac = ma; });
@@ -3762,10 +3762,10 @@ function editKho(i) {
   modal(i >= 0 ? `Sửa kho ${k.ma}` : 'Thêm kho', `<div class="form">
     <label for="k_ma">Mã kho</label><input id="k_ma" value="${esc(k.ma)}" placeholder="VD HAKDN">
     <label for="k_ten">Tên kho</label><input id="k_ten" value="${esc(k.ten)}">
-    <label for="k_vt">Vai trò</label><select id="k_vt">${Object.entries(KHO_VAITRO).map(([v, t]) => `<option value="${v}" ${k.vaiTro === v ? 'selected' : ''}>${t}</option>`).join('')}</select>
-    <label for="k_dk">Cách tính độ khô</label><div><select id="k_dk" style="width:100%">${Object.entries(KHO_DK).map(([v, t]) => `<option value="${v}" ${(k.dkMethod || 'BQ_TT') === v ? 'selected' : ''}>${t}</option>`).join('')}</select>
+    <label for="k_vt">Vai trò</label><select id="k_vt">${Object.entries(KHO_VAITRO).map(([v, t]) => `<option value="${esc(v)}" ${k.vaiTro === v ? 'selected' : ''}>${t}</option>`).join('')}</select>
+    <label for="k_dk">Cách tính độ khô</label><div><select id="k_dk" style="width:100%">${Object.entries(KHO_DK).map(([v, t]) => `<option value="${esc(v)}" ${(k.dkMethod || 'BQ_TT') === v ? 'selected' : ''}>${t}</option>`).join('')}</select>
       <div class="muted" style="font-size:12px;margin-top:4px"><b>Bình quân thời điểm</b>: phiếu xuất tự lấy độ khô bình quân (BDMT tồn ÷ MT tồn) của kho ngay lúc xuất.<br><b>Thực tế</b>: phiếu xuất ghi độ khô đo / giám định trên từng phiếu (nhập tay hoặc "Gán độ khô"); phiếu không nhập tay thì tạm tính bình quân thời điểm.</div></div>
-    <label for="k_cb" hidden>Chênh chứng thư khi xuất bán</label><select id="k_cb" hidden>${[['', 'Theo vai trò (kho xuất bán: theo tàu; kho khác: tự động)'], ['TAU', 'Cân đối theo tàu – kho về 0 sau mỗi tàu'], ['TU_DONG', 'Cân bằng độ khô tự động sau mỗi phiếu xuất bán']].map(([v, t]) => `<option value="${v}" ${(k.canBangXB || '') === v ? 'selected' : ''}>${t}</option>`).join('')}</select>
+    <label for="k_cb" hidden>Chênh chứng thư khi xuất bán</label><select id="k_cb" hidden>${[['', 'Theo vai trò (kho xuất bán: theo tàu; kho khác: tự động)'], ['TAU', 'Cân đối theo tàu – kho về 0 sau mỗi tàu'], ['TU_DONG', 'Cân bằng độ khô tự động sau mỗi phiếu xuất bán']].map(([v, t]) => `<option value="${esc(v)}" ${(k.canBangXB || '') === v ? 'selected' : ''}>${t}</option>`).join('')}</select>
     <label for="k_dt">Đối tác (kho đối tác)</label><select id="k_dt"><option value="">— Không —</option>${(S.danhMuc.doiTac || []).map(x => `<option value="${esc(x.ma)}" ${k.doiTac === x.ma ? 'selected' : ''}>${esc(x.ma)} — ${esc(x.ten)}</option>`).join('')}</select>
     <label for="k_gc">Ghi chú</label><input id="k_gc" value="${esc(k.ghiChu || '')}">
     <label>Trạng thái</label><label><input type="checkbox" id="k_act" ${k.active ? 'checked' : ''}> Đang dùng (bỏ chọn để ẩn khỏi danh sách chọn, phiếu cũ giữ nguyên)</label>
@@ -3774,7 +3774,7 @@ function editKho(i) {
     { label: 'Huỷ' }, { label: 'Lưu', cls: 'pri', fn: d => {
       const ma = d.querySelector('#k_ma').value.trim().toUpperCase(), ten = d.querySelector('#k_ten').value.trim(), vt = d.querySelector('#k_vt').value;
       const err = !ma ? 'Chưa nhập mã kho.' : S.danhMuc.kho.some((x, j) => j !== i && x.ma === ma) ? `Mã ${ma} đã có.` : !ten ? 'Chưa nhập tên kho.' : null;
-      if (err) { d.querySelector('#k_err').innerHTML = `<div class="msg err">${err}</div>`; return false; }
+      if (err) { d.querySelector('#k_err').innerHTML = `<div class="msg err">${esc(err)}</div>`; return false; }
       snapshotUndo();
       if (vt === 'NHA_MAY') S.danhMuc.kho.forEach((x, j) => { if (j !== i && x.vaiTro === vt) x.vaiTro = 'KHAC'; });
       const nk = { ma, ten, vaiTro: vt, dkMethod: d.querySelector('#k_dk').value, doiTac: vt === 'DOI_TAC' ? d.querySelector('#k_dt').value : '', canBangXB: d.querySelector('#k_cb').value || undefined, ghiChu: d.querySelector('#k_gc').value.trim(), active: d.querySelector('#k_act').checked };
@@ -3788,7 +3788,7 @@ function editKho(i) {
 function editHT(i) {
   const h = i >= 0 ? S.danhMuc.hinhThuc[i] : { ma: '', ten: '', huong: 'NX', nhom: 'KHAC', doiUng: false, active: true };
   const used = i >= 0 ? S.phieu.filter(p => p.hinhThuc === h.ma).length : 0;
-  const opts = (o, cur) => Object.entries(o).map(([v, t]) => `<option value="${v}" ${cur === v ? 'selected' : ''}>${t}</option>`).join('');
+  const opts = (o, cur) => Object.entries(o).map(([v, t]) => `<option value="${esc(v)}" ${cur === v ? 'selected' : ''}>${t}</option>`).join('');
   modal(i >= 0 ? `Sửa hình thức ${h.ma}` : 'Thêm hình thức', `<div class="form">
     <label for="h_ma">Mã</label><input id="h_ma" value="${esc(h.ma)}" placeholder="VD TTXB">
     <label for="h_ten">Tên / ý nghĩa</label><input id="h_ten" value="${esc(h.ten)}">
@@ -3801,7 +3801,7 @@ function editHT(i) {
     { label: 'Huỷ' }, { label: 'Lưu', cls: 'pri', fn: d => {
       const ma = d.querySelector('#h_ma').value.trim().toUpperCase(), ten = d.querySelector('#h_ten').value.trim();
       const err = !ma ? 'Chưa nhập mã.' : S.danhMuc.hinhThuc.some((x, j) => j !== i && x.ma === ma) ? `Mã ${ma} đã có.` : !ten ? 'Chưa nhập tên.' : null;
-      if (err) { d.querySelector('#h_err').innerHTML = `<div class="msg err">${err}</div>`; return false; }
+      if (err) { d.querySelector('#h_err').innerHTML = `<div class="msg err">${esc(err)}</div>`; return false; }
       snapshotUndo();
       const nh = { ma, ten, huong: d.querySelector('#h_hg').value, nhom: d.querySelector('#h_nh').value, doiUng: d.querySelector('#h_du').checked, active: d.querySelector('#h_act').checked };
       let n = 0; if (i >= 0 && h.ma !== ma) n = renameCode('hinhThuc', h.ma, ma);
@@ -3838,7 +3838,7 @@ function bulkHT(preset) {
   const d = modal('Đổi hình thức hàng loạt', `<div class="form">
     <label>Phiếu cần đổi</label><div style="display:flex;gap:6px;flex-wrap:wrap">${lo('b_loai', v.loai)}<select id="b_kho">${khoOptions(v.kho, { blank: 'Mọi kho' })}</select></div>
     <label>Hình thức</label><div style="display:flex;gap:6px;align-items:center"><select id="b_from">${htOptions(v.from, '', {})}</select> → <select id="b_to">${htOptions(v.to, '', {})}</select></div>
-    <label>Khoảng ngày</label><div style="display:flex;gap:6px"><input type="date" id="b_tu" value="${v.tu}"><input type="date" id="b_den" value="${v.den}"></div>
+    <label>Khoảng ngày</label><div style="display:flex;gap:6px"><input type="date" id="b_tu" value="${esc(v.tu)}"><input type="date" id="b_den" value="${esc(v.den)}"></div>
     <label>Phiếu đối ứng</label><label><input type="checkbox" id="b_pair" ${v.loai2 ? 'checked' : ''}> Đổi luôn phiếu đối ứng ở kho kia</label>
     <label></label><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap" id="b_pw"><select id="b_kho2">${khoOptions(v.kho2, { blank: 'Mọi kho' })}</select><select id="b_from2">${htOptions(v.from2, '', {})}</select> → <select id="b_to2">${htOptions(v.to2, '', {})}</select></div>
     <div class="full" id="b_prev"></div></div>`,
@@ -3893,11 +3893,11 @@ VIEWS['danh-gia'] = {
     const ksPanel = `<div class="panel"><header><h2>Khóa sổ</h2><span class="hint">${kd ? `Đã khóa đến hết ngày <b>${dVN(kd)}</b>` : 'Chưa khóa sổ kỳ nào'}</span>
       <button class="btn sm pri" id="ks_khoa" data-den="${ymEnd}" ${kd && kd >= ymEnd ? 'disabled' : ''}>Khóa sổ đến hết ${ym.slice(5)}/${ym.slice(0, 4)}</button>${kd ? '<button class="btn sm danger" id="ks_mo">Mở khóa…</button>' : ''}</header>
       <div class="pad muted" style="font-size:12.5px">Làm sau khi cân đối kho định kỳ và in báo cáo tháng. Phiếu có ngày ≤ ngày khóa không thêm / sửa / hủy được; không nhập phiếu cân, không lập cân đối, bù trừ, kiểm kê vào kỳ đã khóa. Mở khóa phải ghi lý do và được ghi nhật ký.</div></div>`;
-    return ksPanel + `<div class="panel"><header><h2>Cân đối kho định kỳ (đánh giá lại độ khô tồn)</h2><label>Tháng <input type="month" id="dg_m" value="${ym}"></label></header>
+    return ksPanel + `<div class="panel"><header><h2>Cân đối kho định kỳ (đánh giá lại độ khô tồn)</h2><label>Tháng <input type="month" id="dg_m" value="${esc(ym)}"></label></header>
     <div class="pad muted" style="font-size:13px">Đánh giá ngày ${dVN(den)}: <b>giữ nguyên BDMT tồn</b>, MT đánh giá = BDMT tồn ÷ độ khô giám định; chênh lệch MT (BDMT = 0) ghi ở kho được đánh giá và kho nhà máy <b>${esc(c.khoNhaMay)}</b> nhận phần đối ứng. Tồn sau đánh giá mang độ khô giám định; các phiếu xuất sau đó tính bình quân từ mức này. Kho nhà máy nên đánh giá sau cùng.</div>
     <div class="tw"><table class="g compact cdk"><thead><tr><th>Kho</th><th class="num">Tồn sổ MT</th><th class="num">Tồn sổ BDMT</th><th class="num">Độ khô sổ</th><th class="num">Độ khô giám định</th><th class="num">MT đánh giá</th><th class="num">Chênh lệch MT</th><th>Trạng thái</th><th></th></tr></thead><tbody>
     ${rows.map(r => `<tr data-k="${esc(r.kho)}"><td><b>${esc(r.kho)}</b>${r.nm ? ' <span class="tag">nhà máy</span>' : ''}<br><span class="muted">${esc(r.ten)}</span></td><td class="num">${f2(r.mt)}</td><td class="num">${f2(r.bd)}</td><td class="num">${f4(r.dk)}</td>
-      <td class="num"><input type="text" inputmode="decimal" autocomplete="off" step="0.0001" class="dg_dk" style="width:96px" value="${r.done ? r.done.dglDk : ''}" placeholder="0,xxxx" ${r.bd < 0.005 ? 'disabled' : ''}></td>
+      <td class="num"><input type="text" inputmode="decimal" autocomplete="off" step="0.0001" class="dg_dk" style="width:96px" value="${esc(r.done ? r.done.dglDk : '')}" placeholder="0,xxxx" ${r.bd < 0.005 ? 'disabled' : ''}></td>
       <td class="num dg_mt">—</td><td class="num dg_cl">—</td><td>${r.done ? `<span class="muted">Đã đánh giá (${f2((r.done.loai === 'XK' ? -1 : 1) * r.done.mt)} MT)</span>` : r.bd < 0.005 ? `<span class="muted">${r.bd < -0.005 ? 'Tồn BDMT âm – xử lý trước khi đánh giá' : 'Không có tồn'}</span>` : '<span class="lv THAP">Chưa đánh giá</span>'}</td>
       <td><button class="btn sm pri dg_go" ${r.bd < 0.005 ? 'disabled' : ''}>${r.done ? 'Đánh giá lại' : 'Ghi phiếu DGL'}</button></td></tr>`).join('')}
     </tbody></table></div></div>`;
@@ -4097,7 +4097,7 @@ VIEWS['so-muon'] = {
     const den = SM.den || todayISO(), hts = S.danhMuc.hinhThuc.filter(h => h.nhom === 'MUON' || h.nhom === 'TRAO_DOI');
     const rows = hts.map(h => Object.assign({ h, td: h.nhom === 'TRAO_DOI', dt: dtOfHt(h.ma) }, smData(h.ma, den)));
     const kl = v => `<b class="${Math.abs(v) <= cfg().muonDungSai ? '' : v > 0 ? 'neg' : 'pos'}">${esc(ketLuan(v))}</b>`;
-    return `<div class="panel"><header><h2>Sổ mượn / trả / trao đổi theo đối tác</h2><span style="flex:1"></span><button class="btn sm" id="sm_xuat" title="Xuất phiếu mượn / trả với một đối tác ra file để gửi đối tác">Xuất phiếu mượn cho đối tác</button> <button class="btn sm" id="sm_nhap" title="Nhập file phiếu mượn do đối tác gửi">Nhập phiếu mượn của đối tác</button> <label>Đến ngày <input type="date" id="sm_den" value="${den}"></label></header>
+    return `<div class="panel"><header><h2>Sổ mượn / trả / trao đổi theo đối tác</h2><span style="flex:1"></span><button class="btn sm" id="sm_xuat" title="Xuất phiếu mượn / trả với một đối tác ra file để gửi đối tác">Xuất phiếu mượn cho đối tác</button> <button class="btn sm" id="sm_nhap" title="Nhập file phiếu mượn do đối tác gửi">Nhập phiếu mượn của đối tác</button> <label>Đến ngày <input type="date" id="sm_den" value="${esc(den)}"></label></header>
     <div class="pad muted" style="font-size:12.5px">Theo dõi chung: <b>phiếu nhập = nhận mượn</b>, <b>phiếu xuất = trả mượn</b> (BDMT ghi sổ) và <b>phiếu điều chỉnh độ khô</b> đi kèm (chênh ghi sổ – thực tế) → nhận − trả + điều chỉnh = lượng thực tế đối tác xác nhận. Định kỳ bấm <b>Lập phiếu bù trừ</b>: số dư đầu kỳ + nhận − trả = số dư cuối kỳ; dương là <b>HAK còn mượn</b>, âm là <b>HAK cho mượn</b>. Phiếu đã bù trừ không tính lại ở kỳ sau.</div>
     <div class="tw"><table class="g compact cdk"><thead><tr><th>Đối tác</th><th class="num">Số dư đầu kỳ<br>(lần bù trừ trước)</th><th class="num">Nhận mượn chưa bù trừ</th><th class="num">Trả mượn chưa bù trừ</th><th class="num">Điều chỉnh độ khô<br>(phiếu chênh lệch)</th><th class="num">Số dư hiện tại BDMT</th><th>Kết luận</th><th>Bù trừ gần nhất</th><th></th></tr></thead><tbody>
     ${rows.map(r => `<tr><td><b>${esc(r.dt ? r.dt.ma : r.h.ma)}</b><br><span class="muted">${esc(r.h.ma)} · ${esc(r.dt ? r.dt.ten : r.h.ten)}</span></td>
@@ -4107,7 +4107,7 @@ VIEWS['so-muon'] = {
       <td style="white-space:nowrap"><button class="btn sm" data-det="${esc(r.h.ma)}">${SM.open === r.h.ma ? 'Ẩn' : 'Chi tiết'}</button> <button class="btn sm pri" data-bt="${esc(r.h.ma)}" ${r.moi.length ? '' : 'disabled title="Không có phiếu mới để bù trừ"'}>Lập phiếu bù trừ</button></td></tr>
       ${SM.open === r.h.ma ? `<tr><td colspan="8" style="background:var(--head);padding:12px">
         <div class="grid2"><div class="panel" style="margin:0"><header><h2>Phiếu chưa bù trừ</h2><span class="hint">${r.moi.length} phiếu</span></header><table class="g compact"><thead><tr><th>Ngày</th><th>Lô</th><th>Loại</th><th>Kho</th><th class="num">MT</th><th class="num">Độ khô</th><th class="num">BDMT</th></tr></thead><tbody>
-          ${r.moi.map(p => { const v = vSo(p); return `<tr class="click" data-id="${p.id}"><td>${dVN(p.ngay)}</td><td>${esc(p.dot)}</td><td>${muonLbl(p, r.td)}${p.soCT && !p.chenhCua ? ' · ' + esc(p.soCT) : ''}</td><td>${esc(p.kho)}</td><td class="num">${f2(p.mt)}</td><td class="num">${f4(p.doKho)}</td><td class="num ${sgn(v)}">${f2(v)}</td></tr>`; }).join('') || '<tr><td colspan="7" class="muted">Không có.</td></tr>'}</tbody></table></div>
+          ${r.moi.map(p => { const v = vSo(p); return `<tr class="click" data-id="${esc(p.id)}"><td>${dVN(p.ngay)}</td><td>${esc(p.dot)}</td><td>${muonLbl(p, r.td)}${p.soCT && !p.chenhCua ? ' · ' + esc(p.soCT) : ''}</td><td>${esc(p.kho)}</td><td class="num">${f2(p.mt)}</td><td class="num">${f4(p.doKho)}</td><td class="num ${sgn(v)}">${f2(v)}</td></tr>`; }).join('') || '<tr><td colspan="7" class="muted">Không có.</td></tr>'}</tbody></table></div>
         <div class="panel" style="margin:0"><header><h2>Các phiếu bù trừ</h2></header><table class="g compact"><thead><tr><th>Đến ngày</th><th class="num">Đầu kỳ</th><th class="num">Nhận</th><th class="num">Trả</th><th class="num">Cuối kỳ</th><th>Kết luận</th><th></th></tr></thead><tbody>
           ${r.bts.slice().reverse().map((b, i) => `<tr><td>${dVN(b.den)}<br><span class="muted">${esc(b.nguoi || '')}</span></td><td class="num">${f2(b.dauKy)}</td><td class="num">${f2(b.nhBD)}</td><td class="num">${f2(b.trBD)}</td><td class="num"><b>${f2(b.cuoiKy)}</b></td><td>${esc(ketLuan(b.cuoiKy))}${b.soDoiTac != null ? `<br><span class="muted">đối tác xác nhận ${f2(b.soDoiTac)}</span>` : ''}</td><td style="white-space:nowrap"><button class="btn sm" data-btin="${b.id}">In</button>${i === 0 ? ` <button class="btn sm danger" data-btdel="${b.id}">Xóa</button>` : ''}</td></tr>`).join('') || '<tr><td colspan="7" class="muted">Chưa có phiếu bù trừ.</td></tr>'}</tbody></table></div></div></td></tr>` : ''}`).join('')}
     </tbody></table></div></div>`;
@@ -4173,7 +4173,7 @@ VIEWS['dong-lo'] = {
     const others = (S.danhMuc.lo || []).filter(l => l.ma !== lo.ma && l.trangThai !== 'DONG').map(l => l.ma);
     return `<div class="panel"><header><h2>Kiểm kê và đóng lô</h2>${sel('dl_lo', los.map(l => l.ma), DL.lo)}<span class="hint">Trạng thái: <b>${lo.trangThai === 'KIEM_KE' ? 'Đang chờ duyệt đóng lô' : 'Đang mở'}</b> · mở từ ${dVN(lo.ngayMo)}</span></header>
     ${kk && lo.trangThai === 'KIEM_KE' ? `<div class="pad"><div class="msg warn">Lô đang ở trạng thái kiểm kê dở (ngày ${dVN(kk.ngay)}, lô sau ${esc(kk.loSau)}). <button class="btn sm pri" id="dl_fin">Hoàn tất đóng lô</button></div></div>` : `
-    <div class="pad"><div class="form"><label for="dl_ngay">Ngày kiểm kê</label><input type="date" id="dl_ngay" value="${(lo.kiemKeCu && lo.kiemKeCu.ngay) || todayISO()}">
+    <div class="pad"><div class="form"><label for="dl_ngay">Ngày kiểm kê</label><input type="date" id="dl_ngay" value="${esc((lo.kiemKeCu && lo.kiemKeCu.ngay) || todayISO())}">
       <label for="dl_sau">Lô kế tiếp (nhận tồn đầu)</label><div><input id="dl_sau" list="dl_saul" placeholder="VD 32026" value="${esc((lo.kiemKeCu && lo.kiemKeCu.loSau) || others[0] || '')}"><datalist id="dl_saul">${others.map(o => `<option value="${esc(o)}">`).join('')}</datalist></div></div></div>
     <table class="g compact"><thead><tr><th>Kho</th><th class="num">Tồn sổ MT</th><th class="num">Tồn sổ BDMT</th><th class="num">Thực tế BDMT</th><th class="num">Độ khô thực tế</th><th class="num">Kết quả lô BDMT</th><th>Giải trình</th></tr></thead><tbody>
     ${rows.map(r => `<tr data-k="${esc(r.kho)}" data-mt="${r.mt}" data-bd="${r.bd}"><td><b>${esc(r.kho)}</b></td><td class="num">${f2(r.mt)}</td><td class="num">${f2(r.bd)}</td><td class="num"><input type="text" inputmode="decimal" autocomplete="off" step="0.01" class="dl_bd" style="width:110px" value="${(() => { const o = lo.kiemKeCu && (lo.kiemKeCu.rows || []).find(x => x.kho === r.kho); return o ? vnIn(o.bd, 4) : ''; })()}"></td><td class="num"><input type="text" inputmode="decimal" autocomplete="off" step="0.0001" class="dl_dk" style="width:90px" placeholder="0,xxxx" value="${(() => { const o = lo.kiemKeCu && (lo.kiemKeCu.rows || []).find(x => x.kho === r.kho); return o ? vnIn(o.dk) : ''; })()}"></td><td class="num dl_kq">—</td><td><textarea class="dl_gt" rows="2" style="width:100%;min-width:220px" placeholder="Giải trình chênh lệch">${(() => { const o = lo.kiemKeCu && (lo.kiemKeCu.rows || []).find(x => x.kho === r.kho); return o ? esc(o.gt || '') : ''; })()}</textarea></td></tr>`).join('')}
@@ -4184,7 +4184,7 @@ VIEWS['dong-lo'] = {
       ${pending.length ? `<div class="msg err">${pending.length} phiếu của lô đang chờ duyệt – phải xử lý trước khi đóng lô.</div>` : ''}
       ${cdtc.length ? `<div class="msg warn">Cân đối trung chuyển chưa ghi: ${cdtc.map(r => `${esc(r.khoXuat)} → ${esc(r.khoNhap)} ${f2(r.remain)} BDMT`).join('; ')} (<a href="#can-doi">lập phiếu CĐTC</a>).</div>` : ''}
       <div class="kv"><span>Phiếu DC đã ghi sổ trong lô</span><b>${dcs.length} phiếu · ${f2(dcs.reduce((s, p) => s + (p.loai === 'TT' ? 1 : -1) * (E.effBdmt(p) || 0), 0))} BDMT</b><span>Phiếu nghi vấn (cao, trung bình)</span><b>${nv.length}</b></div></div>
-      <table class="g compact"><tbody>${nv.slice(0, 40).map(i => { const p = list.find(x => x.id === i.id); return `<tr class="click" data-id="${i.id}"><td><span class="lv ${i.level}">${LV[i.level]}</span></td><td>${p ? `${LOAI[p.loai]} ${dVN(p.ngay)} · ${esc(p.kho)} · ${esc(p.hinhThuc)}` : ''}</td><td class="wrap">${esc(i.msg)}</td></tr>`; }).join('')}</tbody></table></div>
+      <table class="g compact"><tbody>${nv.slice(0, 40).map(i => { const p = list.find(x => x.id === i.id); return `<tr class="click" data-id="${esc(i.id)}"><td><span class="lv ${i.level}">${LV[i.level]}</span></td><td>${p ? `${LOAI[p.loai]} ${dVN(p.ngay)} · ${esc(p.kho)} · ${esc(p.hinhThuc)}` : ''}</td><td class="wrap">${esc(i.msg)}</td></tr>`; }).join('')}</tbody></table></div>
     <div class="panel"><header><h2>Chốt kho (kiểm kê nhanh, không đóng lô)</h2><span class="hint">sau mỗi tàu: chốt kho xuất bán về thực tế (thường bằng 0)</span><button class="btn sm pri" id="ck_mo">+ Chốt kho</button></header>
       <div class="tw"><table class="g compact"><thead><tr><th>Ngày</th><th>Kho chốt</th><th>Lô</th><th class="num">Thực tế</th><th class="num">Chênh MT</th><th class="num">Chênh BDMT</th><th>Ghi kết quả</th><th>Ghi chú</th><th></th></tr></thead><tbody>
       ${(() => { const rows = []; nhomChot().forEach((g, id0) => { const h = g.find(p => p.ckMT != null) || g[0]; if (g.some(p => p.deleted && !/^Chốt kho:/.test(p.deletedReason || ''))) return; const kho = h.ckKho || h.kho, con = g.filter(p => !p.deleted);
@@ -4257,7 +4257,7 @@ VIEWS['nxt-kho'] = {
     const byHt = arr => { const g = new Map(); arr.forEach(m => { const r = g.get(m.p.hinhThuc) || { ht: m.p.hinhThuc, n: 0, mt: 0, bd: 0, ps: [] }; r.n++; r.mt += m.mt; r.bd += m.bd; r.ps.push(m); g.set(m.p.hinhThuc, r); }); return [...g.values()].sort((a, b) => b.bd - a.bd); };
     const tbl = (title, arr, tag) => `<div class="panel"><header><h2>${title}</h2><span class="hint">${arr.length} phiếu</span></header><table class="g compact nostick"><thead><tr><th>Hình thức</th><th class="num">Số phiếu</th><th class="num">MT</th><th class="num">Độ khô BQ</th><th class="num">BDMT</th></tr></thead><tbody>
       ${byHt(arr).map(r => { const k = tag + '|' + r.ht, on = NK.open.has(k); return `<tr class="click nkr" data-key="${esc(k)}"><td>${on ? '▾' : '▸'} <b>${esc(r.ht)}</b> <span class="muted">${esc(htTen(r.ht))}</span></td><td class="num">${r.n}</td><td class="num">${f2(r.mt)}</td><td class="num">${f4(dk(r.mt, r.bd))}</td><td class="num"><b>${f2(r.bd)}</b></td></tr>` +
-        (on ? r.ps.sort((a, b) => a.p.ngay.localeCompare(b.p.ngay)).map(m => `<tr class="click" data-id="${m.p.id}" style="background:var(--bg)"><td style="padding-left:30px">${dVN(m.p.ngay)} · lô ${esc(m.p.dot)} · <span class="muted">${esc(srcTxt(m.p))}</span></td><td></td><td class="num">${f2(m.mt)}</td><td class="num">${f4(dk(m.mt, m.bd))}</td><td class="num">${f2(m.bd)}</td></tr>`).join('') : ''); }).join('') || '<tr><td colspan="5" class="empty">Không có phiếu trong kỳ.</td></tr>'}
+        (on ? r.ps.sort((a, b) => a.p.ngay.localeCompare(b.p.ngay)).map(m => `<tr class="click" data-id="${esc(m.p.id)}" style="background:var(--bg)"><td style="padding-left:30px">${dVN(m.p.ngay)} · lô ${esc(m.p.dot)} · <span class="muted">${esc(srcTxt(m.p))}</span></td><td></td><td class="num">${f2(m.mt)}</td><td class="num">${f4(dk(m.mt, m.bd))}</td><td class="num">${f2(m.bd)}</td></tr>`).join('') : ''); }).join('') || '<tr><td colspan="5" class="empty">Không có phiếu trong kỳ.</td></tr>'}
       </tbody><tfoot><tr><td>Cộng</td><td class="num">${arr.length}</td><td class="num">${f2(sum(arr, 'mt'))}</td><td class="num">${f4(dk(sum(arr, 'mt'), sum(arr, 'bd')))}</td><td class="num">${f2(sum(arr, 'bd'))}</td></tr></tfoot></table></div>`;
     // theo tháng
     const months = [...new Set(per.map(m => m.p.ngay.slice(0, 7)))].sort();
@@ -4269,7 +4269,7 @@ VIEWS['nxt-kho'] = {
       return Object.assign(r, { days, cMT: runM, cBD: runB });
     });
     return `<div class="tabs">${khos.map(k => `<a href="#nxt-kho" data-k="${esc(k)}" class="${NK.kho === k ? 'on' : ''}">${esc(k)} <span class="muted">${esc(khoTen(k) !== k ? khoTen(k) : '')}</span></a>`).join('')}</div>
-    <div class="panel"><div class="bar-f"><label>Từ <input type="date" id="nk_from" value="${NK.from}"></label><label>đến <input type="date" id="nk_to" value="${NK.to}"></label>${sel('nk_dot', (S.danhMuc.lo || []).map(l => l.ma), NK.dot, 'Mọi lô')}
+    <div class="panel"><div class="bar-f"><label>Từ <input type="date" id="nk_from" value="${esc(NK.from)}"></label><label>đến <input type="date" id="nk_to" value="${esc(NK.to)}"></label>${sel('nk_dot', (S.danhMuc.lo || []).map(l => l.ma), NK.dot, 'Mọi lô')}
       <span style="flex:1"></span><button class="btn sm" id="nk_the">In thẻ kho</button><button class="btn sm" id="nk_nxt">In báo cáo NXT</button><button class="btn sm" id="nk_xls">Xuất Excel</button></div></div>
     <div class="ledger" style="grid-template-columns:repeat(4,minmax(0,1fr))">
       <div><small>Tồn đầu kỳ</small><strong class="${sgn(dBD)}">${f2(dBD)}</strong><em>BDMT · ${f2(dMT)} MT</em></div>
@@ -4281,7 +4281,7 @@ VIEWS['nxt-kho'] = {
     <div class="panel"><header><h2>Theo tháng</h2><span class="hint">Bấm tháng để xem từng ngày, bấm ngày để xem từng phiếu</span></header><div class="tw"><table class="g"><thead><tr><th>Tháng</th><th class="num">Nhập MT</th><th class="num">Nhập BDMT</th><th class="num">Xuất MT</th><th class="num">Xuất BDMT</th><th class="num">Tồn cuối MT</th><th class="num">Tồn cuối BDMT</th></tr></thead><tbody>
     ${mrows.map(r => { const on = NK.openM.has(r.ym); return `<tr class="click nkm" data-m="${r.ym}" style="font-weight:600"><td>${on ? '▾' : '▸'} ${r.ym.slice(5)}/${r.ym.slice(0, 4)} <span class="muted" style="font-weight:400">· ${r.days.length} ngày</span></td><td class="num">${f2(r.nMT)}</td><td class="num">${f2(r.nBD)}</td><td class="num">${f2(r.xMT)}</td><td class="num">${f2(r.xBD)}</td><td class="num ${sgn(r.cMT)}">${f2(r.cMT)}</td><td class="num ${sgn(r.cBD)}"><b>${f2(r.cBD)}</b></td></tr>` +
       (on ? r.days.map(dd => { const od = NK.openM.has(dd.d); return `<tr class="click nkd" data-d="${dd.d}" style="background:var(--bg)"><td style="padding-left:30px">${od ? '▾' : '▸'} ${dVN(dd.d)} <span class="muted">· ${dd.ps.length} phiếu</span></td><td class="num">${dd.nMT ? f2(dd.nMT) : ''}</td><td class="num">${dd.nBD ? f2(dd.nBD) : ''}</td><td class="num">${dd.xMT ? f2(dd.xMT) : ''}</td><td class="num">${dd.xBD ? f2(dd.xBD) : ''}</td><td class="num ${sgn(dd.cMT)}">${f2(dd.cMT)}</td><td class="num ${sgn(dd.cBD)}">${f2(dd.cBD)}</td></tr>` +
-        (od ? dd.ps.map(m => `<tr class="click" data-id="${m.p.id}"><td style="padding-left:56px">${m.x ? 'Xuất' : m.p.loai === 'SX' ? 'Nhập SX' : 'Nhập'} · ${esc(m.p.hinhThuc)} · lô ${esc(m.p.dot)} · <span class="muted">${esc(srcTxt(m.p))}</span></td><td class="num">${m.x ? '' : f2(m.mt)}</td><td class="num">${m.x ? '' : f2(m.bd)}</td><td class="num">${m.x ? f2(m.mt) : ''}</td><td class="num">${m.x ? f2(m.bd) : ''}</td><td class="num muted" colspan="2">độ khô ${f4(m.mt > 0 && m.bd > 0 ? m.bd / m.mt : null)}</td></tr>`).join('') : ''); }).join('') : ''); }).join('') || '<tr><td colspan="7" class="empty">Không có số liệu.</td></tr>'}
+        (od ? dd.ps.map(m => `<tr class="click" data-id="${esc(m.p.id)}"><td style="padding-left:56px">${m.x ? 'Xuất' : m.p.loai === 'SX' ? 'Nhập SX' : 'Nhập'} · ${esc(m.p.hinhThuc)} · lô ${esc(m.p.dot)} · <span class="muted">${esc(srcTxt(m.p))}</span></td><td class="num">${m.x ? '' : f2(m.mt)}</td><td class="num">${m.x ? '' : f2(m.bd)}</td><td class="num">${m.x ? f2(m.mt) : ''}</td><td class="num">${m.x ? f2(m.bd) : ''}</td><td class="num muted" colspan="2">độ khô ${f4(m.mt > 0 && m.bd > 0 ? m.bd / m.mt : null)}</td></tr>`).join('') : ''); }).join('') : ''); }).join('') || '<tr><td colspan="7" class="empty">Không có số liệu.</td></tr>'}
     </tbody></table></div></div>`;
   },
   bind() {
@@ -4335,14 +4335,14 @@ VIEWS['tra-cuu'] = {
     const nums = a => `<td class="num">${f2(a.dBD)}</td><td class="num">${f2(a.nMT)}</td><td class="num">${f2(a.nBD)}</td><td class="num">${f2(a.xMT)}</td><td class="num">${f2(a.xBD)}</td><td class="num ${sgn(a.cMT)}">${f2(a.cMT)}</td><td class="num ${sgn(a.cBD)}"><b>${f2(a.cBD)}</b></td><td class="num">${f4(a.dk)}</td><td class="num">${a.n}</td>`;
     const orders = ['kho,dot,hinhThuc', 'kho,hinhThuc,dot', 'dot,kho,hinhThuc', 'dot,hinhThuc,kho', 'hinhThuc,kho,dot', 'hinhThuc,dot,kho'];
     return `<div class="panel"><div class="bar-f">
-      <label>Xem theo <select id="tc_ord">${orders.map(o => `<option value="${o}" ${TC.order === o ? 'selected' : ''}>${o.split(',').map(d => TC_DIM[d]).join(' → ')}</option>`).join('')}</select></label>
-      <label>Từ <input type="date" id="tc_from" value="${TC.from}"></label><label>đến <input type="date" id="tc_to" value="${TC.to}"></label>
+      <label>Xem theo <select id="tc_ord">${orders.map(o => `<option value="${esc(o)}" ${TC.order === o ? 'selected' : ''}>${o.split(',').map(d => TC_DIM[d]).join(' → ')}</option>`).join('')}</select></label>
+      <label>Từ <input type="date" id="tc_from" value="${esc(TC.from)}"></label><label>đến <input type="date" id="tc_to" value="${esc(TC.to)}"></label>
       <button class="btn sm" id="tc_all">Mở hết cấp 1–2</button><button class="btn sm" id="tc_none">Thu gọn</button>
       <span style="flex:1"></span><button class="btn sm" id="tc_xls">Xuất Excel</button></div>
     <div class="pad muted" style="font-size:12.5px">Bấm vào dòng để xem cấp tiếp theo; cấp cuối mở danh sách phiếu, bấm phiếu để mở chi tiết. Chỉ tính phiếu đã ghi sổ. Tồn đầu là số dư trước ngày "Từ".</div>
     <div class="tw"><table class="g"><thead><tr><th>${ord.map(d => TC_DIM[d]).join(' → ')}</th><th class="num">Tồn đầu BDMT</th><th class="num">Nhập MT</th><th class="num">Nhập BDMT</th><th class="num">Xuất MT</th><th class="num">Xuất BDMT</th><th class="num">Tồn cuối MT</th><th class="num">Tồn cuối BDMT</th><th class="num">Độ khô tồn</th><th class="num">Số phiếu</th></tr></thead><tbody>
     ${tree.map(r => r.leaf ? `<tr><td colspan="10" style="padding:0 0 0 ${16 + r.lv * 22}px;background:var(--bg)"><table class="g compact"><thead><tr><th>Ngày</th><th>Phiếu</th><th>Chứng từ</th><th class="num">MT</th><th class="num">Độ khô</th><th>Nguồn độ khô</th><th class="num">BDMT</th><th>Ghi chú</th></tr></thead><tbody>
-        ${r.sub.map(m => { const p = m.p, x = p.loai === 'XK', mt = x ? -m.xMT : m.nMT, bd = x ? -m.xBD : m.nBD; return `<tr class="click" data-id="${p.id}"><td>${dVN(p.ngay)}</td><td>${p.loai === 'XK' ? 'Xuất' : p.loai === 'SX' ? 'Nhập SX' : 'Nhập'} ${esc(p.kho)} · ${esc(p.hinhThuc)} · lô ${esc(p.dot)}</td><td>${esc(srcTxt(p))}</td><td class="num ${sgn(mt)}">${f2(mt)}</td><td class="num">${f4(Math.abs(mt) > 0 && Math.abs(bd) > 0 ? bd / mt : null)}</td><td>${esc(p.loai === 'SX' ? (p.dkNguon || 'Áp dụng') : isAutoDk(p.doKhoTheo) ? DK_TEN[p.doKhoTheo] : p.doKhoTheo === 'THEO_XUAT' ? 'Theo kho xuất' : p.hinhThuc === 'XB' ? 'Giám định' : 'Thực tế / chứng từ')}</td><td class="num ${sgn(bd)}">${f2(bd)}</td><td class="wrap muted">${esc(p.ghiChu || '')}</td></tr>`; }).join('') || '<tr><td colspan="8" class="muted">Không có phiếu trong kỳ.</td></tr>'}</tbody></table></td></tr>`
+        ${r.sub.map(m => { const p = m.p, x = p.loai === 'XK', mt = x ? -m.xMT : m.nMT, bd = x ? -m.xBD : m.nBD; return `<tr class="click" data-id="${esc(p.id)}"><td>${dVN(p.ngay)}</td><td>${p.loai === 'XK' ? 'Xuất' : p.loai === 'SX' ? 'Nhập SX' : 'Nhập'} ${esc(p.kho)} · ${esc(p.hinhThuc)} · lô ${esc(p.dot)}</td><td>${esc(srcTxt(p))}</td><td class="num ${sgn(mt)}">${f2(mt)}</td><td class="num">${f4(Math.abs(mt) > 0 && Math.abs(bd) > 0 ? bd / mt : null)}</td><td>${esc(p.loai === 'SX' ? (p.dkNguon || 'Áp dụng') : isAutoDk(p.doKhoTheo) ? DK_TEN[p.doKhoTheo] : p.doKhoTheo === 'THEO_XUAT' ? 'Theo kho xuất' : p.hinhThuc === 'XB' ? 'Giám định' : 'Thực tế / chứng từ')}</td><td class="num ${sgn(bd)}">${f2(bd)}</td><td class="wrap muted">${esc(p.ghiChu || '')}</td></tr>`; }).join('') || '<tr><td colspan="8" class="muted">Không có phiếu trong kỳ.</td></tr>'}</tbody></table></td></tr>`
       : `<tr class="click tcr" data-key="${esc(r.key)}" style="${r.lv === 0 ? 'font-weight:600' : ''}"><td style="padding-left:${10 + r.lv * 22}px">${TC.open.has(r.key) ? '▾' : '▸'} ${nm(r.dim, r.v)}</td>${nums(r.a)}</tr>`).join('') || '<tr><td colspan="10" class="empty">Không có số liệu.</td></tr>'}
     </tbody><tfoot><tr><td>Tổng cộng</td>${nums(tot)}</tr></tfoot></table></div></div>`;
   },
@@ -4381,10 +4381,10 @@ VIEWS['tablet'] = {
     <div class="tabs">${khos.map(k => `<a href="#tablet" data-k="${esc(k)}" class="${TB.kho === k ? 'on' : ''}">Kho ${esc(k)}</a>`).join('')}</div>
     <div class="tbgrid">
       <section class="panel"><header><h2>1. Xác nhận nhận hàng trung chuyển</h2><span class="hint">${cho.length} phiếu chờ độ khô thực tế</span></header>
-        ${cho.map(p => `<div class="tbrow" data-id="${p.id}"><div><b>${dVN(p.ngay)}</b> · ${esc(p.hinhThuc)} · lô ${esc(p.dot)}<br><span class="muted">${f2(p.mt)} MT${p.nguon === 'CAN' ? ` · ${(p.canIds || []).length} xe` : ''}</span></div><input type="text" inputmode="decimal" autocomplete="off" step="0.0001" placeholder="Độ khô 0,xxxx" class="tbdk"><button class="btn pri tbok">Xác nhận</button></div>`).join('') || '<div class="empty">Không có phiếu nào chờ độ khô.</div>'}
+        ${cho.map(p => `<div class="tbrow" data-id="${esc(p.id)}"><div><b>${dVN(p.ngay)}</b> · ${esc(p.hinhThuc)} · lô ${esc(p.dot)}<br><span class="muted">${f2(p.mt)} MT${p.nguon === 'CAN' ? ` · ${(p.canIds || []).length} xe` : ''}</span></div><input type="text" inputmode="decimal" autocomplete="off" step="0.0001" placeholder="Độ khô 0,xxxx" class="tbdk"><button class="btn pri tbok">Xác nhận</button></div>`).join('') || '<div class="empty">Không có phiếu nào chờ độ khô.</div>'}
       </section>
       <section class="panel"><header><h2>2. Ghi mẫu độ khô sản xuất (NTP)</h2><span class="hint">${sx.length} phiếu chưa có mẫu</span></header>
-        ${sx.map(p => `<div class="tbrow" data-id="${p.id}"><div><b>${dVN(p.ngay)}</b> · lô ${esc(p.dot)}<br><span class="muted">${f2(p.klGo)} tấn gỗ</span></div><input type="text" inputmode="decimal" autocomplete="off" step="0.0001" placeholder="Mẫu ĐN" class="tbdn"><input type="text" inputmode="decimal" autocomplete="off" step="0.0001" placeholder="Mẫu ĐH" class="tbdh"><button class="btn pri tbmau">Lưu</button></div>`).join('') || '<div class="empty">Các phiếu sản xuất đã có mẫu.</div>'}
+        ${sx.map(p => `<div class="tbrow" data-id="${esc(p.id)}"><div><b>${dVN(p.ngay)}</b> · lô ${esc(p.dot)}<br><span class="muted">${f2(p.klGo)} tấn gỗ</span></div><input type="text" inputmode="decimal" autocomplete="off" step="0.0001" placeholder="Mẫu ĐN" class="tbdn"><input type="text" inputmode="decimal" autocomplete="off" step="0.0001" placeholder="Mẫu ĐH" class="tbdh"><button class="btn pri tbmau">Lưu</button></div>`).join('') || '<div class="empty">Các phiếu sản xuất đã có mẫu.</div>'}
       </section>
       <section class="panel"><header><h2>3. Kiểm kê nhanh kho ${esc(TB.kho)}</h2><span class="hint">Tồn sổ hiện tại ${f2(ton.bd)} BDMT · ${f2(ton.mt)} MT</span></header><div class="pad">
         <div class="form"><label for="tb_bd">Tồn thực tế BDMT</label><input type="text" inputmode="decimal" autocomplete="off" step="0.01" id="tb_bd">
@@ -4556,7 +4556,7 @@ VIEWS['phieu-can'] = {
     return `<div class="panel"><header><h2>Phiếu cân đã nhập</h2><span class="hint">Mỗi phiếu cân chỉ nhập một lần (theo trạm cân + số phiếu). Phiếu kho được gom theo ngày.</span><button class="btn pri" id="cImp">Nhập phiếu cân</button></header>
     <div class="bar-f"><input type="search" id="cq" placeholder="Số phiếu, biển số, khách hàng…" value="${esc(CF.q)}">
       ${sel('ctram', trams, CF.tram, 'Mọi trạm cân')}${sel('cnhom', nhoms, CF.nhom, 'Mọi kiểu cân')}
-      <label>Từ <input type="date" id="cfrom" value="${CF.from}"></label><label>đến <input type="date" id="cto" value="${CF.to}"></label>
+      <label>Từ <input type="date" id="cfrom" value="${esc(CF.from)}"></label><label>đến <input type="date" id="cto" value="${esc(CF.to)}"></label>
       <select id="conly"><option value="">Tất cả</option><option value="loi" ${CF.only === 'loi' ? 'selected' : ''}>Có cảnh báo (${ci.length})</option><option value="boqua" ${CF.only === 'boqua' ? 'selected' : ''}>Không ghi vào kho</option></select>
       <span style="flex:1"></span><span class="muted">${rows.length} phiếu · ${E.fmt(tong / 1000, 2)} tấn</span>
       <button class="btn sm danger" id="cDel" ${CF.sel.size ? '' : 'disabled'}>Xóa ${CF.sel.size || ''} phiếu cân đã chọn</button><button class="btn sm" id="cDelLan">Xóa theo lần nhập…</button></div>
@@ -4614,19 +4614,19 @@ async function handleCanImport(files) {
     return { loai: '', hinhThuc: '', kho: k0, khoDen: '', dot: lastDot };
   };
   const dl = (id, arr) => `<datalist id="${id}">${arr.map(v => `<option value="${esc(v)}">`).join('')}</datalist>`;
-  const opt = (v, cur, t) => `<option value="${v}" ${v === cur ? 'selected' : ''}>${t}</option>`;
+  const opt = (v, cur, t) => `<option value="${esc(v)}" ${v === cur ? 'selected' : ''}>${t}</option>`;
   const rowsHtml = tram => [...groups.entries()].map(([nhom, g], i) => { const m = guess(nhom, tram); return `<tr data-nhom="${esc(nhom)}">
     <td><b>${esc(nhom)}</b><br><span class="muted">${g.n} xe · ${E.fmt(g.kg / 1000, 2)} tấn${g.loai.size ? ' · ' + esc([...g.loai].slice(0, 3).join(', ')) : ''}</span></td>
     <td><select class="m_loai">${opt('', m.loai, 'Không ghi vào kho')}${opt('TT', m.loai, 'Nhập kho')}${opt('SX', m.loai, 'Nhập sản xuất (gỗ keo)')}${opt('XK', m.loai, 'Xuất kho')}${opt('CHUYEN', m.loai, 'Trung chuyển: xuất → nhập')}</select></td>
     <td><select class="m_ht" style="max-width:230px">${htOptions(m.hinhThuc, m.loai === 'SX' ? 'SX' : m.loai === 'XK' ? 'XK' : m.loai === 'CHUYEN' ? 'CHUYEN' : m.loai === 'TT' ? 'TT' : '', { blank: '— Chọn —' })}</select></td>
     <td style="white-space:nowrap"><select class="m_kho" style="max-width:190px">${khoOptions(m.kho, { blank: '— Kho —' })}</select><span class="m_den" ${m.loai === 'CHUYEN' ? '' : 'hidden'}> → <select class="m_khoDen" style="max-width:190px">${khoOptions(m.khoDen, { blank: '— Kho đến —' })}</select></span></td>
     <td><input class="m_dot" list="w_dot" size="7" value="${esc(m.dot)}"></td>
-    <td><input class="m_dk" type="text" inputmode="decimal" autocomplete="off" step="0.0001" style="width:90px" value="${m.doKho ?? ''}" placeholder="tự tính"></td></tr>`; }).join('');
+    <td><input class="m_dk" type="text" inputmode="decimal" autocomplete="off" step="0.0001" style="width:90px" value="${esc(m.doKho ?? '')}" placeholder="tự tính"></td></tr>`; }).join('');
   const body = `${info.join('')}
   <p class="muted">Ngày cân từ ${dates[0] || '—'} đến ${dates[dates.length - 1] || '—'}. ${skipped.length ? `Đã bỏ ${skipped.length} dòng: ${[...new Set(skipped.map(s => s.why))].join(', ')}.` : ''}</p>
   <div class="form"><label for="w_tram">Trạm cân</label><div><select id="w_tram">${tramOptions(tramGuess, { blank: '— Chọn trạm cân —' })}</select> <button class="btn sm" type="button" id="w_tadd">+ Trạm mới</button> <span class="muted">dùng để nhận ra phiếu đã nhập (trạm + số phiếu)</span>
       <div id="w_tnew" hidden style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap;align-items:center"><input id="w_tma" placeholder="Mã trạm (VD QS)" style="width:130px"><input id="w_tten" placeholder="Tên trạm" style="width:200px"><select id="w_tkho">${khoOptions('', { blank: '— Kho gắn với trạm —' })}</select><button class="btn sm pri" type="button" id="w_tok">Thêm trạm</button></div></div>
-  <label>Ngày ghi sổ theo</label><div><label><input type="radio" name="w_basis" value="1" checked> Ngày cân lần 1</label> &nbsp; <label><input type="radio" name="w_basis" value="2"> Ngày cân lần 2</label> &nbsp; <label><input type="radio" name="w_basis" value="fx"> Ngày tự chọn: <input type="date" id="w_ngayBasis" value="${todayISO()}"></label></div></div>
+  <label>Ngày ghi sổ theo</label><div><label><input type="radio" name="w_basis" value="1" checked> Ngày cân lần 1</label> &nbsp; <label><input type="radio" name="w_basis" value="2"> Ngày cân lần 2</label> &nbsp; <label><input type="radio" name="w_basis" value="fx"> Ngày tự chọn: <input type="date" id="w_ngayBasis" value="${esc(todayISO())}"></label></div></div>
   <h3 style="font:600 14.5px var(--f-num);margin:14px 0 6px">Ghi từng kiểu cân vào kho như thế nào</h3>
   <div style="overflow:auto"><table class="g compact" id="w_map"><thead><tr><th>Kiểu cân</th><th>Ghi vào</th><th>Hình thức</th><th>Kho</th><th>Đợt</th><th>Độ khô</th></tr></thead><tbody>${rowsHtml(tramGuess)}</tbody></table></div>
   <p class="muted" style="font-size:12.5px">Phiếu cân cùng ngày, cùng kiểu cân được gom thành một phiếu kho (MT = tổng KL / 1000). Độ khô theo cách tính của từng kho trong danh mục: kho <b>bình quân thời điểm</b> tự tính phiếu xuất, phiếu nhập trung chuyển lấy theo phiếu xuất; kho <b>thực tế</b> để trống rồi ghi độ khô đo tại kho. Phiếu nhập khác để trống thì nhập sau bằng "Gán độ khô". Lựa chọn được nhớ cho lần nhập sau.</p>
@@ -4737,7 +4737,7 @@ function convertFifo() {
   if (!plan.length) return toast('Các phiếu đã đúng cách tính độ khô của từng kho.');
   const ht = [...new Set(plan.map(x => x.p.hinhThuc))].sort();
   modal('Áp dụng cách tính độ khô theo kho', `<p>${plan.length} phiếu xuất chưa theo cách tính của kho (phiếu nhập, phiếu điều chỉnh, phiếu cân đối không bị thay đổi). Chọn hình thức cần áp dụng (phiếu XB mặc định không chọn). Sau khi áp dụng, phiếu điều chỉnh và cân đối tàu tự tính lại.</p>
-    <div class="kv">${ht.map(h => `<label><input type="checkbox" class="fh" value="${esc(h)}" ${h === 'XB' || h === 'CDXB' ? '' : 'checked'}> ${esc(h)}</label><span class="muted">${plan.filter(x => x.p.hinhThuc === h).map(x => `${x.p.kho} → ${isAutoDk(x.to) ? DK_TEN[x.to] : x.to === 'THEO_XUAT' ? 'theo xuất' : 'thực tế'}`).filter((v, i, a) => a.indexOf(v) === i).join(', ')} · ${plan.filter(x => x.p.hinhThuc === h).length} phiếu</span>`).join('')}</div>
+    <div class="kv">${ht.map(h => `<label><input type="checkbox" class="fh" value="${esc(h)}" ${h === 'XB' || h === 'CDXB' ? '' : 'checked'}> ${esc(h)}</label><span class="muted">${plan.filter(x => x.p.hinhThuc === h).map(x => `${esc(x.p.kho)} → ${isAutoDk(x.to) ? DK_TEN[x.to] : x.to === 'THEO_XUAT' ? 'theo xuất' : 'thực tế'}`).filter((v, i, a) => a.indexOf(v) === i).join(', ')} · ${plan.filter(x => x.p.hinhThuc === h).length} phiếu</span>`).join('')}</div>
     <div class="form" style="margin-top:10px"><label for="ff">Chỉ phiếu từ ngày</label><input type="date" id="ff"></div><div id="fprev"></div>`,
     [{ label: 'Huỷ' }, { label: 'Xem trước', fn: d => { prev(d); return false; } }, { label: 'Áp dụng', cls: 'pri', fn: d => {
       const sel = pick(d); if (!sel.length) { toast('Chưa chọn phiếu nào.'); return false; }
@@ -4940,7 +4940,7 @@ function xuatPhieuMuon() {
   const d0 = (S.phieu.filter(p => !p.deleted && hs.some(h => h.ma === p.hinhThuc)).map(p => p.ngay).sort()[0]) || todayISO();
   modal('Xuất phiếu mượn cho đối tác', `<div class="form">
     <label for="pm_ht">Đối tác / hình thức</label><select id="pm_ht">${hs.map(h => { const dt = dtOfHt(h.ma); return `<option value="${esc(h.ma)}">${esc(dt ? dt.ma + ' – ' + dt.ten : h.ma)} (${esc(h.ma)})</option>`; }).join('')}</select>
-    <label for="pm_tu">Từ ngày</label><input type="date" id="pm_tu" value="${d0}"><label for="pm_den">Đến ngày</label><input type="date" id="pm_den" value="${todayISO()}"></div>
+    <label for="pm_tu">Từ ngày</label><input type="date" id="pm_tu" value="${esc(d0)}"><label for="pm_den">Đến ngày</label><input type="date" id="pm_den" value="${esc(todayISO())}"></div>
     <div id="pm_xem" style="margin-top:10px"></div>
     <p class="muted">File gồm mọi phiếu mượn / trả của đối tác trong kỳ, BDMT theo độ khô giao dịch (đúng số trên sổ mượn). Gửi file cho đối tác; đối tác vào Sổ mượn → <b>Nhập phiếu mượn của đối tác</b>. Gửi lại file cùng kỳ thì phiếu đã nhập được cập nhật, không nhập trùng.</p>`,
     [{ label: 'Huỷ' }, { label: 'Xuất file', cls: 'pri', fn: async d => {

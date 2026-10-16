@@ -12,7 +12,8 @@
         "tests/pdftext.test.js",
         "tests/startup.test.js",
         "tests/regression.test.js",
-        "tests/xuatban.test.js"
+        "tests/xuatban.test.js",
+        "tests/html-safety.test.js"
       ],
       "timeoutSeconds": 180
     },
