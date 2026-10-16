@@ -13,7 +13,9 @@
         "tests/startup.test.js",
         "tests/regression.test.js",
         "tests/xuatban.test.js",
-        "tests/html-safety.test.js"
+        "tests/html-safety.test.js",
+        "tests/smart-filter-core.test.js",
+        "tests/warehouse-filter.test.js"
       ],
       "timeoutSeconds": 180
     },

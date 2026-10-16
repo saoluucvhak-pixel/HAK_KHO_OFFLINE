@@ -26,6 +26,11 @@ const HD = 'window.HUONG_DAN_HTML=' + JSON.stringify(hd).replace(/<\//g, '<\\/')
 let html = rd(path.join(R, 'shell.html'));
 const put = (tag, val) => { html = html.split(tag).join(val); };
 put('/*__HUONGDAN__*/', HD); put('/*__EXCELJS__*/', exceljs); put('/*__XLSX__*/', xlsx);
+put('/*__SMART_FILTER_CSS__*/', rd(path.join(R, 'warehouse-ui.css')));
+put('/*__SMART_FILTER_CORE__*/', rd(path.join(R, 'smart-filter-core.js')));
+put('/*__FILTER_POPOVER__*/', rd(path.join(R, 'filter-popover.js')));
+put('/*__SMART_FILTER_UI__*/', rd(path.join(R, 'smart-filter-ui.js')));
+put('/*__WAREHOUSE_FILTER__*/', rd(path.join(R, 'warehouse-filter.js')));
 put('/*__ENGINE__*/', rd(path.join(R, 'engine.js'))); put('/*__APP__*/', rd(path.join(R, 'app.js')));
 fs.mkdirSync(path.join(ROOT, 'src', 'renderer'), { recursive: true });
 fs.writeFileSync(path.join(ROOT, 'src', 'renderer', 'index.html'), html);
