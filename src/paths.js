@@ -1,0 +1,47 @@
+'use strict';
+// Xác định thư mục dữ liệu và file cài đặt theo máy (không phụ thuộc Electron để kiểm thử được).
+const fs = require('fs');
+const path = require('path');
+
+const SETTINGS_FILE = 'cai_dat_may.json';
+
+function readSettings(userDataDir) {
+  try {
+    const f = path.join(userDataDir, SETTINGS_FILE);
+    if (!fs.existsSync(f)) return {};
+    const o = JSON.parse(fs.readFileSync(f, 'utf8'));
+    return o && typeof o === 'object' && !Array.isArray(o) ? o : {};
+  } catch (e) { return {}; }
+}
+
+function writeSettings(userDataDir, obj) {
+  fs.mkdirSync(userDataDir, { recursive: true });
+  const f = path.join(userDataDir, SETTINGS_FILE), tmp = f + '.tmp';
+  fs.writeFileSync(tmp, JSON.stringify(obj, null, 2), 'utf8');
+  fs.renameSync(tmp, f);
+}
+
+// Ưu tiên: thư mục người dùng chọn > bản portable (cạnh file exe) > thư mục mặc định của Electron.
+function defaultDataDir({ portableDir, userDataDir }) {
+  if (portableDir) return path.join(portableDir, 'KhoDamKeo_DuLieu');
+  return path.join(userDataDir, 'DuLieu');
+}
+
+function resolveDataDir({ portableDir, userDataDir }) {
+  const s = readSettings(userDataDir);
+  if (typeof s.duLieuDir === 'string' && s.duLieuDir.trim() && path.isAbsolute(s.duLieuDir.trim())) return path.normalize(s.duLieuDir.trim());
+  return defaultDataDir({ portableDir, userDataDir });
+}
+
+// Tên file an toàn trong thư mục chứng thư: không cho phép thoát thư mục.
+const safeName = n => path.basename(String(n || 'tep')).replace(/[<>:"|?*\x00-\x1f]/g, '_').slice(0, 120);
+
+// Đường dẫn tương đối "ChungThu/<file>" → đường dẫn tuyệt đối nằm trong thư mục chứng thư, hoặc null nếu không hợp lệ.
+function chungThuPath(dataDir, rel) {
+  if (typeof rel !== 'string' || !rel.startsWith('ChungThu/')) return null;
+  const base = path.resolve(dataDir, 'ChungThu');
+  const full = path.resolve(dataDir, rel);
+  return full.startsWith(base + path.sep) ? full : null;
+}
+
+module.exports = { SETTINGS_FILE, readSettings, writeSettings, defaultDataDir, resolveDataDir, safeName, chungThuPath };

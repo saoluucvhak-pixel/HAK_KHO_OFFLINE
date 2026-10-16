@@ -1,0 +1,404 @@
+// Lưu trữ SQLite (sql.js – WebAssembly, không cần module native) vào file trên đĩa
+'use strict';
+const fs = require('fs');
+const path = require('path');
+const initSqlJs = require('sql.js');
+
+const SCHEMA_VERSION = 2;
+const BACKUP_DAILY_KEEP = 60;   // bản sao lưu theo ngày / thủ công
+const BACKUP_SAFETY_KEEP = 30;  // bản "kho-truoc-*": trước nâng cấp, trước khôi phục, trước xóa / nhập hàng loạt
+const BULK_DEL = 20;            // xóa từ ngần này dòng trở lên trong một lần ghi → sao lưu trước
+const BULK_UP = 300;            // thêm / sửa từ ngần này dòng trở lên trong một lần ghi → sao lưu trước
+const SAFETY_GAP_MS = 60 * 1000;
+const localDay = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const localStamp = (d = new Date()) => localDay(d) + '-' + [d.getHours(), d.getMinutes(), d.getSeconds()].map(x => String(x).padStart(2, '0')).join('') + String(d.getMilliseconds()).padStart(3, '0');
+const LOG_IN_MEMORY = 3000;   // giao diện chỉ nạp 3.000 dòng nhật ký mới nhất; CSDL giữ toàn bộ
+const TABLES = {
+  phieu: { key: 'id', cols: ['id', 'loai', 'ngay', 'ky', 'dot', 'hinhThuc', 'kho', 'mt', 'doKho', 'bdmt', 'bdmtTay', 'klGo', 'trangThai', 'deleted', 'deletedReason', 'ghiChu', 'nguon', 'canIds', 'src', 'version', 'createdAt', 'updatedAt',
+    // v2: đưa các trường nghiệp vụ từ cột JSON extra lên cột thật
+    'doKhoTheo', 'pairId', 'daoCua', 'daHuy', 'doiTac', 'canDoiId', 'canDoiTcId', 'slTay', 'createdBy', 'lyDo', 'thamChieu'] },
+  can_xe: { key: 'id', cols: ['id', 'tram', 'soPhieu', 'ngay', 'ngay1', 'gio1', 'ngay2', 'gio2', 'bienSo', 'can1', 'can2', 'kl', 'kieuCan', 'loaiHang', 'khachHang', 'nguonGoc', 'khoHang', 'ghiChu', 'nhom', 'phieuIds', 'boQua', 'src', 'importedAt'] },
+  tieu_hao: { key: null, cols: ['thang', 'dot', 'tyLe'] },
+  kiem_ke: { key: 'id', cols: ['id', 'ngay', 'kho', 'bdmt', 'mt', 'nguoi', 'ghiChu'] },
+  snapshot: { key: 'id', cols: ['id', 'ten', 'createdAt', 'source', 'data'] },
+  audit_log: { key: null, cols: ['at', 'action', 'refId', 'detail'] },
+};
+const STATE_OF = { phieu: 'phieu', can_xe: 'canXe', tieu_hao: 'tieuHao', kiem_ke: 'kiemKe', snapshot: 'snapshots', audit_log: 'log' };
+const META_KEYS = ['cfg', 'canMap', 'reviewed', 'theme', 'source', 'company', 'danhMuc', 'users', 'currentUser', 'xacNhanMuon', 'canDoiKhop', 'pivotViews', 'buTruMuon', 'khoaSo', 'luuTru', 'luuTruInfo'];
+const snake = c => c.replace(/[A-Z]/g, m => '_' + m.toLowerCase());
+const JSON_COLS = new Set(['canIds', 'phieuIds', 'src', 'data']);
+const BOOL_COLS = new Set(['bdmtTay', 'deleted', 'boQua', 'daHuy', 'slTay']);
+
+class Store {
+  constructor(dir, fileName, opt) {
+    this.dir = dir;
+    this.file = path.join(dir, fileName || 'kho.sqlite');
+    this.backupDir = path.join(dir, 'backups');
+    this.archive = !!(opt && opt.archive);
+    fs.mkdirSync(this.archive ? dir : this.backupDir, { recursive: true });
+    this.lastSaved = null;
+  }
+  async open() {
+    const wasm = require.resolve('sql.js/dist/sql-wasm.wasm');
+    this.SQL = await initSqlJs({ wasmBinary: fs.readFileSync(wasm) });
+    this.recovered = null;
+    if (fs.existsSync(this.file)) {
+      const buf = fs.readFileSync(this.file), chk = this.inspect(buf);
+      // File hỏng: KHÔNG tự đổi file, KHÔNG tự mở dữ liệu trống – báo lên để người dùng chọn cách phục hồi (xem recover)
+      if (!chk.ok) throw this.corruptError('hong', chk.reason);
+      this.db = new this.SQL.Database(buf);
+    } else if (!this.archive && this.listBackups().length) {
+      // Không thấy file dữ liệu nhưng có bản sao lưu: không âm thầm tạo dữ liệu trống
+      throw this.corruptError('mat', 'Không thấy file ' + path.basename(this.file));
+    } else this.db = new this.SQL.Database();
+    this.migrate();
+  }
+  // Kiểm tra một bản CSDL (Buffer): mở được, integrity_check = ok; trả về số phiếu nếu đọc được
+  inspect(buf) {
+    let d = null;
+    try {
+      d = new this.SQL.Database(buf);
+      const ic = d.exec('PRAGMA integrity_check');
+      const ok = ic[0] && ic[0].values.length === 1 && ic[0].values[0][0] === 'ok';
+      if (!ok) return { ok: false, reason: 'integrity_check: ' + JSON.stringify(ic[0] ? ic[0].values.slice(0, 3) : ic) };
+      let phieu = null; try { phieu = d.exec('SELECT COUNT(*) FROM phieu')[0].values[0][0]; } catch (e) { /* bản trống / chưa có bảng */ }
+      return { ok: true, phieu };
+    } catch (e) { return { ok: false, reason: e.message }; }
+    finally { try { d && d.close(); } catch (e) { /* bỏ qua */ } }
+  }
+  // Các bản sao lưu đọc được, mới → cũ (tối đa max bản)
+  validBackups(max = 10) {
+    const out = [];
+    for (const b of this.listBackups()) {
+      if (out.length >= max) break;
+      let r; try { r = this.inspect(fs.readFileSync(path.join(this.backupDir, b.name))); } catch (e) { r = { ok: false }; }
+      if (r.ok) out.push(Object.assign({}, b, { phieu: r.phieu }));
+    }
+    return out;
+  }
+  corruptError(kind, reason) {
+    const e = new Error(kind === 'mat' ? 'Không thấy file dữ liệu: ' + reason : 'File dữ liệu bị hỏng: ' + reason);
+    e.code = 'DB_HONG'; e.kind = kind; e.reason = reason; e.file = this.file; e.backups = this.validBackups(10);
+    return e;
+  }
+  // Phục hồi có kiểm soát sau open() báo DB_HONG: name = tên bản sao lưu (đã kiểm tra đọc được), hoặc null = bắt đầu dữ liệu trống.
+  // File hỏng được đổi tên giữ lại (.hong-<giờ>), không bao giờ xóa.
+  recover(name) {
+    let buf = null;
+    if (name) {
+      const src = path.join(this.backupDir, path.basename(name));
+      if (!fs.existsSync(src)) throw new Error('Không tìm thấy bản sao lưu ' + name);
+      buf = fs.readFileSync(src);
+      const r = this.inspect(buf); if (!r.ok) throw new Error('Bản sao lưu không đọc được: ' + r.reason);
+    }
+    let bad = null;
+    if (fs.existsSync(this.file)) { bad = this.file + '.hong-' + Date.now(); fs.renameSync(this.file, bad); }
+    if (buf) { fs.writeFileSync(this.file, buf); this.db = new this.SQL.Database(buf); } else this.db = new this.SQL.Database();
+    this.recovered = { bad, from: name ? path.basename(name) : null };
+    this.migrate(); this.flush();
+    return this.recovered;
+  }
+  schemaVersion() { try { const r = this.db.exec(`SELECT value FROM meta WHERE key = 'schema_version'`); return r[0] ? +r[0].values[0][0] : 0; } catch (e) { return 0; } }
+  migrate() {
+    const d = this.db, from = this.schemaVersion();
+    d.exec(`CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT)`);
+    for (const [t, def] of Object.entries(TABLES)) {
+      const cols = def.cols.map(c => `${snake(c)} ${c === def.key ? 'TEXT PRIMARY KEY' : ''}`).join(', ');
+      d.exec(`CREATE TABLE IF NOT EXISTS ${t} (${def.key ? '' : 'seq INTEGER PRIMARY KEY AUTOINCREMENT, '}${cols}, extra TEXT)`);
+      // thêm cột mới cho bảng đã có (nâng cấp schema), không mất dữ liệu cũ
+      const have = new Set((d.exec(`PRAGMA table_info(${t})`)[0] || { values: [] }).values.map(r => r[1]));
+      def.cols.forEach(c => { if (!have.has(snake(c))) d.exec(`ALTER TABLE ${t} ADD COLUMN ${snake(c)}`); });
+    }
+    d.exec(`CREATE INDEX IF NOT EXISTS ix_phieu_ngay ON phieu(kho, ngay)`);
+    d.exec(`CREATE INDEX IF NOT EXISTS ix_phieu_lo ON phieu(dot, kho, ngay)`);
+    d.exec(`CREATE INDEX IF NOT EXISTS ix_phieu_ht ON phieu(hinh_thuc, ngay)`);
+    d.exec(`CREATE INDEX IF NOT EXISTS ix_phieu_doitac ON phieu(doi_tac)`);
+    d.exec(`CREATE INDEX IF NOT EXISTS ix_can_so ON can_xe(tram, so_phieu)`);
+    d.exec(`CREATE INDEX IF NOT EXISTS ix_can_ngay ON can_xe(ngay)`);
+    if (from && from < SCHEMA_VERSION && fs.existsSync(this.file)) {
+      // nâng cấp dữ liệu cũ: sao lưu trước, ghi lại để các trường lên cột thật, đối chiếu số dòng + tổng MT
+      const bak = path.join(this.backupDir, `kho-truoc-v${SCHEMA_VERSION}-${Date.now()}.sqlite`);
+      fs.copyFileSync(this.file, bak);
+      const before = this.load(), chk = st => ({ n: (st.phieu || []).length, mt: (st.phieu || []).reduce((a, p) => a + (+p.mt || 0), 0), can: (st.canXe || []).length, kl: (st.canXe || []).reduce((a, t) => a + (+t.kl || 0), 0), log: (st.log || []).length });
+      this.save(before, { noBackup: true });
+      const a = chk(before), b = chk(this.load());
+      if (a.n !== b.n || a.can !== b.can || Math.abs(a.mt - b.mt) > 1e-6 || Math.abs(a.kl - b.kl) > 1e-6) {
+        this.db = new this.SQL.Database(fs.readFileSync(bak)); this.flush();
+        throw new Error(`Nâng cấp dữ liệu v${from}→v${SCHEMA_VERSION} không khớp (${JSON.stringify(a)} ≠ ${JSON.stringify(b)}); đã giữ nguyên dữ liệu cũ.`);
+      }
+      this.migrated = { from, to: SCHEMA_VERSION, backup: path.basename(bak), check: a };
+    }
+    d.run(`INSERT OR REPLACE INTO meta VALUES ('schema_version', ?)`, [String(SCHEMA_VERSION)]);
+  }
+  load() {
+    const st = {};
+    const meta = {};
+    const r = this.db.exec('SELECT key, value FROM meta');
+    if (r[0]) r[0].values.forEach(([k, v]) => (meta[k] = v));
+    META_KEYS.forEach(k => { if (meta[k] != null) { try { st[k] = JSON.parse(meta[k]); } catch (e) {} } });
+    for (const [t, def] of Object.entries(TABLES)) {
+      const res = this.db.exec(t === 'audit_log'
+        ? `SELECT * FROM (SELECT ${def.cols.map(snake).join(', ')}, extra, seq FROM ${t} ORDER BY seq DESC LIMIT ${LOG_IN_MEMORY}) ORDER BY seq`
+        : `SELECT ${def.cols.map(snake).join(', ')}, extra FROM ${t} ${def.key ? '' : 'ORDER BY seq'}`);
+      st[STATE_OF[t]] = res[0] ? res[0].values.map(row => {
+        const o = {};
+        def.cols.forEach((c, i) => {
+          let v = row[i];
+          if (v == null) return;
+          if (JSON_COLS.has(c)) { try { v = JSON.parse(v); } catch (e) {} }
+          else if (BOOL_COLS.has(c)) v = !!v;
+          o[c] = v;
+        });
+        const ex = row[def.cols.length];
+        if (ex) { try { Object.assign(o, JSON.parse(ex)); } catch (e) {} }
+        if (t === 'snapshot' && o.data) { Object.assign(o, o.data); delete o.data; }
+        if (t === 'audit_log') { o.id = o.refId; delete o.refId; }
+        return o;
+      }) : [];
+    }
+    // log lưu theo thứ tự cũ → mới, giao diện dùng mới → cũ
+    st.log = (st.log || []).reverse();
+    st._meta = { file: this.file, savedAt: meta.saved_at || null, recovered: this.recovered || null, migrated: this.migrated || null, schema: SCHEMA_VERSION, logTotal: (this.db.exec('SELECT COUNT(*) FROM audit_log')[0] || { values: [[0]] }).values[0][0] };
+    return st;
+  }
+  rowValues(t, def, o) {
+    const extra = {};
+    Object.keys(o).forEach(k => { if (!def.cols.includes(k) && o[k] !== undefined && !(t === 'audit_log' && k === 'id')) extra[k] = o[k]; });
+    const vals = def.cols.map(c => {
+      const v = o[c];
+      if (v == null) return null;
+      if (JSON_COLS.has(c)) return JSON.stringify(v);
+      if (BOOL_COLS.has(c)) return v ? 1 : 0;
+      if (typeof v === 'object') return JSON.stringify(v);
+      return v;
+    });
+    vals.push(Object.keys(extra).length ? JSON.stringify(extra) : null);
+    return vals;
+  }
+  // Ghi theo thay đổi: chỉ các dòng thêm / sửa / xóa và khóa meta đổi; nhật ký chỉ thêm (không cắt)
+  applyDelta(dl) {
+    if (!dl || typeof dl !== 'object') throw new Error('delta không hợp lệ');
+    const d = this.db;
+    // kiểm tra trước khi ghi: dòng có khóa phải có id (SQLite cho phép khóa NULL ở cột TEXT PRIMARY KEY)
+    let nDel = 0, nUp = 0;
+    for (const [t, ch] of Object.entries(dl.tables || {})) {
+      const def = TABLES[t]; if (!def || !ch) continue;
+      if (def.key) {
+        (ch.upsert || []).forEach(o => { if (!o || o[def.key] == null || o[def.key] === '') throw new Error(`Dòng ${t} thiếu ${def.key} – không ghi.`); });
+        nDel += (ch.del || []).length; nUp += (ch.upsert || []).length;
+      }
+    }
+    if (nDel >= BULK_DEL) this.safetyBackup('xoa-hang-loat');
+    else if (nUp >= BULK_UP) this.safetyBackup('nhap-lon');
+    d.exec('BEGIN');
+    try {
+      Object.entries(dl.meta || {}).forEach(([k, v]) => { if (META_KEYS.includes(k)) d.run('INSERT OR REPLACE INTO meta VALUES (?, ?)', [k, JSON.stringify(v == null ? null : v)]); });
+      d.run(`INSERT OR REPLACE INTO meta VALUES ('saved_at', ?)`, [new Date().toISOString()]);
+      for (const [t, ch] of Object.entries(dl.tables || {})) {
+        const def = TABLES[t]; if (!def) continue;
+        const ins = d.prepare(`INSERT OR REPLACE INTO ${t} (${def.cols.map(snake).join(', ')}, extra) VALUES (${def.cols.map(() => '?').join(', ')}, ?)`);
+        if (def.key) {
+          (ch.del || []).forEach(id => d.run(`DELETE FROM ${t} WHERE ${snake(def.key)} = ?`, [id]));
+          (ch.upsert || []).forEach(o => { if (t === 'snapshot') o = { id: o.id, ten: o.ten, createdAt: o.createdAt, source: o.source, data: { phieu: o.phieu, tieuHao: o.tieuHao } }; ins.run(this.rowValues(t, def, o)); });
+        } else if (t === 'audit_log') {
+          (ch.append || []).forEach(l => ins.run(this.rowValues(t, def, Object.assign({}, l, { refId: l.id, id: undefined }))));
+        } else if (ch.replace) {
+          d.exec(`DELETE FROM ${t}`); ch.replace.forEach(o => ins.run(this.rowValues(t, def, o)));
+        }
+        ins.free();
+      }
+      d.exec('COMMIT');
+    } catch (e) { d.exec('ROLLBACK'); throw e; }
+    this.flush();
+    this.lastSaved = new Date();
+    this.dailyBackup();
+    return this.lastSaved.toISOString();
+  }
+  save(st, opt) {
+    const d = this.db;
+    if (!this.archive) {
+      // Ghi toàn bộ thay thế mọi dòng: từ chối khi trạng thái gửi lên rỗng mà CSDL đang có phiếu (lỗi giao diện sẽ xóa sạch dữ liệu)
+      const cur = +(d.exec('SELECT COUNT(*) FROM phieu')[0] || { values: [[0]] }).values[0][0], inc = (st.phieu || []).length;
+      if (cur > 0 && inc === 0 && !(opt && opt.allowEmpty)) throw new Error(`Từ chối ghi: dữ liệu gửi lên không có phiếu nào trong khi CSDL đang có ${cur} phiếu.`);
+      if (cur > 0 && Math.abs(inc - cur) >= Math.max(BULK_DEL, cur * 0.1)) this.safetyBackup('ghi-toan-bo');
+    }
+    d.exec('BEGIN');
+    try {
+      for (const k of META_KEYS) d.run('INSERT OR REPLACE INTO meta VALUES (?, ?)', [k, JSON.stringify(st[k] == null ? null : st[k])]);
+      const now = new Date().toISOString();
+      d.run(`INSERT OR REPLACE INTO meta VALUES ('saved_at', ?)`, [now]);
+      for (const [t, def] of Object.entries(TABLES)) {
+        // nhật ký chỉ thêm qua applyDelta; ghi toàn bộ không xóa lịch sử (bộ nhớ chỉ giữ 3.000 dòng mới nhất)
+        if (t === 'audit_log' && !(opt && opt.replaceLog) && (d.exec('SELECT COUNT(*) FROM audit_log')[0] || { values: [[0]] }).values[0][0] > 0) continue;
+        d.exec(`DELETE FROM ${t}`);
+        let rows = st[STATE_OF[t]] || [];
+        if (t === 'audit_log') rows = rows.slice().reverse().map(l => Object.assign({}, l, { refId: l.id, id: undefined }));
+        if (t === 'snapshot') rows = rows.map(s => ({ id: s.id, ten: s.ten, createdAt: s.createdAt, source: s.source, data: { phieu: s.phieu, tieuHao: s.tieuHao } }));
+        const stmt = d.prepare(`INSERT INTO ${t} (${def.cols.map(snake).join(', ')}, extra) VALUES (${def.cols.map(() => '?').join(', ')}, ?)`);
+        for (const o of rows) stmt.run(this.rowValues(t, def, o));
+        stmt.free();
+      }
+      d.exec('COMMIT');
+    } catch (e) { d.exec('ROLLBACK'); throw e; }
+    this.flush();
+    this.lastSaved = new Date();
+    if (!(opt && opt.noBackup)) this.dailyBackup();
+    return this.lastSaved.toISOString();
+  }
+  flush() {
+    const data = Buffer.from(this.db.export());
+    const tmp = this.file + '.tmp';
+    fs.writeFileSync(tmp, data);
+    fs.renameSync(tmp, this.file);   // ghi nguyên tử, mất điện giữa chừng không hỏng file
+  }
+  // Sao lưu theo ngày (hoặc thủ công khi force). Tự kiểm tra bản vừa tạo mở được. Lỗi không làm hỏng thao tác ghi dữ liệu:
+  // lưu vào backupError, báo qua onBackupError; riêng force (người dùng bấm) thì ném lỗi để giao diện hiện thông báo.
+  dailyBackup(force) {
+    if (this.archive) return null;
+    try {
+      const now = new Date(), day = localDay(now);
+      const name = `kho-${day}${force ? '-' + localStamp(now).slice(11) : ''}.sqlite`;
+      const target = path.join(this.backupDir, name);
+      if (!force && fs.existsSync(target)) return null;
+      if (!fs.existsSync(this.file)) throw new Error('Chưa có file dữ liệu để sao lưu');
+      fs.copyFileSync(this.file, target);
+      const v = this.inspect(fs.readFileSync(target));
+      if (!v.ok) { try { fs.unlinkSync(target); } catch (e) { /* bỏ qua */ } throw new Error('Bản sao lưu vừa tạo không đọc được: ' + v.reason); }
+      this.rotateBackups();
+      // File chứng thư PDF: sao chép bổ sung vào backups/ChungThu (không xóa bản cũ); lỗi ở đây không làm hỏng bản sao lưu
+      let pdf = null, pdfError = null;
+      try { pdf = this.mirrorChungThu(); } catch (x) { pdfError = x.message; }
+      this.lastBackup = { name, at: now.toISOString(), phieu: v.phieu, pdf, pdfError }; this.backupError = null;
+      return name;
+    } catch (e) {
+      this.backupError = e.message;
+      if (typeof this.onBackupError === 'function') { try { this.onBackupError(e); } catch (x) { /* bỏ qua */ } }
+      if (force) throw e;
+      return null;
+    }
+  }
+  // Bản sao lưu an toàn trước thao tác nguy hiểm (nâng cấp, khôi phục, xóa / nhập hàng loạt). Không bị cuốn chiếu cùng bản theo ngày.
+  safetyBackup(tag) {
+    if (this.archive || !fs.existsSync(this.file)) return null;
+    if (this._lastSafety && Date.now() - this._lastSafety < SAFETY_GAP_MS && tag !== 'khoi-phuc') return null; // tránh sinh hàng loạt bản trong vài giây
+    try {
+      const name = `kho-truoc-${tag}-${localStamp()}.sqlite`, target = path.join(this.backupDir, name);
+      fs.copyFileSync(this.file, target);
+      const v = this.inspect(fs.readFileSync(target));
+      if (!v.ok) { try { fs.unlinkSync(target); } catch (e) { /* bỏ qua */ } throw new Error('Bản sao lưu an toàn không đọc được: ' + v.reason); }
+      this._lastSafety = Date.now(); this.rotateBackups();
+      return name;
+    } catch (e) {
+      this.backupError = e.message;
+      if (typeof this.onBackupError === 'function') { try { this.onBackupError(e); } catch (x) { /* bỏ qua */ } }
+      return null;
+    }
+  }
+  rotateBackups() {
+    const all = this.listBackups(), rm = b => { try { fs.unlinkSync(path.join(this.backupDir, b.name)); } catch (e) { /* bỏ qua */ } };
+    all.filter(b => /^kho-\d{4}-\d{2}-\d{2}/.test(b.name)).slice(BACKUP_DAILY_KEEP).forEach(rm);
+    all.filter(b => b.name.startsWith('kho-truoc-')).slice(BACKUP_SAFETY_KEEP).forEach(rm);
+  }
+  listBackups() {
+    if (!fs.existsSync(this.backupDir)) return [];
+    return fs.readdirSync(this.backupDir).filter(f => f.endsWith('.sqlite')).map(f => {
+      const s = fs.statSync(path.join(this.backupDir, f));
+      return { name: f, size: s.size, mtime: s.mtime.toISOString() };
+    }).sort((a, b) => b.mtime.localeCompare(a.mtime));
+  }
+  restoreBackup(name) {
+    const src = path.join(this.backupDir, path.basename(name));
+    if (!fs.existsSync(src)) throw new Error('Không tìm thấy bản sao lưu');
+    const buf = fs.readFileSync(src), chk = this.inspect(buf);
+    if (!chk.ok) throw new Error('Bản sao lưu không đọc được, giữ nguyên dữ liệu hiện tại: ' + chk.reason);
+    if (!this.safetyBackup('khoi-phuc')) throw new Error('Không sao lưu được dữ liệu hiện tại trước khi khôi phục, dừng lại để không mất dữ liệu: ' + (this.backupError || ''));
+    const old = this.db;
+    try {
+      this.db = new this.SQL.Database(buf);
+      fs.writeFileSync(this.file, buf);           // để migrate() sao lưu đúng bản sắp nâng cấp
+      this.migrate(); this.flush();
+    } catch (e) {
+      this.db = old; try { this.flush(); } catch (x) { /* bỏ qua */ }   // trả lại dữ liệu đang dùng
+      throw e;
+    }
+    try { this.restoreChungThu(); } catch (x) { /* PDF không khôi phục được: dữ liệu phiếu vẫn đã khôi phục */ }
+    return this.load();
+  }
+  // Sao chép các file trong ChungThu/ còn thiếu hoặc khác cỡ sang backups/ChungThu/. Không bao giờ xóa.
+  mirrorChungThu() { return copyTree(path.join(this.dir, 'ChungThu'), path.join(this.backupDir, 'ChungThu')); }
+  // Khôi phục ngược: chép từ backups/ChungThu về ChungThu/ những file còn thiếu (máy mới / sau khi mất thư mục)
+  restoreChungThu() { return copyTree(path.join(this.backupDir, 'ChungThu'), path.join(this.dir, 'ChungThu'), true); }
+}
+
+// Sao chép đệ quy file từ src sang dst; chỉ chép file thiếu, hoặc (mặc định) file khác cỡ. Trả về số file đã chép
+function copyTree(src, dst, onlyMissing) {
+  if (!fs.existsSync(src)) return 0;
+  let n = 0;
+  fs.mkdirSync(dst, { recursive: true });
+  for (const e of fs.readdirSync(src, { withFileTypes: true })) {
+    const s = path.join(src, e.name), d = path.join(dst, e.name);
+    if (e.isDirectory()) { n += copyTree(s, d, onlyMissing); continue; }
+    if (!e.isFile()) continue;
+    const exists = fs.existsSync(d);
+    if (!exists || (!onlyMissing && fs.statSync(d).size !== fs.statSync(s).size)) { fs.copyFileSync(s, d); n++; }
+  }
+  return n;
+}
+
+// ---------- Tệp lưu trữ (theo lô / theo năm): cùng cấu trúc CSDL, đặt trong thư mục LuuTru ----------
+const tongTep = st => ({ phieu: (st.phieu || []).length, mt: +(st.phieu || []).reduce((a, p) => a + (+p.mt || 0) + (+p.klGo || 0), 0).toFixed(6), bdmt: +(st.phieu || []).reduce((a, p) => a + (+p.bdmt || 0), 0).toFixed(6), canXe: (st.canXe || []).length, snapshots: (st.snapshots || []).length });
+async function openArchive(dir, name) { const s = new Store(dir, name, { archive: true }); await s.open(); return s; }
+const safeArchive = n => { const b = path.basename(String(n || '')); if (!/^[\w.\-]+\.sqlite$/.test(b)) throw new Error('Tên tệp lưu trữ không hợp lệ'); return b; };
+const Archive = {
+  async write(dir, name, st, overwrite) {
+    name = safeArchive(name); const f = path.join(dir, name);
+    if (fs.existsSync(f) && !overwrite) throw new Error('Đã có tệp lưu trữ ' + name);
+    const tmp = name.replace(/\.sqlite$/, '.dang-ghi.sqlite'); try { fs.unlinkSync(path.join(dir, tmp)); } catch (e) {}
+    const s = await openArchive(dir, tmp); s.save(st, { noBackup: true, replaceLog: true });
+    const a = tongTep(st), b = tongTep((await openArchive(dir, tmp)).load());
+    if (JSON.stringify(a) !== JSON.stringify(b)) { fs.unlinkSync(path.join(dir, tmp)); throw new Error(`Ghi tệp lưu trữ không khớp (${JSON.stringify(a)} ≠ ${JSON.stringify(b)})`); }
+    fs.renameSync(path.join(dir, tmp), f);
+    return { file: name, size: fs.statSync(f).size, check: b };
+  },
+  async read(dir, name) { name = safeArchive(name); if (!fs.existsSync(path.join(dir, name))) throw new Error('Không tìm thấy tệp ' + name); const st = (await openArchive(dir, name)).load(); delete st._meta; return st; },
+  async list(dir) {
+    if (!fs.existsSync(dir)) return [];
+    const out = [];
+    for (const f of fs.readdirSync(dir).filter(x => x.endsWith('.sqlite') && !x.includes('.dang-ghi'))) {
+      const s = fs.statSync(path.join(dir, f)); let info = null;
+      try { const st = await Archive.read(dir, f); info = { luuTruInfo: st.luuTruInfo || [], tong: tongTep(st) }; } catch (e) { info = { loi: e.message }; }
+      out.push(Object.assign({ name: f, size: s.size, mtime: s.mtime.toISOString() }, info));
+    }
+    return out.sort((a, b) => a.name.localeCompare(b.name));
+  },
+  // Gộp nhiều tệp (theo lô) thành một tệp (theo năm); tệp nguồn chuyển vào LuuTru/da_gop
+  async merge(dir, names, target) {
+    target = safeArchive(target); names = names.map(safeArchive).filter(n => n !== target);
+    const parts = []; if (fs.existsSync(path.join(dir, target))) parts.push(await Archive.read(dir, target));
+    for (const n of names) parts.push(await Archive.read(dir, n));
+    const st = Object.assign({}, parts[parts.length - 1]);
+    const uniq = (k, key) => { const m = new Map(); parts.forEach(p => (p[k] || []).forEach(o => m.set(key(o), o))); return [...m.values()]; };
+    st.phieu = uniq('phieu', o => o.id); st.canXe = uniq('canXe', o => o.id); st.snapshots = uniq('snapshots', o => o.id); st.kiemKe = uniq('kiemKe', o => o.id);
+    st.tieuHao = uniq('tieuHao', o => o.thang + '|' + o.dot); st.log = [].concat(...parts.map(p => p.log || []));
+    st.luuTruInfo = uniq('luuTruInfo', o => o.lo);
+    const sum = parts.reduce((a, p) => { const t = tongTep(p); a.phieu += t.phieu; a.canXe += t.canXe; return a; }, { phieu: 0, canXe: 0 });
+    if (sum.phieu !== st.phieu.length || sum.canXe !== st.canXe.length) throw new Error('Các tệp có phiếu trùng mã – không gộp.');
+    const r = await Archive.write(dir, target, st, true);
+    const done = path.join(dir, 'da_gop'); fs.mkdirSync(done, { recursive: true });
+    names.forEach(n => fs.renameSync(path.join(dir, n), path.join(done, n)));
+    return r;
+  },
+  // Bỏ một lô ra khỏi tệp (sau khi khôi phục lô về dữ liệu đang dùng)
+  async removeLo(dir, name, lo) {
+    const st = await Archive.read(dir, name);
+    const ids = new Set((st.phieu || []).filter(p => p.dot === lo).map(p => p.id));
+    st.phieu = st.phieu.filter(p => !ids.has(p.id));
+    st.canXe = (st.canXe || []).filter(t => !(t.phieuIds || []).some(i => ids.has(i)));
+    st.luuTruInfo = (st.luuTruInfo || []).filter(i => i.lo !== lo);
+    const daKP = path.join(dir, 'da_khoi_phuc'); fs.mkdirSync(daKP, { recursive: true });
+    fs.copyFileSync(path.join(dir, safeArchive(name)), path.join(daKP, name.replace(/\.sqlite$/, '') + '-' + Date.now() + '.sqlite'));
+    if (!st.phieu.length) { fs.unlinkSync(path.join(dir, safeArchive(name))); return { removed: true }; }
+    return Archive.write(dir, name, st, true);
+  },
+};
+module.exports = { Store, SCHEMA_VERSION, Archive };

@@ -1,0 +1,98 @@
+# CHANGELOG
+
+## 3.1.49
+- Mới: Nhập phiếu cân – mục "Ngày ghi sổ theo" có thêm **Ngày tự chọn** (ngoài cân lần 1 / cân lần 2). Ngày này áp cho cả phiếu cân và phiếu kho.
+- Mới: Danh sách phiếu cân hiện thêm cột Ngày cân 1 và Ngày cân 2, đặt sau cột Ngày ghi sổ.
+- Sửa: nút Xoá kho bị bỏ qua khi kho còn lượt cân (chỉ kiểm tra phiếu). Nay xóa kho bị chặn nếu còn phiếu hoặc lượt cân, có thông báo số lượng.
+- Mới: Sao lưu JSON kèm file chứng thư PDF đính kèm phiếu; khôi phục từ file sẽ ghi lại các PDF vào thư mục chứng thư trên máy mới.
+- Mới: sao lưu tự động hàng ngày và sao lưu ngay cũng chép bổ sung file chứng thư PDF vào thư mục backups\ChungThu (không xóa bản cũ); khôi phục bản sao lưu sẽ chép lại các PDF còn thiếu.
+
+## 3.1.48
+- Mới: Tồn kho theo lô tách hao hụt thành **HH chuyển kho** (phiếu HH đã lập) và **Thiệt hại tồn bãi – vượt định mức** (7b); phần trong định mức (7a) là hao hụt tồn bãi bình thường.
+- Mới: khi chốt kho, kiểm tra trước: kho chốt sau (mặc định TS sau DQ, cấu hình chotKhoTruoc) chưa được chốt trong lô thì cảnh báo; còn tháng hao hụt vận chuyển chưa lập phiếu thì cảnh báo. Bấm Ghi lần 2 để chốt tiếp.
+- Mới: nhắc hao hụt vận chuyển chưa lập phiếu khi mở app cũng áp dụng ở chế độ tự động (phiếu tự động đã hủy tay hoặc chưa lập).
+- Mới: chế độ thủ công nhắc lập phiếu HH sau khi lưu phiếu xuất thuộc hình thức áp dụng định mức.
+
+## 3.1.47
+- Đóng gói lại toàn bộ thay đổi của 3.1.46 (bản 3.1.46 trước đó được build trước các thay đổi cấu hình hao hụt vận chuyển và khối XHH). Không có thay đổi nghiệp vụ mới so với nội dung dưới đây.
+
+## 3.1.46
+- Mới: bảng hao hụt vận chuyển theo tháng có dòng **Cộng** và nút **Lập tất cả phiếu chưa lập** (một lần xác nhận, lập mọi tháng còn thiếu).
+- Mới: khối **Xuất hao hụt vận chuyển** trong Phiếu theo nghiệp vụ (không có nút lập tay). Phiếu HH hiện Kho đến là "— (hao hụt, không nhập kho nào)" trong Tất cả phiếu; hình thức HH đổi tên thành "HH – Hao hụt vận chuyển".
+- Mới: Cài đặt → **Cách lập phiếu hao hụt vận chuyển**: *Thủ công định kỳ* (nhắc, lập từng tháng hoặc lập tất cả) hoặc *Tự động khi lập phiếu* (mỗi lần lưu phiếu TC/TTXB/xuất mượn, phiếu HH của tháng được cập nhật; phiếu tự động đã hủy tay không tự tạo lại).
+- Mới: Cài đặt → **Phiếu áp dụng định mức vận chuyển** (chọn TC, TTXB, MUON_DN/QS/QC/DH). Khi định mức > 0 bắt buộc chọn ít nhất một hình thức.
+- Sửa: nút **Lập phiếu xuất hao hụt** từng tháng không chạy được (lỗi gọi hàm từ bảng).
+- Mới: menu ngang **Báo cáo**, **Kiểm soát**, **Hệ thống** (xổ xuống có từng mục con) đặt trước **Trợ giúp**. Thanh bên vẫn giữ đủ các nhóm như trước.
+- Mới: menu **Tệp** có Sao lưu ra file, Khôi phục từ file và Khôi phục từ bản sao lưu.
+- Chuyển: Sổ mượn / trả / trao đổi nằm trong nhóm Báo cáo.
+- Mới: nút **Phiếu xuất bán từ chứng thư (PDF)** ngay trong màn Phiếu theo nghiệp vụ.
+- Mới: phân loại kg chênh thành **hao hụt kho** (kiểm kê trong định mức bãi) và **hao hụt chuyển kho** (vượt định mức bãi, phiếu CL, phiếu HH định kỳ). Kiểm tra tồn kho tách dòng (7a)/(7b)/(7c).
+- Mới: **định mức hao hụt vận chuyển** theo % BDMT mỗi lần bốc xếp, áp dụng cho TC, TTXB và xuất cho mượn (Cài đặt).
+- Mới: bảng hao hụt vận chuyển theo tháng, nút **Lập phiếu xuất hao hụt** (hình thức HH) có xác nhận trước khi ghi.
+- Mới: nhắc khi chốt kho và nhắc mỗi ngày mở app cho đến khi các tháng đến hạn đã lập phiếu.
+- Đổi nhãn hình thức CL thành "Hao hụt chuyển kho".
+- Sửa: phiếu chốt kho (KQK) bị tính như kiểm kê, làm hao hụt kiểm kê và định mức bãi bị lệch (ví dụ lô 4.2025 HAKQN hiện 1.560,37 thay vì 1.677,13; TS không còn thừa 116,76 giả). Bảng theo lô đưa KQK vào nhập/xuất như Sổ nhật ký.
+- Mới: Kiểm tra tồn kho có ô **Tính đến ngày** (áp cho đối soát nhanh, kiểm tra bảo toàn và bảng theo lô) và bảng **Theo lô và kho** (nhập, xuất, tồn sổ, kiểm kê, định mức bãi, 7a, 7b, trạng thái từng lô; (7a) cộng theo lô được đối chiếu với đối soát nhanh).
+
+## 3.1.45
+- Mới: màn **Kiểm soát → Đối chiếu liên kho & đối tác**. (1) Bảng từng cặp xuất kho đi ↔ nhập kho đến: BDMT ghi sổ, BDMT thực tế, chênh lệch, phiếu chênh lệch (CL) đã có / thiếu / sai số / thừa, thiếu phiếu nhập hoặc xuất, khác đợt; lọc theo kho, đợt, ngày, trạng thái; nút Tính lại phiếu CL; xuất Excel. (2) So với dữ liệu đối tác gửi qua (file Phiếu mượn của đối tác): liệt kê phiếu lệch MT / BDMT / ngày, thiếu bên mình, thiếu bên đối tác; chỉ đọc, không ghi sổ. (3) Chạy thử xuất – nhập: xem trước chênh lệch và phiếu CL sẽ sinh ra mà không ghi sổ.
+- Kiểm thử: thêm 4 kiểm thử lõi (doiChieuCap, soSanhDoiTac) trên dữ liệu tổng hợp.
+
+## 3.1.44
+- Sửa: màn **Hướng dẫn & quy trình → Quy trình làm việc** báo lỗi, không hiện được (một bước "Đổi thư mục lưu dữ liệu" nằm sai nhóm). Đã sửa và thêm kiểm thử để lỗi này không lặp lại.
+- Quy trình "Khi có tàu xuất bán" thêm bước **Tạo phiếu từ chứng thư**: Tất cả phiếu → Thêm phiếu ▾ → Phiếu xuất bán từ chứng thư (PDF)…
+
+## 3.1.43
+- **Sửa lỗi nhận dạng chữ (OCR) trên Windows**: báo "Cannot find module tesseract.js-core/tesseract-core-simd" vì bộ cài thiếu biến thể lõi OCR dành cho CPU có SIMD. Bộ cài nay có đủ 4 biến thể; thiếu file nào thì báo lỗi rõ ràng.
+- Sửa: đọc được ngày, số chứng thư khi lớp chữ của PDF bị chen khoảng trắng ("Ngay : 10/7 /2026", "99°E04GPT00904 -04"), VD chứng thư CONDOR EXPRESS V.2610 (ngày 10/07/2026, số 99E04GPT00904-04).
+- Mới: chứng thư có người mua mà danh mục chưa có (hoặc không ghi người mua) thì hiện cảnh báo kèm nút "➕ Thêm đối tác…"; điền mã, tên, loại rồi lưu ngay tại chỗ, đối tác mới được tích chọn sẵn để điền vào phiếu. Dùng được ở cả "Phiếu xuất bán từ chứng thư" và "Đọc chứng thư" trong phiếu.
+
+## 3.1.42
+- Sửa: "Áp dụng cách tính độ khô theo kho" lần nào cũng báo 13 phiếu xuất bán (XB) "chưa theo cách tính của kho". Phiếu xuất bán ghi sổ theo độ khô chứng thư nên đã đúng, giờ không bị đưa vào danh sách; không còn phiếu nào cần áp dụng thì chỉ hiện thông báo "đã đúng".
+
+## 3.1.41
+- Sửa: phiếu trao đổi / trung chuyển cũ có độ khô thực tế ghi ở phiếu xuất nhưng phiếu nhập đi cặp vẫn "lấy theo độ khô xuất" thì không có phiếu chênh lệch. Phần mềm tự chuyển độ khô thực tế sang phiếu nhập (ghi Nhật ký TU_DONG) rồi lập phiếu chênh lệch ở kho xuất. Chỉ áp dụng cho lô chưa đóng và kỳ chưa khóa sổ. Dữ liệu HAKQN: PX-2511-0028 (22/11/2025) có thêm phiếu CL +113,87 BDMT; PX-2512-0005 (03/12/2025) chênh −0,38 BDMT.
+
+## 3.1.40
+- **Nhận dạng chữ (OCR) offline** cho chứng thư là ảnh scan (và khi lớp chữ của PDF bị hỏng): chạy ngay trên máy, tự xoay đúng hướng trang, có thông báo tiến độ. Ghép lại số khối lượng khớp với độ ẩm khi chữ nhận dạng sai chữ số; cảnh báo khi lệch lớn hoặc ngày chứng thư lệch ngày kết thúc giám định.
+- **Chọn nội dung điền** từ chứng thư: ngày xuất (= ngày chứng thư), MT, độ khô thực tế, đối tác, tham chiếu, ghi chú tàu, đính kèm file – chỉ điền mục đã tích.
+- **Tạo phiếu xuất bán từ chứng thư**: Thêm phiếu ▾ → Phiếu xuất bán từ chứng thư (PDF)…
+- Đính kèm file chứng thư ngay khi đọc (không phải chọn file lần nữa).
+- Sửa chữ "tính theo FIFO sau khi lưu" ở phiếu xuất (nay ghi đúng cách tính đang chọn).
+- Gọn bộ cài: bỏ các thư viện không dùng (giảm khoảng 60 MB trong gói).
+
+## 3.1.39
+- Đọc chứng thư: lấy luôn **Người mua hàng** và tự chọn **Đối tác** khi tên khớp danh mục (không khớp thì báo để chọn tay). Độ khô từ chứng thư làm tròn **6 số thập phân** (lưu và hiển thị).
+
+## 3.1.38
+- Sửa lỗi đè chữ ở cột "Nhận xét" màn Kiểm tra (câu dài tràn lên nút "Đánh dấu đã xem"): nay tự xuống dòng.
+- Chứng thư: đọc được ngày khi chữ OCR nhận dấu / thành số 1 (211812026 → 21/8/2026).
+
+## 3.1.37
+- Sửa đọc chứng thư PDF: trang xoay 90° bị ghép dòng sai (MT ướt 1,36, độ khô 5.394). Bộ phân tích nhận thêm chữ có dấu, tiếng Anh, số kiểu Anh, kg, chỉ có độ ẩm/độ khô; PDF ảnh scan báo rõ.
+
+## 3.1.36
+* "Cài đặt gửi báo cáo" chuyển từ màn Gửi báo cáo tồn ngày sang **Cài đặt & sao lưu** (thu gọn sẵn, bấm để mở); màn Gửi báo cáo có liên kết tới đó khi chưa có địa chỉ Web App.
+* Khôi phục bản sao lưu: thay bảng dài bằng **danh sách thả xuống** (nhóm "Tự động theo ngày" và "Sao lưu an toàn trước thao tác lớn / khôi phục / nâng cấp") + nút "Khôi phục bản đã chọn".
+* **Sửa lỗi**: bấm "Lưu thông tin" ở Thông tin đơn vị trước đây xóa luôn địa chỉ Web App, ánh xạ kho và (từ 3.1.35) lịch sử đã mở gửi; nay giữ nguyên.
+
+## 3.1.35
+* **Báo cáo xuất bán**: bỏ FIFO. Độ khô kho = độ khô trung bình thời điểm của kho ngay trước lúc xuất; chênh BDMT = BDMT ghi sổ (theo chứng thư) − MT × độ khô trung bình đó. "Hàng đi từ đâu" là cơ cấu hàng tồn trong kho lúc xuất (theo phiếu nhập còn tồn), chỉ để truy nguồn. Engine ghi nhận thêm độ khô trung bình kho trước mỗi phiếu xuất (`resolve().tb`), không đổi kết quả tính cũ.
+* **Gửi báo cáo tồn ngày**: lưu lại từng lần mở gửi (số liệu đã điền, lần thứ mấy, thời điểm, bản phần mềm); khi gửi lại hiện các số liệu đã đổi so với lần trước; mục "Lịch sử đã mở gửi" có xem lại số liệu và đánh dấu "Đã lưu" trên Web App. Trước đây chỉ lưu thời điểm mở gần nhất theo ngày.
+
+## 3.1.34
+* Thêm **Báo cáo xuất bán** (Báo cáo → Báo cáo xuất bán): mỗi đơn hàng xuất bán một dòng với tàu, khách, kho xuất, lô nguồn FIFO (hàng đi từ đâu), độ khô / độ ẩm ghi sổ và chứng thư, BDMT chứng thư so với BDMT theo lô kho, chênh lệch, cảnh báo; màn hình chi tiết và nút mở file chứng thư PDF; lọc, nhóm theo tàu, xuất Excel/PDF.
+* Khi bấm "Điền vào phiếu" từ chứng thư, phiếu lưu thêm số liệu đọc được (số chứng thư, B/L, ngày, tàu, MT ướt, KL khô, độ ẩm) trong trường phụ `ct` – tương thích ngược.
+* Logic tính nằm ở `Engine.xuatBan` (có 5 test mới); tổng 74 test.
+
+## 3.1.33
+* An toàn dữ liệu: không mở CSDL rỗng khi file hỏng/thiếu; hộp thoại khôi phục; sao lưu có xác minh, giữ riêng bản an toàn; khôi phục có kiểm tra; chặn ghi rỗng; lưu tuần tự và báo lỗi khi đóng app; cảnh báo lỗi sao lưu.
+* Đổi thư mục dữ liệu an toàn (chép đủ, khởi động lại tự động); xử lý ổ không truy cập.
+* IPC: kiểm tra nguồn gọi và kiểu đối số mọi kênh; thoát thêm `'` trong `esc()`.
+* Test: 69 test (trước 41), có hồi quy chênh lệch idempotent, DB, startup; `pretest` báo thiếu `npm install`; sửa test Excel đạt giả.
+* Công cụ: `npm run perf`.
+
+## 3.1.32
+* Nút "Đọc số liệu từ file PDF…" (pdfjs-dist), người dùng xác nhận trước khi điền.
+## 3.1.31
+* Đính kèm file PDF chứng thư; cài đặt thư mục lưu dữ liệu; THEO_XUAT dùng dkThucTe làm chuẩn.

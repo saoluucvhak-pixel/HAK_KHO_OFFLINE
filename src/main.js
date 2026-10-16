@@ -1,0 +1,257 @@
+'use strict';
+const { app, BrowserWindow, ipcMain, dialog, Menu, shell } = require('electron');
+const path = require('path');
+const fs = require('fs');
+const { Store, Archive } = require('./db');
+const PATHS = require('./paths');
+const { openWithRecovery } = require('./startup');
+app.on('before-quit', () => { try { require('./ocr').shutdown(); } catch (e) { /* chưa dùng OCR */ } });
+
+const APP_NAME = 'Kho dăm keo HAK';
+let win = null, store = null, quitting = false, closing = false, tamThoiDir = false;
+
+if (!app.requestSingleInstanceLock()) { app.quit(); }
+app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
+
+const fromMain = e => !!(e && e.senderFrame && win && e.sender === win.webContents);
+const chk = e => { if (!fromMain(e)) throw new Error('Yêu cầu không hợp lệ'); };
+
+function dataDir() {
+  // Thư mục người dùng chọn (Cài đặt) > bản portable (cạnh file exe) > mặc định
+  return PATHS.resolveDataDir({ portableDir: process.env.PORTABLE_EXECUTABLE_DIR, userDataDir: app.getPath('userData') });
+}
+const defaultDir = () => PATHS.defaultDataDir({ portableDir: process.env.PORTABLE_EXECUTABLE_DIR, userDataDir: app.getPath('userData') });
+
+function createWindow() {
+  win = new BrowserWindow({
+    width: 1440, height: 900, minWidth: 1024, minHeight: 640, show: false,
+    title: APP_NAME, backgroundColor: '#EEF1EE',
+    icon: path.join(__dirname, '..', 'build', 'icon.png'),
+    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true, spellcheck: false },
+  });
+  win.loadFile(path.join(__dirname, 'renderer', 'index.html'));
+  win.once('ready-to-show', () => { win.maximize(); win.show(); });
+  win.webContents.setWindowOpenHandler(({ url }) => { if (/^https?:/.test(url)) shell.openExternal(url); return { action: 'deny' }; });
+  win.webContents.on('will-navigate', (e, url) => { if (!url.startsWith('file:')) e.preventDefault(); });
+  win.on('close', e => {
+    if (quitting) return;
+    e.preventDefault();
+    if (closing) return;
+    closing = true;
+    const finish = () => { quitting = true; try { store && store.dailyBackup(); } catch (x) { /* đã ghi nhận trong store.backupError */ } win.destroy(); };
+    // Giao diện ghi nốt thay đổi chưa lưu và báo kết quả. Chỉ thoát khi đã lưu xong; lỗi / quá hạn thì hỏi, không thoát im lặng.
+    const ask = msg => {
+      const c = dialog.showMessageBoxSync(win, { type: 'warning', buttons: ['Thử lưu lại', 'Thoát không lưu', 'Ở lại'], defaultId: 0, cancelId: 2, title: APP_NAME,
+        message: 'Chưa lưu được dữ liệu', detail: `${msg}\n\nChọn "Thoát không lưu" sẽ mất các thay đổi gần nhất chưa ghi vào file.` });
+      if (c === 0) attempt(); else if (c === 1) finish(); else closing = false;
+    };
+    const attempt = () => {
+      let settled = false;
+      const onDone = (ev, r) => {
+        if (settled || ev.sender !== win.webContents) return;
+        settled = true; clearTimeout(t);
+        if (r && r.ok === false) ask(r.error || 'Không rõ nguyên nhân.'); else finish();
+      };
+      const t = setTimeout(() => { if (settled) return; settled = true; ipcMain.removeListener('app:flushed', onDone); ask('Quá 15 giây không nhận được xác nhận đã lưu.'); }, 15000);
+      ipcMain.once('app:flushed', onDone);
+      win.webContents.send('app:flush');
+    };
+    attempt();
+  });
+  buildMenu();
+}
+
+const MENU_HE_THONG = [['huong-dan', 'Hướng dẫn & quy trình'], ['danh-muc', 'Danh mục'], ['cai-dat', 'Cài đặt & sao lưu']];
+function send(cmd) { if (win) win.webContents.send('menu', cmd); }
+function buildMenu() {
+  const isDev = !app.isPackaged;
+  const tpl = [
+    { label: 'Tệp', submenu: [
+      { label: 'Nhập phiếu cân…', accelerator: 'CmdOrCtrl+O', click: () => send('import-can') },
+      { label: 'Xuất Excel…', accelerator: 'CmdOrCtrl+E', click: () => send('export') },
+      { type: 'separator' },
+      { label: 'Sao lưu ngay', accelerator: 'CmdOrCtrl+B', click: () => send('backup-now') },
+      { label: 'Sao lưu ra file (.json)…', click: () => send('backup-file') },
+      { label: 'Khôi phục từ file (.json)…', click: () => send('restore-file') },
+      { label: 'Khôi phục từ bản sao lưu…', click: () => send('restore-backup') },
+      { label: 'Mở thư mục dữ liệu', click: () => shell.openPath(store ? store.dir : dataDir()) },
+      { type: 'separator' },
+      { label: 'Thoát', accelerator: 'Alt+F4', click: () => win && win.close() },
+    ] },
+    { label: 'Sửa', submenu: [
+      { label: 'Hoàn tác thao tác', accelerator: 'CmdOrCtrl+Shift+Z', click: () => send('undo') },
+      { type: 'separator' },
+      { role: 'cut', label: 'Cắt' }, { role: 'copy', label: 'Sao chép' }, { role: 'paste', label: 'Dán' }, { role: 'selectAll', label: 'Chọn tất cả' },
+    ] },
+    { label: 'Xem', submenu: [
+      { label: 'Tổng quan', accelerator: 'CmdOrCtrl+1', click: () => send('go:tong-quan') },
+      { label: 'Phiếu cân', accelerator: 'CmdOrCtrl+2', click: () => send('go:phieu-can') },
+      { label: 'Phiếu nhập / xuất', accelerator: 'CmdOrCtrl+3', click: () => send('go:phieu') },
+      { label: 'Dòng nghi vấn', accelerator: 'CmdOrCtrl+4', click: () => send('go:nghi-van') },
+      { type: 'separator' },
+      { label: 'Phóng to', accelerator: 'CmdOrCtrl+=', role: 'zoomIn' }, { label: 'Thu nhỏ', role: 'zoomOut' }, { label: 'Cỡ chữ mặc định', role: 'resetZoom' },
+      { label: 'Toàn màn hình', role: 'togglefullscreen' },
+      ...(isDev ? [{ role: 'toggleDevTools' }, { role: 'reload' }] : []),
+    ] },
+    { label: 'Hệ thống', submenu: MENU_HE_THONG.map(([k, t]) => ({ label: t, click: () => send('go:' + k) })) },
+    { label: 'Trợ giúp', submenu: [
+      { label: 'Giới thiệu', click: () => dialog.showMessageBox(win, { type: 'info', title: APP_NAME, message: `${APP_NAME} ${app.getVersion()}`,
+        detail: `Quản lý kho dăm keo, chạy offline.\nDữ liệu: ${store ? store.file : ''}\nElectron ${process.versions.electron}` }) },
+    ] },
+  ];
+  Menu.setApplicationMenu(Menu.buildFromTemplate(tpl));
+}
+
+// ---------- IPC ----------
+const isObj = o => !!o && typeof o === 'object' && !Array.isArray(o);
+ipcMain.handle('state:load', e => { chk(e); const st = store.load(); st._meta.tamThoi = tamThoiDir; return st; });
+ipcMain.handle('state:save', (e, st) => { chk(e); if (!isObj(st)) throw new Error('Yêu cầu không hợp lệ'); return store.save(st); });
+ipcMain.handle('state:delta', (e, dl) => { chk(e); if (!isObj(dl)) throw new Error('Yêu cầu không hợp lệ'); return store.applyDelta(dl); });
+ipcMain.handle('backup:now', e => { chk(e); return store.dailyBackup(true); });
+ipcMain.handle('backup:list', e => { chk(e); return store.listBackups(); });
+ipcMain.handle('backup:restore', (e, name) => { chk(e); if (typeof name !== 'string' || !name || name.length > 200) throw new Error('Yêu cầu không hợp lệ'); return store.restoreBackup(name); });
+ipcMain.handle('app:info', e => { chk(e); return { version: app.getVersion(), dataDir: store.dir, file: store.file, portable: !!process.env.PORTABLE_EXECUTABLE_DIR, custom: !!(PATHS.readSettings(app.getPath('userData')).duLieuDir), tamThoi: tamThoiDir, backup: { last: store.lastBackup || null, error: store.backupError || null } }; });
+ipcMain.handle('app:openDataDir', e => { chk(e); return shell.openPath(store.dir); });
+// ---------- lưu trữ theo lô / năm ----------
+const ltDir = () => path.join(store.dir, 'LuuTru');
+ipcMain.handle('archive:write', (e, o) => { chk(e); if (!isObj(o)) throw new Error('Yêu cầu không hợp lệ'); return Archive.write(ltDir(), o.name, o.state, false); });
+ipcMain.handle('archive:read', (e, name) => { chk(e); return Archive.read(ltDir(), name); });
+ipcMain.handle('archive:list', e => { chk(e); return Archive.list(ltDir()); });
+ipcMain.handle('archive:merge', (e, o) => { chk(e); if (!isObj(o) || !Array.isArray(o.names)) throw new Error('Yêu cầu không hợp lệ'); return Archive.merge(ltDir(), o.names, o.target); });
+ipcMain.handle('archive:removeLo', (e, o) => { chk(e); if (!isObj(o)) throw new Error('Yêu cầu không hợp lệ'); return Archive.removeLo(ltDir(), o.name, o.lo); });
+ipcMain.handle('archive:openDir', e => { chk(e); fs.mkdirSync(ltDir(), { recursive: true }); return shell.openPath(ltDir()); });
+const safeName = n => path.basename(String(n || 'tep')).replace(/[<>:"|?*\x00-\x1f]/g, '_').slice(0, 120);
+ipcMain.handle('file:save', async (e, { defaultName, data, kind }) => {
+  if (!fromMain(e) || !['json', 'xlsx'].includes(kind || 'xlsx')) throw new Error('Yêu cầu không hợp lệ');
+  defaultName = safeName(defaultName);
+  const filters = kind === 'json' ? [{ name: 'Sao lưu JSON', extensions: ['json'] }] : [{ name: 'Excel', extensions: ['xlsx'] }];
+  const r = await dialog.showSaveDialog(win, { defaultPath: path.join(app.getPath('documents'), defaultName), filters });
+  if (r.canceled || !r.filePath) return null;
+  fs.writeFileSync(r.filePath, typeof data === 'string' ? data : Buffer.from(data));
+  return r.filePath;
+});
+// ---------- Thư mục dữ liệu & chứng thư PDF ----------
+const userDir = () => app.getPath('userData');
+ipcMain.handle('dir:get', e => { chk(e); const s = PATHS.readSettings(userDir()); return { current: dataDir(), def: defaultDir(), custom: !!(s.duLieuDir && String(s.duLieuDir).trim()) }; });
+ipcMain.handle('dir:pick', async e => {
+  chk(e);
+  const r = await dialog.showOpenDialog(win, { title: 'Chọn thư mục lưu dữ liệu', properties: ['openDirectory', 'createDirectory'] });
+  if (r.canceled || !r.filePaths[0]) return null;
+  const target = path.normalize(r.filePaths[0]);
+  return { path: target, same: target === path.normalize(dataDir()), hasDb: fs.existsSync(path.join(target, 'kho.sqlite')) };
+});
+ipcMain.handle('dir:apply', async (e, target) => {
+  chk(e);
+  if (typeof target !== 'string' || !path.isAbsolute(target)) throw new Error('Thư mục không hợp lệ');
+  target = path.normalize(target);
+  if (target === path.normalize(dataDir())) return { same: true };
+  fs.mkdirSync(target, { recursive: true });
+  try { fs.accessSync(target, fs.constants.W_OK); } catch (err) { throw new Error('Không ghi được vào thư mục này. Chọn thư mục khác.'); }
+  // Thư mục mới chưa có dữ liệu thì chép dữ liệu hiện tại (kèm chứng thư) sang; đã có thì chỉ trỏ tới, không ghi đè.
+  const cur = dataDir();
+  let copied = false;
+  if (!fs.existsSync(path.join(target, 'kho.sqlite')) && fs.existsSync(path.join(cur, 'kho.sqlite'))) {
+    // chép đủ: chứng thư PDF, tệp lưu trữ lô / năm (LuuTru) và các bản sao lưu; file dữ liệu chép sau cùng để thư mục đích không bao giờ có kho.sqlite khi chưa chép xong phần còn lại
+    for (const sub of ['ChungThu', 'LuuTru', 'backups']) { const from = path.join(cur, sub); if (fs.existsSync(from)) fs.cpSync(from, path.join(target, sub), { recursive: true }); }
+    fs.copyFileSync(path.join(cur, 'kho.sqlite'), path.join(target, 'kho.sqlite'));
+    copied = true;
+  }
+  const s = PATHS.readSettings(userDir()); s.duLieuDir = target; PATHS.writeSettings(userDir(), s);
+  return { path: target, copied };
+});
+ipcMain.handle('dir:reset', e => { chk(e); const s = PATHS.readSettings(userDir()); delete s.duLieuDir; PATHS.writeSettings(userDir(), s); return { path: defaultDir() }; });
+ipcMain.handle('dir:restart', e => { chk(e); app.relaunch(); app.exit(0); return true; });
+// file chứng thư vừa chọn để đọc: giữ đường dẫn trong tiến trình chính (giao diện chỉ nhận mã), để đính kèm sau khi đọc xong
+const ctPicked = new Map();
+function ctCopyIn(phieuId, src) {
+  const dir = path.join(dataDir(), 'ChungThu'); fs.mkdirSync(dir, { recursive: true });
+  const name = PATHS.safeName(phieuId.replace(/[^\w-]/g, '_') + '__' + path.basename(src));
+  fs.copyFileSync(src, path.join(dir, name));
+  return { file: 'ChungThu/' + name, name: path.basename(src) };
+}
+ipcMain.handle('ct:attach', async (e, o) => {
+  chk(e); const phieuId = isObj(o) ? o.phieuId : null;
+  if (typeof phieuId !== 'string' || !phieuId || phieuId.length > 200) throw new Error('Yêu cầu không hợp lệ');
+  if (typeof o.token === 'string' && ctPicked.has(o.token)) return ctCopyIn(phieuId, ctPicked.get(o.token));   // file đã chọn lúc đọc số liệu
+  const r = await dialog.showOpenDialog(win, { title: 'Chọn file chứng thư (PDF)', properties: ['openFile'], filters: [{ name: 'PDF', extensions: ['pdf'] }] });
+  if (r.canceled || !r.filePaths[0]) return null;
+  const src = r.filePaths[0];
+  if (fs.statSync(src).size > 20 * 1024 * 1024) throw new Error('File lớn hơn 20 MB, không đính kèm.');
+  return ctCopyIn(phieuId, src);
+});
+ipcMain.handle('ct:readText', async e => {
+  chk(e);
+  // KHO_TEST_PDF: chỉ dùng khi kiểm thử tự động (bỏ qua hộp thoại chọn file)
+  const r = process.env.KHO_TEST_PDF ? { canceled: false, filePaths: [process.env.KHO_TEST_PDF] } : await dialog.showOpenDialog(win, { title: 'Chọn file chứng thư (PDF) để đọc số liệu', properties: ['openFile'], filters: [{ name: 'PDF', extensions: ['pdf'] }] });
+  if (r.canceled || !r.filePaths[0]) return null;
+  const src = r.filePaths[0];
+  if (fs.statSync(src).size > 20 * 1024 * 1024) throw new Error('File lớn hơn 20 MB.');
+  const prog = m => { try { win.webContents.send('ct:progress', m); } catch (e) { /* cửa sổ đã đóng */ } };
+  prog('Đang đọc file chứng thư…');
+  const buf = fs.readFileSync(src), { pdfText } = require('./pdftext');
+  let text = '', ocr = false;
+  try { text = await pdfText(buf); } catch (err) { throw new Error('Không mở được file PDF: ' + (err && err.message || err)); }
+  const E = require('../renderer-src/engine.js'), thieu = t => { const r = E.parseChungThu(t); return [r.mtUot, r.klKho, r.doAm, r.ngayCT, r.soCT, r.muaHang].filter(v => v == null).length; };
+  const sparse = text.replace(/\s/g, '').length < 30;
+  if (sparse || thieu(text) > 0) {   // PDF ảnh scan, hoặc lớp chữ của PDF thiếu/hỏng số liệu → nhận dạng chữ (OCR) offline, lấy bản đọc được nhiều trường hơn
+    try { const o = (await require('./ocr').ocrPdf(buf, { onProgress: prog })).text; if (sparse || thieu(o) < thieu(text)) { text = o; ocr = true; } }
+    catch (err) { if (sparse) throw new Error('Không nhận dạng được chữ trong file scan: ' + (err && err.message || err)); }
+  }
+  const token = 'CT' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  ctPicked.set(token, src); if (ctPicked.size > 20) ctPicked.delete(ctPicked.keys().next().value);
+  return { name: path.basename(src), text, ocr, token };
+});
+ipcMain.handle('ct:open', (e, rel) => { chk(e); if (typeof rel !== 'string') return 'Yêu cầu không hợp lệ'; const f = PATHS.chungThuPath(dataDir(), rel); if (!f || !fs.existsSync(f)) return 'Không tìm thấy file chứng thư.'; return shell.openPath(f); });
+ipcMain.handle('ct:remove', (e, rel) => { chk(e); if (typeof rel !== 'string') throw new Error('Yêu cầu không hợp lệ'); const f = PATHS.chungThuPath(dataDir(), rel); if (f && fs.existsSync(f)) fs.unlinkSync(f); return true; });
+// Sao lưu / khôi phục kèm file chứng thư (PDF) dạng base64, để chuyển sang máy mới cùng file JSON
+ipcMain.handle('ct:bundle', (e, rels) => { chk(e); if (!Array.isArray(rels)) throw new Error('Yêu cầu không hợp lệ'); const out = {}; for (const rel of rels.slice(0, 5000)) { if (typeof rel !== 'string') continue; const f = PATHS.chungThuPath(dataDir(), rel); if (f && fs.existsSync(f) && fs.statSync(f).size <= 20 * 1024 * 1024) out[rel] = fs.readFileSync(f).toString('base64'); } return out; });
+ipcMain.handle('ct:restore', (e, map) => { chk(e); if (!isObj(map)) throw new Error('Yêu cầu không hợp lệ'); let n = 0; for (const [rel, b64] of Object.entries(map).slice(0, 5000)) { const f = PATHS.chungThuPath(dataDir(), rel); if (!f || typeof b64 !== 'string') continue; fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, Buffer.from(b64, 'base64')); n++; } return n; });
+ipcMain.handle('file:reveal', (e, p) => { if (!fromMain(e) || typeof p !== 'string' || !path.isAbsolute(p) || !fs.existsSync(p)) return false; shell.showItemInFolder(p); return true; });
+function reportWindow(html) {
+  const w = new BrowserWindow({ show: false, width: 1123, height: 794, webPreferences: { sandbox: true, javascript: false } });
+  return w.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent(html)).then(() => w);
+}
+ipcMain.handle('report:pdf', async (e, { html, landscape, defaultName }) => {
+  if (!fromMain(e) || typeof html !== 'string' || html.length > 50e6) throw new Error('Yêu cầu không hợp lệ');
+  defaultName = safeName(defaultName);
+  const r = await dialog.showSaveDialog(win, { defaultPath: path.join(app.getPath('documents'), defaultName), filters: [{ name: 'PDF', extensions: ['pdf'] }] });
+  if (r.canceled || !r.filePath) return null;
+  const w = await reportWindow(html);
+  try {
+    const data = await w.webContents.printToPDF({ landscape: !!landscape, pageSize: 'A4', printBackground: true, preferCSSPageSize: true, displayHeaderFooter: true, headerTemplate: '<div></div>', footerTemplate: '<div style="font-size:8px;width:100%;text-align:right;padding:0 12mm;font-family:Times New Roman,serif;color:#444">Trang <span class="pageNumber"></span> / <span class="totalPages"></span></div>' });
+    fs.writeFileSync(r.filePath, data); return r.filePath;
+  } finally { w.destroy(); }
+});
+ipcMain.handle('report:print', async (e, { html, landscape }) => {
+  if (!fromMain(e) || typeof html !== 'string' || html.length > 50e6) throw new Error('Yêu cầu không hợp lệ');
+  const w = await reportWindow(html);
+  return new Promise(res => w.webContents.print({ silent: false, printBackground: true, landscape: !!landscape }, ok => { w.destroy(); res(ok); }));
+});
+
+function ghiLoi(err) {
+  try {
+    const f = path.join(dataDir(), 'loi.log');
+    if (fs.existsSync(f) && fs.statSync(f).size > 5 * 1024 * 1024) fs.renameSync(f, f + '.1'); // xoay vòng 5 MB
+    fs.appendFileSync(f, `[${new Date().toISOString()}] ${err && err.stack || err}\n`);
+  } catch (e) { console.error('Không ghi được loi.log', e); }
+}
+process.on('unhandledRejection', err => ghiLoi(err));
+process.on('uncaughtException', err => {
+  ghiLoi(err);
+  dialog.showErrorBox(APP_NAME, 'Có lỗi không mong muốn:\n' + err.message + '\n\nChi tiết ghi trong loi.log ở thư mục dữ liệu. Nếu vừa thao tác dữ liệu, hãy kiểm tra lại số liệu.');
+});
+
+app.whenReady().then(async () => {
+  const settings = PATHS.readSettings(app.getPath('userData'));
+  const r = await openWithRecovery({
+    Store, dir: dataDir(), defaultDir: defaultDir(), custom: !!(settings.duLieuDir && String(settings.duLieuDir).trim()),
+    ui: { choose: async o => dialog.showMessageBoxSync({ type: 'warning', title: o.title || APP_NAME, message: o.message, detail: o.detail, buttons: o.buttons, defaultId: 0, cancelId: o.buttons.length - 1, noLink: true }) },
+    openFolder: d => shell.openPath(d),
+  });
+  if (!r) { app.quit(); return; }
+  store = r.store; tamThoiDir = !!r.tamThoi;
+  // sao lưu lỗi (đĩa đầy, thư mục bị khóa…) phải báo cho người dùng, không im lặng
+  store.onBackupError = err => { try { if (win) win.webContents.send('app:notice', { level: 'warn', msg: 'Sao lưu thất bại: ' + err.message }); } catch (x) { /* bỏ qua */ } ghiLoi(err); };
+  createWindow();
+});
+app.on('window-all-closed', () => app.quit());

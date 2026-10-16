@@ -1,0 +1,276 @@
+// Bộ kiểm thử lõi tính toán – chạy: node --test tests/   (Node 18+)
+const test = require('node:test'), assert = require('node:assert/strict');
+const path = require('path'), fs = require('fs');
+const E = require('../renderer-src/engine.js');
+const near = (a, b, eps = 1e-6) => assert.ok(Math.abs(a - b) <= eps, `${a} ≠ ${b}`);
+const TH = [{ thang: '102026', dot: 'L1', tyLe: 0.0315 }];
+const P = (o) => Object.assign({ trangThai: 'THUC_TE', deleted: false, ky: '102026', dot: 'L1' }, o);
+
+test('toNum: dấu phẩy thập phân, nghìn kiểu VN, kiểu EN đầy đủ', () => {
+  assert.equal(E.toNum('0,4773'), 0.4773); assert.equal(E.toNum('0.4773'), 0.4773);
+  assert.equal(E.toNum('1.807,29'), 1807.29); assert.equal(E.toNum('1,807.29'), 1807.29);
+  assert.equal(E.toNum('1,234'), 1.234); assert.equal(E.toNum(''), null);
+});
+test('fmt: định dạng Việt Nam, số rất nhỏ về 0', () => {
+  assert.equal(E.fmt(1234567.891), '1.234.567,89'); assert.equal(E.fmt(0.47734, 4), '0,4773');
+  assert.equal(E.fmt(-0.001), '0,00'); assert.equal(E.fmt(null), '—');
+});
+test('calc NTP: MT sau tiêu hao và BDMT', () => {
+  const c = E.calc(P({ id: 's', loai: 'SX', ngay: '2026-10-01', hinhThuc: 'NTP', kho: 'HAKDN', klGo: 1000, doKho: 0.452 }), E.thMap(TH));
+  near(c.sMT, 968.5); near(c.sBD, 437.762);
+});
+test('calc NTP thiếu tiêu hao → cờ thiếu, không âm thầm bỏ qua', () => {
+  const ps = [P({ id: 's', loai: 'SX', ngay: '2026-11-01', ky: '112026', hinhThuc: 'NTP', kho: 'HAKDN', klGo: 100, doKho: 0.45 })];
+  const iss = E.validate(ps, TH, {}, '2026-12-01');
+  assert.ok(iss.some(i => i.rule === 'THIEU_TIEU_HAO'));
+});
+test('FIFO: xuất lấy lô nhập trước, độ khô bình quân theo lô', () => {
+  const ps = [
+    P({ id: 'a', loai: 'TT', ngay: '2026-10-01', hinhThuc: 'MUON_QS', kho: 'K', mt: 100, doKho: 0.40, bdmt: 40 }),
+    P({ id: 'b', loai: 'TT', ngay: '2026-10-02', hinhThuc: 'MUON_QS', kho: 'K', mt: 100, doKho: 0.50, bdmt: 50 }),
+    P({ id: 'x', loai: 'XK', ngay: '2026-10-03', hinhThuc: 'XB', kho: 'K', mt: 150, doKhoTheo: 'FIFO' })];
+  const R = E.resolve(ps, TH); const x = R.list.find(p => p.id === 'x');
+  near(x.bdmt, 65); near(x.doKho, 65 / 150);
+});
+test('FIFO: xuất vượt tồn dùng độ khô lô gần nhất và báo FIFO_VUOT_TON', () => {
+  const ps = [P({ id: 'a', loai: 'TT', ngay: '2026-10-01', hinhThuc: 'MUON_QS', kho: 'K', mt: 100, doKho: 0.40, bdmt: 40 }),
+    P({ id: 'x', loai: 'XK', ngay: '2026-10-03', hinhThuc: 'XB', kho: 'K', mt: 120, doKhoTheo: 'FIFO' })];
+  const R = E.resolve(ps, TH); near(R.list[1].bdmt, 48);
+  const iss = E.validate(R.list, TH, { _meta: R.meta }, '2026-12-01'); assert.ok(iss.some(i => i.rule === 'FIFO_VUOT_TON'));
+});
+test('Trung chuyển: nhập theo xuất lấy đúng độ khô FIFO kho đi', () => {
+  const ps = [P({ id: 's', loai: 'SX', ngay: '2026-10-01', hinhThuc: 'NTP', kho: 'HAKDN', klGo: 1000, doKho: 0.452 }),
+    P({ id: 'x', loai: 'XK', ngay: '2026-10-02', hinhThuc: 'TTXB', kho: 'HAKDN', mt: 500, doKhoTheo: 'FIFO' }),
+    P({ id: 'n', loai: 'TT', ngay: '2026-10-02', hinhThuc: 'TTXB', kho: 'TS', mt: 500, doKhoTheo: 'THEO_XUAT', pairId: 'x' })];
+  const R = E.resolve(ps, TH); near(R.list[2].bdmt, 226); near(R.list[2].doKho, 0.452);
+});
+test('Phiếu đảo: hủy phiếu nhập đưa tồn về như cũ', () => {
+  const a = P({ id: 'a', loai: 'TT', ngay: '2026-10-01', hinhThuc: 'MUON_QS', kho: 'K', mt: 100, doKho: 0.4, bdmt: 40 });
+  const d = P({ id: 'd', loai: 'TT', ngay: '2026-10-01', hinhThuc: 'MUON_QS', kho: 'K', mt: -100, doKho: 0.4, bdmt: -40, bdmtTay: true, nguon: 'DAO', daoCua: 'a' });
+  const s = E.sumRows(E.thNxt(E.resolve([a, d], TH).list, TH)); near(s.clBD, 0); near(s.clMT, 0);
+});
+test('Phiếu nháp / chờ / kế hoạch / đã xóa không vào tồn', () => {
+  const ps = ['NHAP', 'KE_HOACH', 'CHO_DUYET'].map((t, i) => P({ id: 'p' + i, loai: 'TT', ngay: '2026-10-01', hinhThuc: 'DC', kho: 'K', mt: 10, doKho: 0.5, bdmt: 5, trangThai: t }))
+    .concat([P({ id: 'z', loai: 'TT', ngay: '2026-10-01', hinhThuc: 'DC', kho: 'K', mt: 10, doKho: 0.5, bdmt: 5, deleted: true })]);
+  near(E.sumRows(E.thNxt(ps, TH)).clBD, 0);
+});
+test('Kiểm tra: độ khô ngoài khoảng và BDMT > MT', () => {
+  const ps = [P({ id: 'a', loai: 'TT', ngay: '2026-05-30', hinhThuc: 'MUON_DH', kho: 'TS', mt: 1.43, bdmt: 698.93, doKho: 488.76, bdmtTay: true })];
+  assert.ok(E.validate(ps, TH, {}, '2026-12-01').some(i => i.rule === 'DO_KHO' && i.level === 'CAO'));
+});
+test('Cân đối trung chuyển: chênh FIFO – thực tế', () => {
+  const ps = [P({ id: 'x', loai: 'XK', ngay: '2026-10-02', hinhThuc: 'TT', kho: 'HAKDN', mt: 687.88, doKho: 0.465, bdmt: 687.88 * 0.465, bdmtTay: true }),
+    P({ id: 'n', loai: 'TT', ngay: '2026-10-02', hinhThuc: 'TT', kho: 'TS', mt: 685.4, doKho: 0.458, bdmt: 685.4 * 0.458, pairId: 'x', doKhoTheo: 'TAY' })];
+  const r = E.canDoiTrungChuyen(ps, { chuyenCodes: ['TT'] }); near(r[0].remain, 687.88 * 0.465 - 685.4 * 0.458, 1e-6);
+});
+test('Cân đối kho xuất bán: còn lệch = nhập − XB − xuất khác', () => {
+  const ps = [P({ id: 'n', loai: 'TT', ngay: '2026-10-01', hinhThuc: 'TTXB', kho: 'TS', mt: 100, doKho: 0.5, bdmt: 50 }),
+    P({ id: 'x', loai: 'XK', ngay: '2026-10-02', hinhThuc: 'XB', kho: 'TS', mt: 90, doKho: 0.5, bdmt: 45 })];
+  const r = E.canDoiXuatBan(ps, { khoXuatBan: ['TS'], ttxbCodes: ['TTXB'] }, '2026-10-31'); near(r[0].remain, 5); near(r[0].dkXB, 0.5);
+});
+test('Phiếu cân: gom theo ngày + kiểu cân, chống trùng, trung chuyển sinh cặp', () => {
+  const st = { phieu: [], canXe: [] }, rows = [
+    { soPhieu: '1', ngay1: '2026-10-01', kl: 25000, kieuCan: 'Trung Chuyển', nhom: 'Trung Chuyển' },
+    { soPhieu: '2', ngay1: '2026-10-01', kl: 15000, kieuCan: 'Trung Chuyển', nhom: 'Trung Chuyển' }];
+  const map = { 'Trung Chuyển': { loai: 'CHUYEN', hinhThuc: 'TT', kho: 'HAKDN', khoDen: 'TS', dot: 'L1' } };
+  const r = E.applyCanImport(st, rows, map, { tram: 'HAKDN', dateBasis: 1, at: 'x' });
+  assert.equal(st.canXe.length, 2); assert.equal(st.phieu.length, 2); near(st.phieu[0].mt, 40);
+  const r2 = E.applyCanImport(st, rows, map, { tram: 'HAKDN', dateBasis: 1, at: 'y' });
+  assert.equal(st.canXe.length, 2); assert.equal(r2.dup.length, 2);
+});
+const XLSX_FILE = process.env.KHO_XLSX || '/mnt/user-data/uploads/kho_hak_180926.xlsx';
+let XLSX_LIB = null; try { XLSX_LIB = require('xlsx'); } catch (e) { /* không có thư viện → test bị bỏ qua có ghi rõ, không "đạt" giả */ }
+test('Hồi quy: file kho 18/09 → tồn BDMT −706,56; nhập 232.841,38; xuất 233.547,94', { skip: (!fs.existsSync(XLSX_FILE) && 'thiếu file kho mẫu (đặt biến KHO_XLSX)') || (!XLSX_LIB && 'thiếu thư viện xlsx (npm i --no-save xlsx)') }, () => {
+  const XLSX = XLSX_LIB;
+  const A = E.parseWorkbook(XLSX.read(fs.readFileSync(XLSX_FILE)), XLSX, 'kho');
+  const s = E.sumRows(E.thNxt(E.resolve(A.phieu, A.tieuHao).list, A.tieuHao));
+  near(s.clBD, -706.5587, 1e-3); near(s.tnBD != null ? s.tnBD : s.nBD + s.sBD, 232841.38108, 1e-2); near(s.xBD, 233547.939808, 1e-3);
+});
+test('pairIndex: tìm phiếu xuất đối ứng theo pairId và theo bộ phiếu cân', () => {
+  const x1 = P({ id: 'x1', loai: 'XK', nguon: 'CAN', canIds: ['b', 'a'] }), n1 = P({ id: 'n1', loai: 'TT', nguon: 'CAN', canIds: ['a', 'b'] });
+  const x2 = P({ id: 'x2', loai: 'XK' }), n2 = P({ id: 'n2', loai: 'TT', pairId: 'x2' });
+  const ix = E.pairIndex([x1, n1, x2, n2]); assert.equal(ix.source(n1).id, 'x1'); assert.equal(ix.source(n2).id, 'x2');
+});
+test('B04: phiếu kho "sửa tay số lượng" không nhận thêm xe – xe mới vào phiếu kho mới', () => {
+  const st = { phieu: [], canXe: [] }, map = { 'Nhập hàng': { loai: 'TT', hinhThuc: 'MUON_QS', kho: 'K', dot: 'L1' } };
+  E.applyCanImport(st, [{ soPhieu: '1', ngay1: '2026-10-01', kl: 10000, nhom: 'Nhập hàng' }], map, { tram: 'T', dateBasis: '1', at: 'a' });
+  st.phieu[0].slTay = true; st.phieu[0].mt = 99;
+  E.applyCanImport(st, [{ soPhieu: '2', ngay1: '2026-10-01', kl: 5000, nhom: 'Nhập hàng' }], map, { tram: 'T', dateBasis: '1', at: 'b' });
+  assert.equal(st.phieu.length, 2); assert.equal(st.phieu[0].mt, 99); near(st.phieu[1].mt, 5);
+});
+test('Độ khô xuất: FIFO / bình quân tức thời / bình quân tháng', () => {
+  const B = [P({ id: 'a', loai: 'TT', ngay: '2026-10-01', hinhThuc: 'MUON_QS', kho: 'K', mt: 100, doKho: 0.40, bdmt: 40 }), P({ id: 'b', loai: 'TT', ngay: '2026-10-02', hinhThuc: 'MUON_QS', kho: 'K', mt: 100, doKho: 0.50, bdmt: 50 }),
+    P({ id: 'x', loai: 'XK', ngay: '2026-10-03', hinhThuc: 'XB', kho: 'K', mt: 50 }), P({ id: 'c', loai: 'TT', ngay: '2026-10-04', hinhThuc: 'MUON_QS', kho: 'K', mt: 150, doKho: 0.60, bdmt: 90 }),
+    P({ id: 'y', loai: 'XK', ngay: '2026-10-05', hinhThuc: 'XB', kho: 'K', mt: 100 })];
+  const run = m => { const R = E.resolve(B.map(p => (p.loai === 'XK' ? Object.assign({}, p, { doKhoTheo: m }) : p)), []).list; return [R.find(p => p.id === 'x').doKho, R.find(p => p.id === 'y').doKho, E.sumRows(E.thNxt(R, [])).clBD]; };
+  const f = run('FIFO'), t = run('BQ_TT'), k = run('BQ_KY');
+  near(f[0], 0.40); near(f[1], 0.45); near(f[2], 115);
+  near(t[0], 0.45); near(t[1], 0.525); near(t[2], 105);
+  near(k[0], 180 / 350); near(k[1], 180 / 350); near(k[2], 180 - 150 * 180 / 350);
+});
+const recon = ps => { const R = E.resolve(ps, []); const r = E.doiSoatLo(R, []).find(x => x.kho === 'K'); return { R, r }; };
+test('Đối soát sổ – lô: xuất theo chứng thư (nhập tay) → phần chênh nằm ở BDMT dư, sổ khớp lô', () => {
+  const { r } = recon([P({ id: 'a', loai: 'TT', ngay: '2026-10-01', hinhThuc: 'TTXB', kho: 'K', mt: 100, doKho: 0.45, bdmt: 45 }),
+    P({ id: 'x', loai: 'XK', ngay: '2026-10-02', hinhThuc: 'XB', kho: 'K', mt: 60, doKho: 0.47, bdmt: 28.2, doKhoTheo: 'TAY' })]);
+  near(r.loMT, 40); near(r.loBD, 18); near(r.resid, 27 - 28.2); near(r.lechMT, 0); near(r.lechBD, 0);
+});
+test('Lô chưa có độ khô: tạm tính theo bình quân lô đã biết (không lấy 0), cảnh báo DK_TAM', () => {
+  const { R, r } = recon([P({ id: 'a', loai: 'TT', ngay: '2026-10-01', hinhThuc: 'MUON_QS', kho: 'K', mt: 100, doKho: 0.40, bdmt: 40 }),
+    P({ id: 'b', loai: 'TT', ngay: '2026-10-02', hinhThuc: 'MUON_QS', kho: 'K', mt: 100, doKho: null, bdmt: null }),
+    P({ id: 'x', loai: 'XK', ngay: '2026-10-03', hinhThuc: 'XB', kho: 'K', mt: 150, doKhoTheo: 'FIFO' })]);
+  const x = R.list.find(p => p.id === 'x'); near(x.doKho, 0.40); near(r.lechBD, 0);
+  assert.ok(E.validate(R.list, [], { _meta: R.meta }, '2026-12-01').some(i => i.rule === 'DK_TAM'));
+});
+test('Xuất vượt tồn rồi hàng về bù: phần vượt định giá lại theo độ khô hàng bù, sổ khớp lô', () => {
+  const { R, r } = recon([P({ id: 'a', loai: 'TT', ngay: '2026-10-01', hinhThuc: 'MUON_QS', kho: 'K', mt: 50, doKho: 0.40, bdmt: 20 }),
+    P({ id: 'x', loai: 'XK', ngay: '2026-10-02', hinhThuc: 'XB', kho: 'K', mt: 80, doKhoTheo: 'FIFO' }),
+    P({ id: 'b', loai: 'TT', ngay: '2026-10-03', hinhThuc: 'MUON_QS', kho: 'K', mt: 100, doKho: 0.50, bdmt: 50 })]);
+  near(R.list.find(p => p.id === 'x').bdmt, 20 + 30 * 0.5); near(r.debt, 0); near(r.loMT, 70); near(r.loBD, 35); near(r.resid, 0); near(r.lechMT, 0); near(r.lechBD, 0);
+});
+test('Phiếu chỉ có BDMT (điều chỉnh không MT) vào BDMT dư, sổ khớp lô', () => {
+  const { r } = recon([P({ id: 'a', loai: 'TT', ngay: '2026-10-01', hinhThuc: 'DC', kho: 'K', mt: null, bdmt: 5, bdmtTay: true })]);
+  near(r.resid, 5); near(r.lechBD, 0);
+});
+test('Phiếu cân bằng độ khô: xuất bán chứng thư → đổi MT theo độ khô trung bình, kho giữ nguyên độ khô, sổ khớp lô', () => {
+  const base = [P({ id: 'a', loai: 'TT', ngay: '2026-10-01', hinhThuc: 'TTXB', kho: 'K', mt: 100, doKho: 0.45, bdmt: 45 }),
+    P({ id: 'x', loai: 'XK', ngay: '2026-10-02', hinhThuc: 'XB', kho: 'K', mt: 60, doKho: 0.47, bdmt: 28.2, doKhoTheo: 'TAY' })];
+  const R0 = E.resolve(base, []), m = R0.meta.get('x'); near(m.dResid, 27 - 28.2); near(m.dkLo, 0.45);
+  const cb = P({ id: 'cb', loai: 'XK', ngay: '2026-10-02', hinhThuc: 'CDTC', kho: 'K', mt: 1.2 / 0.45, bdmt: 0, bdmtTay: true, canBang: true, cbBD: -1.2 });
+  const R = E.resolve(base.concat([cb]), []), r = E.doiSoatLo(R, []).find(x => x.kho === 'K');
+  near(r.resid, 0); near(r.loBD / r.loMT, 0.45); near(r.soBD / r.soMT, 0.45); near(r.lechMT, 0); near(r.lechBD, 0);
+});
+test('Nhập số: dấu phẩy / dấu chấm không nhầm hàng nghìn', () => {
+  const T = { '0,4773': 0.4773, '0.4773': 0.4773, '0.477': 0.477, '0,477': 0.477, '78.861': 78.861, '78,861': 78.861, '234.567': 234.567, '4.692,28': 4692.28, '4,692.28': 4692.28, '1.234.567': 1234567, '1,234,567': 1234567, '2.900,12': 2900.12 };
+  Object.entries(T).forEach(([s, v]) => near(E.toNum(s), v));
+});
+
+test('parseChungThu: mẫu chứng thư ẩn danh (MV. DEMO A V.42) → tàu, số, MT ướt/khô, độ ẩm, độ khô', () => {
+  const txt = fs.readFileSync(path.join(__dirname, 'fixtures', 'chung_thu_GTHV42.txt'), 'utf8');
+  const r = E.parseChungThu(txt);
+  assert.equal(r.tau, 'MV. DEMO A V.42');
+  assert.equal(r.soCT, '99E04GPT00901-01');
+  assert.equal(r.blSo, 'DEMO.42');
+  assert.equal(r.ngayCT, '25/5/2026');
+  assert.equal(r.mtUot, 20279.64); assert.equal(r.klKho, 10826.47);
+  near(r.doAm, 46.6141, 1e-9);
+  near(r.doKho, 10826.47 / 20279.64, 1e-6);
+  near(r.doKhoAm, 1 - 0.466141, 1e-9);     // 1 − MC% khớp KL khô ÷ ướt
+  assert.equal(r.ok, true);
+});
+test('parseChungThu: số kiểu VN (có dấu chấm nghìn), thiếu phần → ok = false, không ném lỗi', () => {
+  const r = E.parseChungThu("Ten tau : CONDOR X\nKhoi luong : 1.200,00 TAN TU'OI / 600,00 TAN KHO\nAM: 50%");
+  assert.equal(r.mtUot, 1200); assert.equal(r.klKho, 600); near(r.doKho, 0.5, 1e-9);
+  const z = E.parseChungThu('không có số liệu');
+  assert.equal(z.ok, false); assert.equal(z.doKho, null); assert.equal(z.tau, null);
+});
+
+test('parseChungThu: nhiều kiểu chứng thư (có dấu, tiếng Anh, số kiểu Anh, kg, chỉ có độ ẩm) – dữ liệu tổng hợp để thử', () => {
+  let r = E.parseChungThu('Tên tàu: MV. ABC\nKhối lượng: 20.279,64 tấn ướt / 10.826,47 tấn khô\nĐộ ẩm: 46,6141 %');
+  assert.equal(r.mtUot, 20279.64); assert.equal(r.klKho, 10826.47); assert.equal(r.tau, 'MV. ABC');
+  r = E.parseChungThu('Vessel: MV X\nWet weight: 20,279.64 MT\nDry weight: 10,826.47 MT\nMoisture content: 46.61 %');
+  assert.equal(r.mtUot, 20279.64); assert.equal(r.klKho, 10826.47); near(r.doAm, 46.61, 1e-9);
+  r = E.parseChungThu('Độ ẩm (MC): 47,2%'); near(r.doKho, 0.528, 1e-9);
+  r = E.parseChungThu('Khối lượng ướt: 5.000 kg Khối lượng khô: 2.600 kg'); assert.equal(r.mtUot, 5); near(r.doKho, 0.52, 1e-9);
+  r = E.parseChungThu('Độ khô: 52,5 %'); near(r.doKho, 0.525, 1e-9);
+});
+
+test('parseChungThu: mẫu chứng thư ẩn danh (MN DEMO B V.2610, trang PDF xoay 90°) → MT ướt 14.121,36, khô 7.336,96, ẩm 48,0435%', () => {
+  const r = E.parseChungThu(fs.readFileSync(path.join(__dirname, 'fixtures', 'chung_thu_HJTIANHE2610.txt'), 'utf8'));
+  assert.equal(r.tau, 'MN DEMO B V.2610'); assert.equal(r.soCT, '99E04GPT00902-02'); assert.equal(r.ngayCT, '27/7/2026');
+  assert.equal(r.mtUot, 14121.36); assert.equal(r.klKho, 7336.96); near(r.doAm, 48.0435, 1e-9);
+  near(r.doKho, 7336.96 / 14121.36, 1e-6); assert.ok(r.lech < 1e-5);
+});
+
+test('parseChungThu: mẫu chứng thư ẩn danh MV DEMO C V.26073HJ → MT ướt 10.589,14, khô 5.390,59, ẩm 49,0932%', () => {
+  const r = E.parseChungThu(fs.readFileSync(path.join(__dirname, 'fixtures', 'chung_thu_MCQ26073.txt'), 'utf8'));
+  assert.equal(r.tau, "MV DEMO C V.26073HJ"); assert.equal(r.soCT, '99E04GPT00903-03');
+  assert.equal(r.mtUot, 10589.14); assert.equal(r.klKho, 5390.59); near(r.doAm, 49.0932, 1e-9); near(r.doKho, 5390.59 / 10589.14, 1e-6);
+});
+
+test('parseChungThu + matchDoiTac: lấy người mua từ chứng thư, ghép với danh mục đối tác; độ khô làm tròn 6 số', () => {
+  const a = E.parseChungThu(fs.readFileSync(path.join(__dirname, 'fixtures', 'chung_thu_MCQ26073.txt'), 'utf8'));
+  assert.match(a.muaHang, /DEMO BETA WOODCHIP CO LTD/);
+  assert.equal(a.doKho, 0.509068);                      // 5390,59 ÷ 10589,14 → 6 số thập phân
+  const b = E.parseChungThu(fs.readFileSync(path.join(__dirname, 'fixtures', 'chung_thu_HJTIANHE2610.txt'), 'utf8'));
+  assert.match(b.muaHang, /DEMO ALPHA PAPER CO LTD/);
+  const dm = [{ ma: 'IWC', ten: 'DEMO BETA WOODCHIP CO LTD' }, { ma: 'JIULI', ten: 'DEMO ALPHA PAPER CO LTD' }, { ma: 'OCM', ten: 'DEMO GAMMA CO LTD' }];
+  assert.equal(E.matchDoiTac(a.muaHang, dm), 'IWC');
+  assert.equal(E.matchDoiTac(b.muaHang, dm), 'JIULI');
+  assert.equal(E.matchDoiTac('CÔNG TY KHÁC HẲN', dm), null);
+  assert.equal(E.matchDoiTac('', dm), null);
+});
+
+test('parseChungThu: chữ OCR sai số khối lượng → chọn cặp khớp độ ẩm; nếu không có cặp nào khớp thì dùng 1 − độ ẩm và báo lệch lớn', () => {
+  let r = E.parseChungThu('Khối lượng 14.121,36 TẤN TƯƠI / 7.336,96 TẤN KHÔ\n141121,36 TẤN TƯƠI\nĐỘ ÂM: 48,0435%');
+  assert.equal(r.mtUot, 14121.36); assert.equal(r.lechLon, false);
+  r = E.parseChungThu('114.121,36 TẤN TƯƠI\n7.336,96 TẤN KHÔ\nĐỘ ÂM: 48,0435%');
+  assert.equal(r.lechLon, true); assert.equal(r.doKho, 0.519565);
+});
+
+test('parseChungThu: ngày kết thúc giám định (để đối chiếu ngày chứng thư)', () => {
+  const r = E.parseChungThu(fs.readFileSync(path.join(__dirname, 'fixtures', 'chung_thu_HJTIANHE2610.txt'), 'utf8'));
+  assert.equal(r.ngayKT, '27/7/2026'); assert.equal(r.ngayCT, '27/7/2026');
+});
+
+test('parseChungThu: chứng thư CONDOR 2610 (chữ lỗi bảng mã, ngày "10/7 /2026" có khoảng trắng, số "99°E04GPT00904 -04")', () => {
+  const r = E.parseChungThu(fs.readFileSync(path.join(__dirname, 'fixtures', 'chung_thu_CONDOR2610.txt'), 'utf8'));
+  assert.equal(r.ngayCT, '10/7/2026'); assert.equal(r.ngayKT, '10/7/2026'); assert.equal(r.soCT, '99E04GPT00904-04');
+  assert.equal(r.mtUot, 12831.33); assert.equal(r.klKho, 6530.89); assert.equal(r.doKho, 0.50898);
+  assert.match(r.muaHang, /DEMO BETA WOODCHIP CO LTD/);
+});
+test('parseChungThu: ngày có khoảng trắng quanh dấu gạch chéo', () => {
+  assert.equal(E.parseChungThu('Ngay : 5 / 8 / 2026\nDO AM: 40,0%\n10.000,00 TAN TUOI / 6.000,00 TAN KHO').ngayCT, '5/8/2026');
+});
+
+// ---- Đối chiếu liên kho & đối tác (DỮ LIỆU TỔNG HỢP để kiểm thử, không phải số liệu thật) ----
+test('doiChieuCap: cặp TT chênh độ khô → THIEU_CL, có CL đúng → DA_CL, CL sai số → CL_LECH', () => {
+  const x = P({ id: 'x1', loai: 'XK', kho: 'A', ngay: '2026-10-05', hinhThuc: 'TT', mt: 100, doKho: 0.5, doKhoTheo: 'TAY', bdmt: 50, pairId: 'n1' });
+  const n = P({ id: 'n1', loai: 'TT', kho: 'B', ngay: '2026-10-05', hinhThuc: 'TT', mt: 100, doKho: 0.48, doKhoTheo: 'TAY', bdmt: 48 });
+  let r = E.doiChieuCap([x, n], {});
+  assert.equal(r.length, 1); assert.equal(r[0].status, 'THIEU_CL'); near(r[0].chenh, 2);
+  const cl = P({ id: 'CL-x1', loai: 'TT', kho: 'A', ngay: '2026-10-05', hinhThuc: 'CL', chenhCua: 'x1', tuDong: true, mt: 4, doKho: 0.5, bdmt: 2 });
+  r = E.doiChieuCap([x, n, cl], {}); assert.equal(r[0].status, 'DA_CL');
+  r = E.doiChieuCap([x, n, Object.assign({}, cl, { bdmt: 1 })], {}); assert.equal(r[0].status, 'CL_LECH');
+  const n2 = Object.assign({}, n, { doKho: 0.5, bdmt: 50 });
+  assert.equal(E.doiChieuCap([x, n2], {})[0].status, 'KHOP');
+  assert.equal(E.doiChieuCap([x, n2, cl], {})[0].status, 'CL_THUA');
+});
+test('doiChieuCap: thiếu nhập, thiếu xuất, khác đợt, nhập chưa có độ khô', () => {
+  const x = P({ id: 'x1', loai: 'XK', kho: 'A', ngay: '2026-10-05', hinhThuc: 'TT', mt: 100, doKho: 0.5, doKhoTheo: 'TAY', bdmt: 50 });
+  assert.equal(E.doiChieuCap([x], {})[0].status, 'THIEU_NHAP');
+  const nLe = P({ id: 'n9', loai: 'TT', kho: 'B', ngay: '2026-10-05', hinhThuc: 'TT', mt: 10, doKho: 0.5, doKhoTheo: 'TAY', bdmt: 5 });
+  assert.ok(E.doiChieuCap([nLe], {}).some(r => r.status === 'THIEU_XUAT'));
+  const xp = Object.assign({}, x, { pairId: 'n1' });
+  const nD = P({ id: 'n1', loai: 'TT', kho: 'B', ngay: '2026-10-05', hinhThuc: 'TT', mt: 100, doKho: 0.5, doKhoTheo: 'TAY', bdmt: 50, dot: 'L2' });
+  assert.equal(E.doiChieuCap([xp, nD], {})[0].status, 'KHAC_DOT');
+  const nC = P({ id: 'n1', loai: 'TT', kho: 'B', ngay: '2026-10-05', hinhThuc: 'TT', mt: 100, doKhoTheo: 'THEO_XUAT', doKho: null, bdmt: null });
+  assert.equal(E.doiChieuCap([xp, nC], {})[0].status, 'CHUA_CO_DK');
+});
+test('soSanhDoiTac: cùng MT lệch 1 ngày → LECH (ngày), không tách thành 2 dòng thiếu', () => {
+  const r = E.soSanhDoiTac([{ id: 'a', so: 'S1', ngay: '2026-10-02', loai: 'TT', mt: 100, bdmt: 50 }], [P({ id: 'm1', loai: 'XK', kho: 'A', ngay: '2026-10-01', hinhThuc: 'M', mt: 100, doKho: 0.5, doKhoTheo: 'TAY', bdmt: 50 })], {});
+  assert.equal(r.length, 1); assert.equal(r[0].status, 'LECH'); assert.match(r[0].ghiChu.join(' '), /Ngày/);
+});
+test('soSanhDoiTac: khớp, lệch BDMT, thiếu bên mình, thiếu bên đối tác', () => {
+  const dt = [{ id: 'a', so: 'S1', ngay: '2026-10-01', loai: 'TT', mt: 100, bdmt: 50 }, { id: 'b', so: 'S2', ngay: '2026-10-02', loai: 'TT', mt: 80, bdmt: 40 }, { id: 'c', so: 'S3', ngay: '2026-10-03', loai: 'XK', mt: 30, bdmt: 15 }];
+  const mine = [
+    P({ id: 'm1', loai: 'XK', kho: 'A', ngay: '2026-10-01', hinhThuc: 'MUON_X', mt: 100, doKho: 0.5, doKhoTheo: 'TAY', bdmt: 50 }),
+    P({ id: 'm2', loai: 'XK', kho: 'A', ngay: '2026-10-02', hinhThuc: 'MUON_X', mt: 80, doKho: 0.45, doKhoTheo: 'TAY', bdmt: 36 }),
+    P({ id: 'm4', loai: 'TT', kho: 'A', ngay: '2026-10-02', hinhThuc: 'MUON_X', mt: 20, doKho: 0.5, doKhoTheo: 'TAY', bdmt: 10 })];
+  const r = E.soSanhDoiTac(dt, mine, {}), st = id => r.find(x => (x.dt && x.dt.id === id) || (!x.dt && x.p.id === id)).status;
+  assert.equal(st('a'), 'KHOP'); assert.equal(st('b'), 'LECH'); assert.equal(st('c'), 'THIEU_BEN_MINH'); assert.equal(st('m4'), 'THIEU_BEN_DT');
+});
+
+// Định mức hao hụt vận chuyển theo BDMT (TC, TTXB, xuất cho mượn; không tính XB)
+test('dinhMucVanChuyen: áp % mỗi lần bốc xếp lên BDMT TC/TTXB/MUON, bỏ qua XB và TT', () => {
+  const ph = [
+    { id: 'a', loai: 'XK', hinhThuc: 'TC', kho: 'HAKQN', ngay: '2026-01-01', dot: '4.2025', mt: 1000, bdmt: 500 },
+    { id: 'b', loai: 'XK', hinhThuc: 'TTXB', kho: 'HAKQN', ngay: '2026-01-02', dot: '4.2025', mt: 2000, bdmt: 1000 },
+    { id: 'c', loai: 'XK', hinhThuc: 'MUON_DN', kho: 'HAKQN', ngay: '2026-01-03', dot: '4.2025', mt: 300, bdmt: 150 },
+    { id: 'd', loai: 'XK', hinhThuc: 'XB', kho: 'TS', ngay: '2026-01-04', dot: '4.2025', mt: 9000, bdmt: 4000 },
+    { id: 'e', loai: 'TT', hinhThuc: 'TC', kho: 'HAKDN', ngay: '2026-01-05', dot: '4.2025', mt: 1000, bdmt: 500 },
+  ];
+  const r = E.dinhMucVanChuyen(ph, { haoHutVanChuyen: 0.75 });
+  assert.deepStrictEqual(r.rows.map(x => x.id), ['a', 'b', 'c']);
+  assert.ok(Math.abs(r.tong - (500 + 1000 + 150) * 0.0075) < 1e-9);
+  assert.strictEqual(E.dinhMucVanChuyen(ph, {}).tong, 0);
+});

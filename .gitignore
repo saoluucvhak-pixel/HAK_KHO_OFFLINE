@@ -35,3 +35,7 @@ Thumbs.db
 .idea/
 __pycache__/
 *.pyc
+
+# Private operational inputs excluded from public source
+/tools/hak_muon.json
+/renderer-src/hd_*.jpg
