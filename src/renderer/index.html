@@ -2506,6 +2506,9 @@ VIEWS['tong-quan'] = {
     const kyLoc = TQ.ky ? RPf.filter(p => p.ngay && p.ngay.startsWith(TQ.ky)) : RPf, thmK = E.thMap(S.tieuHao);
     const sxK = kyLoc.filter(p => p.loai === 'SX' && E.isActive(p)).reduce((a, p) => { const c = E.calc(p, thmK); a.mt += c.sMT; a.bd += c.sBD; a.n++; return a; }, { mt: 0, bd: 0, n: 0 });
     const xbK = kyLoc.filter(p => p.loai === 'XK' && E.isActive(p) && !p.canBang && nhomHT(p.hinhThuc) === 'XUAT_BAN').reduce((a, p) => { a.mt += p.mt || 0; a.bd += E.calc(p, thmK).xBD; a.n++; return a; }, { mt: 0, bd: 0, n: 0 });
+    // Hao hụt bãi = phần tiêu hao trên gỗ nguyên liệu (klGo × tỷ lệ tiêu hao); hao hụt vận chuyển = phiếu HH lập từ định mức bốc xếp
+    const haoBai = kyLoc.filter(p => p.loai === 'SX' && E.isActive(p)).reduce((a, p) => { const th = thmK.get(`${p.ky}|${p.dot}`); if (th == null) return a; const mt = (p.klGo || 0) * th; a.mt += mt; a.bd += mt * (p.doKho || 0); a.n++; return a; }, { mt: 0, bd: 0, n: 0 });
+    const haoVC = kyLoc.filter(p => p.loai === 'XK' && E.isActive(p) && (p.hinhThuc === 'HH' || p.nguon === 'HAO_HUT_VC')).reduce((a, p) => { a.mt += p.mt || 0; a.bd += E.effBdmt(p) || 0; a.n++; return a; }, { mt: 0, bd: 0, n: 0 });
     const kyTen = TQ.ky ? `${TQ.ky.slice(5)}/${TQ.ky.slice(0, 4)}` : 'mọi kỳ';
     const pIdLo = TQ.lo ? new Set(RPf.map(p => p.id)) : null;
     const iss = openIssues().filter(i => !pIdLo || (i.id && pIdLo.has(i.id))), cao = iss.filter(i => i.level === 'CAO').length;
@@ -2522,6 +2525,8 @@ VIEWS['tong-quan'] = {
       <div><small>Tồn sổ MT</small><strong class="${sgn(g.clMT)}">${f2(g.clMT)}</strong><em>Nhập ${f2(g.tnMT)} · Xuất ${f2(g.xMT)}</em></div>
       <div><small>Nhập sản xuất trong kỳ (${kyTen})</small><strong>${f2(sxK.mt)} MT</strong><em>BDMT ${f2(sxK.bd)} · ${sxK.n} phiếu</em></div>
       <div><small>Xuất bán trong kỳ (${kyTen})</small><strong>${f2(xbK.mt)} MT</strong><em>BDMT ${f2(xbK.bd)} · ${xbK.n} phiếu</em></div>
+      <div><small>Hao hụt bãi trong kỳ (${kyTen})</small><strong>${f2(haoBai.mt)} MT</strong><em>BDMT ${f2(haoBai.bd)} · ${haoBai.n} phiếu nhập SX</em></div>
+      <div><small>Hao hụt vận chuyển trong kỳ (${kyTen})</small><strong>${f2(haoVC.mt)} MT</strong><em>BDMT ${f2(haoVC.bd)} · ${haoVC.n} phiếu HH</em></div>
       <div><small>Lệch so với kiểm kê (BDMT)</small><strong class="${lech == null ? 'muted' : sgn(-Math.abs(lech))}" ${lech == null ? 'style="font-size:19px"' : ''}>${lech == null ? (TQ.lo ? 'Theo toàn kho' : 'Chưa kiểm kê') : f2(lech)}</strong><em>${kk ? `Kiểm kê ${kk.ngay}: ${f2(kk.total)}` : TQ.lo ? 'Kiểm kê tính trên toàn kho – chọn Mọi lô' : '<a href="#kiem-ke">Nhập biên bản kiểm kê</a>'}</em></div>
       <div><small>Hàng tồn lâu (trên ${cfg().tonLauNgay || 60} ngày)</small>${(() => { const lim = new Date(Date.now() - (cfg().tonLauNgay || 60) * 864e5).toISOString().slice(0, 10); let m = 0, b = 0; const ks = new Set(); for (const k of RS().kho.values()) for (const l of k.q) if (l.ngay < lim && (!TQ.lo || l.dot === TQ.lo)) { m += l.mt; b += l.bd; ks.add(k.kho); } return `<strong class="${b > 0.5 ? 'neg' : ''}">${f2(b)}</strong><em>BDMT · ${f2(m)} MT${ks.size ? ' · kho ' + [...ks].join(', ') : ''}</em>`; })()}</div>
       <div><small>Nghi vấn chưa xem xét</small><strong class="${cao ? 'neg' : ''}">${iss.length}</strong><em>${cao} mức cao · <a href="#nghi-van">xem danh sách</a></em></div>
