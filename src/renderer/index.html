@@ -2662,6 +2662,83 @@ function fChipRemove(k) {
   else PF[k] = '';
   PF.preset = ''; PF.sel.clear();
 }
+// ===== Bộ lọc đã lưu và chip điều kiện cho các màn hình khác (dùng chung lõi HAK Smart Filter) =====
+// Mỗi màn hình khai báo: đối tượng trạng thái bộ lọc, giá trị mặc định, khóa ngày (tu / den), cờ (true/false), nhãn.
+const SF_SCREENS = {
+  'ton-lo': { obj: () => TL, def: { den: '', kho: '', lo: '' }, dates: { den: 'den' }, labels: { kho: 'Kho', lo: 'Lô' } },
+  'xuat-ban': { obj: () => XB, def: { from: '', to: '', kho: '', lo: '', kh: '', tau: '', tt: '' }, dates: { tu: 'from', den: 'to' }, labels: { kho: 'Kho', lo: 'Lô', kh: 'Khách', tau: 'Tàu', tt: 'Trạng thái' } },
+  'nghi-van': { obj: () => NV, def: { lv: '', rule: '', show: false }, flags: ['show'], labels: { lv: 'Mức', rule: 'Loại lỗi', show: 'Hiện cả dòng đã xem xét' } },
+  'so-nhat-ky': { obj: () => NKK, def: { from: '', to: '', kho: '', dot: '', ht: '', kieu: '', q: '' }, dates: { tu: 'from', den: 'to' }, labels: { kho: 'Kho', dot: 'Lô', ht: 'Hình thức', kieu: 'Kiểu', q: 'Tìm' } },
+};
+const SF_CUR = {};
+function sfToState(id) {
+  const c = SF_SCREENS[id], o = c.obj(), st = SF.empty();
+  Object.keys(c.def).forEach(k => {
+    const v = o[k]; if (v === '' || v == null || v === false) return;
+    if (k === 'q') st.q = String(v);
+    else if (c.dates && k === c.dates.tu) st.tu = String(v);
+    else if (c.dates && k === c.dates.den) st.den = String(v);
+    else if (c.flags && c.flags.includes(k)) st.flag[k] = true;
+    else st.one[k] = String(v);
+  });
+  return st;
+}
+function sfFromState(id, st) {
+  const c = SF_SCREENS[id], o = c.obj(), x = SF.normalize(st);
+  Object.keys(c.def).forEach(k => { o[k] = c.def[k]; });
+  if (x.q) o.q = x.q;
+  if (c.dates && c.dates.tu && x.tu) o[c.dates.tu] = x.tu;
+  if (c.dates && c.dates.den && x.den) o[c.dates.den] = x.den;
+  Object.keys(x.one).forEach(k => { if (k in c.def) o[k] = x.one[k]; });
+  if (c.flags) c.flags.forEach(k => { if (x.flag[k]) o[k] = true; });
+}
+function sfChips(id) {
+  const c = SF_SCREENS[id], o = c.obj(), out = [];
+  const dt = [];
+  if (c.dates && c.dates.tu && o[c.dates.tu]) dt.push(`từ ${dVN(o[c.dates.tu])}`);
+  if (c.dates && c.dates.den && o[c.dates.den]) dt.push(`đến ${dVN(o[c.dates.den])}`);
+  if (dt.length) out.push(['date', `Ngày: ${dt.join(' ')}`]);
+  Object.keys(c.def).forEach(k => {
+    if (c.dates && (k === c.dates.tu || k === c.dates.den)) return;
+    const v = o[k]; if (v === '' || v == null || v === false) return;
+    const lb = (c.labels && c.labels[k]) || k;
+    out.push([k, c.flags && c.flags.includes(k) ? lb : `${lb}: ${v === true ? 'có' : v}`]);
+  });
+  return out;
+}
+// Thanh bộ lọc đã lưu + chip điều kiện, đặt ở đầu mỗi màn hình (sfBind gắn sự kiện)
+function sfTopBar(id) {
+  const chips = sfChips(id), cur = SF_CUR[id] || '';
+  const opts = SF_PRESET.list(id).map(n => `<option ${n === cur ? 'selected' : ''}>${esc(n)}</option>`).join('');
+  return `<div class="fbar" role="search" aria-label="Bộ lọc" style="margin-bottom:10px;border:1px solid var(--line2);border-radius:10px">
+    <div class="fbar-row"><select data-sfpre="${id}" aria-label="Bộ lọc đã lưu"><option value="">Bộ lọc đã lưu…</option>${opts}</select>
+      <button class="btn sm" data-sfsave="${id}" title="Lưu các điều kiện đang lọc thành bộ lọc dùng lại">Lưu bộ lọc</button>
+      ${cur ? `<button class="btn sm danger" data-sfdel="${id}">Xóa bộ lọc</button>` : ''}</div>
+    <div class="fchips">${chips.length ? chips.map(([k, t]) => `<span class="fchip">${esc(t)}<button data-sfchip="${id}|${k}" aria-label="Bỏ điều kiện" title="Bỏ điều kiện">✕</button></span>`).join('') + `<button class="fclear" data-sfclr="${id}">Bỏ tất cả</button>` : '<span class="muted" style="font-size:12.5px">Không có điều kiện lọc riêng</span>'}</div></div>`;
+}
+function sfBind(id) {
+  const c = SF_SCREENS[id], o = c.obj(), root = $('#main');
+  const pre = root.querySelector(`select[data-sfpre="${id}"]`);
+  if (pre) pre.onchange = e => { const r = e.target.value ? SF_PRESET.get(id, e.target.value) : null; if (r) { sfFromState(id, r.state); SF_CUR[id] = e.target.value; } else SF_CUR[id] = ''; render(); };
+  const sv = root.querySelector(`button[data-sfsave="${id}"]`);
+  if (sv) sv.onclick = () => {
+    if (!sfChips(id).length) return toast('Chưa có điều kiện lọc nào để lưu.');
+    modal('Lưu bộ lọc', `<label class="full">Tên bộ lọc <input id="sfpname" placeholder="VD: Tháng này – TS" maxlength="60" style="width:100%"></label>`, [{ label: 'Huỷ' }, { label: 'Lưu', cls: 'pri', fn: d => {
+      const name = d.querySelector('#sfpname').value.trim(); if (!name) { toast('Nhập tên bộ lọc.'); return false; }
+      const r = SF_PRESET.save(id, name, sfToState(id)); if (!r.ok) { toast(r.msg || 'Không lưu được bộ lọc.'); return false; }
+      SF_CUR[id] = name; toast(`Đã lưu bộ lọc "${name}".`); render(); return true; } }]);
+  };
+  const dl = root.querySelector(`button[data-sfdel="${id}"]`);
+  if (dl) dl.onclick = () => { SF_PRESET.remove(id, SF_CUR[id]); SF_CUR[id] = ''; render(); };
+  root.querySelectorAll(`button[data-sfchip^="${id}|"]`).forEach(b => b.onclick = () => {
+    const k = b.dataset.sfchip.split('|')[1];
+    if (k === 'date') { if (c.dates.tu) o[c.dates.tu] = ''; if (c.dates.den) o[c.dates.den] = ''; }
+    else o[k] = c.def[k];
+    SF_CUR[id] = ''; render();
+  });
+  const cl = root.querySelector(`button[data-sfclr="${id}"]`);
+  if (cl) cl.onclick = () => { Object.keys(c.def).forEach(k => { o[k] = c.def[k]; }); SF_CUR[id] = ''; render(); };
+}
 VIEWS['phieu'] = {
   html() {
     const L = lists(), ibp = issuesByPhieu(), thm = E.thMap(S.tieuHao);
@@ -3575,7 +3652,7 @@ VIEWS['ton-lo'] = {
     if (TL.lo && !loChoices().includes(TL.lo)) TL.lo = '';
     const den = TL.den || todayISO(), ps = S.phieu.filter(p => p.ngay <= den && (!TL.lo || p.dot === TL.lo)), R = E.resolve(ps, S.tieuHao, cfg()), rows = E.doiSoatLo(R, S.tieuHao).filter(r => !TL.kho || r.kho === TL.kho);
     const pm = new Map(S.phieu.map(p => [p.id, p])), tuoi = d => Math.round((new Date(den) - new Date(d)) / 864e5);
-    return `<div class="panel"><div class="bar-f"><label>Đến ngày <input type="date" id="tl_den" value="${den}"></label><label>Lô <select id="tl_lo"><option value="">Mọi lô</option>${loChoices().map(l => `<option ${l === TL.lo ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></label><select id="tl_kho"><option value="">Mọi kho</option>${lists().kho.map(k => `<option ${k === TL.kho ? 'selected' : ''}>${esc(k)}</option>`).join('')}</select>
+    return `${sfTopBar('ton-lo')}<div class="panel"><div class="bar-f"><label>Đến ngày <input type="date" id="tl_den" value="${den}"></label><label>Lô <select id="tl_lo"><option value="">Mọi lô</option>${loChoices().map(l => `<option ${l === TL.lo ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></label><select id="tl_kho"><option value="">Mọi kho</option>${lists().kho.map(k => `<option ${k === TL.kho ? 'selected' : ''}>${esc(k)}</option>`).join('')}</select>
       <span class="muted" style="font-size:12.5px">Tồn theo sổ (cộng trừ phiếu) phải bằng tổng phần còn lại của các phiếu nhập (mỗi lần xuất lấy đều theo tỷ lệ, độ khô bình quân thời điểm): MT sổ = Σ MT còn − xuất vượt chờ bù; BDMT sổ = Σ BDMT còn + BDMT dư không còn MT − BDMT xuất vượt − BDMT tạm của phiếu chờ độ khô.</span></div></div>
     ${rows.map(r => { const ok = Math.abs(r.lechMT) <= 0.01 && Math.abs(r.lechBD) <= 0.01; const kd = r.loMT > 1e-9 ? r.loBD / r.loMT : null; return `<div class="panel"><header><h2>Kho ${esc(r.kho)} – ${esc(khoTen(r.kho))}${TL.lo ? ' · lô ' + esc(TL.lo) : ''}</h2><span class="lv ${ok ? 'THAP' : 'CAO'}">${ok ? 'Sổ khớp phiếu nhập ✓' : 'Lệch sổ – phiếu nhập'}</span><span class="hint">Cách tính độ khô xuất: ${DK_TEN[khoMethod(r.kho)] || ''}</span></header>
       <div class="ledger" style="grid-template-columns:repeat(5,minmax(0,1fr));margin:12px 16px">
@@ -3589,6 +3666,7 @@ VIEWS['ton-lo'] = {
       </tbody><tfoot><tr><td colspan="4">${r.lots.length} phiếu nhập còn tồn</td><td class="num">${f2(r.loMT)}</td><td class="num">${f4(kd)}</td><td class="num">${f2(r.loBD)}</td><td colspan="2"></td></tr></tfoot></table></div></div>`; }).join('')}`;
   },
   bind() {
+    sfBind('ton-lo');
     $('#tl_den').onchange = e => { TL.den = e.target.value; render(); };
     $('#tl_kho').onchange = e => { TL.kho = e.target.value; render(); };
     $('#tl_lo').onchange = e => { TL.lo = e.target.value; render(); };
@@ -3664,7 +3742,7 @@ VIEWS['xuat-ban'] = {
     let tb = '';
     if (XB.nhom === '1') { const g = new Map(); a.forEach(o => { const k = o.tau || '(chưa gắn tàu)'; if (!g.has(k)) g.set(k, []); g.get(k).push(o); }); [...g.entries()].sort((x, y) => x[0].localeCompare(y[0])).forEach(([k, arr]) => { tb += arr.map(o => hang(o, true)).join('') + sub('Tàu ' + k, xbTong(arr)); }); }
     else tb = a.map(o => hang(o)).join('');
-    return `<div class="panel"><div class="bar-f"><label>Từ <input type="date" id="xb_from" value="${XB.from}"></label><label>đến <input type="date" id="xb_to" value="${XB.to}"></label>
+    return `${sfTopBar('xuat-ban')}<div class="panel"><div class="bar-f"><label>Từ <input type="date" id="xb_from" value="${XB.from}"></label><label>đến <input type="date" id="xb_to" value="${XB.to}"></label>
       ${opt('xb_kho', lists().kho, XB.kho, 'Mọi kho')}${opt('xb_lo', loChoices(), XB.lo, 'Mọi lô')}${opt('xb_tau', tauL, XB.tau, 'Mọi tàu')}${opt('xb_kh', khL, XB.kh, 'Mọi khách')}
       <select id="xb_tt"><option value="">Mọi trạng thái</option><option value="CHUA_CT" ${XB.tt === 'CHUA_CT' ? 'selected' : ''}>Chưa có độ khô chứng thư</option><option value="CHUA_FILE" ${XB.tt === 'CHUA_FILE' ? 'selected' : ''}>Chưa đính kèm file chứng thư</option><option value="CANH" ${XB.tt === 'CANH' ? 'selected' : ''}>Có cảnh báo</option><option value="CHENH" ${XB.tt === 'CHENH' ? 'selected' : ''}>Có chênh lệch BDMT</option></select>
       <label><input type="checkbox" id="xb_nhom" ${XB.nhom === '1' ? 'checked' : ''}> Nhóm theo tàu</label></div></div>
@@ -3680,6 +3758,7 @@ VIEWS['xuat-ban'] = {
       <div class="muted" style="font-size:12.5px;padding:8px 14px">Bấm vào một dòng để xem đầy đủ: cơ cấu hàng tồn lúc xuất, so sánh chứng thư – ghi sổ – độ khô trung bình kho, và mở file chứng thư. Độ ẩm = (1 − độ khô) × 100, tính trên khối lượng ướt. Độ khô / BDMT chứng thư chỉ có khi phiếu đã nhập độ khô thực tế từ chứng thư; không tự suy ra.</div></div>`;
   },
   bind() {
+    sfBind('xuat-ban');
     const set = (id, k, ev = 'onchange') => { const el = $('#' + id); if (el) el[ev] = e => { XB[k] = e.target.value; render(); }; };
     set('xb_from', 'from'); set('xb_to', 'to'); set('xb_kho', 'kho'); set('xb_lo', 'lo'); set('xb_tau', 'tau'); set('xb_kh', 'kh'); set('xb_tt', 'tt');
     $('#xb_nhom').onchange = e => { XB.nhom = e.target.checked ? '1' : ''; render(); };
@@ -4309,7 +4388,7 @@ VIEWS['nghi-van'] = {
     if (NV.rule) list = list.filter(i => i.rule === NV.rule);
     const cnt = l => issues().filter(i => i.level === l && !S.reviewed[revKey(i)]).length;
     const rules = [...new Set(issues().map(i => i.rule))];
-    return `<div class="panel"><div class="bar-f">
+    return `${sfTopBar('nghi-van')}<div class="panel"><div class="bar-f">
       <select id="nlv"><option value="">Mọi mức (${openIssues().length})</option>${['CAO', 'TRUNG_BINH', 'THAP'].map(l => `<option value="${l}" ${NV.lv === l ? 'selected' : ''}>${LV[l]} (${cnt(l)})</option>`).join('')}</select>
       <select id="nrule"><option value="">Mọi loại lỗi</option>${rules.map(r => `<option value="${r}" ${NV.rule === r ? 'selected' : ''}>${RULES[r] || r}</option>`).join('')}</select>
       <label><input type="checkbox" id="nshow" ${NV.show ? 'checked' : ''}> Hiện cả dòng đã xem xét</label>
@@ -4322,6 +4401,7 @@ VIEWS['nghi-van'] = {
     ${list.length > NV.lim ? `<tr><td colspan="7" class="empty">Đang hiện ${NV.lim.toLocaleString('vi-VN')} / ${list.length.toLocaleString('vi-VN')} dòng. <button class="btn sm" id="nmore">Hiện thêm 500</button> hoặc lọc theo mức / loại lỗi để thu hẹp.</td></tr>` : ''}</tbody></table></div></div>`;
   },
   bind() {
+    sfBind('nghi-van');
     $('#nlv').onchange = e => { NV.lv = e.target.value; NV.lim = 500; render(); };
     $('#nrule').onchange = e => { NV.rule = e.target.value; render(); };
     $('#nshow').onchange = e => { NV.show = e.target.checked; render(); };
@@ -5383,7 +5463,7 @@ VIEWS['so-nhat-ky'] = {
       : `<tr class="click${coCon ? ' kid' : ''}" data-id="${r.p.id}"><td class="num muted">${''}</td><td${coCon ? ' class="kid-l"' : ''}>${dVN(r.p.ngay)}</td><td><b>${esc(r.p.soCT || '')}</b></td><td>${esc(kieuOf(r.p))}</td><td>${esc(r.p.hinhThuc)}</td><td>${esc(r.p.kho)}</td><td class="muted">${esc(r.du)}</td><td>${esc(r.p.dot)}</td><td class="num">${nm(r.v[0])}</td><td class="num">${nm(r.v[1])}</td><td class="num">${nm(r.v[2])}</td><td class="num">${nm(r.v[3])}</td><td class="num">${f4((r.v[0] || r.v[2]) > 0 && (r.v[1] || r.v[3]) > 0 ? (r.v[1] || r.v[3]) / (r.v[0] || r.v[2]) : null)}</td><td class="num ${sgn(r.t)}"><b>${f2(r.t)}</b></td><td class="wrap muted">${esc((r.p.ghiChu || '').slice(0, 140))}</td></tr>`).join('');
     let i = 0; const bodyN = body.replace(/<td class="num muted"><\/td>/g, () => `<td class="num muted">${++i}</td>`);
     const sel2 = (id, opts, cur, all) => `<select id="${id}"><option value="">${all}</option>${opts.map(o => `<option ${o === cur ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select>`;
-    return `<div class="panel"><div class="bar-f">
+    return `${sfTopBar('so-nhat-ky')}<div class="panel"><div class="bar-f">
       <input type="search" id="nk_q" placeholder="Tìm số phiếu, diễn giải…" value="${esc(NKK.q)}" style="min-width:200px">
       <label>Từ <input type="date" id="nk_f" value="${NKK.from}"></label><label>đến <input type="date" id="nk_t" value="${NKK.to}"></label>
       ${sel2('nk_k', L.kho, NKK.kho, 'Mọi kho')}${sel2('nk_d', L.dot, NKK.dot, 'Mọi lô')}${sel2('nk_h', L.hinhThuc, NKK.ht, 'Mọi hình thức')}${sel2('nk_ki', kieus, NKK.kieu, 'Mọi kiểu phiếu')}
@@ -5400,6 +5480,7 @@ VIEWS['so-nhat-ky'] = {
       <div class="pad muted" style="font-size:12px;padding:8px 16px">Bấm một dòng để mở phiếu. Tồn BDMT lũy kế tính theo ${NKK.kho ? 'kho đang lọc' : 'mọi kho'} và gồm mọi phiếu (kể cả khi đang lọc hình thức / kiểu / tìm kiếm). Đối ứng: → kho nhận, ← kho xuất của phiếu đi cặp; ĐT = đối tác.</div></div>`;
   },
   bind() {
+    sfBind('so-nhat-ky');
     const re = () => { NKK.lim = 800; render(); };
     const on = (id, k) => { const e = $(id); if (e) e.onchange = () => { NKK[k] = e.value; re(); }; };
     on('#nk_f', 'from'); on('#nk_t', 'to'); on('#nk_k', 'kho'); on('#nk_d', 'dot'); on('#nk_h', 'ht'); on('#nk_ki', 'kieu');
@@ -7196,7 +7277,7 @@ async function init() {
 }
 // nút trong bảng gọi bằng onclick nên phải là thuộc tính của window (app nằm trong IIFE)
 window.tinhLaiHHVC = tinhLaiHHVC;
-window.__app = { finalizeLo, syncHHPhieu, vcNhacDinhKy, tinhLaiHHVC, vcDangCho, chotKhoCanhBao, vcDangCho, cfg, setLK: o => Object.assign(LK, o), chayThuCap, lkCap, lkSoSanh, taoPhieuTuChungThu, pmPhieuXuat, pmKeHoach, nhapPhieuMuonFile, xuatPhieuMuon, ltKiemTra, thucHienLuuTru, khoiPhucLo, xemLuuTru, thoatXemLT, gopNam, smData, get XEM_LT() { return XEM_LT; }, doiSoatNhanh, syncChotKho, nhomChot, chotKho, tonKhoNgay, kiemTraBaoToan, syncDieuChinh, tinhLaiKetQuaLo, kiemTraChongLan, rounds: () => lastSyncRounds, get S() { return S; }, render, save, saveNow, log, editPhieu, bulkHT, counterpartMap, handleKhoImport, handleCanImport, E };
+window.__app = { finalizeLo, syncHHPhieu, XB, NV, NKK, TL, vcNhacDinhKy, tinhLaiHHVC, vcDangCho, chotKhoCanhBao, vcDangCho, cfg, setLK: o => Object.assign(LK, o), chayThuCap, lkCap, lkSoSanh, taoPhieuTuChungThu, pmPhieuXuat, pmKeHoach, nhapPhieuMuonFile, xuatPhieuMuon, ltKiemTra, thucHienLuuTru, khoiPhucLo, xemLuuTru, thoatXemLT, gopNam, smData, get XEM_LT() { return XEM_LT; }, doiSoatNhanh, syncChotKho, nhomChot, chotKho, tonKhoNgay, kiemTraBaoToan, syncDieuChinh, tinhLaiKetQuaLo, kiemTraChongLan, rounds: () => lastSyncRounds, get S() { return S; }, render, save, saveNow, log, editPhieu, bulkHT, counterpartMap, handleKhoImport, handleCanImport, E };
 init();
 
 })();
