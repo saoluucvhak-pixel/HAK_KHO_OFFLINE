@@ -5451,11 +5451,14 @@ VIEWS['so-nhat-ky'] = {
     const L = lists(), thm = E.thMap(S.tieuHao), R = RP(), from = NKK.from || '0000', to = NKK.to || '9999';
     const base = R.filter(p => E.isActive(p) && (!NKK.kho || p.kho === NKK.kho) && (!NKK.dot || p.dot === NKK.dot));
     const val = p => { const c = E.calc(p, thm); return p.loai === 'XK' ? [0, 0, c.xMT, c.xBD] : [c.nMT + c.sMT, c.nBD + c.sBD, 0, 0]; };
-    let tM = 0, tB = 0; base.filter(p => p.ngay < from).forEach(p => { const v = val(p); tM += v[0] - v[2]; tB += v[1] - v[3]; });
+    // Tồn đầu lô (TON_DAU) là tồn đầu của lô, không phải nhập/xuất: không đưa vào dòng phát sinh; khi lọc đúng một lô thì cộng vào tồn đầu kỳ
+    const carry = p => p.nguon === 'TON_DAU', flow = base.filter(p => !carry(p));
+    let tM = 0, tB = 0; flow.filter(p => p.ngay < from).forEach(p => { const v = val(p); tM += v[0] - v[2]; tB += v[1] - v[3]; });
+    if (NKK.dot) base.filter(p => carry(p) && p.loai === 'TT').forEach(p => { const v = val(p); tM += v[0]; tB += v[1]; });
     const oB = tB, RM = new Map(R.map(p => [p.id, p])), q = NKK.q.trim().toLowerCase();
     const doiUng = p => { const pr = (p.pairId && RM.get(p.pairId)) || (p.refN && RM.get(p.refN)) || (p.refX && RM.get(p.refX)); return pr ? (pr.loai === 'XK' ? '← ' : '→ ') + pr.kho + (pr.soCT ? ' · ' + pr.soCT : '') : p.doiTac ? 'ĐT ' + p.doiTac : ''; };
     const kieus = [...new Set(base.map(kieuOf))].sort();
-    const ky = base.filter(p => p.ngay >= from && p.ngay <= to).sort((a, b) => a.ngay.localeCompare(b.ngay) || (a.loai === 'XK') - (b.loai === 'XK') || String(a.soCT || '').localeCompare(String(b.soCT || '')));
+    const ky = flow.filter(p => p.ngay >= from && p.ngay <= to).sort((a, b) => a.ngay.localeCompare(b.ngay) || (a.loai === 'XK') - (b.loai === 'XK') || String(a.soCT || '').localeCompare(String(b.soCT || '')));
     const out = []; let ym = null, mm = [0, 0, 0, 0], tot = [0, 0, 0, 0], n = 0;
     const loc = p => (!NKK.ht || p.hinhThuc === NKK.ht) && (!NKK.kieu || kieuOf(p) === NKK.kieu) && (!q || [p.soCT, p.ghiChu, p.hinhThuc, p.kho, p.dot, p.doiTac].join(' ').toLowerCase().includes(q));
     const loc0 = !(NKK.ht || NKK.kieu || q);
@@ -6163,8 +6166,9 @@ const thangHienTai = () => { const d = new Date(), y = d.getFullYear(), m = d.ge
 const NK = Object.assign({ kho: '', dot: '', open: new Set(), openM: new Set() }, thangHienTai());
 function nkData() {
   const thm = E.thMap(S.tieuHao), from = NK.from || '0000', to = NK.to || '9999';
-  // Chuyển tồn kiểm kê sang lô sau (cặp XK CHUYEN_LO + TT TON_DAU, cùng kho, cùng ngày) không đổi tồn kho: không tính là nhập hay xuất
-  return RP().filter(p => E.isActive(p) && p.kho === NK.kho && p.ngay <= to && p.nguon !== 'TON_DAU' && (!NK.dot || p.dot === NK.dot)).map(p => { const c = E.calc(p, thm); return { p, op: p.ngay < from, x: p.loai === 'XK', mt: p.loai === 'XK' ? c.xMT : c.nMT + c.sMT, bd: p.loai === 'XK' ? c.xBD : c.nBD + c.sBD }; });
+  // Tồn đầu lô (TON_DAU, TT) là tồn đầu kỳ của lô đang lọc, tính như phiếu trước kỳ
+  const dau = NK.dot ? RP().filter(p => E.isActive(p) && p.kho === NK.kho && p.nguon === 'TON_DAU' && p.loai === 'TT' && p.dot === NK.dot && p.ngay <= to).map(p => { const c = E.calc(p, thm); return { p, op: true, x: false, mt: c.nMT + c.sMT, bd: c.nBD + c.sBD }; }) : [];
+  return dau.concat(RP().filter(p => E.isActive(p) && p.kho === NK.kho && p.ngay <= to && p.nguon !== 'TON_DAU' && (!NK.dot || p.dot === NK.dot)).map(p => { const c = E.calc(p, thm); return { p, op: p.ngay < from, x: p.loai === 'XK', mt: p.loai === 'XK' ? c.xMT : c.nMT + c.sMT, bd: p.loai === 'XK' ? c.xBD : c.nBD + c.sBD }; }));
 }
 VIEWS['nxt-kho'] = {
   html() {
