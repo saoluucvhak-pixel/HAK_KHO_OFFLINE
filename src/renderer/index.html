@@ -2671,7 +2671,6 @@ const SF_SCREENS = {
   'so-nhat-ky': { obj: () => NKK, def: { from: '', to: '', kho: '', dot: '', ht: '', kieu: '', q: '' }, dates: { tu: 'from', den: 'to' }, labels: { kho: 'Kho', dot: 'Lô', ht: 'Hình thức', kieu: 'Kiểu', q: 'Tìm' } },
   'hao-hut': { obj: () => HH, def: { lo: '', kho: '' }, dates: null, labels: { lo: 'Lô', kho: 'Kho' } },
   'tk-do-kho': { obj: () => TKD, def: { kho: '', from: '', to: '' }, dates: { tu: 'from', den: 'to' }, labels: { kho: 'Kho' } },
-  'nxt-kho': { obj: () => NK, def: { kho: '', from: '', to: '', dot: '' }, dates: { tu: 'from', den: 'to' }, labels: { kho: 'Kho', dot: 'Lô' } },
   'tra-cuu': { obj: () => TC, def: { from: '', to: '' }, dates: { tu: 'from', den: 'to' }, labels: {} },
   'phieu-can': { obj: () => CF, def: { q: '', tram: '', nhom: '', from: '', to: '', only: '' }, dates: { tu: 'from', den: 'to' }, labels: { tram: 'Trạm cân', nhom: 'Kiểu cân', only: 'Cảnh báo' } },
   'doi-chieu-lk': { obj: () => LK, def: { st: '', kho: '', dot: '', tu: '', den: '' }, dates: { tu: 'tu', den: 'den' }, labels: { st: 'Trạng thái', kho: 'Kho', dot: 'Đợt' } },
@@ -6159,7 +6158,9 @@ VIEWS['dong-lo'] = {
 
 
 // ---------- Nhập – xuất theo kho ----------
-const NK = { kho: '', from: '', to: '', dot: '', open: new Set(), openM: new Set() };
+// Mặc định khoảng ngày là đầu tháng → cuối tháng hiện tại
+const thangHienTai = () => { const d = new Date(), y = d.getFullYear(), m = d.getMonth(), p = n => String(n).padStart(2, '0'); return { from: `${y}-${p(m + 1)}-01`, to: `${y}-${p(m + 1)}-${p(new Date(y, m + 1, 0).getDate())}` }; };
+const NK = Object.assign({ kho: '', dot: '', open: new Set(), openM: new Set() }, thangHienTai());
 function nkData() {
   const thm = E.thMap(S.tieuHao), from = NK.from || '0000', to = NK.to || '9999';
   // Chuyển tồn kiểm kê sang lô sau (cặp XK CHUYEN_LO + TT TON_DAU, cùng kho, cùng ngày) không đổi tồn kho: không tính là nhập hay xuất
@@ -6176,7 +6177,7 @@ VIEWS['nxt-kho'] = {
     const dk = (m, b) => (m > 0.005 && b > 0 && b / m < 1 ? b / m : null);
     const byHt = arr => { const g = new Map(); arr.forEach(m => { const r = g.get(m.p.hinhThuc) || { ht: m.p.hinhThuc, n: 0, mt: 0, bd: 0, ps: [] }; r.n++; r.mt += m.mt; r.bd += m.bd; r.ps.push(m); g.set(m.p.hinhThuc, r); }); return [...g.values()].sort((a, b) => b.bd - a.bd); };
     const tbl = (title, arr, tag) => `<div class="panel"><header><h2>${title}</h2><span class="hint">${arr.length} phiếu</span></header><table class="g compact nostick"><thead><tr><th>Hình thức</th><th class="num">Số phiếu</th><th class="num">MT</th><th class="num">Độ khô BQ</th><th class="num">BDMT</th></tr></thead><tbody>
-      ${byHt(arr).map(r => { const k = tag + '|' + r.ht, on = NK.open.has(k); return `${sfTopBar('nxt-kho')}<tr class="click nkr" data-key="${esc(k)}"><td>${on ? '▾' : '▸'} <b>${esc(r.ht)}</b> <span class="muted">${esc(htTen(r.ht))}</span></td><td class="num">${r.n}</td><td class="num">${f2(r.mt)}</td><td class="num">${f4(dk(r.mt, r.bd))}</td><td class="num"><b>${f2(r.bd)}</b></td></tr>` +
+      ${byHt(arr).map(r => { const k = tag + '|' + r.ht, on = NK.open.has(k); return `<tr class="click nkr" data-key="${esc(k)}"><td>${on ? '▾' : '▸'} <b>${esc(r.ht)}</b> <span class="muted">${esc(htTen(r.ht))}</span></td><td class="num">${r.n}</td><td class="num">${f2(r.mt)}</td><td class="num">${f4(dk(r.mt, r.bd))}</td><td class="num"><b>${f2(r.bd)}</b></td></tr>` +
         (on ? r.ps.sort((a, b) => a.p.ngay.localeCompare(b.p.ngay)).map(m => `<tr class="click" data-id="${m.p.id}" style="background:var(--bg)"><td style="padding-left:30px">${dVN(m.p.ngay)} · lô ${esc(m.p.dot)} · <span class="muted">${esc(srcTxt(m.p))}</span></td><td></td><td class="num">${f2(m.mt)}</td><td class="num">${f4(dk(m.mt, m.bd))}</td><td class="num">${f2(m.bd)}</td></tr>`).join('') : ''); }).join('') || '<tr><td colspan="5" class="empty">Không có phiếu trong kỳ.</td></tr>'}
       </tbody><tfoot><tr><td>Cộng</td><td class="num">${arr.length}</td><td class="num">${f2(sum(arr, 'mt'))}</td><td class="num">${f4(dk(sum(arr, 'mt'), sum(arr, 'bd')))}</td><td class="num">${f2(sum(arr, 'bd'))}</td></tr></tfoot></table></div>`;
     // theo tháng
@@ -6205,7 +6206,6 @@ VIEWS['nxt-kho'] = {
     </tbody></table></div></div>`;
   },
   bind() {
-    sfBind('nxt-kho');
     document.querySelectorAll('.tabs a[data-k]').forEach(a => a.onclick = e => { e.preventDefault(); NK.kho = a.dataset.k; NK.open.clear(); render(); });
     $('#nk_from').onchange = e => { NK.from = e.target.value; render(); };
     $('#nk_to').onchange = e => { NK.to = e.target.value; render(); };
