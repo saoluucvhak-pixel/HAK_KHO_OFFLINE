@@ -749,6 +749,8 @@ VIEWS['tong-quan'] = {
     // Hao hụt bãi = phần tiêu hao trên gỗ nguyên liệu (klGo × tỷ lệ tiêu hao); hao hụt vận chuyển = phiếu HH lập từ định mức bốc xếp
     const haoBai = kyLoc.filter(p => p.loai === 'SX' && E.isActive(p)).reduce((a, p) => { const th = thmK.get(`${p.ky}|${p.dot}`); if (th == null) return a; const mt = (p.klGo || 0) * th; a.mt += mt; a.bd += mt * (p.doKho || 0); a.n++; return a; }, { mt: 0, bd: 0, n: 0 });
     const haoVC = kyLoc.filter(p => p.loai === 'XK' && E.isActive(p) && (p.hinhThuc === 'HH' || p.nguon === 'HAO_HUT_VC')).reduce((a, p) => { a.mt += p.mt || 0; a.bd += E.effBdmt(p) || 0; a.n++; return a; }, { mt: 0, bd: 0, n: 0 });
+    // Xuất trung chuyển: đúng nhóm "Xuất trung chuyển" của danh sách phiếu (trung chuyển nội bộ / trung chuyển xuất bán)
+    const xtcK = kyLoc.filter(p => p.loai === 'XK' && E.isActive(p) && kieuOf(p) === 'Xuất trung chuyển').reduce((a, p) => { a.mt += p.mt || 0; a.bd += E.calc(p, thmK).xBD; a.n++; return a; }, { mt: 0, bd: 0, n: 0 });
     const kyTen = TQ.ky ? `${TQ.ky.slice(5)}/${TQ.ky.slice(0, 4)}` : 'mọi kỳ';
     const pIdLo = TQ.lo ? new Set(RPf.map(p => p.id)) : null;
     const iss = openIssues().filter(i => !pIdLo || (i.id && pIdLo.has(i.id))), cao = iss.filter(i => i.level === 'CAO').length;
@@ -765,6 +767,7 @@ VIEWS['tong-quan'] = {
       <div><small>Tồn sổ MT</small><strong class="${sgn(g.clMT)}">${f2(g.clMT)}</strong><em>Nhập ${f2(g.tnMT)} · Xuất ${f2(g.xMT)}</em></div>
       <div><small>Nhập sản xuất trong kỳ (${kyTen})</small><strong>${f2(sxK.mt)} MT</strong><em>BDMT ${f2(sxK.bd)} · ${sxK.n} phiếu</em></div>
       <div><small>Xuất bán trong kỳ (${kyTen})</small><strong>${f2(xbK.mt)} MT</strong><em>BDMT ${f2(xbK.bd)} · ${xbK.n} phiếu</em></div>
+      <div><small>Xuất trung chuyển trong kỳ (${kyTen})</small><strong>${f2(xtcK.mt)} MT</strong><em>BDMT ${f2(xtcK.bd)} · ${xtcK.n} phiếu</em></div>
       <div><small>Hao hụt bãi trong kỳ (${kyTen})</small><strong>${f2(haoBai.mt)} MT</strong><em>BDMT ${f2(haoBai.bd)} · ${haoBai.n} phiếu nhập SX</em></div>
       <div><small>Hao hụt vận chuyển trong kỳ (${kyTen})</small><strong>${f2(haoVC.mt)} MT</strong><em>BDMT ${f2(haoVC.bd)} · ${haoVC.n} phiếu HH</em></div>
       <div><small>Lệch so với kiểm kê (BDMT)</small><strong class="${lech == null ? 'muted' : sgn(-Math.abs(lech))}" ${lech == null ? 'style="font-size:19px"' : ''}>${lech == null ? (TQ.lo ? 'Theo toàn kho' : 'Chưa kiểm kê') : f2(lech)}</strong><em>${kk ? `Kiểm kê ${kk.ngay}: ${f2(kk.total)}` : TQ.lo ? 'Kiểm kê tính trên toàn kho – chọn Mọi lô' : '<a href="#kiem-ke">Nhập biên bản kiểm kê</a>'}</em></div>
