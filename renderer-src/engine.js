@@ -507,6 +507,24 @@
     return { mt, bd };
   }
 
+  // Lần chốt kho (nhóm phiếu có chotKho) mà tồn sổ của kho chốt tại ngày chốt không còn bằng số thực tế đã ghi.
+  // Phiếu chốt chỉ được đồng bộ khi lô còn mở; lô đã đóng thì sổ có thể trôi (phiếu cặp đổi BDMT) mà chốt không đi theo → phải báo.
+  // list: danh sách phiếu đã resolve (như RS().list). Trả [{chotKho, kho, ngay, dot, ckMT, ckBD, soMT, soBD, lechMT, lechBD}].
+  function chotKhoLech(list, tieuHao, tol = 0.005) {
+    const thm = thMap(tieuHao), groups = new Map(), out = [];
+    for (const p of list) if (p.chotKho) { const g = groups.get(p.chotKho) || []; g.push(p); groups.set(p.chotKho, g); }
+    for (const [id0, g] of groups) {
+      if (g.some(p => p.deleted && !/^Chốt kho:/.test(p.deletedReason || ''))) continue; // lần chốt đã hủy
+      const h = g.find(p => p.ckMT != null); if (!h) continue;
+      const kho = h.ckKho || h.kho, ngay = h.ngay;
+      const so = tonKho(list.filter(p => p.kho === kho), tieuHao, kho, ngay); // tồn sổ sau khi đã tính cả phiếu của chính lần chốt
+      const lechMT = nz(h.ckMT) - so.mt, lechBD = nz(h.ckBD) - so.bd;
+      if (Math.abs(lechMT) < tol && Math.abs(lechBD) < tol) continue;
+      out.push({ chotKho: id0, kho, ngay, dot: h.dot, ckMT: h.ckMT, ckBD: h.ckBD, soMT: so.mt, soBD: so.bd, lechMT, lechBD });
+    }
+    return out;
+  }
+
   // ---------- Kiểm tra lỗi (thay việc soi tay) ----------
   function validate(phieu, tieuHao, cfg0, today) {
     const cfg = Object.assign({}, DEFAULT_CFG, cfg0 || {});
@@ -1082,7 +1100,7 @@
     return rows.sort((a, b) => a.ngay.localeCompare(b.ngay) || String(a.soCT).localeCompare(String(b.soCT)));
   }
 
-  const api = { xuatBan, tauOf, parseChungThu, matchDoiTac, doiSoatLo, pairIndex, doiChieuCap, soSanhDoiTac, r2, r6, toNum, toISO, kyOf, fmt, DEFAULT_CFG, calc, thMap, effBdmt, isActive, thNxt, sumRows, pivot, bckk, nxtHT, runningBalance, validate, pairInternal, diff, parseWorkbook, toSheetsAOA, srcRow, resolve, canDoiXuatBan, canDoiTrungChuyen, capTrungChuyen, HINH_THUC, tonKho, dinhMucVanChuyen, parseCanWorkbook, canIssues, applyCanImport, recalcFromCan, guessTram };
+  const api = { xuatBan, tauOf, parseChungThu, matchDoiTac, doiSoatLo, chotKhoLech, pairIndex, doiChieuCap, soSanhDoiTac, r2, r6, toNum, toISO, kyOf, fmt, DEFAULT_CFG, calc, thMap, effBdmt, isActive, thNxt, sumRows, pivot, bckk, nxtHT, runningBalance, validate, pairInternal, diff, parseWorkbook, toSheetsAOA, srcRow, resolve, canDoiXuatBan, canDoiTrungChuyen, capTrungChuyen, HINH_THUC, tonKho, dinhMucVanChuyen, parseCanWorkbook, canIssues, applyCanImport, recalcFromCan, guessTram };
   // Định mức hao hụt vận chuyển: mỗi lần bốc xếp (chở rời kho) hao cfg.haoHutVanChuyen (% BDMT), tính trên BDMT phiếu.
   // Áp dụng cho phiếu xuất TC (trung chuyển), TTXB (trung chuyển xuất bán) và phiếu xuất cho mượn (MUON_*).
   const VC_HINH_THUC = ['TC', 'TTXB', 'MUON_DN', 'MUON_QS', 'MUON_QC', 'MUON_DH'];

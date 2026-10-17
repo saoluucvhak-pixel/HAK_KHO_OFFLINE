@@ -572,6 +572,10 @@ function issues() {
     issuesCache = E.validate(RP(), S.tieuHao, Object.assign(cfg(), { _meta: RS().meta }), todayISO());
     const km = new Map(S.danhMuc.kho.map(k => [k.ma, k])), hm = new Map(S.danhMuc.hinhThuc.map(h => [h.ma, h])), extra = kiemTraChongLan();
     try { const bt = kiemTraBaoToan(); bt.loi.forEach(l => { if (l.id) extra.push({ level: 'CAO', id: l.id, rule: 'BAO_TOAN', msg: 'Bảo toàn tồn kho: ' + l.msg }); }); } catch (e) { console.error(e); }
+    // Chốt kho lệch sổ: lô đã đóng thì chốt không tự cập nhật theo sổ → báo để mở lại lô chốt lại
+    E.chotKhoLech(RS().list, S.tieuHao).forEach(c => { const p0 = RP().find(p => p.chotKho === c.chotKho); if (!p0) return;
+      const dong = loDong(c.dot), lech = [c.lechBD ? `${f2(c.lechBD)} BDMT` : '', c.lechMT ? `${f2(c.lechMT)} MT` : ''].filter(Boolean).join(' / ');
+      extra.push({ level: 'CAO', id: p0.id, rule: 'CHOT_KHO_LECH', msg: `Chốt kho ${c.kho} ${dVN(c.ngay)} lệch sổ ${lech}` + (dong ? ` – lô ${c.dot} đã đóng nên chốt không tự cập nhật. Mở lại lô ${c.dot} để chốt lại, rồi đóng lô.` : ' – chờ đồng bộ, lưu lại để cập nhật.') }); });
     E.doiSoatLo(RS(), S.tieuHao).forEach(r => { if (Math.abs(r.lechMT) > 0.01 || Math.abs(r.lechBD) > 0.01) { const p0 = RP().find(p => p.kho === r.kho && E.isActive(p)); if (p0) extra.push({ level: 'CAO', id: p0.id, rule: 'SO_LO_LECH', msg: `Kho ${r.kho}: tồn theo sổ lệch tổng phần còn lại của các phiếu nhập (${f2(r.lechMT)} MT, ${f2(r.lechBD)} BDMT) – báo lỗi phần mềm.` }); } });
     for (const p of S.phieu) {
       if (p.deleted) continue;

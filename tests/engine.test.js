@@ -274,3 +274,20 @@ test('dinhMucVanChuyen: áp % mỗi lần bốc xếp lên BDMT TC/TTXB/MUON, b�
   assert.ok(Math.abs(r.tong - (500 + 1000 + 150) * 0.0075) < 1e-9);
   assert.strictEqual(E.dinhMucVanChuyen(ph, {}).tong, 0);
 });
+
+test('chốt kho lệch: lô đã đóng trôi sổ sau khi chốt → phải báo lệch, sổ khớp thì không báo', () => {
+  const ck = (id0, ngay, mt, bd) => [
+    P({ id: id0 + 'B', loai: 'XK', ngay, hinhThuc: 'KQL', kho: 'TS', mt, bdmt: bd, bdmtTay: true, nguon: 'KQK', chotKho: id0, ckMT: 0, ckBD: 0, ckKho: 'TS', ckDich: 'DH', dot: 'L1' }),
+    P({ id: id0 + 'H', loai: 'TT', ngay, hinhThuc: 'KQL', kho: 'DH', mt, bdmt: bd, bdmtTay: true, nguon: 'KQK', chotKho: id0, ckMT: 0, ckBD: 0, ckKho: 'TS', ckDich: 'DH', dot: 'L1' })];
+  const nhap = P({ id: 'n1', loai: 'TT', ngay: '2026-10-01', hinhThuc: 'MUON_QS', kho: 'TS', mt: 100, bdmt: 50, bdmtTay: true });
+  // sổ TS = 50 BDMT, 100 MT → chốt về 0 bằng cặp B/H (100 MT, 50 BDMT)
+  const ps = [nhap, ...ck('KQK-1', '2026-10-02', 100, 50)];
+  assert.deepEqual(E.chotKhoLech(ps, TH), []);
+  // lô đã đóng: sổ nhập tăng 0,09 BDMT sau khi chốt → phải báo, không được coi là khớp
+  const trôi = [{ ...nhap, bdmt: 50.09 }, ...ck('KQK-1', '2026-10-02', 100, 50)];
+  const lech = E.chotKhoLech(trôi, TH);
+  assert.equal(lech.length, 1); assert.equal(lech[0].kho, 'TS'); near(lech[0].lechBD, -0.09, 1e-9); near(lech[0].lechMT, 0, 1e-9);
+  // lần chốt đã hủy không được báo
+  const huy = ck('KQK-2', '2026-10-02', 100, 50).map(p => ({ ...p, deleted: true, deletedReason: 'bb' }));
+  assert.deepEqual(E.chotKhoLech([{ ...nhap, bdmt: 50.09 }, ...huy], TH), []);
+});
