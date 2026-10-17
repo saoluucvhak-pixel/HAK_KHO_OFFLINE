@@ -754,7 +754,9 @@ VIEWS['tong-quan'] = {
     const pIdLo = TQ.lo ? new Set(RPf.map(p => p.id)) : null;
     const iss = openIssues().filter(i => !pIdLo || (i.id && pIdLo.has(i.id))), cao = iss.filter(i => i.level === 'CAO').length;
     const kk = TQ.lo ? null : latestKiemKe();
-    const lech = kk ? g.clBD - kk.total : null;
+    // Lô đã có kết quả kiểm kê (KQL): lệch = hao hụt thực của lô, cộng các kho; dương = hao hụt
+    const kkLo = TQ.lo ? S.danhMuc.kho.filter(k => k.active).map(k => haoHutLo(TQ.lo, k.ma)).filter(r => r && r.kiemKe) : [];
+    const lech = kk ? g.clBD - kk.total : kkLo.length ? kkLo.reduce((a, r) => a + r.hh, 0) : null;
     const maxAbs = Math.max(1, ...b.groups.flatMap(x => x.kids.map(k => Math.abs(k.clBD))));
     const bar = v => { const w = Math.min(50, Math.abs(v) / maxAbs * 50); return `<div class="bar"><i class="${v < 0 ? 'n' : 'p'}" style="width:${w}%"></i></div>`; };
     const rb = E.runningBalance(RPf, S.tieuHao);
@@ -769,7 +771,7 @@ VIEWS['tong-quan'] = {
       <div><small>Xuất trung chuyển trong kỳ (${kyTen})</small><strong>${f2(xtcK.mt)} MT</strong><em>BDMT ${f2(xtcK.bd)} · ${xtcK.n} phiếu</em></div>
       <div><small>Hao hụt bãi trong kỳ (${kyTen})</small><strong>${f2(haoBai.mt)} MT</strong><em>BDMT ${f2(haoBai.bd)} · ${haoBai.n} phiếu nhập SX</em></div>
       <div><small>Hao hụt vận chuyển trong kỳ (${kyTen})</small><strong>${f2(haoVC.mt)} MT</strong><em>BDMT ${f2(haoVC.bd)} · ${haoVC.n} phiếu HH</em></div>
-      <div><small>Lệch so với kiểm kê (BDMT)</small><strong class="${lech == null ? 'muted' : sgn(-Math.abs(lech))}" ${lech == null ? 'style="font-size:19px"' : ''}>${lech == null ? (TQ.lo ? 'Theo toàn kho' : 'Chưa kiểm kê') : f2(lech)}</strong><em>${kk ? `Kiểm kê ${kk.ngay}: ${f2(kk.total)}` : TQ.lo ? 'Kiểm kê tính trên toàn kho – chọn Mọi lô' : '<a href="#kiem-ke">Nhập biên bản kiểm kê</a>'}</em></div>
+      <div><small>Lệch so với kiểm kê (BDMT)</small><strong class="${lech == null ? 'muted' : sgn(-Math.abs(lech))}" ${lech == null ? 'style="font-size:19px"' : ''}>${lech == null ? (TQ.lo ? 'Lô chưa kiểm kê' : 'Chưa kiểm kê') : f2(lech)}</strong><em>${kk ? `Kiểm kê ${kk.ngay}: ${f2(kk.total)}` : kkLo.length ? `Kiểm kê lô ${dVN(kkLo.map(r => r.kqNgay).sort().pop())} · các kho cộng lại` : TQ.lo ? 'Lô này chưa có kết quả kiểm kê (KQL)' : '<a href="#kiem-ke">Nhập biên bản kiểm kê</a>'}</em></div>
       <div><small>Hàng tồn lâu (trên ${cfg().tonLauNgay || 60} ngày)</small>${(() => { const lim = new Date(Date.now() - (cfg().tonLauNgay || 60) * 864e5).toISOString().slice(0, 10); let m = 0, b = 0; const ks = new Set(); for (const k of RS().kho.values()) for (const l of k.q) if (l.ngay < lim && (!TQ.lo || l.dot === TQ.lo)) { m += l.mt; b += l.bd; ks.add(k.kho); } return `<strong class="${b > 0.5 ? 'neg' : ''}">${f2(b)}</strong><em>BDMT · ${f2(m)} MT${ks.size ? ' · kho ' + [...ks].join(', ') : ''}</em>`; })()}</div>
       <div><small>Nghi vấn chưa xem xét</small><strong class="${cao ? 'neg' : ''}">${iss.length}</strong><em>${cao} mức cao · <a href="#nghi-van">xem danh sách</a></em></div>
     </div>
