@@ -734,6 +734,14 @@ const VIEWS = {};
 
 // ---------- Tổng quan ----------
 const TQ = { lo: '', ky: undefined }; // ky: kỳ (yyyy-MM) đang xem; undefined = kỳ mới nhất có phiếu; '' = mọi kỳ
+// Kỳ mặc định của Tổng quan: lô đã chốt → tháng chốt; lô đang mở → tháng có phiếu gần nhất của lô; mọi lô → tháng hiện hành
+function kyMacDinhTQ() {
+  if (!TQ.lo) return todayISO().slice(0, 7);
+  const lo = loOf(TQ.lo);
+  if (lo && lo.trangThai === 'DONG' && lo.ngayDong) return lo.ngayDong.slice(0, 7);
+  const ks = S.phieu.filter(p => !p.deleted && p.dot === TQ.lo && p.ngay).map(p => p.ngay.slice(0, 7)).sort();
+  return ks.length ? ks[ks.length - 1] : todayISO().slice(0, 7);
+}
 VIEWS['tong-quan'] = {
   html() {
     if (TQ.lo && !loChoices().includes(TQ.lo)) TQ.lo = '';
@@ -741,7 +749,11 @@ VIEWS['tong-quan'] = {
     const b = E.bckk(RPf, S.tieuHao), g = b.grand;
     // Kỳ: nhập sản xuất và xuất bán trong kỳ (theo tháng của ngày phiếu), cùng phạm vi lô đang chọn
     const kyList = [...new Set(RP().filter(p => !p.deleted && p.ngay).map(p => p.ngay.slice(0, 7)))].sort().reverse();
-    if (TQ.ky === undefined || (TQ.ky && !kyList.includes(TQ.ky))) TQ.ky = kyList[0] || '';
+    // Kỳ mặc định: lô đã chốt → tháng ngày chốt (không chọn được); lô đang mở → tháng gần nhất của lô; mọi lô → tháng hiện hành
+    const loTq = TQ.lo ? loOf(TQ.lo) : null, kyKhoa = !!(loTq && loTq.trangThai === 'DONG' && loTq.ngayDong);
+    if (kyKhoa) TQ.ky = loTq.ngayDong.slice(0, 7);
+    else if (TQ.ky === undefined) TQ.ky = kyMacDinhTQ();
+    const kyOpts = [...new Set([...kyList, TQ.ky].filter(Boolean))].sort().reverse();
     const kyLoc = TQ.ky ? RPf.filter(p => p.ngay && p.ngay.startsWith(TQ.ky)) : RPf, thmK = E.thMap(S.tieuHao);
     const sxK = kyLoc.filter(p => p.loai === 'SX' && E.isActive(p)).reduce((a, p) => { const c = E.calc(p, thmK); a.mt += c.sMT; a.bd += c.sBD; a.n++; return a; }, { mt: 0, bd: 0, n: 0 });
     const xbK = kyLoc.filter(p => p.loai === 'XK' && E.isActive(p) && !p.canBang && nhomHT(p.hinhThuc) === 'XUAT_BAN').reduce((a, p) => { a.mt += p.mt || 0; a.bd += E.calc(p, thmK).xBD; a.n++; return a; }, { mt: 0, bd: 0, n: 0 });
@@ -762,7 +774,7 @@ VIEWS['tong-quan'] = {
     const rb = E.runningBalance(RPf, S.tieuHao);
     const top = iss.slice(0, 6), m = byId();
     return `
-    <div class="panel"><div class="bar-f"><label>Lô <select id="tq_lo"><option value="">Mọi lô</option>${loChoices().map(l => `<option ${l === TQ.lo ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></label><label>Kỳ <select id="tq_ky">${kyList.map(k => `<option value="${k}" ${k === TQ.ky ? 'selected' : ''}>${k.slice(5)}/${k.slice(0, 4)}</option>`).join('')}<option value="" ${TQ.ky === '' ? 'selected' : ''}>Mọi kỳ</option></select></label><span class="muted" style="font-size:12.5px">${TQ.lo ? `Đang xem riêng lô ${esc(TQ.lo)}: tồn, cân kho, tồn lũy kế, hàng tồn lâu và nghi vấn chỉ tính phiếu của lô này.` : 'Chọn một lô để xem tổng quan riêng cho lô đó.'}</span></div></div>
+    <div class="panel"><div class="bar-f"><label>Lô <select id="tq_lo"><option value="">Mọi lô</option>${loChoices().map(l => `<option ${l === TQ.lo ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></label><label>Kỳ <select id="tq_ky" ${kyKhoa ? 'disabled title="Lô đã chốt: kỳ là tháng chốt lô"' : ''}>${kyOpts.map(k => `<option value="${k}" ${k === TQ.ky ? 'selected' : ''}>${k.slice(5)}/${k.slice(0, 4)}</option>`).join('')}<option value="" ${TQ.ky === '' ? 'selected' : ''}>Mọi kỳ</option></select></label><span class="muted" style="font-size:12.5px">${TQ.lo ? `Đang xem riêng lô ${esc(TQ.lo)}: tồn, cân kho, tồn lũy kế, hàng tồn lâu và nghi vấn chỉ tính phiếu của lô này.` : 'Chọn một lô để xem tổng quan riêng cho lô đó.'}</span></div></div>
     <div class="ledger">
       <div><small>Tồn sổ BDMT</small><strong class="${sgn(g.clBD)}">${f2(g.clBD)}</strong><em>Nhập ${f2(g.tnBD)} · Xuất ${f2(g.xBD)}</em></div>
       <div><small>Tồn sổ MT</small><strong class="${sgn(g.clMT)}">${f2(g.clMT)}</strong><em>Nhập ${f2(g.tnMT)} · Xuất ${f2(g.xMT)}</em></div>
@@ -787,7 +799,7 @@ VIEWS['tong-quan'] = {
       </div>
     </div>`;
   },
-  bind() { bindRowOpen(); const f = $('#tq_lo'); if (f) f.onchange = e => { TQ.lo = e.target.value; render(); }; const fk = $('#tq_ky'); if (fk) fk.onchange = e => { TQ.ky = e.target.value; render(); }; },
+  bind() { bindRowOpen(); const f = $('#tq_lo'); if (f) f.onchange = e => { TQ.lo = e.target.value; TQ.ky = undefined; render(); }; const fk = $('#tq_ky'); if (fk) fk.onchange = e => { TQ.ky = e.target.value; render(); }; },
 };
 function spark(s) {
   const pts = s.series; if (pts.length < 2) return '';
