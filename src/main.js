@@ -189,17 +189,17 @@ ipcMain.handle('ct:readText', async e => {
   const prog = m => { try { win.webContents.send('ct:progress', m); } catch (e) { /* cửa sổ đã đóng */ } };
   prog('Đang đọc file chứng thư…');
   const buf = fs.readFileSync(src), { pdfText } = require('./pdftext');
-  let text = '', ocr = false;
+  let text = '', ocr = false, ocrInfo = null;
   try { text = await pdfText(buf); } catch (err) { throw new Error('Không mở được file PDF: ' + (err && err.message || err)); }
   const E = require('../renderer-src/engine.js'), thieu = t => { const r = E.parseChungThu(t); return [r.mtUot, r.klKho, r.doAm, r.ngayCT, r.soCT, r.muaHang].filter(v => v == null).length; };
   const sparse = text.replace(/\s/g, '').length < 30;
   if (sparse || thieu(text) > 0) {   // PDF ảnh scan, hoặc lớp chữ của PDF thiếu/hỏng số liệu → nhận dạng chữ (OCR) offline, lấy bản đọc được nhiều trường hơn
-    try { const o = (await require('./ocr').ocrPdf(buf, { onProgress: prog })).text; if (sparse || thieu(o) < thieu(text)) { text = o; ocr = true; } }
+    try { const o = await require('./ocr').ocrPdf(buf, { onProgress: prog }); if (sparse || thieu(o.text) < thieu(text)) { text = o.text; ocr = true; ocrInfo = { read: o.read, total: o.pages, conf: o.conf }; } }
     catch (err) { if (sparse) throw new Error('Không nhận dạng được chữ trong file scan: ' + (err && err.message || err)); }
   }
   const token = 'CT' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   ctPicked.set(token, src); if (ctPicked.size > 20) ctPicked.delete(ctPicked.keys().next().value);
-  return { name: path.basename(src), text, ocr, token };
+  return { name: path.basename(src), text, ocr, ocrInfo, token };
 });
 ipcMain.handle('ct:open', (e, rel) => { chk(e); if (typeof rel !== 'string') return 'Yêu cầu không hợp lệ'; const f = PATHS.chungThuPath(dataDir(), rel); if (!f || !fs.existsSync(f)) return 'Không tìm thấy file chứng thư.'; return shell.openPath(f); });
 ipcMain.handle('ct:remove', (e, rel) => { chk(e); if (typeof rel !== 'string') throw new Error('Yêu cầu không hợp lệ'); const f = PATHS.chungThuPath(dataDir(), rel); if (f && fs.existsSync(f)) fs.unlinkSync(f); return true; });

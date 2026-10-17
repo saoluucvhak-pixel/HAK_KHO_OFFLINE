@@ -50,23 +50,30 @@ async function rasterOpen(pdfBuf) {
 }
 // Nhìn có giống chứng thư không (để chọn hướng xoay đúng): đếm các từ khóa quen thuộc
 const score = t => { const n = String(t).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase(); return (n.match(/khoi\s*l|giam\s*d|tan\s*(tu|kh)|d?o\s*am|kho\s*:|vinacontrol|ten\s*tau|mua\s*hang/g) || []).length; };
-async function ocrPdf(pdfBuf, { maxPages = 3, onProgress } = {}) {
-  const r = await rasterOpen(pdfBuf);
-  try {
-    let out = '', best = 0;
-    const n = Math.min(r.pages, maxPages);
-    for (let i = 1; i <= n; i++) {
-      if (onProgress) onProgress(`Đang nhận dạng chữ trang ${i}/${n}…`);
-      let bestT = null, bestS = -1;
-      for (const rot of [0, 90, 270, 180]) {
-        const o = await ocrImage(await r.page(i, rot)), s = score(o.text);
-        if (s > bestS) { bestS = s; bestT = o.text; }
-        if (s >= 6) break;   // đủ từ khóa → đúng hướng, khỏi thử hướng khác
+// Cửa sổ raster và tài liệu PDF đang nạp là dùng chung: các lần đọc xếp hàng, tránh 2 file ghi đè nhau khi bấm liên tiếp
+let queue = Promise.resolve();
+function serial(fn) { const run = queue.then(fn, fn); queue = run.catch(() => {}); return run; }
+// Trả { text, score, pages (tổng số trang), read (số trang đã đọc), conf (độ tin cậy trung bình %) }
+function ocrPdf(pdfBuf, { maxPages = 3, onProgress } = {}) {
+  return serial(async () => {
+    const r = await rasterOpen(pdfBuf);
+    try {
+      let out = '', best = 0; const confs = [];
+      const n = Math.min(r.pages, maxPages);
+      for (let i = 1; i <= n; i++) {
+        if (onProgress) onProgress(`Đang nhận dạng chữ trang ${i}/${n}…`);
+        let bestT = null, bestS = -1, bestC = 0;
+        for (const rot of [0, 90, 270, 180]) {
+          const o = await ocrImage(await r.page(i, rot)), s = score(o.text);
+          if (s > bestS) { bestS = s; bestT = o.text; bestC = o.conf; }
+          if (s >= 6) break;   // đủ từ khóa → đúng hướng, khỏi thử hướng khác
+        }
+        out += bestT + '\n'; best = Math.max(best, bestS); confs.push(bestC);
       }
-      out += bestT + '\n'; best = Math.max(best, bestS);
-    }
-    return { text: out, score: best };
-  } finally { r.close(); }
+      const conf = confs.length ? Math.round(confs.reduce((a, b) => a + b, 0) / confs.length) : 0;
+      return { text: out, score: best, pages: r.pages, read: n, conf };
+    } finally { r.close(); }
+  });
 }
 async function shutdown() {
   if (idleT) clearTimeout(idleT); try { if (rwin && !rwin.isDestroyed()) rwin.destroy(); } catch (e) { /* bỏ qua */ } rwin = null; if (workerP) { try { const w = await workerP; await w.terminate(); } catch (e) { /* bỏ qua */ } workerP = null; } }

@@ -1114,6 +1114,8 @@ function ctMucHtml(ms, pre) {
 function ctCanhBao(x, r, mtPhieu) {
   const c = [];
   if (r && r.ocr) c.push('Số liệu đọc bằng nhận dạng chữ từ ảnh scan (OCR) – có thể sai 1–2 chữ số, hãy đối chiếu với file gốc trước khi lưu.');
+  if (r && r.ocrInfo && r.ocrInfo.read < r.ocrInfo.total) c.push(`File có ${r.ocrInfo.total} trang, chỉ đọc ${r.ocrInfo.read} trang đầu bằng nhận dạng chữ – số liệu ở các trang sau chưa được đọc.`);
+  if (r && r.ocrInfo && r.ocrInfo.conf < 60) c.push(`Độ tin cậy nhận dạng chữ thấp (${r.ocrInfo.conf}%) – kiểm tra kỹ từng số với file gốc.`);
   if (x.lech != null && x.lech > 0.0005) c.push(x.lechLon ? `KL khô ÷ ướt (${f6(x.doKhoKho)}) lệch nhiều so với 1 − độ ẩm (${f6(x.doKhoAm)}) – có thể đọc sai số khối lượng, sẽ dùng 1 − độ ẩm; kiểm tra lại file gốc` : `KL khô ÷ ướt (${f6(x.doKhoKho)}) và 1 − độ ẩm (${f6(x.doKhoAm)}) lệch nhau – sẽ dùng KL khô ÷ ướt`);
   if (mtPhieu != null && x.mtUot != null && Math.abs(mtPhieu - x.mtUot) > 0.5) c.push(`MT trên phiếu ${f2(mtPhieu)} khác MT ướt chứng thư ${f2(x.mtUot)} – kiểm tra lại phiếu cân`);
   const a = ctIso(x.ngayCT), b = ctIso(x.ngayKT);
@@ -1129,7 +1131,7 @@ function wireChungThu(d, p, old) {
   if (pdfBtn) pdfBtn.onclick = async () => {
     let r; try { r = await ctDocChungThu(); } catch (err) { toast(err.message || String(err)); return; }
     if (!r) return;
-    tok = r.token; fileTen = r.name; d.dataset.ctOcr = r.ocr ? '1' : '';
+    tok = r.token; fileTen = r.name; d.dataset.ctOcr = r.ocr ? '1' : ''; d.dataset.ctOcrInfo = r.ocrInfo ? JSON.stringify(r.ocrInfo) : '';
     const b = d.querySelector('#e_ctt_box'); b.hidden = false;
     d.querySelector('#e_ctt_txt').value = r.text;
     d.querySelector('#e_ctt_doc').click();
@@ -1143,7 +1145,7 @@ function wireChungThu(d, p, old) {
     const mtKhac = mtPhieu != null && x.mtUot != null && Math.abs(mtPhieu - x.mtUot) > 0.5;
     const ms = ctMuc(x, { dtMa, fileTen: tok ? fileTen : null, ngay: true, mt: !old || !mtKhac && !mtRo, mtNote: mtRo ? 'MT đang tính từ phiếu cân, không ghi đè' : mtKhac ? 'khác MT trên phiếu – mặc định không điền' : '' });
     if (mtRo) { const m = ms.find(z => z.k === 'mt'); m.v = null; }
-    const canh = ctCanhBao(x, { ocr: d.dataset.ctOcr === '1' }, mtPhieu);
+    const canh = ctCanhBao(x, { ocr: d.dataset.ctOcr === '1', ocrInfo: d.dataset.ctOcrInfo ? JSON.parse(d.dataset.ctOcrInfo) : null }, mtPhieu);
     kq.innerHTML = `Tàu: <b>${esc(x.tau || '—')}</b> · Số chứng thư: <b>${esc(x.soCT || '—')}</b> · B/L: <b>${esc(x.blSo || '—')}</b> · Ngày: <b>${esc(x.ngayCT || '—')}</b><br>
       Người mua: <b>${esc(x.muaHang || '—')}</b><br>
       MT ướt: <b>${f2(x.mtUot)}</b> · KL khô: <b>${f2(x.klKho)}</b> · Độ ẩm: <b>${f4(x.doAm)} %</b> → <b>độ khô ${f6(x.doKho)}</b>
