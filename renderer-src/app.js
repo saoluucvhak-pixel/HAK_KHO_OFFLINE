@@ -1771,6 +1771,20 @@ function vcBangThang(lo) {
   return `<div class="panel"><header><h2>Hao hụt vận chuyển theo tháng · lô ${esc(lo)}</h2><span style="display:flex;gap:10px;align-items:center"><span class="muted" style="font-size:12.5px">Tỷ lệ ${E.fmt(rate, 2)}% BDMT mỗi lần bốc xếp (Cài đặt)</span>${nut}</span></header>
     <div style="overflow:auto;margin:8px 16px 14px"><table><thead><tr><th>Tháng</th><th>Kho</th><th class="num">Số phiếu</th><th class="num">BDMT áp dụng</th><th class="num">Hao hụt định mức (BDMT)</th><th>Phiếu xuất hao hụt</th></tr></thead><tbody>${body}${total}</tbody></table></div></div>`;
 }
+// Hao hụt vận chuyển tính riêng cho từng phiếu xuất (BDMT phiếu × tỷ lệ mỗi lần bốc xếp)
+function vcBangPhieu(lo) {
+  const rate = Number(cfg().haoHutVanChuyen || 0);
+  const vc = E.dinhMucVanChuyen(RP().filter(p => p.dot === lo), cfg());
+  if (!vc.rows.length) return '';
+  const byId = new Map(S.phieu.map(p => [p.id, p]));
+  const rows = [...vc.rows].sort((a, b) => (a.ngay + a.kho).localeCompare(b.ngay + b.kho));
+  const body = rows.map(r => { const p = byId.get(r.id) || {}, ym = (r.ngay || '').slice(0, 7);
+    const lap = S.phieu.find(q => q.hinhThuc === 'HH' && q.dot === lo && q.kho === r.kho && q.ngay && q.ngay.slice(0, 7) === ym && E.isActive(q));
+    return `<tr class="click" data-id="${r.id}"><td>${dVN(r.ngay)}</td><td><b>${esc(p.soCT || '')}</b></td><td>${esc(r.kho)}</td><td>${esc(r.hinhThuc)}</td><td class="num">${f2(r.bdmt)}</td><td class="num">${f2(r.dinhMuc)}</td><td>${lap ? `<span class="muted">Tháng ${esc(ym)}: ${esc(lap.id)}</span>` : '<span class="muted">Chưa lập phiếu tháng</span>'}</td></tr>`; }).join('');
+  return `<div class="panel"><header><h2>Hao hụt vận chuyển theo từng phiếu xuất · lô ${esc(lo)}</h2><span class="muted" style="font-size:12.5px">Tỷ lệ ${E.fmt(rate, 2)}% BDMT mỗi lần bốc xếp · ${rows.length} phiếu</span></header>
+    <div class="tw" style="max-height:340px"><table class="g compact"><thead><tr><th>Ngày</th><th>Số chứng từ</th><th>Kho</th><th>Hình thức</th><th class="num">BDMT phiếu</th><th class="num">Hao hụt (BDMT)</th><th>Phiếu hao hụt tháng</th></tr></thead>
+    <tbody>${body}</tbody><tfoot><tr><td colspan="4"><b>Cộng</b></td><td class="num"><b>${f2(vc.bdmtTong)}</b></td><td class="num"><b>${f2(vc.tong)}</b></td><td></td></tr></tfoot></table></div></div>`;
+}
 function lapTatCaHHVC(lo) {
   const rate = Number(cfg().haoHutVanChuyen || 0);
   const r4 = x => Math.round(x * 10000) / 10000;
@@ -1861,6 +1875,7 @@ VIEWS['hao-hut'] = {
       <span class="muted" style="font-size:12.5px">Định mức hao hụt ${E.fmt(res[0] ? res[0].dm : (cfg().haoHutDinhMuc ?? 0.3), 2)}% BDMT tồn / tháng (Cài đặt). Hao hụt thực chỉ có sau kiểm kê lô (phiếu kết quả lô), được phân bổ về từng tháng theo tồn bình quân × số ngày tồn. Lô ${esc(HH.lo)}: ${lo.trangThai === 'DONG' ? 'đã đóng' : lo.trangThai === 'KIEM_KE' ? 'đang kiểm kê' : 'đang mở'}.</span></div></div>
     ${(() => { const vc = E.dinhMucVanChuyen(RP().filter(p => p.dot === HH.lo), cfg()); return `<div class="panel"><header><h2>Định mức hao hụt vận chuyển · lô ${esc(HH.lo)}</h2><span class="lv TRUNG_BINH">${E.fmt(vc.rate, 2)}% BDMT / lần bốc xếp</span></header><div class="ledger" style="grid-template-columns:repeat(3,minmax(0,1fr));margin:12px 16px"><div><small>BDMT áp dụng (TC, TTXB, xuất mượn)</small><strong>${f2(vc.bdmtTong)}</strong><em>BDMT · ${vc.rows.length} phiếu</em></div><div><small>Định mức vận chuyển</small><strong>${f2(vc.tong)}</strong><em>BDMT</em></div><div><small>Phạm vi</small><strong>TC · TTXB · MUON_*</strong><em>XB không tính</em></div></div></div>`; })()}
     ${vcBangThang(HH.lo)}
+    ${vcBangPhieu(HH.lo)}
     ${res.map(r => `<div class="panel"><header><h2>Lô ${esc(r.lo)} · kho ${esc(r.kho)}</h2>${r.kiemKe ? `<span class="lv ${r.hh > r.tDM + 0.005 ? 'CAO' : 'THAP'}">${r.hh > r.tDM + 0.005 ? 'Vượt định mức' : 'Trong định mức'}</span>` : '<span class="lv TRUNG_BINH">Chưa kiểm kê – chỉ có định mức dự kiến</span>'}</header>
       <div class="ledger" style="grid-template-columns:repeat(5,minmax(0,1fr));margin:12px 16px">
         <div><small>Tổng nhập lô</small><strong>${f2(r.tN)}</strong><em>BDMT</em></div><div><small>Tổng xuất</small><strong>${f2(r.tX)}</strong><em>BDMT</em></div>
