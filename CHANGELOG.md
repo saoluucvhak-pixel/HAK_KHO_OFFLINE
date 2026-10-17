@@ -1,5 +1,8 @@
 # CHANGELOG
 
+## 3.1.52
+- Sửa: Tổng quan – khi chọn một lô, thẻ Lệch so với kiểm kê hiện hao hụt thực của lô (kết quả kiểm kê KQL, cộng các kho) thay vì "Theo toàn kho"; lô chưa kiểm kê hiện "Lô chưa kiểm kê".
+
 ## 3.1.51
 - Sửa: Sổ nhật ký kho và Nhập – xuất theo kho – tồn đầu lô (chuyển tồn kiểm kê sang lô sau) là tồn đầu kỳ, không còn bị tính là nhập khi lọc theo lô.
 - Sửa: Nhập – xuất theo kho – khi lọc lô, tồn đầu lô được cộng vào tồn đầu kỳ.
