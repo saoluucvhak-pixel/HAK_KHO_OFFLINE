@@ -1,5 +1,9 @@
 # CHANGELOG
 
+## 3.1.51
+- Sửa: Sổ nhật ký kho và Nhập – xuất theo kho – tồn đầu lô (chuyển tồn kiểm kê sang lô sau) là tồn đầu kỳ, không còn bị tính là nhập khi lọc theo lô.
+- Sửa: Nhập – xuất theo kho – khi lọc lô, tồn đầu lô được cộng vào tồn đầu kỳ.
+
 ## 3.1.50
 - Sửa: Nhập – xuất theo kho – chuyển tồn kiểm kê sang lô sau (cặp XK CHUYEN_LO + TT TON_DAU) không còn bị tính là nhập/xuất khi lọc theo kỳ.
 - Sửa: Nhập – xuất theo kho – bỏ thanh bộ lọc đã lưu thừa trong từng nhóm hình thức; từ/đến mặc định là đầu và cuối tháng hiện tại.
