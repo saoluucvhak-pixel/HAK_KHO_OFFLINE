@@ -2687,7 +2687,6 @@ const SF_SCREENS = {
   'tk-do-kho': { obj: () => TKD, def: { kho: '', from: '', to: '' }, dates: { tu: 'from', den: 'to' }, labels: { kho: 'Kho' } },
   'tra-cuu': { obj: () => TC, def: { from: '', to: '' }, dates: { tu: 'from', den: 'to' }, labels: {} },
   'phieu-can': { obj: () => CF, def: { q: '', tram: '', nhom: '', from: '', to: '', only: '' }, dates: { tu: 'from', den: 'to' }, labels: { tram: 'Trạm cân', nhom: 'Kiểu cân', only: 'Cảnh báo' } },
-  'doi-chieu-lk': { obj: () => LK, def: { st: '', kho: '', dot: '', tu: '', den: '' }, dates: { tu: 'tu', den: 'den' }, labels: { st: 'Trạng thái', kho: 'Kho', dot: 'Đợt' } },
   'so-muon': { obj: () => SM, def: { den: '', lo: '' }, dates: { den: 'den' }, labels: { lo: 'Lô' } },
 };
 const SF_CUR = {};
@@ -4523,7 +4522,7 @@ VIEWS['doi-chieu-lk'] = {
         <span style="flex:1"></span><button class="btn sm" id="lk_fix">↻ Tính lại phiếu CL</button><button class="btn sm" data-lkx="cap">Xuất Excel</button></div>
         <p>${lkTomTat(all)} <span class="muted">· ${all.length} cặp · tổng chênh lệch đang lọc ${f2(tong)} BDMT</span></p>
         <div class="tw"><table class="g"><thead><tr><th>Ngày</th><th>Hình thức</th><th>Đợt</th><th>Phiếu xuất</th><th class="num">MT xuất</th><th class="num">BDMT xuất</th><th>Phiếu nhập</th><th class="num">MT nhập</th><th class="num">BDMT nhập</th><th class="num">Chênh lệch</th><th class="num">Phiếu CL</th><th>Trạng thái</th></tr></thead><tbody>
-        ${rows.slice(0, 1000).map(r => { const p = r.x || r.n; return `${sfTopBar('doi-chieu-lk')}<tr class="click" data-id="${esc(p.id)}"><td>${dVN(p.ngay)}</td><td>${esc(p.hinhThuc)}</td><td>${esc(p.dot || '')}</td>
+        ${rows.slice(0, 1000).map(r => { const p = r.x || r.n; return `<tr class="click" data-id="${esc(p.id)}"><td>${dVN(p.ngay)}</td><td>${esc(p.hinhThuc)}</td><td>${esc(p.dot || '')}</td>
           <td>${r.x ? `${esc(r.x.kho)}<br><span class="muted">${esc(r.x.soCT || '')}</span>` : '—'}</td><td class="num">${r.x ? f2(r.x.mt) : ''}</td><td class="num">${r.bdX == null ? '' : f2(r.bdX)}</td>
           <td>${r.n ? esc(r.n.kho) : '—'}</td><td class="num">${r.n ? f2(r.n.mt) : ''}</td><td class="num">${r.bdN == null ? '' : f2(r.bdN)}</td><td class="num">${r.chenh == null ? '' : f2(r.chenh)}</td><td class="num">${r.cl ? f2(r.clBdmt) : ''}</td>
           <td><span class="lv ${lkXau(r.status) === 'err' ? 'CAO' : lkXau(r.status) === 'warn' ? 'TRUNG_BINH' : 'THAP'}">${LK_ST[r.status]}</span>${r.ghiChu.length ? `<br><span class="muted">${esc(r.ghiChu.join(' '))}</span>` : ''}</td></tr>`; }).join('') || '<tr><td colspan="12" class="empty">Không có cặp nào.</td></tr>'}</tbody></table></div>
@@ -4542,7 +4541,6 @@ VIEWS['doi-chieu-lk'] = {
     return `<div class="panel"><div class="bar-f">${tab('cap', 'Cặp xuất – nhập liên kho')}${tab('dt', 'So với dữ liệu đối tác')}<span style="flex:1"></span><button class="btn sm" id="lk_thu">Chạy thử xuất – nhập…</button></div>${body}</div>`;
   },
   bind() {
-    sfBind('doi-chieu-lk');
     document.querySelectorAll('[data-lktab]').forEach(b => b.onclick = () => { LK.tab = b.dataset.lktab; render(); });
     const on = (id, k) => { const el = $(id); if (el) el.onchange = e => { LK[k] = e.target.value; render(); }; };
     on('#lk_kho', 'kho'); on('#lk_dot', 'dot'); on('#lk_tu', 'tu'); on('#lk_den', 'den'); on('#lk_st', 'st'); on('#lk_ht', 'dtHt');
