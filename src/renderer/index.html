@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="vi">
+<html lang="vi" data-skin="luxe">
 <head>
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'none'">
@@ -262,7 +262,7 @@ main{padding:24px}
 .bar-f{background:transparent}
 .btn{border-radius:8px;font-weight:500}
 .btn.pri{box-shadow:0 1px 2px rgba(14,124,134,.25)}
-:root[data-theme="dark"] .btn.pri{color:#062c30}
+:root[data-theme="dark"] .btn.pri{color:var(--on-pri,#062c30)}
 input,select,textarea{border-radius:8px}
 input:focus,select:focus,textarea:focus{border-color:var(--pri);box-shadow:0 0 0 .2rem var(--pri-bg)}
 table.g th{background:var(--panel);text-transform:uppercase;font-size:11.5px;letter-spacing:.04em;color:var(--ink2);box-shadow:0 1px 0 var(--line);border-bottom:0;padding:9px 11px}
@@ -299,6 +299,50 @@ dialog footer{background:transparent}
 .form.f2 .full{grid-column:1/-1}
 .form.f2 > label{color:var(--ink2);font-size:12.5px;font-weight:600}
 @media (max-width:900px){.form.f2{grid-template-columns:140px minmax(0,1fr)}}
+/* ===== Bảng màu (skin) — 4 bảng, mỗi bảng sáng/tối; mặc định luxe (V10.3). Chọn ở nút "Bảng màu" trên thanh trên. ===== */
+html[data-skin="luxe"]{--pri:#1d3a63;--pri-h:#142b4b;--pri-bg:rgba(29,58,99,.10);--pri-ink:#1d3a63;--accent:#b8903f;--accent-bg:rgba(184,144,63,.14);--on-pri:#fff;
+  --bg:#f5f2ec;--panel:#fffefb;--line:#e5dfd1;--line2:#eee9dc;--line3:#d5cdbb;--ink:#1a2130;--ink2:#756f63;--ink3:#9a9384;--head:#f1ece0;--hover:#f6f1e5;--preview:#e5dfd1;
+  --side-grad:linear-gradient(180deg,#0f1b33 0%,#0a1220 100%);--side-ink:#c8cfdc;--side-hi:#f1dfb4}
+html[data-skin="luxe"][data-theme="dark"]{--pri:#d4b06a;--pri-h:#e3c88f;--pri-bg:rgba(212,176,106,.16);--pri-ink:#e3c88f;--accent:#d4b06a;--accent-bg:rgba(212,176,106,.16);--on-pri:#1b1405;
+  --bg:#0b101a;--panel:#121926;--line:#232c3d;--line2:#1b2434;--line3:#344058;--ink:#e8e6df;--ink2:#9aa0ad;--ink3:#6f7686;--head:#18202f;--hover:#19222f;--preview:#070b12;
+  --side-grad:linear-gradient(180deg,#090e19 0%,#060a12 100%);--side-ink:#c8cfdc;--side-hi:#e3c88f}
+html[data-skin="classic"]{--pri:#0e7c86;--pri-h:#0b6870;--pri-bg:rgba(14,124,134,.12);--pri-ink:#0e7c86;--accent:#0e7c86;--accent-bg:rgba(14,124,134,.12);--on-pri:#fff}
+html[data-skin="classic"][data-theme="dark"]{--pri:#21b5c0;--pri-h:#47c8d1;--pri-bg:rgba(33,181,192,.16);--pri-ink:#21b5c0;--accent:#21b5c0;--accent-bg:rgba(33,181,192,.16);--on-pri:#062c30}
+html[data-skin="neutral"]{--pri:#334155;--pri-h:#1e293b;--pri-bg:rgba(51,65,85,.10);--pri-ink:#334155;--accent:#64748b;--accent-bg:rgba(100,116,139,.12);--on-pri:#fff;
+  --bg:#f1f5f9;--panel:#fff;--line:#e2e8f0;--line2:#eef2f6;--line3:#cbd5e1;--ink:#0f172a;--ink2:#475569;--ink3:#94a3b8;--head:#f8fafc;--hover:#f1f5f9;--preview:#e2e8f0;
+  --side-grad:linear-gradient(180deg,#1e293b 0%,#0f172a 100%);--side-ink:#cbd5e1;--side-hi:#fff}
+html[data-skin="neutral"][data-theme="dark"]{--pri:#94a3b8;--pri-h:#cbd5e1;--pri-bg:rgba(148,163,184,.16);--pri-ink:#cbd5e1;--accent:#94a3b8;--accent-bg:rgba(148,163,184,.14);--on-pri:#0f172a;
+  --bg:#0f172a;--panel:#1e293b;--line:#334155;--line2:#273549;--line3:#3f4f66;--ink:#e2e8f0;--ink2:#94a3b8;--ink3:#64748b;--head:#172033;--hover:#243247;--preview:#0b1220;
+  --side-grad:linear-gradient(180deg,#0b1220 0%,#070c16 100%);--side-ink:#cbd5e1;--side-hi:#fff}
+html[data-skin="champagne"]{--pri:#a67c2e;--pri-h:#8a6523;--pri-bg:rgba(166,124,46,.12);--pri-ink:#8a6523;--accent:#d99a2b;--accent-bg:rgba(217,154,43,.14);--on-pri:#fff;
+  --bg:#faf6ee;--panel:#fffdf8;--line:#ebe2cf;--line2:#f3ecdd;--line3:#ddd0b3;--ink:#2a2116;--ink2:#7a6a50;--ink3:#a39478;--head:#f6efdf;--hover:#f8f1e1;--preview:#ebe2cf;
+  --side-grad:linear-gradient(180deg,#3a2a10 0%,#24190a 100%);--side-ink:#e9dcc0;--side-hi:#f0cf8f}
+html[data-skin="champagne"][data-theme="dark"]{--pri:#e0b25c;--pri-h:#efc978;--pri-bg:rgba(224,178,92,.16);--pri-ink:#efc978;--accent:#e0a948;--accent-bg:rgba(224,169,72,.14);--on-pri:#1b1405;
+  --bg:#14110c;--panel:#1d1810;--line:#3a3020;--line2:#2c2418;--line3:#4a3d28;--ink:#f3ead8;--ink2:#b5a688;--ink3:#857a62;--head:#241d12;--hover:#2a2216;--preview:#0d0a06;
+  --side-grad:linear-gradient(180deg,#1a1307 0%,#100c05 100%);--side-ink:#e9dcc0;--side-hi:#f0cf8f}
+/* Định dạng cha–con: dòng cha (nhóm / tổng) nổi bật có vạch nhấn; dòng con thụt lề có nhánh */
+table.g tr.grp td{background:var(--pri-bg);font-weight:600;border-top:1px solid var(--line3);color:var(--ink)}
+table.g tr.grp td:first-child,table.g tr.grp td.c2{box-shadow:inset 3px 0 0 var(--accent)}
+table.g tr.grp:hover td{background:var(--hover)}
+table.g tr.kid td:first-child + td{position:relative}
+table.g tr.kid td:first-child + td::before{content:"";position:absolute;left:6px;top:0;bottom:50%;width:8px;border-left:1px solid var(--line3);border-bottom:1px solid var(--line3);border-bottom-left-radius:4px;pointer-events:none}
+table.g tr.sub td{background:var(--pri-bg);border-top:1px solid var(--line3)}
+#top h2{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* Thanh bộ lọc mới */
+.fbar{display:flex;flex-direction:column;gap:8px;padding:10px 12px;border-bottom:1px solid var(--line2)}
+.fbar-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.fbar .fsearch{position:relative;flex:1 1 220px;min-width:180px}
+.fbar .fsearch input{width:100%;padding-left:30px}
+.fbar .fsearch::before{content:"⌕";position:absolute;left:10px;top:50%;transform:translateY(-50%);color:var(--ink3);font-size:16px}
+.fbar .fdate{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--ink2)}
+.fbar .fdate input{width:auto}
+.fbar .fwarn{color:var(--warn,#b45309);font-size:12.5px}
+.fchips{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.fchip{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;background:var(--accent-bg);color:var(--pri-ink);border:1px solid var(--line3);border-radius:999px;padding:2px 4px 2px 10px}
+.fchip button{border:0;background:transparent;color:inherit;cursor:pointer;border-radius:999px;width:20px;height:20px;line-height:1}
+.fchip button:hover{background:var(--pri-bg)}
+.fchips .fclear{font-size:12.5px;color:var(--pri-ink);background:none;border:0;cursor:pointer;text-decoration:underline}
+.fbar select,.fbar input[type=date]{min-height:34px}
 </style>
 </head>
 <body>
@@ -314,6 +358,7 @@ dialog footer{background:transparent}
   <button class="btn pri" id="bImport" title="Nhập file báo cáo xe đã cân (Ctrl+O)">Nhập phiếu cân</button>
   <button class="btn" id="bExport" title="Xuất Excel bảng đang xem, đúng bộ lọc đang chọn">Xuất Excel</button>
   <button class="btn" id="bPdf" title="Xuất PDF bảng đang xem, đúng bộ lọc đang chọn">Xuất PDF</button>
+  <select id="bSkin" class="btn" title="Bảng màu giao diện" aria-label="Bảng màu giao diện" style="max-width:140px"><option value="luxe">Màu: Luxe</option><option value="classic">Màu: Classic</option><option value="neutral">Màu: Neutral</option><option value="champagne">Màu: Champagne</option></select>
   <button class="btn" id="bTheme" title="Đổi giao diện sáng/tối">◐</button>
 </header>
 <main id="main"></main>
@@ -2498,7 +2543,7 @@ function latestKiemKe() {
 }
 
 // ---------- Phiếu ----------
-const PF = { loai: 'ALL', kieu: '', q: '', dot: '', kho: '', ht: '', lv: '', del: false, sort: 'ngay', dir: 1, group: '', hidden: {}, sel: new Set(), cf: {}, collapsed: new Set(), last: null };
+const PF = { loai: 'ALL', kieu: '', q: '', dot: '', kho: '', ht: '', lv: '', del: false, preset: '', sort: 'ngay', dir: 1, group: '', hidden: {}, sel: new Set(), cf: {}, collapsed: new Set(), last: null };
 const RH = 34; // chiều cao dòng lưới (px) – dùng cho cuộn ảo
 function gridCols(loai, thm, ibp) {
   const n2 = v => (v == null ? '' : f2(v)), n4 = v => (v == null ? '' : f4(v));
@@ -2557,6 +2602,42 @@ function gridItems(rows, cols) {
   });
   return out;
 }
+// ===== Bộ lọc phiếu (lõi HAK Smart Filter): trạng thái PF ⇄ trạng thái chuẩn của lõi, bộ lọc đã lưu, chip điều kiện =====
+const SF_STORE = { getItem: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, setItem: (k, v) => { localStorage.setItem(k, v); } };
+const SF_PRESET = SF.presets(SF_STORE);
+function pfToSf() {
+  const sel = {}, one = {}, flag = {};
+  if (PF.dot) sel.dot = [PF.dot]; if (PF.kho) sel.kho = [PF.kho]; if (PF.ht) sel.ht = [PF.ht];
+  if (PF.lv) one.lv = PF.lv; if (PF.loai && PF.loai !== 'ALL') one.loai = PF.loai; if (PF.kieu) one.kieu = PF.kieu;
+  if (PF.del) flag.del = true;
+  return { q: PF.q, tu: PF.from, den: PF.to, ky: '', sel, one, flag };
+}
+function sfToPf(st) {
+  const s = SF.normalize(st);
+  PF.q = s.q; PF.from = s.tu; PF.to = s.den;
+  PF.dot = (s.sel.dot || [])[0] || ''; PF.kho = (s.sel.kho || [])[0] || ''; PF.ht = (s.sel.ht || [])[0] || '';
+  PF.lv = s.one.lv || ''; PF.loai = s.one.loai || 'ALL'; PF.kieu = s.one.kieu || ''; PF.del = !!s.flag.del;
+  PF.sel.clear(); PF.cf = {};
+}
+function fChipsHtml() {
+  const c = [];
+  if (PF.q) c.push(['q', `Tìm: ${PF.q}`]);
+  if (PF.from || PF.to) c.push(['date', `Ngày: ${PF.from ? dVN(PF.from) : '…'} → ${PF.to ? dVN(PF.to) : '…'}`]);
+  if (PF.dot) c.push(['dot', `Lô: ${PF.dot}`]);
+  if (PF.kho) c.push(['kho', `Kho: ${PF.kho}`]);
+  if (PF.ht) c.push(['ht', `Hình thức: ${PF.ht} ${htTen(PF.ht)}`.trim()]);
+  if (PF.lv) c.push(['lv', PF.lv === 'any' ? 'Có nghi vấn' : 'Nghi vấn cao']);
+  if (PF.del) c.push(['del', 'Có phiếu đã huỷ']);
+  if (PF.kieu) c.push(['kieu', `Kiểu: ${PF.kieu}`]);
+  if (!c.length) return '<span class="muted" style="font-size:12.5px">Đang xem toàn bộ phiếu (không có điều kiện lọc)</span>';
+  return c.map(([k, t]) => `<span class="fchip">${esc(t)}<button data-chip="${k}" aria-label="Bỏ điều kiện ${esc(t)}" title="Bỏ điều kiện">✕</button></span>`).join('') + '<button class="fclear" id="fclr">Bỏ tất cả</button>';
+}
+function fChipRemove(k) {
+  if (k === 'q') PF.q = ''; else if (k === 'date') { PF.from = ''; PF.to = ''; }
+  else if (k === 'kieu') PF.kieu = ''; else if (k === 'lv') PF.lv = ''; else if (k === 'del') PF.del = false;
+  else PF[k] = '';
+  PF.preset = ''; PF.sel.clear();
+}
 VIEWS['phieu'] = {
   html() {
     const L = lists(), ibp = issuesByPhieu(), thm = E.thMap(S.tieuHao);
@@ -2568,23 +2649,35 @@ VIEWS['phieu'] = {
     const nSel = [...PF.sel].filter(id => rows.some(p => p.id === id)).length;
     const heTh = p => /Cân đối|Chênh lệch|Cân bằng/.test(kieuOf(p)) || p.canBang || p.tuDong, act0 = S.phieu.filter(p => !p.deleted);
     const TABS = [['ALL', 'Tất cả', act0.length], ['NHAP', 'Nhập', act0.filter(p => p.loai === 'TT' && !heTh(p)).length], ['SX', 'Nhập sản xuất', act0.filter(p => p.loai === 'SX').length], ['XK', 'Xuất', act0.filter(p => p.loai === 'XK' && !heTh(p)).length], ['CD', 'Cân đối', act0.filter(heTh).length]];
+    const presetOpts = SF_PRESET.list('phieu').map(n => `<option ${PF.preset === n ? 'selected' : ''}>${esc(n)}</option>`).join('');
+    const dateWarn = SF.dateProblem(pfToSf()) ? 'Từ ngày lớn hơn đến ngày: không có phiếu nào khớp' : '';
+    const chipsHtml = fChipsHtml();
     const kieus = [...new Set(act0.filter(p => PF.loai === 'ALL' || (PF.loai === 'CD' ? heTh(p) : PF.loai === 'NHAP' ? p.loai === 'TT' && !heTh(p) : PF.loai === 'XK' ? p.loai === 'XK' && !heTh(p) : p.loai === PF.loai)).map(kieuOf))].sort();
     return `<div class="tabs">${TABS.map(([k, t, n]) => `<a href="#phieu" data-loai="${k}" class="${PF.loai === k ? 'on' : ''}">${t} <span class="muted">(${n})</span></a>`).join('')}</div>
     ${kieus.length > 1 ? `<div style="display:flex;gap:6px;flex-wrap:wrap;margin:-6px 0 10px"><button class="btn sm ${!PF.kieu ? 'pri' : ''}" data-kieu="">Mọi kiểu</button>${kieus.map(k => `<button class="btn sm ${PF.kieu === k ? 'pri' : ''}" data-kieu="${esc(k)}">${esc(k)}</button>`).join('')}</div>` : ''}
     <div class="panel">
-      <div class="bar-f">
-        <input type="search" id="fq" placeholder="Tìm nhanh…" value="${esc(PF.q)}" style="min-width:160px">
-        <label>Từ <input type="date" id="ffrom" value="${PF.from || ''}"></label><label>đến <input type="date" id="fto" value="${PF.to || ''}"></label>${PF.from || PF.to ? '<button class="btn sm" id="fclrd" title="Bỏ lọc ngày">✕</button>' : ''}
-        ${sel('fdot', L.dot, PF.dot, 'Mọi lô')}${sel('fkho', L.kho, PF.kho, 'Mọi kho')}${sel('fht', L.hinhThuc, PF.ht, 'Mọi hình thức')}
-        <select id="flv"><option value="">Mọi dòng</option><option value="any" ${PF.lv === 'any' ? 'selected' : ''}>Có nghi vấn</option><option value="CAO" ${PF.lv === 'CAO' ? 'selected' : ''}>Nghi vấn cao</option></select>
-        <label>Nhóm theo <select id="fgr">${Object.entries(GROUPS).map(([k, t]) => `<option value="${k}" ${PF.group === k ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
-        <label><input type="checkbox" id="fdel" ${PF.del ? 'checked' : ''}> Phiếu đã huỷ</label>
-        <span style="flex:1"></span>
-        <span class="muted" id="gsel">${rows.length} dòng${nSel ? ` · <b>${nSel} đang chọn</b>` : ''}</span>
-        <div style="position:relative"><button class="btn" id="bCols">Cột ▾</button><div id="colPop" class="pop" hidden>${all.map(c => `<label><input type="checkbox" data-col="${c.k}" ${hid.includes(c.k) ? '' : 'checked'}> ${c.t}</label>`).join('')}</div></div>
-        <button class="btn danger" id="bDel" ${nSel ? '' : 'disabled'}>Xóa ${nSel || ''} phiếu</button>
-        <button class="btn" id="bDk" title="Gán độ khô cho các phiếu đang chọn (hoặc đang lọc) chưa có độ khô">Gán độ khô</button>
-        <button class="btn pri" id="bAdd">Thêm phiếu ▾</button>
+      <div class="fbar" role="search" aria-label="Bộ lọc phiếu">
+        <div class="fbar-row">
+          <div class="fsearch"><input type="search" id="fq" placeholder="Tìm nhanh: số chứng từ, lô, kho, ghi chú (không cần gõ dấu)" aria-label="Tìm nhanh" value="${esc(PF.q)}"></div>
+          <div class="fdate"><label>Từ <input type="date" id="ffrom" value="${PF.from || ''}"></label><label>đến <input type="date" id="fto" value="${PF.to || ''}"></label></div>
+          <select id="fpre" aria-label="Bộ lọc đã lưu"><option value="">Bộ lọc đã lưu…</option>${presetOpts}</select>
+          <button class="btn sm" id="fsave" title="Lưu các điều kiện đang lọc thành bộ lọc dùng lại">Lưu bộ lọc</button>
+          ${PF.preset ? '<button class="btn sm danger" id="fdelp" title="Xóa bộ lọc đã lưu đang chọn">Xóa bộ lọc</button>' : ''}
+          ${dateWarn ? `<span class="fwarn" role="alert">${dateWarn}</span>` : ''}
+        </div>
+        <div class="fbar-row">
+          ${sel('fdot', L.dot, PF.dot, 'Mọi lô')}${sel('fkho', L.kho, PF.kho, 'Mọi kho')}${sel('fht', L.hinhThuc, PF.ht, 'Mọi hình thức')}
+          <select id="flv" aria-label="Nghi vấn"><option value="">Mọi dòng</option><option value="any" ${PF.lv === 'any' ? 'selected' : ''}>Có nghi vấn</option><option value="CAO" ${PF.lv === 'CAO' ? 'selected' : ''}>Nghi vấn cao</option></select>
+          <label>Nhóm theo <select id="fgr">${Object.entries(GROUPS).map(([k, t]) => `<option value="${k}" ${PF.group === k ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
+          <label><input type="checkbox" id="fdel" ${PF.del ? 'checked' : ''}> Phiếu đã huỷ</label>
+          <span style="flex:1"></span>
+          <span class="muted" id="gsel">${rows.length} dòng${nSel ? ` · <b>${nSel} đang chọn</b>` : ''}</span>
+          <div style="position:relative"><button class="btn" id="bCols">Cột ▾</button><div id="colPop" class="pop" hidden>${all.map(c => `<label><input type="checkbox" data-col="${c.k}" ${hid.includes(c.k) ? '' : 'checked'}> ${c.t}</label>`).join('')}</div></div>
+          <button class="btn danger" id="bDel" ${nSel ? '' : 'disabled'}>Xóa ${nSel || ''} phiếu</button>
+          <button class="btn" id="bDk" title="Gán độ khô cho các phiếu đang chọn (hoặc đang lọc) chưa có độ khô">Gán độ khô</button>
+          <button class="btn pri" id="bAdd">Thêm phiếu ▾</button>
+        </div>
+        <div class="fchips" id="fchips" aria-label="Điều kiện đang lọc">${chipsHtml}</div>
       </div>
       <div class="tw grid" id="gw" tabindex="0" style="height:calc(100vh - 262px);max-height:none"><table class="g grid">
       <thead><tr><th class="fz c0"><input type="checkbox" id="gAll" title="Chọn tất cả dòng đang lọc"></th><th class="fz c1"></th>${cols.map(c => `<th class="sort ${c.n ? 'num' : ''} ${c.frz ? 'fz c2' : ''}" data-k="${c.k}">${c.t}${arrow(c.k)}</th>`).join('')}</tr>
@@ -2604,7 +2697,7 @@ VIEWS['phieu'] = {
         const it = items[i];
         if (it.g != null) { html += `<tr class="grp" data-g="${esc(it.g)}"><td class="fz c0"></td><td class="fz c1">${PF.collapsed.has(it.g) ? '▸' : '▾'}</td>${cols.map((c, ci) => ci === 0 ? `<td class="fz c2" colspan="1"><b>${esc(it.label)}</b> <span class="muted">(${it.n})</span></td>` : `<td class="${c.n ? 'num' : ''}">${c.sum ? '<b>' + f2(it.sums[c.k]) + '</b>' : ''}</td>`).join('')}</tr>`; continue; }
         const p = it.p, iss = st.ibp.get(p.id), w = worst(iss), on = PF.sel.has(p.id);
-        html += `<tr class="click ${on ? 'on' : ''} ${p.deleted ? 'del' : ''} ${E.isActive(p) ? '' : 'plan'}" data-id="${p.id}" data-i="${i}"><td class="fz c0"><input type="checkbox" class="gchk" ${on ? 'checked' : ''}></td><td class="fz c1">${w ? `<span class="dot ${w}" title="${esc(iss.map(x => x.msg).join('\n'))}"></span>` : ''}</td>${cols.map(c => `<td class="${c.n ? 'num' : ''} ${c.frz ? 'fz c2' : ''} ${c.wide ? 'gw' : ''}" ${c.tip ? `title="${esc(c.tip(p))}"` : ''}>${esc(c.txt(p))}</td>`).join('')}</tr>`;
+        html += `<tr class="click ${on ? 'on' : ''} ${p.deleted ? 'del' : ''} ${E.isActive(p) ? '' : 'plan'} ${PF.group ? 'kid' : ''}" data-id="${p.id}" data-i="${i}"><td class="fz c0"><input type="checkbox" class="gchk" ${on ? 'checked' : ''}></td><td class="fz c1">${w ? `<span class="dot ${w}" title="${esc(iss.map(x => x.msg).join('\n'))}"></span>` : ''}</td>${cols.map(c => `<td class="${c.n ? 'num' : ''} ${c.frz ? 'fz c2' : ''} ${c.wide ? 'gw' : ''}" ${c.tip ? `title="${esc(c.tip(p))}"` : ''}>${esc(c.txt(p))}</td>`).join('')}</tr>`;
       }
       html += `<tr class="sp"><td colspan="${cs}" style="padding:0;border:0;height:${Math.max(0, items.length - end) * RH}px"></td></tr>`;
       if (!items.length) html = `<tr><td colspan="${cs}" class="empty">Không có phiếu phù hợp bộ lọc.</td></tr>`;
@@ -2664,6 +2757,19 @@ VIEWS['phieu'] = {
     $('#flv').onchange = e => { PF.lv = e.target.value; re(); };
     $('#fdel').onchange = e => { PF.del = e.target.checked; re(); };
     $('#fgr').onchange = e => { PF.group = e.target.value; PF.collapsed.clear(); re(); };
+    // Bộ lọc đã lưu, chip điều kiện, xóa tất cả
+    $('#fpre').onchange = e => { const r = e.target.value ? SF_PRESET.get('phieu', e.target.value) : null; if (r) { sfToPf(r.state); PF.preset = e.target.value; } else PF.preset = ''; re(); };
+    $('#fsave').onclick = () => {
+      if (!(PF.q || PF.from || PF.to || PF.dot || PF.kho || PF.ht || PF.lv || PF.del || PF.kieu || PF.loai !== 'ALL')) return toast('Chưa có điều kiện lọc nào để lưu.');
+      modal('Lưu bộ lọc', `<label class="full">Tên bộ lọc <input id="fpname" placeholder="VD: Lô 3.2025 – TS" maxlength="60" style="width:100%"></label>`, [{ label: 'Huỷ' }, { label: 'Lưu', cls: 'pri', fn: d => {
+        const name = d.querySelector('#fpname').value.trim(); if (!name) { toast('Nhập tên bộ lọc.'); return false; }
+        const r = SF_PRESET.save('phieu', name, pfToSf());
+        if (!r.ok) { toast(r.msg || 'Không lưu được bộ lọc.'); return false; }
+        PF.preset = name; toast(`Đã lưu bộ lọc "${name}".`); render(); return true; } }]);
+    };
+    const fdp = $('#fdelp'); if (fdp) fdp.onclick = () => { if (PF.preset) SF_PRESET.remove('phieu', PF.preset); PF.preset = ''; re(); };
+    document.querySelectorAll('[data-chip]').forEach(b => b.onclick = () => { fChipRemove(b.dataset.chip); re(); });
+    const fcl = $('#fclr'); if (fcl) fcl.onclick = () => { PF.q = ''; PF.from = ''; PF.to = ''; PF.dot = ''; PF.kho = ''; PF.ht = ''; PF.lv = ''; PF.del = false; PF.kieu = ''; PF.preset = ''; PF.sel.clear(); re(); };
     document.querySelectorAll('input[data-cf]').forEach(inp => inp.oninput = () => { PF.cf[inp.dataset.cf] = inp.value; clearTimeout(this.t2); const k = inp.dataset.cf; this.t2 = setTimeout(() => { re(); const x = document.querySelector(`input[data-cf="${k}"]`); if (x) { x.focus(); x.setSelectionRange(x.value.length, x.value.length); } }, 300); });
     document.querySelectorAll('th.sort').forEach(th => th.onclick = () => { const k = th.dataset.k; PF.dir = PF.sort === k ? -PF.dir : 1; PF.sort = k; re(); });
     $('#bCols').onclick = e => { e.stopPropagation(); $('#colPop').hidden = !$('#colPop').hidden; };
@@ -6946,7 +7052,11 @@ function nhanDonVi(root) {
 let nhanBusy = false;
 new MutationObserver(ms => { if (nhanBusy) return; nhanBusy = true; try { ms.forEach(m => m.addedNodes.forEach(n => nhanDonVi(n))); } finally { nhanBusy = false; } }).observe(document.documentElement, { childList: true, subtree: true });
 function brand() { const c = company(), l = document.getElementById('brLogo'), t = document.getElementById('brTen'); if (l) l.textContent = (c.tat || 'HAK').slice(0, 5); if (t) t.textContent = c.tat && c.tat !== 'HAK' ? c.ten : 'Hoàng Anh Khôi'; }
-function applyTheme() { brand(); document.documentElement.dataset.theme = S.theme === 'dark' ? 'dark' : 'light'; }
+function applyTheme() { brand(); document.documentElement.dataset.theme = S.theme === 'dark' ? 'dark' : 'light'; applySkin(skinPref()); }
+// Bảng màu (luxe / classic / neutral / champagne) là tùy chọn của từng người dùng trên máy này, không ghi vào dữ liệu nghiệp vụ
+const SKINS = ['luxe', 'classic', 'neutral', 'champagne'];
+function skinPref() { try { const v = localStorage.getItem('hak.kho.skin'); return SKINS.includes(v) ? v : 'luxe'; } catch (e) { return 'luxe'; } }
+function applySkin(v) { const k = SKINS.includes(v) ? v : 'luxe'; document.documentElement.dataset.skin = k; const sel = document.getElementById('bSkin'); if (sel) sel.value = k; }
 async function init() {
   if (NATIVE) {
     try {
@@ -7072,6 +7182,7 @@ async function init() {
   $('#bExport').onclick = () => xuatManHinh('xlsx');
   { const bp = $('#bPdf'); if (bp) bp.onclick = () => xuatManHinh('pdf'); }
   $('#bTheme').onclick = () => { S.theme = S.theme === 'dark' ? 'light' : 'dark'; applyTheme(); save(); };
+  $('#bSkin').onchange = e => { try { localStorage.setItem('hak.kho.skin', e.target.value); } catch (err) { /* không lưu được: vẫn đổi trong phiên này */ } applySkin(e.target.value); };
   window.addEventListener('hashchange', render);
   setTimeout(() => { try { vcNhacDinhKy(); } catch (e) { console.warn('vcNhacDinhKy', e); } }, 1500);
   document.addEventListener('keydown', e => { if (e.key === 'F1') { e.preventDefault(); location.hash = 'huong-dan'; } if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { const b = document.querySelector('dialog[open] footer button.pri'); if (b) { e.preventDefault(); b.click(); } } });

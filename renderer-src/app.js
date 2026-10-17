@@ -777,7 +777,7 @@ function latestKiemKe() {
 }
 
 // ---------- Phiếu ----------
-const PF = { loai: 'ALL', kieu: '', q: '', dot: '', kho: '', ht: '', lv: '', del: false, sort: 'ngay', dir: 1, group: '', hidden: {}, sel: new Set(), cf: {}, collapsed: new Set(), last: null };
+const PF = { loai: 'ALL', kieu: '', q: '', dot: '', kho: '', ht: '', lv: '', del: false, preset: '', sort: 'ngay', dir: 1, group: '', hidden: {}, sel: new Set(), cf: {}, collapsed: new Set(), last: null };
 const RH = 34; // chiều cao dòng lưới (px) – dùng cho cuộn ảo
 function gridCols(loai, thm, ibp) {
   const n2 = v => (v == null ? '' : f2(v)), n4 = v => (v == null ? '' : f4(v));
@@ -836,6 +836,42 @@ function gridItems(rows, cols) {
   });
   return out;
 }
+// ===== Bộ lọc phiếu (lõi HAK Smart Filter): trạng thái PF ⇄ trạng thái chuẩn của lõi, bộ lọc đã lưu, chip điều kiện =====
+const SF_STORE = { getItem: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, setItem: (k, v) => { localStorage.setItem(k, v); } };
+const SF_PRESET = SF.presets(SF_STORE);
+function pfToSf() {
+  const sel = {}, one = {}, flag = {};
+  if (PF.dot) sel.dot = [PF.dot]; if (PF.kho) sel.kho = [PF.kho]; if (PF.ht) sel.ht = [PF.ht];
+  if (PF.lv) one.lv = PF.lv; if (PF.loai && PF.loai !== 'ALL') one.loai = PF.loai; if (PF.kieu) one.kieu = PF.kieu;
+  if (PF.del) flag.del = true;
+  return { q: PF.q, tu: PF.from, den: PF.to, ky: '', sel, one, flag };
+}
+function sfToPf(st) {
+  const s = SF.normalize(st);
+  PF.q = s.q; PF.from = s.tu; PF.to = s.den;
+  PF.dot = (s.sel.dot || [])[0] || ''; PF.kho = (s.sel.kho || [])[0] || ''; PF.ht = (s.sel.ht || [])[0] || '';
+  PF.lv = s.one.lv || ''; PF.loai = s.one.loai || 'ALL'; PF.kieu = s.one.kieu || ''; PF.del = !!s.flag.del;
+  PF.sel.clear(); PF.cf = {};
+}
+function fChipsHtml() {
+  const c = [];
+  if (PF.q) c.push(['q', `Tìm: ${PF.q}`]);
+  if (PF.from || PF.to) c.push(['date', `Ngày: ${PF.from ? dVN(PF.from) : '…'} → ${PF.to ? dVN(PF.to) : '…'}`]);
+  if (PF.dot) c.push(['dot', `Lô: ${PF.dot}`]);
+  if (PF.kho) c.push(['kho', `Kho: ${PF.kho}`]);
+  if (PF.ht) c.push(['ht', `Hình thức: ${PF.ht} ${htTen(PF.ht)}`.trim()]);
+  if (PF.lv) c.push(['lv', PF.lv === 'any' ? 'Có nghi vấn' : 'Nghi vấn cao']);
+  if (PF.del) c.push(['del', 'Có phiếu đã huỷ']);
+  if (PF.kieu) c.push(['kieu', `Kiểu: ${PF.kieu}`]);
+  if (!c.length) return '<span class="muted" style="font-size:12.5px">Đang xem toàn bộ phiếu (không có điều kiện lọc)</span>';
+  return c.map(([k, t]) => `<span class="fchip">${esc(t)}<button data-chip="${k}" aria-label="Bỏ điều kiện ${esc(t)}" title="Bỏ điều kiện">✕</button></span>`).join('') + '<button class="fclear" id="fclr">Bỏ tất cả</button>';
+}
+function fChipRemove(k) {
+  if (k === 'q') PF.q = ''; else if (k === 'date') { PF.from = ''; PF.to = ''; }
+  else if (k === 'kieu') PF.kieu = ''; else if (k === 'lv') PF.lv = ''; else if (k === 'del') PF.del = false;
+  else PF[k] = '';
+  PF.preset = ''; PF.sel.clear();
+}
 VIEWS['phieu'] = {
   html() {
     const L = lists(), ibp = issuesByPhieu(), thm = E.thMap(S.tieuHao);
@@ -847,23 +883,35 @@ VIEWS['phieu'] = {
     const nSel = [...PF.sel].filter(id => rows.some(p => p.id === id)).length;
     const heTh = p => /Cân đối|Chênh lệch|Cân bằng/.test(kieuOf(p)) || p.canBang || p.tuDong, act0 = S.phieu.filter(p => !p.deleted);
     const TABS = [['ALL', 'Tất cả', act0.length], ['NHAP', 'Nhập', act0.filter(p => p.loai === 'TT' && !heTh(p)).length], ['SX', 'Nhập sản xuất', act0.filter(p => p.loai === 'SX').length], ['XK', 'Xuất', act0.filter(p => p.loai === 'XK' && !heTh(p)).length], ['CD', 'Cân đối', act0.filter(heTh).length]];
+    const presetOpts = SF_PRESET.list('phieu').map(n => `<option ${PF.preset === n ? 'selected' : ''}>${esc(n)}</option>`).join('');
+    const dateWarn = SF.dateProblem(pfToSf()) ? 'Từ ngày lớn hơn đến ngày: không có phiếu nào khớp' : '';
+    const chipsHtml = fChipsHtml();
     const kieus = [...new Set(act0.filter(p => PF.loai === 'ALL' || (PF.loai === 'CD' ? heTh(p) : PF.loai === 'NHAP' ? p.loai === 'TT' && !heTh(p) : PF.loai === 'XK' ? p.loai === 'XK' && !heTh(p) : p.loai === PF.loai)).map(kieuOf))].sort();
     return `<div class="tabs">${TABS.map(([k, t, n]) => `<a href="#phieu" data-loai="${k}" class="${PF.loai === k ? 'on' : ''}">${t} <span class="muted">(${n})</span></a>`).join('')}</div>
     ${kieus.length > 1 ? `<div style="display:flex;gap:6px;flex-wrap:wrap;margin:-6px 0 10px"><button class="btn sm ${!PF.kieu ? 'pri' : ''}" data-kieu="">Mọi kiểu</button>${kieus.map(k => `<button class="btn sm ${PF.kieu === k ? 'pri' : ''}" data-kieu="${esc(k)}">${esc(k)}</button>`).join('')}</div>` : ''}
     <div class="panel">
-      <div class="bar-f">
-        <input type="search" id="fq" placeholder="Tìm nhanh…" value="${esc(PF.q)}" style="min-width:160px">
-        <label>Từ <input type="date" id="ffrom" value="${PF.from || ''}"></label><label>đến <input type="date" id="fto" value="${PF.to || ''}"></label>${PF.from || PF.to ? '<button class="btn sm" id="fclrd" title="Bỏ lọc ngày">✕</button>' : ''}
-        ${sel('fdot', L.dot, PF.dot, 'Mọi lô')}${sel('fkho', L.kho, PF.kho, 'Mọi kho')}${sel('fht', L.hinhThuc, PF.ht, 'Mọi hình thức')}
-        <select id="flv"><option value="">Mọi dòng</option><option value="any" ${PF.lv === 'any' ? 'selected' : ''}>Có nghi vấn</option><option value="CAO" ${PF.lv === 'CAO' ? 'selected' : ''}>Nghi vấn cao</option></select>
-        <label>Nhóm theo <select id="fgr">${Object.entries(GROUPS).map(([k, t]) => `<option value="${k}" ${PF.group === k ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
-        <label><input type="checkbox" id="fdel" ${PF.del ? 'checked' : ''}> Phiếu đã huỷ</label>
-        <span style="flex:1"></span>
-        <span class="muted" id="gsel">${rows.length} dòng${nSel ? ` · <b>${nSel} đang chọn</b>` : ''}</span>
-        <div style="position:relative"><button class="btn" id="bCols">Cột ▾</button><div id="colPop" class="pop" hidden>${all.map(c => `<label><input type="checkbox" data-col="${c.k}" ${hid.includes(c.k) ? '' : 'checked'}> ${c.t}</label>`).join('')}</div></div>
-        <button class="btn danger" id="bDel" ${nSel ? '' : 'disabled'}>Xóa ${nSel || ''} phiếu</button>
-        <button class="btn" id="bDk" title="Gán độ khô cho các phiếu đang chọn (hoặc đang lọc) chưa có độ khô">Gán độ khô</button>
-        <button class="btn pri" id="bAdd">Thêm phiếu ▾</button>
+      <div class="fbar" role="search" aria-label="Bộ lọc phiếu">
+        <div class="fbar-row">
+          <div class="fsearch"><input type="search" id="fq" placeholder="Tìm nhanh: số chứng từ, lô, kho, ghi chú (không cần gõ dấu)" aria-label="Tìm nhanh" value="${esc(PF.q)}"></div>
+          <div class="fdate"><label>Từ <input type="date" id="ffrom" value="${PF.from || ''}"></label><label>đến <input type="date" id="fto" value="${PF.to || ''}"></label></div>
+          <select id="fpre" aria-label="Bộ lọc đã lưu"><option value="">Bộ lọc đã lưu…</option>${presetOpts}</select>
+          <button class="btn sm" id="fsave" title="Lưu các điều kiện đang lọc thành bộ lọc dùng lại">Lưu bộ lọc</button>
+          ${PF.preset ? '<button class="btn sm danger" id="fdelp" title="Xóa bộ lọc đã lưu đang chọn">Xóa bộ lọc</button>' : ''}
+          ${dateWarn ? `<span class="fwarn" role="alert">${dateWarn}</span>` : ''}
+        </div>
+        <div class="fbar-row">
+          ${sel('fdot', L.dot, PF.dot, 'Mọi lô')}${sel('fkho', L.kho, PF.kho, 'Mọi kho')}${sel('fht', L.hinhThuc, PF.ht, 'Mọi hình thức')}
+          <select id="flv" aria-label="Nghi vấn"><option value="">Mọi dòng</option><option value="any" ${PF.lv === 'any' ? 'selected' : ''}>Có nghi vấn</option><option value="CAO" ${PF.lv === 'CAO' ? 'selected' : ''}>Nghi vấn cao</option></select>
+          <label>Nhóm theo <select id="fgr">${Object.entries(GROUPS).map(([k, t]) => `<option value="${k}" ${PF.group === k ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
+          <label><input type="checkbox" id="fdel" ${PF.del ? 'checked' : ''}> Phiếu đã huỷ</label>
+          <span style="flex:1"></span>
+          <span class="muted" id="gsel">${rows.length} dòng${nSel ? ` · <b>${nSel} đang chọn</b>` : ''}</span>
+          <div style="position:relative"><button class="btn" id="bCols">Cột ▾</button><div id="colPop" class="pop" hidden>${all.map(c => `<label><input type="checkbox" data-col="${c.k}" ${hid.includes(c.k) ? '' : 'checked'}> ${c.t}</label>`).join('')}</div></div>
+          <button class="btn danger" id="bDel" ${nSel ? '' : 'disabled'}>Xóa ${nSel || ''} phiếu</button>
+          <button class="btn" id="bDk" title="Gán độ khô cho các phiếu đang chọn (hoặc đang lọc) chưa có độ khô">Gán độ khô</button>
+          <button class="btn pri" id="bAdd">Thêm phiếu ▾</button>
+        </div>
+        <div class="fchips" id="fchips" aria-label="Điều kiện đang lọc">${chipsHtml}</div>
       </div>
       <div class="tw grid" id="gw" tabindex="0" style="height:calc(100vh - 262px);max-height:none"><table class="g grid">
       <thead><tr><th class="fz c0"><input type="checkbox" id="gAll" title="Chọn tất cả dòng đang lọc"></th><th class="fz c1"></th>${cols.map(c => `<th class="sort ${c.n ? 'num' : ''} ${c.frz ? 'fz c2' : ''}" data-k="${c.k}">${c.t}${arrow(c.k)}</th>`).join('')}</tr>
@@ -883,7 +931,7 @@ VIEWS['phieu'] = {
         const it = items[i];
         if (it.g != null) { html += `<tr class="grp" data-g="${esc(it.g)}"><td class="fz c0"></td><td class="fz c1">${PF.collapsed.has(it.g) ? '▸' : '▾'}</td>${cols.map((c, ci) => ci === 0 ? `<td class="fz c2" colspan="1"><b>${esc(it.label)}</b> <span class="muted">(${it.n})</span></td>` : `<td class="${c.n ? 'num' : ''}">${c.sum ? '<b>' + f2(it.sums[c.k]) + '</b>' : ''}</td>`).join('')}</tr>`; continue; }
         const p = it.p, iss = st.ibp.get(p.id), w = worst(iss), on = PF.sel.has(p.id);
-        html += `<tr class="click ${on ? 'on' : ''} ${p.deleted ? 'del' : ''} ${E.isActive(p) ? '' : 'plan'}" data-id="${p.id}" data-i="${i}"><td class="fz c0"><input type="checkbox" class="gchk" ${on ? 'checked' : ''}></td><td class="fz c1">${w ? `<span class="dot ${w}" title="${esc(iss.map(x => x.msg).join('\n'))}"></span>` : ''}</td>${cols.map(c => `<td class="${c.n ? 'num' : ''} ${c.frz ? 'fz c2' : ''} ${c.wide ? 'gw' : ''}" ${c.tip ? `title="${esc(c.tip(p))}"` : ''}>${esc(c.txt(p))}</td>`).join('')}</tr>`;
+        html += `<tr class="click ${on ? 'on' : ''} ${p.deleted ? 'del' : ''} ${E.isActive(p) ? '' : 'plan'} ${PF.group ? 'kid' : ''}" data-id="${p.id}" data-i="${i}"><td class="fz c0"><input type="checkbox" class="gchk" ${on ? 'checked' : ''}></td><td class="fz c1">${w ? `<span class="dot ${w}" title="${esc(iss.map(x => x.msg).join('\n'))}"></span>` : ''}</td>${cols.map(c => `<td class="${c.n ? 'num' : ''} ${c.frz ? 'fz c2' : ''} ${c.wide ? 'gw' : ''}" ${c.tip ? `title="${esc(c.tip(p))}"` : ''}>${esc(c.txt(p))}</td>`).join('')}</tr>`;
       }
       html += `<tr class="sp"><td colspan="${cs}" style="padding:0;border:0;height:${Math.max(0, items.length - end) * RH}px"></td></tr>`;
       if (!items.length) html = `<tr><td colspan="${cs}" class="empty">Không có phiếu phù hợp bộ lọc.</td></tr>`;
@@ -943,6 +991,19 @@ VIEWS['phieu'] = {
     $('#flv').onchange = e => { PF.lv = e.target.value; re(); };
     $('#fdel').onchange = e => { PF.del = e.target.checked; re(); };
     $('#fgr').onchange = e => { PF.group = e.target.value; PF.collapsed.clear(); re(); };
+    // Bộ lọc đã lưu, chip điều kiện, xóa tất cả
+    $('#fpre').onchange = e => { const r = e.target.value ? SF_PRESET.get('phieu', e.target.value) : null; if (r) { sfToPf(r.state); PF.preset = e.target.value; } else PF.preset = ''; re(); };
+    $('#fsave').onclick = () => {
+      if (!(PF.q || PF.from || PF.to || PF.dot || PF.kho || PF.ht || PF.lv || PF.del || PF.kieu || PF.loai !== 'ALL')) return toast('Chưa có điều kiện lọc nào để lưu.');
+      modal('Lưu bộ lọc', `<label class="full">Tên bộ lọc <input id="fpname" placeholder="VD: Lô 3.2025 – TS" maxlength="60" style="width:100%"></label>`, [{ label: 'Huỷ' }, { label: 'Lưu', cls: 'pri', fn: d => {
+        const name = d.querySelector('#fpname').value.trim(); if (!name) { toast('Nhập tên bộ lọc.'); return false; }
+        const r = SF_PRESET.save('phieu', name, pfToSf());
+        if (!r.ok) { toast(r.msg || 'Không lưu được bộ lọc.'); return false; }
+        PF.preset = name; toast(`Đã lưu bộ lọc "${name}".`); render(); return true; } }]);
+    };
+    const fdp = $('#fdelp'); if (fdp) fdp.onclick = () => { if (PF.preset) SF_PRESET.remove('phieu', PF.preset); PF.preset = ''; re(); };
+    document.querySelectorAll('[data-chip]').forEach(b => b.onclick = () => { fChipRemove(b.dataset.chip); re(); });
+    const fcl = $('#fclr'); if (fcl) fcl.onclick = () => { PF.q = ''; PF.from = ''; PF.to = ''; PF.dot = ''; PF.kho = ''; PF.ht = ''; PF.lv = ''; PF.del = false; PF.kieu = ''; PF.preset = ''; PF.sel.clear(); re(); };
     document.querySelectorAll('input[data-cf]').forEach(inp => inp.oninput = () => { PF.cf[inp.dataset.cf] = inp.value; clearTimeout(this.t2); const k = inp.dataset.cf; this.t2 = setTimeout(() => { re(); const x = document.querySelector(`input[data-cf="${k}"]`); if (x) { x.focus(); x.setSelectionRange(x.value.length, x.value.length); } }, 300); });
     document.querySelectorAll('th.sort').forEach(th => th.onclick = () => { const k = th.dataset.k; PF.dir = PF.sort === k ? -PF.dir : 1; PF.sort = k; re(); });
     $('#bCols').onclick = e => { e.stopPropagation(); $('#colPop').hidden = !$('#colPop').hidden; };
@@ -5225,7 +5286,11 @@ function nhanDonVi(root) {
 let nhanBusy = false;
 new MutationObserver(ms => { if (nhanBusy) return; nhanBusy = true; try { ms.forEach(m => m.addedNodes.forEach(n => nhanDonVi(n))); } finally { nhanBusy = false; } }).observe(document.documentElement, { childList: true, subtree: true });
 function brand() { const c = company(), l = document.getElementById('brLogo'), t = document.getElementById('brTen'); if (l) l.textContent = (c.tat || 'HAK').slice(0, 5); if (t) t.textContent = c.tat && c.tat !== 'HAK' ? c.ten : 'Hoàng Anh Khôi'; }
-function applyTheme() { brand(); document.documentElement.dataset.theme = S.theme === 'dark' ? 'dark' : 'light'; }
+function applyTheme() { brand(); document.documentElement.dataset.theme = S.theme === 'dark' ? 'dark' : 'light'; applySkin(skinPref()); }
+// Bảng màu (luxe / classic / neutral / champagne) là tùy chọn của từng người dùng trên máy này, không ghi vào dữ liệu nghiệp vụ
+const SKINS = ['luxe', 'classic', 'neutral', 'champagne'];
+function skinPref() { try { const v = localStorage.getItem('hak.kho.skin'); return SKINS.includes(v) ? v : 'luxe'; } catch (e) { return 'luxe'; } }
+function applySkin(v) { const k = SKINS.includes(v) ? v : 'luxe'; document.documentElement.dataset.skin = k; const sel = document.getElementById('bSkin'); if (sel) sel.value = k; }
 async function init() {
   if (NATIVE) {
     try {
@@ -5351,6 +5416,7 @@ async function init() {
   $('#bExport').onclick = () => xuatManHinh('xlsx');
   { const bp = $('#bPdf'); if (bp) bp.onclick = () => xuatManHinh('pdf'); }
   $('#bTheme').onclick = () => { S.theme = S.theme === 'dark' ? 'light' : 'dark'; applyTheme(); save(); };
+  $('#bSkin').onchange = e => { try { localStorage.setItem('hak.kho.skin', e.target.value); } catch (err) { /* không lưu được: vẫn đổi trong phiên này */ } applySkin(e.target.value); };
   window.addEventListener('hashchange', render);
   setTimeout(() => { try { vcNhacDinhKy(); } catch (e) { console.warn('vcNhacDinhKy', e); } }, 1500);
   document.addEventListener('keydown', e => { if (e.key === 'F1') { e.preventDefault(); location.hash = 'huong-dan'; } if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { const b = document.querySelector('dialog[open] footer button.pri'); if (b) { e.preventDefault(); b.click(); } } });
