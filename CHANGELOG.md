@@ -1,5 +1,9 @@
 # CHANGELOG
 
+## 3.1.53
+- Sửa: Đối chiếu liên kho & đối tác – bỏ bộ lọc thông minh trong từng dòng, dùng bộ lọc thường.
+- Gộp nhánh phát triển vào main.
+
 ## 3.1.52
 - Mới: Tổng quan – kỳ mặc định theo lô: lô đã chốt hiện tháng chốt và không chọn được tháng khác; lô đang mở hiện tháng có phiếu gần nhất của lô; mọi lô hiện tháng hiện hành.
 - Sửa: Tổng quan – khi chọn một lô, thẻ Lệch so với kiểm kê hiện hao hụt thực của lô (kết quả kiểm kê KQL, cộng các kho) thay vì "Theo toàn kho"; lô chưa kiểm kê hiện "Lô chưa kiểm kê".
