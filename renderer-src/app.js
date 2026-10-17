@@ -4402,7 +4402,8 @@ VIEWS['dong-lo'] = {
 const NK = { kho: '', from: '', to: '', dot: '', open: new Set(), openM: new Set() };
 function nkData() {
   const thm = E.thMap(S.tieuHao), from = NK.from || '0000', to = NK.to || '9999';
-  return RP().filter(p => E.isActive(p) && p.kho === NK.kho && p.ngay <= to && (!NK.dot || p.dot === NK.dot)).map(p => { const c = E.calc(p, thm); return { p, op: p.ngay < from, x: p.loai === 'XK', mt: p.loai === 'XK' ? c.xMT : c.nMT + c.sMT, bd: p.loai === 'XK' ? c.xBD : c.nBD + c.sBD }; });
+  // Chuyển tồn kiểm kê sang lô sau (cặp XK CHUYEN_LO + TT TON_DAU, cùng kho, cùng ngày) không đổi tồn kho: không tính là nhập hay xuất
+  return RP().filter(p => E.isActive(p) && p.kho === NK.kho && p.ngay <= to && p.nguon !== 'TON_DAU' && (!NK.dot || p.dot === NK.dot)).map(p => { const c = E.calc(p, thm); return { p, op: p.ngay < from, x: p.loai === 'XK', mt: p.loai === 'XK' ? c.xMT : c.nMT + c.sMT, bd: p.loai === 'XK' ? c.xBD : c.nBD + c.sBD }; });
 }
 VIEWS['nxt-kho'] = {
   html() {
