@@ -1,5 +1,12 @@
 # CHANGELOG
 
+## 3.1.50
+- Sửa: Nhập – xuất theo kho – chuyển tồn kiểm kê sang lô sau (cặp XK CHUYEN_LO + TT TON_DAU) không còn bị tính là nhập/xuất khi lọc theo kỳ.
+- Sửa: Nhập – xuất theo kho – bỏ thanh bộ lọc đã lưu thừa trong từng nhóm hình thức; từ/đến mặc định là đầu và cuối tháng hiện tại.
+- Mới: thanh bộ lọc đã lưu và chip điều kiện cho các màn hình còn lại (Hao hụt theo lô, Tk độ khô, Tra cứu nhiều cấp, Phiếu cân, Đối chiếu liên kho và đối tác, Sổ mượn / trả / trao đổi).
+- Mới: hao hụt vận chuyển lập theo từng phiếu xuất; đồng bộ khi mở app, khi đóng lô và có nút tính lại.
+- Mới: 7 bảng màu giao diện; hàng cha – con trong bảng được định dạng riêng.
+
 ## 3.1.49
 - Mới: Nhập phiếu cân – mục "Ngày ghi sổ theo" có thêm **Ngày tự chọn** (ngoài cân lần 1 / cân lần 2). Ngày này áp cho cả phiếu cân và phiếu kho.
 - Mới: Danh sách phiếu cân hiện thêm cột Ngày cân 1 và Ngày cân 2, đặt sau cột Ngày ghi sổ.

@@ -1,0 +1,51 @@
+name: Release Windows installer
+on:
+  workflow_dispatch:
+    inputs:
+      build_run_id:
+        description: 'ID của lần chạy CI đã build xong bộ cài (job test-build, artifact ban-cai)'
+        required: true
+      commit:
+        description: 'Commit đã build (phải khớp head_sha của lần chạy CI)'
+        required: true
+      version:
+        description: 'Số phiên bản, ví dụ 3.1.50'
+        required: true
+permissions:
+  contents: read
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      BUILD_RUN_ID: ${{ inputs.build_run_id }}
+      BUILD_COMMIT: ${{ inputs.commit }}
+      VERSION: ${{ inputs.version }}
+    steps:
+      - name: Verify successful build of the requested commit
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh api repos/"$GH_REPO"/actions/runs/"$BUILD_RUN_ID" --jq '.head_sha + " " + .conclusion' > build-source.txt
+          test "$(cat build-source.txt)" = "$BUILD_COMMIT success"
+          test -n "$VERSION"
+      - name: Download verified installer build
+        uses: actions/download-artifact@v4
+        with:
+          name: ban-cai
+          path: installers
+          run-id: ${{ inputs.build_run_id }}
+          github-token: ${{ github.token }}
+      - name: Publish installer and portable download
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd installers
+          test -s "KhoDamKeoHAK-Setup-$VERSION.exe"
+          test -s "KhoDamKeoHAK-Portable-$VERSION.exe"
+          sha256sum *.exe > SHA256SUMS.txt
+          gh release create "v$VERSION" *.exe SHA256SUMS.txt --repo "$GH_REPO" --target "$BUILD_COMMIT" --title "Kho Dam Keo HAK v$VERSION - Windows" --notes "Bộ cài Windows 64-bit. Tải KhoDamKeoHAK-Setup-$VERSION.exe để cài đặt, hoặc bản Portable để chạy không cần cài. Đóng gói từ mã nguồn đã kiểm thử trên CI (npm test) ở commit ${BUILD_COMMIT:0:7}. Chưa kiểm tra cài đặt tương tác trên máy người dùng."
