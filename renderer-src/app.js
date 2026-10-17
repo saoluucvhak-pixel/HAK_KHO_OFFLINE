@@ -1765,9 +1765,10 @@ function vcDangCho() {
     .map(r => ({ lo: r.dot, kho: r.kho, ym: r.ngay.slice(0, 7), dm: r.dinhMuc }));
 }
 function vcNhacDinhKy() {
+  if (syncHHPhieu()) { save(); render(); } // mở app: bổ sung hao hụt của các phiếu xuất chưa có phiếu hao hụt
   const now = todayISO();
   if ((S.cfg || {}).vcNhacNgay === now) return;
-  syncHHPhieu(); S.cfg = Object.assign({}, S.cfg, { vcNhacNgay: now }); save();
+  S.cfg = Object.assign({}, S.cfg, { vcNhacNgay: now }); save();
 }
 // Hao hụt vận chuyển tính riêng cho từng phiếu xuất (BDMT phiếu × tỷ lệ mỗi lần bốc xếp)
 function vcBangPhieu(lo) {
