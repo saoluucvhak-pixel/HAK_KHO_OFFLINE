@@ -291,3 +291,10 @@ test('chốt kho lệch: lô đã đóng trôi sổ sau khi chốt → phải b�
   const huy = ck('KQK-2', '2026-10-02', 100, 50).map(p => ({ ...p, deleted: true, deletedReason: 'bb' }));
   assert.deepEqual(E.chotKhoLech([{ ...nhap, bdmt: 50.09 }, ...huy], TH), []);
 });
+
+test('tìm phiếu không dấu: "chot kho" khớp ghi chú "Chốt kho TS"', () => {
+  const SF = require('../renderer-src/smart-filter.js');
+  const hay = SF.hay(['KQK', '2026-04-11', 'Chốt kho TS 11/04/2026']);
+  assert.ok(hay.includes(SF.fold('chot kho')));
+  assert.ok(!hay.includes(SF.fold('chốt xyz')));
+});

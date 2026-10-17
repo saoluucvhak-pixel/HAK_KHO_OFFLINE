@@ -1,6 +1,7 @@
 (function () {
 'use strict';
 const E = window.Engine;
+const SF = window.HAKCore.sf; // lõi bộ lọc thông minh (tìm không dấu, khoảng ngày)
 const NATIVE = !!window.native;
 let lastSavedAt = null, appInfo = null;
 const $ = s => document.querySelector(s);
@@ -972,7 +973,7 @@ function filteredPhieu(ibp) {
   if (PF.kho) rows = rows.filter(p => p.kho === PF.kho);
   if (PF.ht) rows = rows.filter(p => p.hinhThuc === PF.ht);
   if (PF.lv) rows = rows.filter(p => (ibp.get(p.id) || []).some(i => PF.lv === 'any' || i.level === PF.lv));
-  if (PF.q) { const q = PF.q.toLowerCase(); rows = rows.filter(p => [p.soCT, p.ngay, p.dot, p.kho, p.hinhThuc, p.ghiChu, p.mt, p.klGo, p.bdmt, p.src && p.src.row].join(' ').toLowerCase().includes(q)); }
+  if (PF.q) { const q = SF.fold(PF.q); rows = rows.filter(p => SF.hay([p.soCT, p.ngay, p.dot, p.kho, p.hinhThuc, p.ghiChu, p.mt, p.klGo, p.bdmt, p.src && p.src.row]).includes(q)); }
   return rows;
 }
 function bulkDoKho(rows) {
