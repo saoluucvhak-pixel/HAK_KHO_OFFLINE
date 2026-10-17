@@ -1970,7 +1970,7 @@ function syncCanDoiXB() {
 let lastSyncRounds = 0;
 function syncDieuChinh() {
   const chup = () => new Map(S.phieu.filter(p => p.chenhCua || p.nguon === 'CDXB' || p.nguon === 'KQK').map(p => [p.id, { del: !!p.deleted, loai: p.loai, bd: +(p.bdmt || 0).toFixed(2), mt: +(p.mt || 0).toFixed(2), cha: p.chenhCua }]));
-  const A = chup(); let r = 0, tong = 0; for (; r < 30; r++) { const n = syncChenhLech() + syncCanDoiXB() + syncChotKho() + syncHHTuDongN(); tong += n; if (!n) break; } lastSyncRounds = r;
+  const A = chup(); let r = 0, tong = 0; for (; r < 30; r++) { const n = syncChenhLech() + syncCanDoiXB() + syncChotKho() + syncHHPhieu(); tong += n; if (!n) break; } lastSyncRounds = r;
   if (tong) { const B = chup(), PM = new Map(S.phieu.map(p => [p.id, p])), sct = id => (PM.get(id) || {}).soCT || id, ds = [];
     B.forEach((v, k) => { const a = A.get(k); const cha = v.cha ? ` theo ${sct(v.cha)}` : '';
       if (!a || (a.del && !v.del)) ds.push(`+ ${sct(k)}${cha}: ${v.loai === 'TT' ? 'nhập' : 'xuất'} ${f2(v.bd)} BDMT`);
@@ -1979,7 +1979,7 @@ function syncDieuChinh() {
     if (ds.length) log('TU_DONG', null, `Phiếu tự động thay đổi (${ds.length}): ` + ds.slice(0, 40).join('; ') + (ds.length > 40 ? '; …' : '')); }
   return tong;
 }
-function save() { dataVer++; resolvedCache = null; issuesCache = null; if (XEM_LT) return; syncDieuChinh(); syncHHTuDong(); capSoCT(); dirty = true; clearTimeout(saveTimer); saveTimer = setTimeout(saveNow, 300); }
+function save() { dataVer++; resolvedCache = null; issuesCache = null; if (XEM_LT) return; syncDieuChinh(); capSoCT(); dirty = true; clearTimeout(saveTimer); saveTimer = setTimeout(saveNow, 300); }
 const UNDO_KEYS = ['phieu', 'tieuHao', 'kiemKe', 'canXe', 'danhMuc', 'buTruMuon', 'canDoiKhop', 'cfg', 'xacNhanMuon', 'khoaSo'];
 const UNDO_MAX = 30;
 function snapshotUndo() { const o = {}; UNDO_KEYS.forEach(k => (o[k] = S[k] === undefined ? null : S[k]));undo.push(JSON.stringify(o)); if (undo.length > UNDO_MAX) undo.shift(); }
@@ -2272,7 +2272,6 @@ function chotKho() {
       const mo = `Chốt kho ${kho} ${dVN(ngay)}: thực tế ${f2(tmt)} MT / ${f2(tbd)} BDMT − sổ ${f2(so.mt)} MT / ${f2(so.bd)} BDMT${dich !== kho ? ' – chênh BDMT chuyển về ' + dich : ''}${gc ? ' – ' + gc : ''}`;
       log('CHOT_KHO', id0, mo + ` → chênh ${f2(dMT)} MT / ${f2(dBD)} BDMT`); save(); render();
       toast(`Đã chốt kho ${kho}: chênh ${f2(dMT)} MT / ${f2(dBD)} BDMT.`);
-      vcNhacNhoSauChot(dot, kho, ngay);
     } }]);
   const d = document.querySelector('dialog[open]'); d.style.width = 'min(820px,96vw)';
   const up = () => { const so = tonKhoNgay(d.querySelector('#ck_kho').value, d.querySelector('#ck_ngay').value), tmt = E.toNum(d.querySelector('#ck_mt').value) || 0, tbd = E.toNum(d.querySelector('#ck_bd').value) || 0;
@@ -3175,7 +3174,6 @@ function editPhieu(id, loaiNew, tpl, preset) {
       if (tk) window.native.ctAttach({ phieuId: q.id, token: tk }).then(f => { if (f) { q.chungThuFile = f.file; q.chungThuTen = f.name; bump(q); log('DINH_KEM_CT', q.id, f.name); save(); render(); } }).catch(err => toast('Không đính kèm được file chứng thư: ' + (err.message || err)));
     }
     save(); render(); toast(old ? 'Đã lưu thay đổi.' : 'Đã thêm phiếu.');
-    if (q.loai === 'XK' && (cfg().vcHinhThuc || []).includes(q.hinhThuc) && cfg().vcCheDo !== 'TU_DONG') vcNhacNhoSauChot(q.dot, q.kho, q.ngay, 'lưu phiếu xuất');
   } });
   const d = modal(old ? `${old.soCT ? old.soCT + ' · ' : ''}${kieuOf(old)} — ${dVN(p.ngay)}` : `Thêm phiếu ${LOAI[p.loai]}`, body, locked ? [{ label: 'In phiếu', fn: () => { inPhieu([old.id], false); return false; } }, { label: 'Lưu PDF', fn: () => { inPhieu([old.id], true); return false; } }, ...(canNhanBan(old) ? [{ label: 'Nhân bản', fn: () => { setTimeout(() => editPhieu(null, old.loai, old), 0); } }] : []), { label: 'Đóng' }] : btns);
   { const dd = document.querySelector('dialog[open]'); if (dd) { dd.style.width = 'min(920px,96vw)'; const fm = dd.querySelector('.body > .form'); if (fm) fm.classList.add('f2'); } }
@@ -3467,69 +3465,69 @@ function vcDkLo(lo, kho) {
   let w = 0, s = 0; RP().forEach(p => { if (E.isActive(p) && p.loai === 'SX' && p.dot === lo && p.kho === kho && p.doKho > 0 && p.klGo > 0) { s += p.doKho * p.klGo; w += p.klGo; } });
   return w > 0 ? s / w : 0.45;
 }
-function vcNhomThang(lo) {
-  const vc = E.dinhMucVanChuyen(RP().filter(p => p.dot === lo), cfg());
-  const groups = new Map();
-  vc.rows.forEach(r => { const ym = r.ngay.slice(0, 7), k = r.kho + '|' + ym; const g = groups.get(k) || { kho: r.kho, ym, n: 0, bd: 0, dm: 0 }; g.n++; g.bd += r.bdmt; g.dm += r.dinhMuc; groups.set(k, g); });
-  return [...groups.values()].sort((x, y) => (x.kho + x.ym).localeCompare(y.kho + y.ym));
-}
-// Tháng hao hụt vận chuyển đã đến hạn lập phiếu: tháng trước, hoặc tháng này khi còn 6 ngày cuối tháng
-function denHanHH(ym) { const now = todayISO(), ymNay = now.slice(0, 7), ngayNay = Number(now.slice(8, 10)); return ym < ymNay || (ym === ymNay && ngayNay >= 25); }
-function taoPhieuHHVC(lo, g, rate, nguoi) {
-  const r4 = x => Math.round(x * 10000) / 10000;
-  const bd = r4(g.dm), [y, m] = g.ym.split('-').map(Number), ngay = new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10);
-  const dk = vcDkLo(lo, g.kho), mt = bd / dk, id = uid('XK');
-  S.phieu.push({ id, loai: 'XK', ngay, ky: E.kyOf(ngay), dot: lo, kho: g.kho, hinhThuc: 'HH', nguon: 'HAO_HUT_VC', mt, doKho: dk, bdmt: bd, bdmtTay: true, doKhoTheo: 'TAY', trangThai: 'THUC_TE', deleted: false, ghiChu: `Hao hụt vận chuyển ${g.ym} lô ${lo} kho ${g.kho}: ${rate}%/lần bốc xếp × BDMT ${f2(g.bd)} (${g.n} phiếu)`, createdAt: nowStr(), createdBy: nguoi || curUser(), version: 1 });
-  log('THEM', id, `Phiếu hao hụt vận chuyển ${g.ym} lô ${lo} kho ${g.kho}: ${f2(bd)} BDMT`);
-  return id;
-}
-// Bổ sung phiếu hao hụt vận chuyển còn thiếu của các tháng đến hạn (denHan). Không sửa, không lập lại phiếu đã có hoặc đã hủy tay.
-function boSungHHVC({ lo = null, denHan }) {
-  const rate = Number(cfg().haoHutVanChuyen || 0); if (!(rate > 0)) return 0;
-  const lots = lo ? [lo] : [...new Set(RP().filter(p => p.dot && E.isActive(p)).map(p => p.dot))];
+// ---------- Hao hụt vận chuyển theo từng phiếu xuất ----------
+// Mỗi phiếu xuất chở rời kho (cfg.vcHinhThuc) sinh một phiếu hao hụt HH cùng ngày, lô, kho: BDMT = BDMT phiếu × tỷ lệ mỗi lần bốc xếp.
+// Phiếu HH gắn phiếu xuất qua hhCua. Sửa phiếu xuất thì phiếu HH cập nhật theo; xóa phiếu xuất thì phiếu HH bị hủy.
+// Lô đã đóng và ngày đã khóa sổ không đổi. Phiếu HH cũ lập theo tháng của lô đang mở được thay bằng phiếu theo từng phiếu xuất.
+function syncHHPhieu(opts = {}) {
+  const c = cfg(), rate = Number(c.haoHutVanChuyen || 0);
+  if (XEM_LT || !(rate > 0)) return 0;
+  const onlyLo = opts.lo || null, r4 = x => Math.round(x * 10000) / 10000;
+  const mo = p => !daKhoa(p.ngay) && !loDong(p.dot) && (!onlyLo || p.dot === onlyLo);
+  const vc = E.dinhMucVanChuyen(RP(), c), theoPX = new Map();
+  S.phieu.forEach(h => { if (h.nguon === 'HAO_HUT_VC' && h.hhCua) theoPX.set(h.hhCua, h); });
   let n = 0;
-  lots.forEach(l => {
-    if (loDong(l)) return;
-    vcNhomThang(l).forEach(g => {
-      if (!(g.dm > 0.005) || !denHan(g.ym) || vcDaLap(l, g.kho, g.ym)) return;
-      const key = p => p.dot === l && p.kho === g.kho && p.ngay && p.ngay.slice(0, 7) === g.ym;
-      if (S.phieu.some(p => p.nguon === 'HAO_HUT_VC' && p.deleted && key(p))) return;
-      const [y, m] = g.ym.split('-').map(Number), ngay = new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10);
-      if (daKhoa(ngay)) return;
-      taoPhieuHHVC(l, g, rate, 'Tự động bổ sung'); n++;
-    });
+  // 1. phiếu HH theo tháng (chưa gắn phiếu xuất) của lô đang mở: thay bằng phiếu theo từng phiếu xuất
+  S.phieu.forEach(h => { if (h.nguon === 'HAO_HUT_VC' && !h.hhCua && !h.deleted && mo(h)) { h.deleted = true; h.deletedReason = 'Thay bằng phiếu hao hụt theo từng phiếu xuất'; bump(h); n++; } });
+  // 2. tạo mới hoặc cập nhật theo từng phiếu xuất
+  vc.rows.forEach(r => {
+    if (onlyLo && r.dot !== onlyLo) return;
+    const bd = r4(r.dinhMuc), ex = theoPX.get(r.id), sp = S.phieu.find(q => q.id === r.id);
+    if (!sp || !(bd > 0.0001)) return;
+    if (ex) {
+      if (ex.deleted || !mo(ex)) return; // người dùng đã hủy tay, hoặc lô / ngày đã khóa
+      if (Math.abs((ex.bdmt || 0) - bd) > 0.0001 || ex.kho !== r.kho || ex.dot !== r.dot || ex.ngay !== r.ngay) {
+        const dk = vcDkLo(r.dot, r.kho);
+        Object.assign(ex, { ngay: r.ngay, ky: E.kyOf(r.ngay), dot: r.dot, kho: r.kho, mt: bd / dk, doKho: dk, bdmt: bd, ghiChu: hhGhiChu(r, sp, bd, rate) });
+        bump(ex); n++;
+      }
+      return;
+    }
+    if (!mo(sp)) return;
+    taoPhieuHHTheoPX(r, sp, bd, rate); n++;
   });
+  // 3. phiếu HH của phiếu xuất không còn áp dụng: hủy
+  S.phieu.forEach(h => { if (h.nguon === 'HAO_HUT_VC' && h.hhCua && !h.deleted && mo(h) && !vc.rows.some(r => r.id === h.hhCua)) { h.deleted = true; h.deletedReason = 'Phiếu xuất không còn áp dụng hao hụt'; bump(h); n++; } });
   if (n) { dataVer++; resolvedCache = null; issuesCache = null; }
   return n;
 }
-// Nút "Tính lại": đối chiếu toàn bộ phiếu hao hụt vận chuyển với định mức hiện tại (thêm, cập nhật, hủy phiếu không còn áp dụng)
+function hhGhiChu(r, sp, bd, rate) { return `Hao hụt vận chuyển phiếu ${sp.soCT || r.id} (${r.hinhThuc}): ${rate}%/lần bốc xếp × BDMT ${f2(r.bdmt)}`; }
+function taoPhieuHHTheoPX(r, sp, bd, rate) {
+  const dk = vcDkLo(r.dot, r.kho), id = uid('XK');
+  S.phieu.push({ id, loai: 'XK', ngay: r.ngay, ky: E.kyOf(r.ngay), dot: r.dot, kho: r.kho, hinhThuc: 'HH', nguon: 'HAO_HUT_VC', hhCua: r.id, mt: bd / dk, doKho: dk, bdmt: bd, bdmtTay: true, doKhoTheo: 'TAY', trangThai: 'THUC_TE', deleted: false, ghiChu: hhGhiChu(r, sp, bd, rate), createdAt: nowStr(), createdBy: 'Tự động theo phiếu xuất', version: 1 });
+  log('THEM', id, `Hao hụt vận chuyển phiếu ${sp.soCT || r.id}: ${f2(bd)} BDMT`);
+  return id;
+}
+// Nút "Tính lại": đối chiếu lại toàn bộ phiếu hao hụt với các phiếu xuất hiện tại
 function tinhLaiHHVC() {
   if (!(Number(cfg().haoHutVanChuyen || 0) > 0)) return toast('Chưa đặt tỷ lệ hao hụt vận chuyển (Cài đặt).');
   const snap = () => new Map(S.phieu.filter(p => p.nguon === 'HAO_HUT_VC').map(p => [p.id, (p.deleted ? 'X' : '') + (p.bdmt || 0).toFixed(4)]));
-  const truoc = snap(); syncHHTuDong(true);
+  const truoc = snap(); syncHHPhieu();
   let tao = 0, doi = 0, huy = 0;
   snap().forEach((v, k) => { const t = truoc.get(k); if (t === undefined) { if (!v.startsWith('X')) tao++; } else if (t !== v) { if (v.startsWith('X')) huy++; else doi++; } });
-  dataVer++; resolvedCache = null; issuesCache = null; save(); render();
+  save(); render();
   toast(`Đã tính lại hao hụt vận chuyển: thêm ${tao}, cập nhật ${doi}, hủy ${huy} phiếu.`);
 }
-function vcDaLap(lo, kho, ym) { return S.phieu.some(p => p.hinhThuc === 'HH' && p.dot === lo && p.kho === kho && p.ngay && p.ngay.slice(0, 7) === ym && E.isActive(p)); }
-function vcBangThang(lo) {
-  const rate = Number(cfg().haoHutVanChuyen || 0);
-  const rows = vcNhomThang(lo);
-  if (!rows.length) return '';
-  let tN = 0, tBd = 0, tDm = 0, chua = 0;
-  const body = rows.map(g => {
-    const exist = S.phieu.find(p => p.hinhThuc === 'HH' && p.dot === lo && p.kho === g.kho && p.ngay && p.ngay.slice(0, 7) === g.ym && E.isActive(p));
-    const canLap = rate > 0 && g.dm > 0.005 && !exist && cfg().vcCheDo !== 'TU_DONG';
-    if (canLap) chua++;
-    tN += g.n; tBd += g.bd; tDm += g.dm;
-    const act = exist ? `<span class="muted">Đã lập: ${esc(exist.id)}</span>` : (canLap ? `<button class="btn" onclick="lapPhieuHHVC('${esc(lo)}','${esc(g.kho)}','${g.ym}')">Lập phiếu xuất hao hụt</button>` : '<span class="muted">—</span>');
-    return `<tr><td>${esc(g.ym)}</td><td>${esc(g.kho)}</td><td class="num">${g.n}</td><td class="num">${f2(g.bd)}</td><td class="num"><b>${f2(g.dm)}</b></td><td>${act}</td></tr>`;
-  }).join('');
-  const total = `<tr class="total"><td colspan="2"><b>Cộng ${rows.length} dòng</b></td><td class="num"><b>${tN}</b></td><td class="num"><b>${f2(tBd)}</b></td><td class="num"><b>${f2(tDm)}</b></td><td class="muted">${chua ? chua + ' dòng chưa lập' : 'đã lập đủ'}</td></tr>`;
-  const nut = (rate > 0 && chua ? `<button class="btn pri" onclick="lapTatCaHHVC('${esc(lo)}')">Lập tất cả ${chua} phiếu chưa lập</button>` : '') + (rate > 0 ? ' <button class="btn" onclick="tinhLaiHHVC()" title="Đối chiếu lại toàn bộ phiếu hao hụt vận chuyển với định mức hiện tại">Tính lại hao hụt vận chuyển</button>' : '');
-  return `<div class="panel"><header><h2>Hao hụt vận chuyển theo tháng · lô ${esc(lo)}</h2><span style="display:flex;gap:10px;align-items:center"><span class="muted" style="font-size:12.5px">Tỷ lệ ${E.fmt(rate, 2)}% BDMT mỗi lần bốc xếp (Cài đặt)</span>${nut}</span></header>
-    <div style="overflow:auto;margin:8px 16px 14px"><table><thead><tr><th>Tháng</th><th>Kho</th><th class="num">Số phiếu</th><th class="num">BDMT áp dụng</th><th class="num">Hao hụt định mức (BDMT)</th><th>Phiếu xuất hao hụt</th></tr></thead><tbody>${body}${total}</tbody></table></div></div>`;
+// Phiếu xuất đang áp dụng hao hụt mà chưa có phiếu hao hụt (lô đang mở). Bình thường bằng 0 vì phiếu được lập tự động.
+function vcDangCho() {
+  if (!(Number(cfg().haoHutVanChuyen || 0) > 0)) return [];
+  return E.dinhMucVanChuyen(RP(), cfg()).rows.filter(r => r.dinhMuc > 0.0001 && !loDong(r.dot) && !S.phieu.some(h => h.hhCua === r.id && !h.deleted))
+    .map(r => ({ lo: r.dot, kho: r.kho, ym: r.ngay.slice(0, 7), dm: r.dinhMuc }));
+}
+function vcNhacDinhKy() {
+  const now = todayISO();
+  if ((S.cfg || {}).vcNhacNgay === now) return;
+  syncHHPhieu(); S.cfg = Object.assign({}, S.cfg, { vcNhacNgay: now }); save();
 }
 // Hao hụt vận chuyển tính riêng cho từng phiếu xuất (BDMT phiếu × tỷ lệ mỗi lần bốc xếp)
 function vcBangPhieu(lo) {
@@ -3539,92 +3537,11 @@ function vcBangPhieu(lo) {
   const byId = new Map(S.phieu.map(p => [p.id, p]));
   const rows = [...vc.rows].sort((a, b) => (a.ngay + a.kho).localeCompare(b.ngay + b.kho));
   const body = rows.map(r => { const p = byId.get(r.id) || {}, ym = (r.ngay || '').slice(0, 7);
-    const lap = S.phieu.find(q => q.hinhThuc === 'HH' && q.dot === lo && q.kho === r.kho && q.ngay && q.ngay.slice(0, 7) === ym && E.isActive(q));
-    return `<tr class="click" data-id="${r.id}"><td>${dVN(r.ngay)}</td><td><b>${esc(p.soCT || '')}</b></td><td>${esc(r.kho)}</td><td>${esc(r.hinhThuc)}</td><td class="num">${f2(r.bdmt)}</td><td class="num">${f2(r.dinhMuc)}</td><td>${lap ? `<span class="muted">Tháng ${esc(ym)}: ${esc(lap.id)}</span>` : '<span class="muted">Chưa lập phiếu tháng</span>'}</td></tr>`; }).join('');
-  return `<div class="panel"><header><h2>Hao hụt vận chuyển theo từng phiếu xuất · lô ${esc(lo)}</h2><span class="muted" style="font-size:12.5px">Tỷ lệ ${E.fmt(rate, 2)}% BDMT mỗi lần bốc xếp · ${rows.length} phiếu</span></header>
-    <div class="tw" style="max-height:340px"><table class="g compact"><thead><tr><th>Ngày</th><th>Số chứng từ</th><th>Kho</th><th>Hình thức</th><th class="num">BDMT phiếu</th><th class="num">Hao hụt (BDMT)</th><th>Phiếu hao hụt tháng</th></tr></thead>
+    const lap = S.phieu.find(q => q.hhCua === r.id && !q.deleted);
+    return `<tr class="click" data-id="${r.id}"><td>${dVN(r.ngay)}</td><td><b>${esc(p.soCT || '')}</b></td><td>${esc(r.kho)}</td><td>${esc(r.hinhThuc)}</td><td class="num">${f2(r.bdmt)}</td><td class="num">${f2(r.dinhMuc)}</td><td>${lap ? `<span class="muted">${esc(lap.id)}</span>` : (p.deleted ? '<span class="muted">Đã hủy tay</span>' : '<span class="muted">Chưa có</span>')}</td></tr>`; }).join('');
+  return `<div class="panel"><header><h2>Hao hụt vận chuyển theo từng phiếu xuất · lô ${esc(lo)}</h2><span style="display:flex;gap:10px;align-items:center"><span class="muted" style="font-size:12.5px">Tỷ lệ ${E.fmt(rate, 2)}% BDMT mỗi lần bốc xếp · ${rows.length} phiếu</span><button class="btn" onclick="tinhLaiHHVC()" title="Đối chiếu lại toàn bộ phiếu hao hụt với các phiếu xuất hiện tại">Tính lại hao hụt vận chuyển</button></span></header>
+    <div class="tw" style="max-height:340px"><table class="g compact"><thead><tr><th>Ngày</th><th>Số chứng từ</th><th>Kho</th><th>Hình thức</th><th class="num">BDMT phiếu</th><th class="num">Hao hụt (BDMT)</th><th>Phiếu hao hụt</th></tr></thead>
     <tbody>${body}</tbody><tfoot><tr><td colspan="4"><b>Cộng</b></td><td class="num"><b>${f2(vc.bdmtTong)}</b></td><td class="num"><b>${f2(vc.tong)}</b></td><td></td></tr></tfoot></table></div></div>`;
-}
-function lapTatCaHHVC(lo) {
-  const rate = Number(cfg().haoHutVanChuyen || 0);
-  const r4 = x => Math.round(x * 10000) / 10000;
-  const cho = vcNhomThang(lo).filter(g => g.dm > 0.005 && !vcDaLap(lo, g.kho, g.ym));
-  if (!(rate > 0) || !cho.length) return toast('Không còn tháng nào cần lập phiếu hao hụt.');
-  const tong = cho.reduce((a, g) => a + r4(g.dm), 0);
-  const ds = cho.map(g => `<tr><td>${esc(g.ym)}</td><td>${esc(g.kho)}</td><td class="num">${f2(r4(g.dm))}</td></tr>`).join('');
-  modal('Lập phiếu hao hụt vận chuyển – tất cả tháng', `<p>Lô <b>${esc(lo)}</b>: sẽ lập <b>${cho.length}</b> phiếu hình thức HH, tổng BDMT <b>${f2(tong)}</b>.</p><div style="max-height:260px;overflow:auto"><table class="g compact"><thead><tr><th>Tháng</th><th>Kho</th><th class="num">BDMT hao</th></tr></thead><tbody>${ds}</tbody></table></div><p class="muted">Mỗi phiếu ghi ngày cuối tháng và làm giảm tồn kho lô tại kho tương ứng. Tháng đã có phiếu sẽ không lập lại.</p>`,
-    [{ label: 'Hủy' }, { label: 'Lập ' + cho.length + ' phiếu', cls: 'primary', fn: () => {
-      cho.forEach(g => taoPhieuHHVC(lo, g, rate));
-      save(); render(); toast(`Đã lập ${cho.length} phiếu hao hụt vận chuyển.`);
-    } }]);
-}
-// Nhắc tự động khi chốt kho: liệt kê các tháng đã có hao hụt vận chuyển nhưng chưa lập phiếu xuất
-function vcNhacNhoSauChot(lo, kho, ngay, viec = 'chốt kho') {
-  if (!(Number(cfg().haoHutVanChuyen || 0) > 0) || cfg().vcCheDo === 'TU_DONG') return;
-  const vc = E.dinhMucVanChuyen(RP().filter(p => p.dot === lo && p.kho === kho), cfg());
-  const byYm = new Map();
-  vc.rows.forEach(r => { const ym = r.ngay.slice(0, 7); byYm.set(ym, (byYm.get(ym) || 0) + r.dinhMuc); });
-  const ymChot = ngay.slice(0, 7);
-  const chua = [...byYm.entries()].filter(([ym, dm]) => dm > 0.005 && ym <= ymChot && !S.phieu.some(p => p.hinhThuc === 'HH' && p.dot === lo && p.kho === kho && p.ngay && p.ngay.slice(0, 7) === ym && E.isActive(p))).sort((x, y) => x[0].localeCompare(y[0]));
-  if (!chua.length) return;
-  const tong = chua.reduce((s, x) => s + x[1], 0);
-  const list = chua.map(([ym, dm]) => `<tr><td>${esc(ym)}</td><td class="num"><b>${f2(dm)}</b> BDMT</td></tr>`).join('');
-  modal('Nhắc: hao hụt vận chuyển chưa lập phiếu', `<p>Vừa ${viec} <b>${esc(kho)}</b> (lô <b>${esc(lo)}</b>, ngày ${dVN(ngay)}). Còn <b>${chua.length}</b> tháng hao hụt vận chuyển chưa có phiếu xuất, tổng <b>${f2(tong)}</b> BDMT:</p>
-    <table><thead><tr><th>Tháng</th><th class="num">Hao hụt định mức</th></tr></thead><tbody>${list}</tbody></table>
-    <p class="muted" style="font-size:12.5px">Bấm "Mở màn hình hao hụt" để xem và lập từng phiếu. Phần mềm không tự lập phiếu xuất khi chưa được xác nhận.</p>`,
-    [{ label: 'Để sau' }, { label: 'Mở màn hình hao hụt', cls: 'primary', fn: () => { HH.lo = lo; HH.kho = kho; location.hash = '#hao-hut'; } }]);
-}
-// Danh sách hao hụt vận chuyển chưa lập phiếu: tháng đã qua, hoặc tháng hiện tại khi còn 6 ngày cuối tháng
-function vcDangCho() {
-  if (!(Number(cfg().haoHutVanChuyen || 0) > 0)) return [];
-  const pairs = new Map();
-  RP().forEach(p => { if (E.isActive(p) && p.dot && p.kho) pairs.set(p.dot + '|' + p.kho, [p.dot, p.kho]); });
-  const out = [];
-  for (const [lo, kho] of pairs.values()) {
-    const vc = E.dinhMucVanChuyen(RP().filter(p => p.dot === lo && p.kho === kho), cfg());
-    const byYm = new Map();
-    vc.rows.forEach(r => { const ym = r.ngay.slice(0, 7); byYm.set(ym, (byYm.get(ym) || 0) + r.dinhMuc); });
-    for (const [ym, dm] of byYm) {
-      if (!(dm > 0.005)) continue;
-      if (!denHanHH(ym)) continue;
-      if (S.phieu.some(p => p.hinhThuc === 'HH' && p.dot === lo && p.kho === kho && p.ngay && p.ngay.slice(0, 7) === ym && E.isActive(p))) continue;
-      out.push({ lo, kho, ym, dm });
-    }
-  }
-  return out.sort((x, y) => (x.ym + x.lo + x.kho).localeCompare(y.ym + y.lo + y.kho));
-}
-// Nhắc định kỳ: mỗi ngày tối đa một lần khi mở app, cho đến khi các tháng đến hạn đã được lập phiếu
-function vcNhacDinhKy() {
-  const now = todayISO();
-  if ((S.cfg || {}).vcNhacNgay === now) return;
-  boSungHHVC({ denHan: denHanHH }); // mỗi ngày bổ sung phiếu còn thiếu của các tháng đã đến hạn
-  S.cfg = Object.assign({}, S.cfg, { vcNhacNgay: now }); save();
-  const cho = vcDangCho();
-  if (!cho.length) return;
-  const tong = cho.reduce((s, x) => s + x.dm, 0);
-  const list = cho.map(x => `<tr><td>${esc(x.lo)}</td><td>${esc(x.kho)}</td><td>${esc(x.ym)}</td><td class="num"><b>${f2(x.dm)}</b> BDMT</td></tr>`).join('');
-  modal('Nhắc: hao hụt vận chuyển cần lập phiếu', `<p>Còn <b>${cho.length}</b> tháng hao hụt vận chuyển chưa có phiếu xuất, tổng <b>${f2(tong)}</b> BDMT:</p>
-    <table><thead><tr><th>Lô</th><th>Kho</th><th>Tháng</th><th class="num">Hao hụt định mức</th></tr></thead><tbody>${list}</tbody></table>
-    <p class="muted" style="font-size:12.5px">Nhắc này hiện mỗi ngày mở app cho tới khi lập phiếu. Phần mềm không tự lập phiếu xuất.</p>`,
-    [{ label: 'Để sau' }, { label: 'Mở màn hình hao hụt', cls: 'primary', fn: () => { HH.lo = cho[0].lo; HH.kho = cho[0].kho; location.hash = '#hao-hut'; } }]);
-}
-function lapPhieuHHVC(lo, kho, ym) {
-  const rate = Number(cfg().haoHutVanChuyen || 0);
-  const vc = E.dinhMucVanChuyen(RP().filter(p => p.dot === lo && p.kho === kho && p.ngay && p.ngay.slice(0, 7) === ym), cfg());
-  const bd = Math.round(vc.tong * 10000) / 10000;
-  if (!(bd > 0)) { toast('Không có hao hụt vận chuyển để lập.'); return; }
-  if (S.phieu.some(p => p.hinhThuc === 'HH' && p.dot === lo && p.kho === kho && p.ngay && p.ngay.slice(0, 7) === ym && E.isActive(p))) { toast('Đã có phiếu hao hụt tháng này.'); return; }
-  const [y, m] = ym.split('-').map(Number); const ngay = new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10);
-  const dk = vcDkLo(lo, kho), mt = bd / dk;
-  modal('Lập phiếu xuất hao hụt vận chuyển', `<p>Lô <b>${esc(lo)}</b>, kho <b>${esc(kho)}</b>, tháng <b>${esc(ym)}</b>.</p>
-    <p>Định mức ${E.fmt(rate, 2)}% BDMT mỗi lần bốc xếp, áp dụng cho ${vc.rows.length} phiếu TC / TTXB / xuất mượn (BDMT áp dụng ${f2(vc.bdmtTong)}).</p>
-    <p>Phiếu sẽ có: ngày ${dVN(ngay)}, hình thức HH, BDMT <b>${f2(bd)}</b>, MT ước tính ${f2(mt)} (độ khô ${E.fmt(dk, 4)} lấy theo lô). Phiếu này làm giảm tồn kho lô tại kho ${esc(kho)}.</p>`,
-    [{ label: 'Hủy' }, { label: 'Lập phiếu', cls: 'primary', fn: () => {
-      const id = uid('XK');
-      S.phieu.push({ id, loai: 'XK', ngay, ky: E.kyOf(ngay), dot: lo, kho, hinhThuc: 'HH', nguon: 'HAO_HUT_VC', mt, doKho: dk, bdmt: bd, bdmtTay: true, doKhoTheo: 'TAY', trangThai: 'THUC_TE', deleted: false, ghiChu: `Hao hụt vận chuyển ${ym} lô ${lo} kho ${kho}: ${rate}%/lần bốc xếp × BDMT ${f2(vc.bdmtTong)} (${vc.rows.length} phiếu)`, createdAt: nowStr(), createdBy: curUser(), version: 1 });
-      log('THEM', id, `Phiếu hao hụt vận chuyển ${ym} lô ${lo} kho ${kho}: ${f2(bd)} BDMT`);
-      save(); render(); toast('Đã lập phiếu hao hụt vận chuyển.');
-    } }]);
 }
 VIEWS['hao-hut'] = {
   html() {
@@ -3634,7 +3551,6 @@ VIEWS['hao-hut'] = {
     return `<div class="panel"><div class="bar-f"><label>Lô <select id="hh_lo">${los.map(l => `<option ${l === HH.lo ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></label><select id="hh_kho"><option value="">Mọi kho</option>${lists().kho.map(k => `<option ${k === HH.kho ? 'selected' : ''}>${esc(k)}</option>`).join('')}</select>
       <span class="muted" style="font-size:12.5px">Định mức hao hụt ${E.fmt(res[0] ? res[0].dm : (cfg().haoHutDinhMuc ?? 0.3), 2)}% BDMT tồn / tháng (Cài đặt). Hao hụt thực chỉ có sau kiểm kê lô (phiếu kết quả lô), được phân bổ về từng tháng theo tồn bình quân × số ngày tồn. Lô ${esc(HH.lo)}: ${lo.trangThai === 'DONG' ? 'đã đóng' : lo.trangThai === 'KIEM_KE' ? 'đang kiểm kê' : 'đang mở'}.</span></div></div>
     ${(() => { const vc = E.dinhMucVanChuyen(RP().filter(p => p.dot === HH.lo), cfg()); return `<div class="panel"><header><h2>Định mức hao hụt vận chuyển · lô ${esc(HH.lo)}</h2><span class="lv TRUNG_BINH">${E.fmt(vc.rate, 2)}% BDMT / lần bốc xếp</span></header><div class="ledger" style="grid-template-columns:repeat(3,minmax(0,1fr));margin:12px 16px"><div><small>BDMT áp dụng (TC, TTXB, xuất mượn)</small><strong>${f2(vc.bdmtTong)}</strong><em>BDMT · ${vc.rows.length} phiếu</em></div><div><small>Định mức vận chuyển</small><strong>${f2(vc.tong)}</strong><em>BDMT</em></div><div><small>Phạm vi</small><strong>TC · TTXB · MUON_*</strong><em>XB không tính</em></div></div></div>`; })()}
-    ${vcBangThang(HH.lo)}
     ${vcBangPhieu(HH.lo)}
     ${res.map(r => `<div class="panel"><header><h2>Lô ${esc(r.lo)} · kho ${esc(r.kho)}</h2>${r.kiemKe ? `<span class="lv ${r.hh > r.tDM + 0.005 ? 'CAO' : 'THAP'}">${r.hh > r.tDM + 0.005 ? 'Vượt định mức' : 'Trong định mức'}</span>` : '<span class="lv TRUNG_BINH">Chưa kiểm kê – chỉ có định mức dự kiến</span>'}</header>
       <div class="ledger" style="grid-template-columns:repeat(5,minmax(0,1fr));margin:12px 16px">
@@ -4626,7 +4542,7 @@ VIEWS['cai-dat'] = {
       <label for="c_tdcl" hidden>Tự động phiếu chênh lệch</label><label hidden><input type="checkbox" id="c_tdcl" ${c.tuDongChenhLech === true ? 'checked' : ''}></label><input type="date" id="c_tdtn" value="${c.tuDongTuNgay || ''}" hidden>
       <label for="c_hhdm">Định mức hao hụt (% BDMT tồn / tháng)</label><input type="text" inputmode="decimal" id="c_hhdm" value="${c.haoHutDinhMuc ?? 0.3}">
       <label for="c_hhvc">Định mức hao hụt vận chuyển (% BDMT mỗi lần bốc xếp)</label><input type="text" inputmode="decimal" id="c_hhvc" value="${c.haoHutVanChuyen ?? 0}">
-      <label>Cách lập phiếu hao hụt vận chuyển</label><div><label><input type="radio" name="c_vccd" value="THU_CONG" ${(c.vcCheDo || 'THU_CONG') !== 'TU_DONG' ? 'checked' : ''}> Thủ công định kỳ (nhắc, bấm lập từng tháng hoặc lập tất cả)</label><br><label><input type="radio" name="c_vccd" value="TU_DONG" ${c.vcCheDo === 'TU_DONG' ? 'checked' : ''}> Tự động khi lập phiếu (cập nhật phiếu hao hụt của tháng mỗi khi lưu phiếu áp dụng)</label></div>
+      <label>Hao hụt vận chuyển</label><div class="muted" style="font-size:12.5px">Lập tự động theo từng phiếu xuất: mỗi phiếu xuất chở rời kho sinh một phiếu hao hụt cùng ngày, lô và kho. Sửa hoặc xóa phiếu xuất thì phiếu hao hụt được cập nhật theo.</div>
       <label>Phiếu áp dụng định mức vận chuyển <span class="muted">(bắt buộc chọn khi định mức &gt; 0)</span></label><div>${['TC', 'TTXB', 'MUON_DN', 'MUON_QS', 'MUON_QC', 'MUON_DH'].map(ma => `<label style="margin-right:12px"><input type="checkbox" class="c_vcht" value="${ma}" ${(c.vcHinhThuc || ['TC', 'TTXB', 'MUON_DN', 'MUON_QS', 'MUON_QC', 'MUON_DH']).includes(ma) ? 'checked' : ''}> ${ma} – ${esc(htTen(ma))}</label>`).join('')}</div>
       <label for="c_cxa">Xuất vượt tồn</label><select id="c_cxa">${[['CANH_BAO', 'Cảnh báo – bấm Lưu lần nữa mới ghi'], ['CHAN', 'Chặn – không cho ghi'], ['KHONG', 'Không kiểm tra']].map(([v, t]) => `<option value="${v}" ${(c.xuatVuot || (c.chanXuatAm === false ? 'KHONG' : 'CANH_BAO')) === v ? 'selected' : ''}>${t}</option>`).join('')}</select>
       <label for="c_clc">Chặn ghi sổ khi lỗi mức Cao</label><label><input type="checkbox" id="c_clc" ${c.chanLoiCao !== false ? 'checked' : ''}> Độ khô ngoài khoảng, thiếu tỷ lệ tiêu hao… (tắt khi đang chuyển dữ liệu cũ)</label>
@@ -4669,7 +4585,7 @@ VIEWS['cai-dat'] = {
     ltBind();
     $('#c_save').onclick = () => {
       const n = s => E.toNum($(s).value);
-      const vcRate = E.toNum($('#c_hhvc').value) || 0, vcHt = [...document.querySelectorAll('.c_vcht:checked')].map(e => e.value), vcCd = (document.querySelector('input[name="c_vccd"]:checked') || {}).value || 'THU_CONG';
+      const vcRate = E.toNum($('#c_hhvc').value) || 0, vcHt = [...document.querySelectorAll('.c_vcht:checked')].map(e => e.value), vcCd = 'TU_DONG';
       if (vcRate > 0 && !vcHt.length) { toast('Chọn ít nhất một hình thức phiếu áp dụng định mức hao hụt vận chuyển.'); return; }
       S.cfg = Object.assign({}, S.cfg, { doKhoMin: n('#c_min'), doKhoMax: n('#c_max'), dkTol: n('#c_dk'), pairDayTol: n('#c_day'), diffTol: n('#c_tol'), dkChenhLo: n('#c_dkcl'), dcNguong: (n('#c_dcn') || 0) / 100, muonDungSai: n('#c_mds'), tonLauNgay: n('#c_tl'), chanLoiCao: $('#c_clc').checked, xuatVuot: $('#c_cxa').value, haoHutDinhMuc: E.toNum($('#c_hhdm').value) ?? 0.3, haoHutVanChuyen: E.toNum($('#c_hhvc').value) ?? 0, vcCheDo: vcCd, vcHinhThuc: vcHt, tuDongChenhLech: $('#c_tdcl').checked, tuDongTuNgay: $('#c_tdtn').value || todayISO() });
       log('CAU_HINH', null, JSON.stringify(S.cfg)); save(); render(); toast('Đã lưu quy tắc.');
@@ -5924,7 +5840,7 @@ function finalizeLo(ma) {
   const lo = loOf(ma); if (!lo || !lo.kiemKe) return;
   const kq = S.phieu.filter(p => !p.deleted && p.nguon === 'KQL' && p.kqlLo === ma);
   if (kq.some(p => p.trangThai !== 'THUC_TE')) return;
-  boSungHHVC({ lo: ma, denHan: ym => ym <= lo.kiemKe.ngay.slice(0, 7) }); // trước khi khóa: bổ sung hao hụt vận chuyển còn thiếu của lô
+  syncHHPhieu({ lo: ma }); // trước khi khóa: hao hụt vận chuyển của các phiếu xuất trong lô được đồng bộ
   const kk = lo.kiemKe, loSau = kk.loSau;
   if (!loOf(loSau)) S.danhMuc.lo.push({ ma: loSau, ten: 'Lô ' + loSau, ngayMo: kk.ngay, trangThai: 'MO' });
   for (const r of kk.rows) {
@@ -7278,38 +7194,9 @@ async function init() {
   render();
 }
 // nút trong bảng gọi bằng onclick nên phải là thuộc tính của window (app nằm trong IIFE)
-window.lapPhieuHHVC = lapPhieuHHVC; window.lapTatCaHHVC = lapTatCaHHVC; window.tinhLaiHHVC = tinhLaiHHVC;
-window.__app = { finalizeLo, boSungHHVC, vcNhacDinhKy, tinhLaiHHVC, vcDangCho, chotKhoCanhBao, vcDangCho, cfg, setLK: o => Object.assign(LK, o), chayThuCap, lkCap, lkSoSanh, taoPhieuTuChungThu, pmPhieuXuat, pmKeHoach, nhapPhieuMuonFile, xuatPhieuMuon, ltKiemTra, thucHienLuuTru, khoiPhucLo, xemLuuTru, thoatXemLT, gopNam, smData, get XEM_LT() { return XEM_LT; }, doiSoatNhanh, syncChotKho, nhomChot, chotKho, tonKhoNgay, kiemTraBaoToan, syncDieuChinh, tinhLaiKetQuaLo, kiemTraChongLan, rounds: () => lastSyncRounds, get S() { return S; }, render, save, saveNow, log, editPhieu, bulkHT, counterpartMap, handleKhoImport, handleCanImport, E };
+window.tinhLaiHHVC = tinhLaiHHVC;
+window.__app = { finalizeLo, syncHHPhieu, vcNhacDinhKy, tinhLaiHHVC, vcDangCho, chotKhoCanhBao, vcDangCho, cfg, setLK: o => Object.assign(LK, o), chayThuCap, lkCap, lkSoSanh, taoPhieuTuChungThu, pmPhieuXuat, pmKeHoach, nhapPhieuMuonFile, xuatPhieuMuon, ltKiemTra, thucHienLuuTru, khoiPhucLo, xemLuuTru, thoatXemLT, gopNam, smData, get XEM_LT() { return XEM_LT; }, doiSoatNhanh, syncChotKho, nhomChot, chotKho, tonKhoNgay, kiemTraBaoToan, syncDieuChinh, tinhLaiKetQuaLo, kiemTraChongLan, rounds: () => lastSyncRounds, get S() { return S; }, render, save, saveNow, log, editPhieu, bulkHT, counterpartMap, handleKhoImport, handleCanImport, E };
 init();
-// Chế độ tự động: mỗi tháng có hao hụt vận chuyển có đúng một phiếu HH tự động (nguon HAO_HUT_VC), cập nhật theo phiếu áp dụng
-// Hao hụt vận chuyển tự động đổi BDMT sổ kho, nên nằm trong vòng đồng bộ: trả 1 nếu có thay đổi
-function syncHHTuDongN() {
-  const sig = () => S.phieu.filter(p => p.nguon === 'HAO_HUT_VC').map(p => p.id + '|' + !!p.deleted + '|' + (p.bdmt || 0)).join(';');
-  const truoc = sig(); syncHHTuDong(); return sig() === truoc ? 0 : 1;
-}
-function syncHHTuDong(force) {
-  const c = cfg();
-  if (XEM_LT || (!force && c.vcCheDo !== 'TU_DONG') || !(Number(c.haoHutVanChuyen || 0) > 0)) return;
-  const r4 = x => Math.round(x * 10000) / 10000;
-  const vc = E.dinhMucVanChuyen(RP(), c), g = new Map();
-  vc.rows.forEach(r => { const ym = r.ngay.slice(0, 7), k = r.dot + '|' + r.kho + '|' + ym; const x = g.get(k) || { dot: r.dot, kho: r.kho, ym, n: 0, bd: 0, dm: 0 }; x.n++; x.bd += r.bdmt; x.dm += r.dinhMuc; g.set(k, x); });
-  const key = p => p.dot + '|' + p.kho + '|' + ((p.ngay || '').slice(0, 7));
-  const auto = S.phieu.filter(p => p.nguon === 'HAO_HUT_VC' && !p.deleted && E.isActive(p));
-  const seen = new Set();
-  g.forEach(x => {
-    const k = x.dot + '|' + x.kho + '|' + x.ym; seen.add(k);
-    const bd = r4(x.dm), ex = auto.find(p => key(p) === k);
-    if (bd <= 0.0001) { if (ex) { ex.deleted = true; log('TU_DONG_HH', ex.id, `Hủy phiếu hao hụt ${x.ym} lô ${x.dot} kho ${x.kho}: không còn BDMT áp dụng`); } return; }
-    const dk = vcDkLo(x.dot, x.kho), mt = bd / dk, ghi = `Tự động: hao hụt vận chuyển ${x.ym} lô ${x.dot} kho ${x.kho}: ${c.haoHutVanChuyen}%/lần bốc xếp × BDMT ${f2(x.bd)} (${x.n} phiếu)`;
-    if (ex) { if (Math.abs(ex.bdmt - bd) > 0.0001) { ex.bdmt = bd; ex.mt = mt; ex.doKho = dk; ex.ghiChu = ghi; ex.version = (ex.version || 1) + 1; log('TU_DONG_HH', ex.id, `Cập nhật phiếu hao hụt ${x.ym} lô ${x.dot} kho ${x.kho}: ${f2(bd)} BDMT`); } return; }
-    // phiếu tự động đã bị người dùng hủy tay thì không tạo lại
-    if (S.phieu.some(p => p.nguon === 'HAO_HUT_VC' && p.deleted && key(p) === k)) return;
-    const [y, m] = x.ym.split('-').map(Number), ngay = new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10), id = uid('XK');
-    S.phieu.push({ id, loai: 'XK', ngay, ky: E.kyOf(ngay), dot: x.dot, kho: x.kho, hinhThuc: 'HH', nguon: 'HAO_HUT_VC', mt, doKho: dk, bdmt: bd, bdmtTay: true, doKhoTheo: 'TAY', trangThai: 'THUC_TE', deleted: false, ghiChu: ghi, createdAt: nowStr(), createdBy: curUser(), version: 1 });
-    log('TU_DONG_HH', id, `Tạo phiếu hao hụt ${x.ym} lô ${x.dot} kho ${x.kho}: ${f2(bd)} BDMT`);
-  });
-  auto.forEach(p => { if (!seen.has(key(p)) && !p.deleted) { p.deleted = true; log('TU_DONG_HH', p.id, `Hủy phiếu hao hụt ${p.ngay.slice(0, 7)} lô ${p.dot} kho ${p.kho}: không còn phiếu áp dụng trong tháng`); } });
-}
 
 })();
 </script>
