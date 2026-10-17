@@ -299,35 +299,29 @@ dialog footer{background:transparent}
 .form.f2 .full{grid-column:1/-1}
 .form.f2 > label{color:var(--ink2);font-size:12.5px;font-weight:600}
 @media (max-width:900px){.form.f2{grid-template-columns:140px minmax(0,1fr)}}
-/* ===== Bảng màu (skin) — 4 bảng, mỗi bảng sáng/tối; mặc định luxe (V10.3). Chọn ở nút "Bảng màu" trên thanh trên. ===== */
-html[data-skin="luxe"]{--pri:#1d3a63;--pri-h:#142b4b;--pri-bg:rgba(29,58,99,.10);--pri-ink:#1d3a63;--accent:#b8903f;--accent-bg:rgba(184,144,63,.14);--on-pri:#fff;
-  --bg:#f5f2ec;--panel:#fffefb;--line:#e5dfd1;--line2:#eee9dc;--line3:#d5cdbb;--ink:#1a2130;--ink2:#756f63;--ink3:#9a9384;--head:#f1ece0;--hover:#f6f1e5;--preview:#e5dfd1;
-  --side-grad:linear-gradient(180deg,#0f1b33 0%,#0a1220 100%);--side-ink:#c8cfdc;--side-hi:#f1dfb4}
-html[data-skin="luxe"][data-theme="dark"]{--pri:#d4b06a;--pri-h:#e3c88f;--pri-bg:rgba(212,176,106,.16);--pri-ink:#e3c88f;--accent:#d4b06a;--accent-bg:rgba(212,176,106,.16);--on-pri:#1b1405;
-  --bg:#0b101a;--panel:#121926;--line:#232c3d;--line2:#1b2434;--line3:#344058;--ink:#e8e6df;--ink2:#9aa0ad;--ink3:#6f7686;--head:#18202f;--hover:#19222f;--preview:#070b12;
-  --side-grad:linear-gradient(180deg,#090e19 0%,#060a12 100%);--side-ink:#c8cfdc;--side-hi:#e3c88f}
-html[data-skin="classic"]{--pri:#0e7c86;--pri-h:#0b6870;--pri-bg:rgba(14,124,134,.12);--pri-ink:#0e7c86;--accent:#0e7c86;--accent-bg:rgba(14,124,134,.12);--on-pri:#fff}
-html[data-skin="classic"][data-theme="dark"]{--pri:#21b5c0;--pri-h:#47c8d1;--pri-bg:rgba(33,181,192,.16);--pri-ink:#21b5c0;--accent:#21b5c0;--accent-bg:rgba(33,181,192,.16);--on-pri:#062c30}
-html[data-skin="neutral"]{--pri:#334155;--pri-h:#1e293b;--pri-bg:rgba(51,65,85,.10);--pri-ink:#334155;--accent:#64748b;--accent-bg:rgba(100,116,139,.12);--on-pri:#fff;
-  --bg:#f1f5f9;--panel:#fff;--line:#e2e8f0;--line2:#eef2f6;--line3:#cbd5e1;--ink:#0f172a;--ink2:#475569;--ink3:#94a3b8;--head:#f8fafc;--hover:#f1f5f9;--preview:#e2e8f0;
-  --side-grad:linear-gradient(180deg,#1e293b 0%,#0f172a 100%);--side-ink:#cbd5e1;--side-hi:#fff}
-html[data-skin="neutral"][data-theme="dark"]{--pri:#94a3b8;--pri-h:#cbd5e1;--pri-bg:rgba(148,163,184,.16);--pri-ink:#cbd5e1;--accent:#94a3b8;--accent-bg:rgba(148,163,184,.14);--on-pri:#0f172a;
-  --bg:#0f172a;--panel:#1e293b;--line:#334155;--line2:#273549;--line3:#3f4f66;--ink:#e2e8f0;--ink2:#94a3b8;--ink3:#64748b;--head:#172033;--hover:#243247;--preview:#0b1220;
-  --side-grad:linear-gradient(180deg,#0b1220 0%,#070c16 100%);--side-ink:#cbd5e1;--side-hi:#fff}
-html[data-skin="champagne"]{--pri:#a67c2e;--pri-h:#8a6523;--pri-bg:rgba(166,124,46,.12);--pri-ink:#8a6523;--accent:#d99a2b;--accent-bg:rgba(217,154,43,.14);--on-pri:#fff;
-  --bg:#faf6ee;--panel:#fffdf8;--line:#ebe2cf;--line2:#f3ecdd;--line3:#ddd0b3;--ink:#2a2116;--ink2:#7a6a50;--ink3:#a39478;--head:#f6efdf;--hover:#f8f1e1;--preview:#ebe2cf;
-  --side-grad:linear-gradient(180deg,#3a2a10 0%,#24190a 100%);--side-ink:#e9dcc0;--side-hi:#f0cf8f}
-html[data-skin="champagne"][data-theme="dark"]{--pri:#e0b25c;--pri-h:#efc978;--pri-bg:rgba(224,178,92,.16);--pri-ink:#efc978;--accent:#e0a948;--accent-bg:rgba(224,169,72,.14);--on-pri:#1b1405;
-  --bg:#14110c;--panel:#1d1810;--line:#3a3020;--line2:#2c2418;--line3:#4a3d28;--ink:#f3ead8;--ink2:#b5a688;--ink3:#857a62;--head:#241d12;--hover:#2a2216;--preview:#0d0a06;
-  --side-grad:linear-gradient(180deg,#1a1307 0%,#100c05 100%);--side-ink:#e9dcc0;--side-hi:#f0cf8f}
-/* Định dạng cha–con: dòng cha (nhóm / tổng) nổi bật có vạch nhấn; dòng con thụt lề có nhánh */
-table.g tr.grp td{background:var(--pri-bg);font-weight:600;border-top:1px solid var(--line3);color:var(--ink)}
-table.g tr.grp td:first-child,table.g tr.grp td.c2{box-shadow:inset 3px 0 0 var(--accent)}
-table.g tr.grp:hover td{background:var(--hover)}
-table.g tr.kid td:first-child + td{position:relative}
-table.g tr.kid td:first-child + td::before{content:"";position:absolute;left:6px;top:0;bottom:50%;width:8px;border-left:1px solid var(--line3);border-bottom:1px solid var(--line3);border-bottom-left-radius:4px;pointer-events:none}
-table.g tr.sub td{background:var(--pri-bg);border-top:1px solid var(--line3)}
-#top h2{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* ===== Bảng màu (skin): 7 bảng, mỗi bảng có sáng/tối; mặc định Luxe (V10.3). Chọn ở ô "Màu" trên thanh trên. Sinh tự động bằng gen_skins (không sửa tay). ===== */
+html[data-skin="luxe"]{--pri:#1d3a63;--pri-h:#142b4b;--pri-bg:rgba(29,58,99,0.12);--pri-ink:#1d3a63;--accent:#b8903f;--accent-bg:rgba(184,144,63,0.14);--on-pri:#fff;--brand2:#b8903f;--bg:#f5f2ec;--panel:#fffefb;--line:#e5dfd1;--line2:#eee9dc;--line3:#d5cdbb;--ink:#1a2130;--ink2:#756f63;--ink3:#9a9384;--head:#f1ece0;--hover:rgba(29,58,99,0.06);--preview:#e5dfd1;--side-grad:linear-gradient(180deg,#0f1b33 0%,#0a1220 100%);--side-ink:#c8cfdc;--side-hi:#f1dfb4}
+html[data-skin="luxe"][data-theme="dark"]{--pri:#d4b06a;--pri-h:#e3c88f;--pri-bg:rgba(212,176,106,0.16);--pri-ink:#e3c88f;--accent:#d4b06a;--accent-bg:rgba(212,176,106,0.16);--on-pri:#1b1405;--brand2:#d4b06a;--bg:#0b101a;--panel:#121926;--line:#232c3d;--line2:#1b2434;--line3:#344058;--ink:#e8e6df;--ink2:#9aa0ad;--ink3:#6f7686;--head:#18202f;--hover:rgba(212,176,106,0.08);--preview:#232c3d;--side-grad:linear-gradient(180deg,#090e19 0%,#060a12 100%);--side-ink:#c8cfdc;--side-hi:#e3c88f}
+html[data-skin="ngoc"]{--pri:#0e7c86;--pri-h:#0b6870;--pri-bg:rgba(14,124,134,0.12);--pri-ink:#0e7c86;--accent:#14a3ad;--accent-bg:rgba(20,163,173,0.14);--on-pri:#fff;--brand2:#14a3ad;--bg:#f3f6fa;--panel:#ffffff;--line:#e3e9f0;--line2:#edf1f6;--line3:#d4dce6;--ink:#16212e;--ink2:#6b7a8c;--ink3:#93a1b2;--head:#f7f9fc;--hover:rgba(14,124,134,0.06);--preview:#e3e9f0;--side-grad:linear-gradient(180deg,#0f2740 0%,#0a1c30 100%);--side-ink:#b8c7d9;--side-hi:#ffffff}
+html[data-skin="ngoc"][data-theme="dark"]{--pri:#21b5c0;--pri-h:#47c8d1;--pri-bg:rgba(33,181,192,0.16);--pri-ink:#47c8d1;--accent:#21b5c0;--accent-bg:rgba(33,181,192,0.16);--on-pri:#062c30;--brand2:#21b5c0;--bg:#0d151e;--panel:#15202c;--line:#243244;--line2:#1c2836;--line3:#304156;--ink:#e3eaf2;--ink2:#8ea0b5;--ink3:#6c7d92;--head:#18242f;--hover:rgba(33,181,192,0.08);--preview:#243244;--side-grad:linear-gradient(180deg,#0a1826 0%,#071019 100%);--side-ink:#b8c7d9;--side-hi:#ffffff}
+html[data-skin="emerald"]{--pri:#1f7a4d;--pri-h:#17603c;--pri-bg:rgba(31,122,77,0.12);--pri-ink:#1f7a4d;--accent:#2f9e6a;--accent-bg:rgba(47,158,106,0.14);--on-pri:#fff;--brand2:#2f9e6a;--bg:#f2f7f4;--panel:#ffffff;--line:#dfe9e3;--line2:#eaf2ed;--line3:#cfdfd5;--ink:#13211a;--ink2:#5b7166;--ink3:#8aa096;--head:#f6faf7;--hover:rgba(31,122,77,0.06);--preview:#dfe9e3;--side-grad:linear-gradient(180deg,#123326 0%,#0a1f17 100%);--side-ink:#c2d9cc;--side-hi:#ffffff}
+html[data-skin="emerald"][data-theme="dark"]{--pri:#3fc58a;--pri-h:#6bd9a5;--pri-bg:rgba(63,197,138,0.16);--pri-ink:#6bd9a5;--accent:#3fc58a;--accent-bg:rgba(63,197,138,0.16);--on-pri:#05200f;--brand2:#3fc58a;--bg:#0c1612;--panel:#13201a;--line:#22352b;--line2:#1a2a22;--line3:#2e4537;--ink:#e2efe8;--ink2:#93ab9d;--ink3:#6a8075;--head:#172820;--hover:rgba(63,197,138,0.08);--preview:#22352b;--side-grad:linear-gradient(180deg,#0a2119 0%,#06150f 100%);--side-ink:#c2d9cc;--side-hi:#ffffff}
+html[data-skin="sapphire"]{--pri:#2453a6;--pri-h:#1b4283;--pri-bg:rgba(36,83,166,0.12);--pri-ink:#2453a6;--accent:#4f8fe0;--accent-bg:rgba(79,143,224,0.14);--on-pri:#fff;--brand2:#4f8fe0;--bg:#f3f6fc;--panel:#ffffff;--line:#e0e7f3;--line2:#eaf0f9;--line3:#cfdaec;--ink:#13203a;--ink2:#5d6b86;--ink3:#94a0b8;--head:#f7f9fe;--hover:rgba(36,83,166,0.06);--preview:#e0e7f3;--side-grad:linear-gradient(180deg,#13284d 0%,#0b1833 100%);--side-ink:#c3d1ea;--side-hi:#ffffff}
+html[data-skin="sapphire"][data-theme="dark"]{--pri:#6fa3f0;--pri-h:#93bcf5;--pri-bg:rgba(111,163,240,0.16);--pri-ink:#93bcf5;--accent:#6fa3f0;--accent-bg:rgba(111,163,240,0.16);--on-pri:#07142e;--brand2:#6fa3f0;--bg:#0c1222;--panel:#141c30;--line:#242f4a;--line2:#1b2440;--line3:#324163;--ink:#e3eaf8;--ink2:#95a3c2;--ink3:#6c7896;--head:#18223a;--hover:rgba(111,163,240,0.08);--preview:#242f4a;--side-grad:linear-gradient(180deg,#0c1a38 0%,#070f24 100%);--side-ink:#c3d1ea;--side-hi:#ffffff}
+html[data-skin="ruby"]{--pri:#8c2a3d;--pri-h:#6e1f2e;--pri-bg:rgba(140,42,61,0.12);--pri-ink:#8c2a3d;--accent:#c0785a;--accent-bg:rgba(192,120,90,0.14);--on-pri:#fff;--brand2:#c0785a;--bg:#faf5f5;--panel:#fffdfd;--line:#ecdfe0;--line2:#f4eded;--line3:#dfcdce;--ink:#2a1518;--ink2:#7a5d62;--ink3:#a58d91;--head:#f9f1f1;--hover:rgba(140,42,61,0.06);--preview:#ecdfe0;--side-grad:linear-gradient(180deg,#3b1119 0%,#25090f 100%);--side-ink:#e5c9cd;--side-hi:#f5d6a8}
+html[data-skin="ruby"][data-theme="dark"]{--pri:#e0707f;--pri-h:#efa0ab;--pri-bg:rgba(224,112,127,0.16);--pri-ink:#efa0ab;--accent:#e08a6a;--accent-bg:rgba(224,138,106,0.16);--on-pri:#2a0a10;--brand2:#e08a6a;--bg:#130b0d;--panel:#1d1214;--line:#3a2427;--line2:#2a1a1d;--line3:#4a3035;--ink:#f4e6e8;--ink2:#b89ca1;--ink3:#8a7074;--head:#24171a;--hover:rgba(224,112,127,0.08);--preview:#3a2427;--side-grad:linear-gradient(180deg,#1c0a0e 0%,#120608 100%);--side-ink:#e5c9cd;--side-hi:#f5d6a8}
+html[data-skin="champagne"]{--pri:#a67c2e;--pri-h:#8a6523;--pri-bg:rgba(166,124,46,0.12);--pri-ink:#a67c2e;--accent:#d99a2b;--accent-bg:rgba(217,154,43,0.14);--on-pri:#fff;--brand2:#d99a2b;--bg:#faf6ee;--panel:#fffdf8;--line:#ebe2cf;--line2:#f3ecdd;--line3:#ddd0b3;--ink:#2a2116;--ink2:#7a6a50;--ink3:#a39478;--head:#f6efdf;--hover:rgba(166,124,46,0.06);--preview:#ebe2cf;--side-grad:linear-gradient(180deg,#3a2a10 0%,#24190a 100%);--side-ink:#e9dcc0;--side-hi:#f0cf8f}
+html[data-skin="champagne"][data-theme="dark"]{--pri:#e0b25c;--pri-h:#efc978;--pri-bg:rgba(224,178,92,0.16);--pri-ink:#efc978;--accent:#e0a948;--accent-bg:rgba(224,169,72,0.16);--on-pri:#1b1405;--brand2:#e0a948;--bg:#14110c;--panel:#1d1810;--line:#3a3020;--line2:#2c2418;--line3:#4a3d28;--ink:#f3ead8;--ink2:#b5a688;--ink3:#857a62;--head:#241d12;--hover:rgba(224,178,92,0.08);--preview:#3a3020;--side-grad:linear-gradient(180deg,#1a1307 0%,#100c05 100%);--side-ink:#e9dcc0;--side-hi:#f0cf8f}
+html[data-skin="neutral"]{--pri:#334155;--pri-h:#1e293b;--pri-bg:rgba(51,65,85,0.12);--pri-ink:#334155;--accent:#64748b;--accent-bg:rgba(100,116,139,0.14);--on-pri:#fff;--brand2:#64748b;--bg:#f1f5f9;--panel:#ffffff;--line:#e2e8f0;--line2:#eef2f6;--line3:#cbd5e1;--ink:#0f172a;--ink2:#475569;--ink3:#94a3b8;--head:#f8fafc;--hover:rgba(51,65,85,0.06);--preview:#e2e8f0;--side-grad:linear-gradient(180deg,#1e293b 0%,#0f172a 100%);--side-ink:#cbd5e1;--side-hi:#ffffff}
+html[data-skin="neutral"][data-theme="dark"]{--pri:#94a3b8;--pri-h:#cbd5e1;--pri-bg:rgba(148,163,184,0.16);--pri-ink:#cbd5e1;--accent:#94a3b8;--accent-bg:rgba(148,163,184,0.16);--on-pri:#0f172a;--brand2:#94a3b8;--bg:#0f172a;--panel:#1e293b;--line:#334155;--line2:#273549;--line3:#3f4f66;--ink:#e2e8f0;--ink2:#94a3b8;--ink3:#64748b;--head:#172033;--hover:rgba(148,163,184,0.08);--preview:#334155;--side-grad:linear-gradient(180deg,#0b1220 0%,#070c16 100%);--side-ink:#cbd5e1;--side-hi:#ffffff}
+/* Định dạng cha–con dùng chung cho mọi bảng: dòng cha (grp = nhóm, sub = cộng nhóm) nổi bật, dòng con (kid) thụt lề có nhánh.
+   Ô nhãn của dòng con mang class kid-l; trong lưới phiếu, cột ghim c2 được thụt lề nhờ tr.kid. */
+table tr.grp td,table tr.sub td{background:var(--pri-bg);font-weight:600;border-top:1px solid var(--line3);color:var(--ink)}
+table tr.grp td:first-child,table tr.sub td:first-child,table tr.grp td.c2{box-shadow:inset 3px 0 0 var(--accent)}
+table tr.grp:hover td{background:var(--hover)}
+table tr.kid > td.kid-l,table tr.kid > td.c2{padding-left:24px;position:relative}
+table tr.kid > td.kid-l::before,table tr.kid > td.c2::before{content:"";position:absolute;left:9px;top:0;bottom:50%;width:8px;border-left:1px solid var(--line3);border-bottom:1px solid var(--line3);border-bottom-left-radius:4px;pointer-events:none}
+table tr.kid > td.kid-l{padding-left:24px}
 /* Thanh bộ lọc mới */
 .fbar{display:flex;flex-direction:column;gap:8px;padding:10px 12px;border-bottom:1px solid var(--line2)}
 .fbar-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
@@ -358,7 +352,7 @@ table.g tr.sub td{background:var(--pri-bg);border-top:1px solid var(--line3)}
   <button class="btn pri" id="bImport" title="Nhập file báo cáo xe đã cân (Ctrl+O)">Nhập phiếu cân</button>
   <button class="btn" id="bExport" title="Xuất Excel bảng đang xem, đúng bộ lọc đang chọn">Xuất Excel</button>
   <button class="btn" id="bPdf" title="Xuất PDF bảng đang xem, đúng bộ lọc đang chọn">Xuất PDF</button>
-  <select id="bSkin" class="btn" title="Bảng màu giao diện" aria-label="Bảng màu giao diện" style="max-width:140px"><option value="luxe">Màu: Luxe</option><option value="classic">Màu: Classic</option><option value="neutral">Màu: Neutral</option><option value="champagne">Màu: Champagne</option></select>
+  <select id="bSkin" class="btn" title="Bảng màu giao diện" aria-label="Bảng màu giao diện" style="max-width:170px"><option value="luxe" style="color:#1d3a63">● Luxe</option><option value="ngoc" style="color:#0e7c86">● Xanh ngọc</option><option value="emerald" style="color:#1f7a4d">● Lục bảo</option><option value="sapphire" style="color:#2453a6">● Sapphire</option><option value="ruby" style="color:#8c2a3d">● Ruby</option><option value="champagne" style="color:#a67c2e">● Champagne</option><option value="neutral" style="color:#334155">● Neutral</option></select>
   <button class="btn" id="bTheme" title="Đổi giao diện sáng/tối">◐</button>
 </header>
 <main id="main"></main>
@@ -2512,7 +2506,7 @@ VIEWS['tong-quan'] = {
     <div class="panel"><header><h2>Cân kho theo đợt và kho</h2><span class="hint">Chênh lệch = tổng nhập (TT + SX sau tiêu hao) − xuất. Vạch giữa là 0.</span></header>
       <table class="scale">${b.groups.map(gr => `
         <tr class="grp"><td>Đợt ${esc(gr.key)}</td><td class="num">${f2(gr.total.clMT)} MT</td><td></td><td class="num big ${sgn(gr.total.clBD)}">${f2(gr.total.clBD)}</td><td class="muted">BDMT</td></tr>` +
-        gr.kids.map(k => `<tr><td style="padding-left:32px">${esc(k.key)}</td><td class="num muted">${f2(k.clMT)} MT</td><td style="width:40%">${bar(k.clBD)}</td><td class="num big ${sgn(k.clBD)}">${f2(k.clBD)}</td><td class="muted">BDMT</td></tr>`).join('')).join('')}
+        gr.kids.map(k => `<tr class="kid"><td class="kid-l">${esc(k.key)}</td><td class="num muted">${f2(k.clMT)} MT</td><td style="width:40%">${bar(k.clBD)}</td><td class="num big ${sgn(k.clBD)}">${f2(k.clBD)}</td><td class="muted">BDMT</td></tr>`).join('')).join('')}
       </table></div>
     <div class="grid2">
       <div class="panel"><header><h2>Tồn BDMT lũy kế theo kho</h2></header><div class="pad">${rb.map(s => spark(s)).join('')}</div></div>
@@ -3595,7 +3589,7 @@ VIEWS['ton-lo'] = {
         <div><small>Xuất vượt tồn chờ bù</small><strong class="${r.debt > 0.005 ? 'neg' : ''}">${f2(r.debt)}</strong><em>MT · ${f2(r.debtBD)} BDMT</em></div>
         <div><small>Phiếu chờ độ khô</small><strong class="${r.nTam ? 'neg' : ''}">${r.nTam}</strong><em>BDMT tạm ${f2(r.tamBD)}</em></div></div>
       <div class="tw"><table class="g compact"><thead><tr><th>Ngày nhập</th><th>Số phiếu</th><th>Hình thức</th><th>Lô</th><th class="num">MT còn</th><th class="num">Độ khô</th><th class="num">BDMT còn</th><th class="num">Tuổi (ngày)</th><th></th></tr></thead><tbody>
-      ${r.lots.map(l => { const p = pm.get(l.id) || {}; return `<tr class="click" data-id="${p.id ? p.id : ''}"><td>${dVN(l.ngay)}</td><td><b>${esc(p.soCT || '')}</b></td><td>${esc(l.hinhThuc)}</td><td>${esc(l.dot)}</td><td class="num">${f2(l.mt)}</td><td class="num">${f4(l.bd != null ? l.bd / l.mt : null)}</td><td class="num">${f2(l.bd)}</td><td class="num">${tuoi(l.ngay)}</td><td>${l.tam ? '<span class="lv TRUNG_BINH">chờ độ khô (tạm tính)</span>' : ''}</td></tr>`; }).join('') || '<tr><td colspan="9" class="empty">Kho không còn lô nào.</td></tr>'}
+      ${r.lots.map(l => { const p = pm.get(l.id) || {}; return `<tr class="click kid" data-id="${p.id ? p.id : ''}"><td class="kid-l">${dVN(l.ngay)}</td><td><b>${esc(p.soCT || '')}</b></td><td>${esc(l.hinhThuc)}</td><td>${esc(l.dot)}</td><td class="num">${f2(l.mt)}</td><td class="num">${f4(l.bd != null ? l.bd / l.mt : null)}</td><td class="num">${f2(l.bd)}</td><td class="num">${tuoi(l.ngay)}</td><td>${l.tam ? '<span class="lv TRUNG_BINH">chờ độ khô (tạm tính)</span>' : ''}</td></tr>`; }).join('') || '<tr><td colspan="9" class="empty">Kho không còn lô nào.</td></tr>'}
       </tbody><tfoot><tr><td colspan="4">${r.lots.length} phiếu nhập còn tồn</td><td class="num">${f2(r.loMT)}</td><td class="num">${f4(kd)}</td><td class="num">${f2(r.loBD)}</td><td colspan="2"></td></tr></tfoot></table></div></div>`; }).join('')}`;
   },
   bind() {
@@ -3667,13 +3661,13 @@ VIEWS['xuat-ban'] = {
   html() {
     const all = xbRows(), a = xbLoc(all), t = xbTong(a), tauL = [...new Set(all.map(o => o.tau).filter(Boolean))].sort(), khL = [...new Set(all.map(o => o.doiTac).filter(Boolean))].sort();
     const opt = (id, arr, cur, tat) => `<select id="${id}"><option value="">${tat}</option>${arr.map(k => `<option ${k === cur ? 'selected' : ''}>${esc(k)}</option>`).join('')}</select>`;
-    const hang = o => `<tr class="click" data-id="${esc(o.id)}"><td>${dVN(o.ngay)}</td><td><b>${esc(o.soCT || '')}</b></td><td>${esc(o.tau || '')}</td><td>${esc(o.doiTac || '')}</td><td>${esc(o.kho)} · ${esc(o.dot)}</td><td style="max-width:260px;font-size:12.5px">${esc(xbNguon(o))}</td>
+    const hang = (o, kid) => `<tr class="click${kid ? ' kid' : ''}" data-id="${esc(o.id)}"><td${kid ? ' class="kid-l"' : ''}>${dVN(o.ngay)}</td><td><b>${esc(o.soCT || '')}</b></td><td>${esc(o.tau || '')}</td><td>${esc(o.doiTac || '')}</td><td>${esc(o.kho)} · ${esc(o.dot)}</td><td style="max-width:260px;font-size:12.5px">${esc(xbNguon(o))}</td>
       <td class="num">${f2(o.mt)}</td><td class="num">${f4(o.dkGhi)}</td><td class="num">${o.dkCT == null ? '' : '<b>' + f4(o.dkCT) + '</b>'}</td><td class="num">${o.doAmCT == null ? '' : f2(o.doAmCT)}</td><td class="num">${o.bdCT == null ? '' : f2(o.bdCT)}</td><td class="num">${o.bdKho == null ? '' : f2(o.bdKho)}</td>
       <td class="num ${o.chenh != null && o.chenh < -0.005 ? 'neg' : ''}">${o.chenh == null ? '' : (o.chenh > 0.005 ? '+' : '') + f2(o.chenh)}</td><td>${o.file ? 'Có file' : o.dkCT != null ? 'Chưa có file' : 'Chưa có'}</td><td>${o.canh.length ? `<span class="lv ${o.canh.some(w => ['LECH_MT', 'DK_NGOAI', 'XUAT_VUOT', 'KHONG_DK_KHO'].includes(w.m)) ? 'CAO' : 'TRUNG_BINH'}" title="${esc(o.canh.map(w => w.t).join(' | '))}">${o.canh.length}</span>` : ''}</td></tr>`;
     const sub = (ten, x) => `<tr class="sub"><td colspan="6">${esc(ten)} – ${x.n} phiếu</td><td class="num">${f2(x.mt)}</td><td class="num">${f4(x.dk)}</td><td class="num">${f4(x.dkCT)}</td><td class="num">${x.dkCT != null ? f2((1 - x.dkCT) * 100) : ''}</td><td class="num">${f2(x.bdCT)}</td><td class="num">${f2(x.bdKho)}</td><td class="num">${(x.chenh > 0.005 ? '+' : '') + f2(x.chenh)}</td><td colspan="2"></td></tr>`;
     let tb = '';
-    if (XB.nhom === '1') { const g = new Map(); a.forEach(o => { const k = o.tau || '(chưa gắn tàu)'; if (!g.has(k)) g.set(k, []); g.get(k).push(o); }); [...g.entries()].sort((x, y) => x[0].localeCompare(y[0])).forEach(([k, arr]) => { tb += arr.map(hang).join('') + sub('Tàu ' + k, xbTong(arr)); }); }
-    else tb = a.map(hang).join('');
+    if (XB.nhom === '1') { const g = new Map(); a.forEach(o => { const k = o.tau || '(chưa gắn tàu)'; if (!g.has(k)) g.set(k, []); g.get(k).push(o); }); [...g.entries()].sort((x, y) => x[0].localeCompare(y[0])).forEach(([k, arr]) => { tb += arr.map(o => hang(o, true)).join('') + sub('Tàu ' + k, xbTong(arr)); }); }
+    else tb = a.map(o => hang(o)).join('');
     return `<div class="panel"><div class="bar-f"><label>Từ <input type="date" id="xb_from" value="${XB.from}"></label><label>đến <input type="date" id="xb_to" value="${XB.to}"></label>
       ${opt('xb_kho', lists().kho, XB.kho, 'Mọi kho')}${opt('xb_lo', loChoices(), XB.lo, 'Mọi lô')}${opt('xb_tau', tauL, XB.tau, 'Mọi tàu')}${opt('xb_kh', khL, XB.kh, 'Mọi khách')}
       <select id="xb_tt"><option value="">Mọi trạng thái</option><option value="CHUA_CT" ${XB.tt === 'CHUA_CT' ? 'selected' : ''}>Chưa có độ khô chứng thư</option><option value="CHUA_FILE" ${XB.tt === 'CHUA_FILE' ? 'selected' : ''}>Chưa đính kèm file chứng thư</option><option value="CANH" ${XB.tt === 'CANH' ? 'selected' : ''}>Có cảnh báo</option><option value="CHENH" ${XB.tt === 'CHENH' ? 'selected' : ''}>Có chênh lệch BDMT</option></select>
@@ -4183,7 +4177,7 @@ function pivotTable(pv, l1, l2, withSX) {
     : [['tnMT', 'Tổng nhập MT'], ['tnBD', 'Tổng nhập BDMT'], ['xMT', 'Xuất MT'], ['xBD', 'Xuất BDMT'], ['clMT', 'Chênh lệch MT'], ['clBD', 'Chênh lệch BDMT']];
   const td = r => c.map(([k]) => `<td class="num ${k.startsWith('cl') ? sgn(r[k]) : ''}">${f2(r[k])}</td>`).join('');
   return `<div class="tw"><table class="g"><thead><tr><th>${l1}</th><th>${l2}</th>${c.map(x => `<th class="num">${x[1]}</th>`).join('')}</tr></thead><tbody>
-  ${pv.groups.map(g => `<tr class="sub"><td>${esc(g.key)}</td><td></td>${td(g.total)}</tr>` + g.kids.map(k => `<tr><td></td><td>${esc(k.key)}</td>${td(k)}</tr>`).join('')).join('')}
+  ${pv.groups.map(g => `<tr class="sub"><td>${esc(g.key)}</td><td></td>${td(g.total)}</tr>` + g.kids.map(k => `<tr class="kid"><td></td><td class="kid-l">${esc(k.key)}</td>${td(k)}</tr>`).join('')).join('')}
   </tbody><tfoot><tr><td>Tổng cộng</td><td></td>${td(pv.grand)}</tr></tfoot></table></div>`;
 }
 VIEWS['bckk'] = { html: () => `<div class="panel"><header><h2>Tồn theo đợt – kho</h2><span class="hint">Thay pivot BCKK</span><button class="btn sm" data-x="bckk">Xuất Excel</button></header>${pivotTable(E.bckk(RP(), S.tieuHao), 'Đợt', 'Kho', true)}</div>`, bind: bindX };
@@ -5388,8 +5382,9 @@ VIEWS['so-nhat-ky'] = {
     });
     if (ym && loc0) out.push({ sub: `Cộng tháng ${ym.slice(5)}/${ym.slice(0, 4)}`, v: mm, t: tB });
     const nm = x => (x ? f2(x) : '');
+    const coCon = out.some(r => r.sub); // có dòng cộng tháng thì các dòng phiếu là con của tháng
     const body = out.slice(0, NKK.lim).map(r => r.sub ? `<tr class="sub"><td colspan="8">${r.sub}</td><td class="num">${f2(r.v[0])}</td><td class="num">${f2(r.v[1])}</td><td class="num">${f2(r.v[2])}</td><td class="num">${f2(r.v[3])}</td><td></td><td class="num">${f2(r.t)}</td><td></td></tr>`
-      : `<tr class="click" data-id="${r.p.id}"><td class="num muted">${''}</td><td>${dVN(r.p.ngay)}</td><td><b>${esc(r.p.soCT || '')}</b></td><td>${esc(kieuOf(r.p))}</td><td>${esc(r.p.hinhThuc)}</td><td>${esc(r.p.kho)}</td><td class="muted">${esc(r.du)}</td><td>${esc(r.p.dot)}</td><td class="num">${nm(r.v[0])}</td><td class="num">${nm(r.v[1])}</td><td class="num">${nm(r.v[2])}</td><td class="num">${nm(r.v[3])}</td><td class="num">${f4((r.v[0] || r.v[2]) > 0 && (r.v[1] || r.v[3]) > 0 ? (r.v[1] || r.v[3]) / (r.v[0] || r.v[2]) : null)}</td><td class="num ${sgn(r.t)}"><b>${f2(r.t)}</b></td><td class="wrap muted">${esc((r.p.ghiChu || '').slice(0, 140))}</td></tr>`).join('');
+      : `<tr class="click${coCon ? ' kid' : ''}" data-id="${r.p.id}"><td class="num muted">${''}</td><td${coCon ? ' class="kid-l"' : ''}>${dVN(r.p.ngay)}</td><td><b>${esc(r.p.soCT || '')}</b></td><td>${esc(kieuOf(r.p))}</td><td>${esc(r.p.hinhThuc)}</td><td>${esc(r.p.kho)}</td><td class="muted">${esc(r.du)}</td><td>${esc(r.p.dot)}</td><td class="num">${nm(r.v[0])}</td><td class="num">${nm(r.v[1])}</td><td class="num">${nm(r.v[2])}</td><td class="num">${nm(r.v[3])}</td><td class="num">${f4((r.v[0] || r.v[2]) > 0 && (r.v[1] || r.v[3]) > 0 ? (r.v[1] || r.v[3]) / (r.v[0] || r.v[2]) : null)}</td><td class="num ${sgn(r.t)}"><b>${f2(r.t)}</b></td><td class="wrap muted">${esc((r.p.ghiChu || '').slice(0, 140))}</td></tr>`).join('');
     let i = 0; const bodyN = body.replace(/<td class="num muted"><\/td>/g, () => `<td class="num muted">${++i}</td>`);
     const sel2 = (id, opts, cur, all) => `<select id="${id}"><option value="">${all}</option>${opts.map(o => `<option ${o === cur ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select>`;
     return `<div class="panel"><div class="bar-f">
@@ -7054,8 +7049,9 @@ new MutationObserver(ms => { if (nhanBusy) return; nhanBusy = true; try { ms.for
 function brand() { const c = company(), l = document.getElementById('brLogo'), t = document.getElementById('brTen'); if (l) l.textContent = (c.tat || 'HAK').slice(0, 5); if (t) t.textContent = c.tat && c.tat !== 'HAK' ? c.ten : 'Hoàng Anh Khôi'; }
 function applyTheme() { brand(); document.documentElement.dataset.theme = S.theme === 'dark' ? 'dark' : 'light'; applySkin(skinPref()); }
 // Bảng màu (luxe / classic / neutral / champagne) là tùy chọn của từng người dùng trên máy này, không ghi vào dữ liệu nghiệp vụ
-const SKINS = ['luxe', 'classic', 'neutral', 'champagne'];
-function skinPref() { try { const v = localStorage.getItem('hak.kho.skin'); return SKINS.includes(v) ? v : 'luxe'; } catch (e) { return 'luxe'; } }
+const SKINS = ['luxe', 'ngoc', 'emerald', 'sapphire', 'ruby', 'champagne', 'neutral'];
+const SKIN_CU = { classic: 'ngoc' }; // bản cũ gọi "classic" là xanh ngọc
+function skinPref() { try { const v = localStorage.getItem('hak.kho.skin'); return SKINS.includes(v) ? v : SKIN_CU[v] || 'luxe'; } catch (e) { return 'luxe'; } }
 function applySkin(v) { const k = SKINS.includes(v) ? v : 'luxe'; document.documentElement.dataset.skin = k; const sel = document.getElementById('bSkin'); if (sel) sel.value = k; }
 async function init() {
   if (NATIVE) {

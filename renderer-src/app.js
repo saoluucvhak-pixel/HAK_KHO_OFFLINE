@@ -746,7 +746,7 @@ VIEWS['tong-quan'] = {
     <div class="panel"><header><h2>Cân kho theo đợt và kho</h2><span class="hint">Chênh lệch = tổng nhập (TT + SX sau tiêu hao) − xuất. Vạch giữa là 0.</span></header>
       <table class="scale">${b.groups.map(gr => `
         <tr class="grp"><td>Đợt ${esc(gr.key)}</td><td class="num">${f2(gr.total.clMT)} MT</td><td></td><td class="num big ${sgn(gr.total.clBD)}">${f2(gr.total.clBD)}</td><td class="muted">BDMT</td></tr>` +
-        gr.kids.map(k => `<tr><td style="padding-left:32px">${esc(k.key)}</td><td class="num muted">${f2(k.clMT)} MT</td><td style="width:40%">${bar(k.clBD)}</td><td class="num big ${sgn(k.clBD)}">${f2(k.clBD)}</td><td class="muted">BDMT</td></tr>`).join('')).join('')}
+        gr.kids.map(k => `<tr class="kid"><td class="kid-l">${esc(k.key)}</td><td class="num muted">${f2(k.clMT)} MT</td><td style="width:40%">${bar(k.clBD)}</td><td class="num big ${sgn(k.clBD)}">${f2(k.clBD)}</td><td class="muted">BDMT</td></tr>`).join('')).join('')}
       </table></div>
     <div class="grid2">
       <div class="panel"><header><h2>Tồn BDMT lũy kế theo kho</h2></header><div class="pad">${rb.map(s => spark(s)).join('')}</div></div>
@@ -1829,7 +1829,7 @@ VIEWS['ton-lo'] = {
         <div><small>Xuất vượt tồn chờ bù</small><strong class="${r.debt > 0.005 ? 'neg' : ''}">${f2(r.debt)}</strong><em>MT · ${f2(r.debtBD)} BDMT</em></div>
         <div><small>Phiếu chờ độ khô</small><strong class="${r.nTam ? 'neg' : ''}">${r.nTam}</strong><em>BDMT tạm ${f2(r.tamBD)}</em></div></div>
       <div class="tw"><table class="g compact"><thead><tr><th>Ngày nhập</th><th>Số phiếu</th><th>Hình thức</th><th>Lô</th><th class="num">MT còn</th><th class="num">Độ khô</th><th class="num">BDMT còn</th><th class="num">Tuổi (ngày)</th><th></th></tr></thead><tbody>
-      ${r.lots.map(l => { const p = pm.get(l.id) || {}; return `<tr class="click" data-id="${p.id ? p.id : ''}"><td>${dVN(l.ngay)}</td><td><b>${esc(p.soCT || '')}</b></td><td>${esc(l.hinhThuc)}</td><td>${esc(l.dot)}</td><td class="num">${f2(l.mt)}</td><td class="num">${f4(l.bd != null ? l.bd / l.mt : null)}</td><td class="num">${f2(l.bd)}</td><td class="num">${tuoi(l.ngay)}</td><td>${l.tam ? '<span class="lv TRUNG_BINH">chờ độ khô (tạm tính)</span>' : ''}</td></tr>`; }).join('') || '<tr><td colspan="9" class="empty">Kho không còn lô nào.</td></tr>'}
+      ${r.lots.map(l => { const p = pm.get(l.id) || {}; return `<tr class="click kid" data-id="${p.id ? p.id : ''}"><td class="kid-l">${dVN(l.ngay)}</td><td><b>${esc(p.soCT || '')}</b></td><td>${esc(l.hinhThuc)}</td><td>${esc(l.dot)}</td><td class="num">${f2(l.mt)}</td><td class="num">${f4(l.bd != null ? l.bd / l.mt : null)}</td><td class="num">${f2(l.bd)}</td><td class="num">${tuoi(l.ngay)}</td><td>${l.tam ? '<span class="lv TRUNG_BINH">chờ độ khô (tạm tính)</span>' : ''}</td></tr>`; }).join('') || '<tr><td colspan="9" class="empty">Kho không còn lô nào.</td></tr>'}
       </tbody><tfoot><tr><td colspan="4">${r.lots.length} phiếu nhập còn tồn</td><td class="num">${f2(r.loMT)}</td><td class="num">${f4(kd)}</td><td class="num">${f2(r.loBD)}</td><td colspan="2"></td></tr></tfoot></table></div></div>`; }).join('')}`;
   },
   bind() {
@@ -1901,13 +1901,13 @@ VIEWS['xuat-ban'] = {
   html() {
     const all = xbRows(), a = xbLoc(all), t = xbTong(a), tauL = [...new Set(all.map(o => o.tau).filter(Boolean))].sort(), khL = [...new Set(all.map(o => o.doiTac).filter(Boolean))].sort();
     const opt = (id, arr, cur, tat) => `<select id="${id}"><option value="">${tat}</option>${arr.map(k => `<option ${k === cur ? 'selected' : ''}>${esc(k)}</option>`).join('')}</select>`;
-    const hang = o => `<tr class="click" data-id="${esc(o.id)}"><td>${dVN(o.ngay)}</td><td><b>${esc(o.soCT || '')}</b></td><td>${esc(o.tau || '')}</td><td>${esc(o.doiTac || '')}</td><td>${esc(o.kho)} · ${esc(o.dot)}</td><td style="max-width:260px;font-size:12.5px">${esc(xbNguon(o))}</td>
+    const hang = (o, kid) => `<tr class="click${kid ? ' kid' : ''}" data-id="${esc(o.id)}"><td${kid ? ' class="kid-l"' : ''}>${dVN(o.ngay)}</td><td><b>${esc(o.soCT || '')}</b></td><td>${esc(o.tau || '')}</td><td>${esc(o.doiTac || '')}</td><td>${esc(o.kho)} · ${esc(o.dot)}</td><td style="max-width:260px;font-size:12.5px">${esc(xbNguon(o))}</td>
       <td class="num">${f2(o.mt)}</td><td class="num">${f4(o.dkGhi)}</td><td class="num">${o.dkCT == null ? '' : '<b>' + f4(o.dkCT) + '</b>'}</td><td class="num">${o.doAmCT == null ? '' : f2(o.doAmCT)}</td><td class="num">${o.bdCT == null ? '' : f2(o.bdCT)}</td><td class="num">${o.bdKho == null ? '' : f2(o.bdKho)}</td>
       <td class="num ${o.chenh != null && o.chenh < -0.005 ? 'neg' : ''}">${o.chenh == null ? '' : (o.chenh > 0.005 ? '+' : '') + f2(o.chenh)}</td><td>${o.file ? 'Có file' : o.dkCT != null ? 'Chưa có file' : 'Chưa có'}</td><td>${o.canh.length ? `<span class="lv ${o.canh.some(w => ['LECH_MT', 'DK_NGOAI', 'XUAT_VUOT', 'KHONG_DK_KHO'].includes(w.m)) ? 'CAO' : 'TRUNG_BINH'}" title="${esc(o.canh.map(w => w.t).join(' | '))}">${o.canh.length}</span>` : ''}</td></tr>`;
     const sub = (ten, x) => `<tr class="sub"><td colspan="6">${esc(ten)} – ${x.n} phiếu</td><td class="num">${f2(x.mt)}</td><td class="num">${f4(x.dk)}</td><td class="num">${f4(x.dkCT)}</td><td class="num">${x.dkCT != null ? f2((1 - x.dkCT) * 100) : ''}</td><td class="num">${f2(x.bdCT)}</td><td class="num">${f2(x.bdKho)}</td><td class="num">${(x.chenh > 0.005 ? '+' : '') + f2(x.chenh)}</td><td colspan="2"></td></tr>`;
     let tb = '';
-    if (XB.nhom === '1') { const g = new Map(); a.forEach(o => { const k = o.tau || '(chưa gắn tàu)'; if (!g.has(k)) g.set(k, []); g.get(k).push(o); }); [...g.entries()].sort((x, y) => x[0].localeCompare(y[0])).forEach(([k, arr]) => { tb += arr.map(hang).join('') + sub('Tàu ' + k, xbTong(arr)); }); }
-    else tb = a.map(hang).join('');
+    if (XB.nhom === '1') { const g = new Map(); a.forEach(o => { const k = o.tau || '(chưa gắn tàu)'; if (!g.has(k)) g.set(k, []); g.get(k).push(o); }); [...g.entries()].sort((x, y) => x[0].localeCompare(y[0])).forEach(([k, arr]) => { tb += arr.map(o => hang(o, true)).join('') + sub('Tàu ' + k, xbTong(arr)); }); }
+    else tb = a.map(o => hang(o)).join('');
     return `<div class="panel"><div class="bar-f"><label>Từ <input type="date" id="xb_from" value="${XB.from}"></label><label>đến <input type="date" id="xb_to" value="${XB.to}"></label>
       ${opt('xb_kho', lists().kho, XB.kho, 'Mọi kho')}${opt('xb_lo', loChoices(), XB.lo, 'Mọi lô')}${opt('xb_tau', tauL, XB.tau, 'Mọi tàu')}${opt('xb_kh', khL, XB.kh, 'Mọi khách')}
       <select id="xb_tt"><option value="">Mọi trạng thái</option><option value="CHUA_CT" ${XB.tt === 'CHUA_CT' ? 'selected' : ''}>Chưa có độ khô chứng thư</option><option value="CHUA_FILE" ${XB.tt === 'CHUA_FILE' ? 'selected' : ''}>Chưa đính kèm file chứng thư</option><option value="CANH" ${XB.tt === 'CANH' ? 'selected' : ''}>Có cảnh báo</option><option value="CHENH" ${XB.tt === 'CHENH' ? 'selected' : ''}>Có chênh lệch BDMT</option></select>
@@ -2417,7 +2417,7 @@ function pivotTable(pv, l1, l2, withSX) {
     : [['tnMT', 'Tổng nhập MT'], ['tnBD', 'Tổng nhập BDMT'], ['xMT', 'Xuất MT'], ['xBD', 'Xuất BDMT'], ['clMT', 'Chênh lệch MT'], ['clBD', 'Chênh lệch BDMT']];
   const td = r => c.map(([k]) => `<td class="num ${k.startsWith('cl') ? sgn(r[k]) : ''}">${f2(r[k])}</td>`).join('');
   return `<div class="tw"><table class="g"><thead><tr><th>${l1}</th><th>${l2}</th>${c.map(x => `<th class="num">${x[1]}</th>`).join('')}</tr></thead><tbody>
-  ${pv.groups.map(g => `<tr class="sub"><td>${esc(g.key)}</td><td></td>${td(g.total)}</tr>` + g.kids.map(k => `<tr><td></td><td>${esc(k.key)}</td>${td(k)}</tr>`).join('')).join('')}
+  ${pv.groups.map(g => `<tr class="sub"><td>${esc(g.key)}</td><td></td>${td(g.total)}</tr>` + g.kids.map(k => `<tr class="kid"><td></td><td class="kid-l">${esc(k.key)}</td>${td(k)}</tr>`).join('')).join('')}
   </tbody><tfoot><tr><td>Tổng cộng</td><td></td>${td(pv.grand)}</tr></tfoot></table></div>`;
 }
 VIEWS['bckk'] = { html: () => `<div class="panel"><header><h2>Tồn theo đợt – kho</h2><span class="hint">Thay pivot BCKK</span><button class="btn sm" data-x="bckk">Xuất Excel</button></header>${pivotTable(E.bckk(RP(), S.tieuHao), 'Đợt', 'Kho', true)}</div>`, bind: bindX };
@@ -3622,8 +3622,9 @@ VIEWS['so-nhat-ky'] = {
     });
     if (ym && loc0) out.push({ sub: `Cộng tháng ${ym.slice(5)}/${ym.slice(0, 4)}`, v: mm, t: tB });
     const nm = x => (x ? f2(x) : '');
+    const coCon = out.some(r => r.sub); // có dòng cộng tháng thì các dòng phiếu là con của tháng
     const body = out.slice(0, NKK.lim).map(r => r.sub ? `<tr class="sub"><td colspan="8">${r.sub}</td><td class="num">${f2(r.v[0])}</td><td class="num">${f2(r.v[1])}</td><td class="num">${f2(r.v[2])}</td><td class="num">${f2(r.v[3])}</td><td></td><td class="num">${f2(r.t)}</td><td></td></tr>`
-      : `<tr class="click" data-id="${r.p.id}"><td class="num muted">${''}</td><td>${dVN(r.p.ngay)}</td><td><b>${esc(r.p.soCT || '')}</b></td><td>${esc(kieuOf(r.p))}</td><td>${esc(r.p.hinhThuc)}</td><td>${esc(r.p.kho)}</td><td class="muted">${esc(r.du)}</td><td>${esc(r.p.dot)}</td><td class="num">${nm(r.v[0])}</td><td class="num">${nm(r.v[1])}</td><td class="num">${nm(r.v[2])}</td><td class="num">${nm(r.v[3])}</td><td class="num">${f4((r.v[0] || r.v[2]) > 0 && (r.v[1] || r.v[3]) > 0 ? (r.v[1] || r.v[3]) / (r.v[0] || r.v[2]) : null)}</td><td class="num ${sgn(r.t)}"><b>${f2(r.t)}</b></td><td class="wrap muted">${esc((r.p.ghiChu || '').slice(0, 140))}</td></tr>`).join('');
+      : `<tr class="click${coCon ? ' kid' : ''}" data-id="${r.p.id}"><td class="num muted">${''}</td><td${coCon ? ' class="kid-l"' : ''}>${dVN(r.p.ngay)}</td><td><b>${esc(r.p.soCT || '')}</b></td><td>${esc(kieuOf(r.p))}</td><td>${esc(r.p.hinhThuc)}</td><td>${esc(r.p.kho)}</td><td class="muted">${esc(r.du)}</td><td>${esc(r.p.dot)}</td><td class="num">${nm(r.v[0])}</td><td class="num">${nm(r.v[1])}</td><td class="num">${nm(r.v[2])}</td><td class="num">${nm(r.v[3])}</td><td class="num">${f4((r.v[0] || r.v[2]) > 0 && (r.v[1] || r.v[3]) > 0 ? (r.v[1] || r.v[3]) / (r.v[0] || r.v[2]) : null)}</td><td class="num ${sgn(r.t)}"><b>${f2(r.t)}</b></td><td class="wrap muted">${esc((r.p.ghiChu || '').slice(0, 140))}</td></tr>`).join('');
     let i = 0; const bodyN = body.replace(/<td class="num muted"><\/td>/g, () => `<td class="num muted">${++i}</td>`);
     const sel2 = (id, opts, cur, all) => `<select id="${id}"><option value="">${all}</option>${opts.map(o => `<option ${o === cur ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select>`;
     return `<div class="panel"><div class="bar-f">
@@ -5288,8 +5289,9 @@ new MutationObserver(ms => { if (nhanBusy) return; nhanBusy = true; try { ms.for
 function brand() { const c = company(), l = document.getElementById('brLogo'), t = document.getElementById('brTen'); if (l) l.textContent = (c.tat || 'HAK').slice(0, 5); if (t) t.textContent = c.tat && c.tat !== 'HAK' ? c.ten : 'Hoàng Anh Khôi'; }
 function applyTheme() { brand(); document.documentElement.dataset.theme = S.theme === 'dark' ? 'dark' : 'light'; applySkin(skinPref()); }
 // Bảng màu (luxe / classic / neutral / champagne) là tùy chọn của từng người dùng trên máy này, không ghi vào dữ liệu nghiệp vụ
-const SKINS = ['luxe', 'classic', 'neutral', 'champagne'];
-function skinPref() { try { const v = localStorage.getItem('hak.kho.skin'); return SKINS.includes(v) ? v : 'luxe'; } catch (e) { return 'luxe'; } }
+const SKINS = ['luxe', 'ngoc', 'emerald', 'sapphire', 'ruby', 'champagne', 'neutral'];
+const SKIN_CU = { classic: 'ngoc' }; // bản cũ gọi "classic" là xanh ngọc
+function skinPref() { try { const v = localStorage.getItem('hak.kho.skin'); return SKINS.includes(v) ? v : SKIN_CU[v] || 'luxe'; } catch (e) { return 'luxe'; } }
 function applySkin(v) { const k = SKINS.includes(v) ? v : 'luxe'; document.documentElement.dataset.skin = k; const sel = document.getElementById('bSkin'); if (sel) sel.value = k; }
 async function init() {
   if (NATIVE) {
