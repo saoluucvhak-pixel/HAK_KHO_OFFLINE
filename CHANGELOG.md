@@ -1,5 +1,9 @@
 # CHANGELOG
 
+## Chưa phát hành
+- Mới: Kiểm tra tồn kho – thêm lọc theo **Lô** (kết hợp với Tính đến ngày): bảo toàn, đối soát nhanh, bảng theo lô và kho, bảng theo tháng đều tính riêng một lô, gồm cả phần lô đã lưu trữ. Đối soát sổ – lô theo kho vẫn tính toàn bộ.
+- Sửa: bỏ thanh Bộ lọc đã lưu ở Tồn kho theo lô và Hao hụt theo lô.
+
 ## 3.1.54
 - Mới: **Báo cáo → So sánh nhiều năm** – so sánh theo tháng giữa các năm (nhập, xuất, nhập/xuất ngoài, nhập trừ xuất, độ khô bình quân), có biểu đồ, chênh và % giữa hai năm chọn cuối, In / PDF, Xuất Excel. Lọc theo kho, theo khoảng tháng trong năm và ô "Chỉ tháng có số ở mọi năm" để so cùng kỳ. Số liệu gồm dữ liệu đang dùng và tổng theo tháng của các lô đã lưu trữ.
 - Mới: lưu trữ lô lưu thêm tổng theo tháng tách theo kho; lô lưu trữ từ bản cũ bổ sung bằng nút **Tự bổ sung số theo kho** (đọc lại tệp lưu trữ, chỉ ghi khi số tính lại khớp số đã lưu).
