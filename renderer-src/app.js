@@ -629,14 +629,14 @@ function sel(id, opts, cur, all) {
 // ================= ĐIỀU HƯỚNG =================
 const NAV = [
   ['Số liệu', [['tong-quan', 'Tổng quan'], ['tablet', 'Tại bãi (tablet)'], ['phieu-can', 'Phiếu cân'], ['khoi', 'Phiếu theo nghiệp vụ'], ['phieu', 'Tất cả phiếu'], ['danh-gia', 'Cân đối kho định kỳ'], ['tieu-hao', 'Tỷ lệ tiêu hao'], ['dong-lo', 'Kiểm kê & đóng lô']]],
-  ['Báo cáo', [['nxt-kho', 'Nhập – xuất theo kho'], ['xuat-ban', 'Báo cáo xuất bán'], ['tra-cuu', 'Tra cứu nhiều cấp'], ['so-nhat-ky', 'Sổ nhật ký kho'], ['gui-bao-cao', 'Gửi báo cáo tồn ngày'], ['tk-do-kho', 'Thống kê độ khô'], ['pivot', 'Báo cáo pivot tùy biến'], ['bao-cao', 'Báo cáo in ấn'], ['so-muon', 'Sổ mượn / trả / trao đổi']]],
+  ['Báo cáo', [['nxt-kho', 'Nhập – xuất theo kho'], ['xuat-ban', 'Báo cáo xuất bán'], ['tra-cuu', 'Tra cứu nhiều cấp'], ['so-nhat-ky', 'Sổ nhật ký kho'], ['gui-bao-cao', 'Gửi báo cáo tồn ngày'], ['tk-do-kho', 'Thống kê độ khô'], ['so-sanh-nam', 'So sánh nhiều năm'], ['pivot', 'Báo cáo pivot tùy biến'], ['bao-cao', 'Báo cáo in ấn'], ['so-muon', 'Sổ mượn / trả / trao đổi']]],
   ['Kiểm soát', [['kiem-tra', 'Kiểm tra tồn kho'], ['ton-lo', 'Tồn kho theo lô'], ['hao-hut', 'Hao hụt theo lô'], ['nghi-van', 'Dòng nghi vấn'], ['doi-chieu-lk', 'Đối chiếu liên kho & đối tác'], ['doi-chieu', 'Đối chiếu phiên bản'], ['nhat-ky', 'Nhật ký']]],
   ['Hệ thống', [['huong-dan', 'Hướng dẫn & quy trình'], ['danh-muc', 'Danh mục'], ['cai-dat', 'Cài đặt & sao lưu']]],
 ];
 const TITLES = Object.fromEntries(NAV.flatMap(g => g[1]));
 function route() { return (location.hash.slice(1) || 'tong-quan').split('?')[0]; }
 function qs() { return new URLSearchParams((location.hash.split('?')[1]) || ''); }
-const ICON = {"doi-chieu-lk":"<path d=\"M4 7h12M4 7l3-3M4 7l3 3M20 17H8M20 17l-3-3M20 17l-3 3\"/>", "xuat-ban":"<path d=\"M3 15h18l-2.5 4.5h-13z\"/><path d=\"M7 15V9h7v6M14 11h3l2 4M10 9V5h2\"/>", "kiem-tra":"<path d=\"M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z\"/><path d=\"M8.5 12l2.5 2.5 4.5-5\"/>", "khoi":"<rect x=\"3\" y=\"3\" width=\"7\" height=\"7\" rx=\"1.5\"/><rect x=\"14\" y=\"3\" width=\"7\" height=\"7\" rx=\"1.5\"/><rect x=\"3\" y=\"14\" width=\"7\" height=\"7\" rx=\"1.5\"/><rect x=\"14\" y=\"14\" width=\"7\" height=\"7\" rx=\"1.5\"/>", "quy-tac":"<path d=\"M4 6h16M4 12h10M4 18h7\"/><path d=\"M17 15l2 2 3-4\"/>", "chenh-lech":"<path d=\"M7 7h10M7 7l3-3M7 7l3 3M17 17H7M17 17l-3-3M17 17l-3 3\"/>", "tk-do-kho":"<path d=\"M12 3c3 4 6 7 6 11a6 6 0 0 1-12 0c0-4 3-7 6-11z\"/><path d=\"M9 15h6\"/>", "hao-hut":"<path d=\"M4 4v16h16\"/><path d=\"M7 8l4 4 3-3 5 6\"/>", "ton-lo":"<path d=\"M3 7l9-4 9 4-9 4z\"/><path d=\"M3 12l9 4 9-4M3 17l9 4 9-4\"/>", "so-nhat-ky":"<path d=\"M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z\"/><path d=\"M5 17a3 3 0 0 1 3-3h11M9 8h6M9 11h4\"/>", "huong-dan":"<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M9.5 9.2a2.6 2.6 0 0 1 5 .8c0 1.8-2.5 2.2-2.5 3.8M12 17.2v.1\"/>", "pivot":"<rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"1.5\"/><path d=\"M3 9h18M9 3v18M13 13h5M13 17h5\"/>", "tablet":"<rect x=\"5\" y=\"2.5\" width=\"14\" height=\"19\" rx=\"2\"/><path d=\"M11 18.5h2\"/>", "tong-quan": "<rect x=\"3\" y=\"3\" width=\"7\" height=\"7\" rx=\"1.5\"/><rect x=\"14\" y=\"3\" width=\"7\" height=\"7\" rx=\"1.5\"/><rect x=\"3\" y=\"14\" width=\"7\" height=\"7\" rx=\"1.5\"/><rect x=\"14\" y=\"14\" width=\"7\" height=\"7\" rx=\"1.5\"/>", "phieu-can": "<path d=\"M3 7h11v9H3z\"/><path d=\"M14 10h4l3 3v3h-7\"/><circle cx=\"7\" cy=\"17.5\" r=\"1.6\"/><circle cx=\"17\" cy=\"17.5\" r=\"1.6\"/>", "phieu": "<path d=\"M14 3H6.5A1.5 1.5 0 0 0 5 4.5v15A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5V8z\"/><path d=\"M14 3v5h5M8.5 13h7M8.5 17h4.5\"/>", "duyet": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"m8 12.2 2.8 2.8L16.5 9\"/>", "so-muon": "<path d=\"M4 8h14l-3.5-3.5M20 16H6l3.5 3.5\"/>", "tieu-hao": "<path d=\"M19 5 5 19\"/><circle cx=\"7\" cy=\"7\" r=\"2.2\"/><circle cx=\"17\" cy=\"17\" r=\"2.2\"/>", "dong-lo": "<rect x=\"5\" y=\"4\" width=\"14\" height=\"17\" rx=\"1.5\"/><path d=\"M9 4h6v3H9zM9 14l2.2 2.2L15.5 12\"/>", "nxt-kho": "<path d=\"M3 21V9l9-5 9 5v12\"/><path d=\"M7 21v-8h10v8M7 17h10\"/>", "tra-cuu": "<circle cx=\"11\" cy=\"11\" r=\"6.5\"/><path d=\"m20 20-4.2-4.2\"/>", "bao-cao": "<path d=\"M7 9V3h10v6\"/><rect x=\"3\" y=\"9\" width=\"18\" height=\"8\" rx=\"1.5\"/><path d=\"M7 14h10v7H7z\"/>", "danh-gia": "<path d=\"M3 17l6-6 4 4 8-8\"/><path d=\"M15 7h6v6\"/>", "can-doi": "<path d=\"M12 3v17M6 20h12M5 7h14\"/><path d=\"m5 7-3 6.5h6zM19 7l-3 6.5h6z\"/>", "bckk": "<path d=\"m12 3 9 5-9 5-9-5z\"/><path d=\"m3 13 9 5 9-5\"/>", "nxt": "<path d=\"M5 20V11M11 20V5M17 20v-7M3 20h18\"/>", "th-nxt": "<rect x=\"3\" y=\"4\" width=\"18\" height=\"16\" rx=\"1.5\"/><path d=\"M3 10h18M3 15h18M9 4v16\"/>", "nghi-van": "<path d=\"M12 3.5 2.5 20h19z\"/><path d=\"M12 10v4.5M12 17.2v.1\"/>", "doi-chieu": "<path d=\"M8 3v12M16 21V9\"/><path d=\"m5 6 3-3 3 3M13 18l3 3 3-3\"/>", "nhat-ky": "<path d=\"M3.5 12a8.5 8.5 0 1 0 2.6-6.1L3.5 8.5\"/><path d=\"M3.5 3.5v5h5M12 7.5V12l3 2\"/>", "danh-muc": "<path d=\"M9 6h12M9 12h12M9 18h12\"/><circle cx=\"4.5\" cy=\"6\" r=\"1\"/><circle cx=\"4.5\" cy=\"12\" r=\"1\"/><circle cx=\"4.5\" cy=\"18\" r=\"1\"/>", "cai-dat": "<circle cx=\"12\" cy=\"12\" r=\"3\"/><path d=\"M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1\"/>"};
+const ICON = {"doi-chieu-lk":"<path d=\"M4 7h12M4 7l3-3M4 7l3 3M20 17H8M20 17l-3-3M20 17l-3 3\"/>", "xuat-ban":"<path d=\"M3 15h18l-2.5 4.5h-13z\"/><path d=\"M7 15V9h7v6M14 11h3l2 4M10 9V5h2\"/>", "kiem-tra":"<path d=\"M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z\"/><path d=\"M8.5 12l2.5 2.5 4.5-5\"/>", "khoi":"<rect x=\"3\" y=\"3\" width=\"7\" height=\"7\" rx=\"1.5\"/><rect x=\"14\" y=\"3\" width=\"7\" height=\"7\" rx=\"1.5\"/><rect x=\"3\" y=\"14\" width=\"7\" height=\"7\" rx=\"1.5\"/><rect x=\"14\" y=\"14\" width=\"7\" height=\"7\" rx=\"1.5\"/>", "quy-tac":"<path d=\"M4 6h16M4 12h10M4 18h7\"/><path d=\"M17 15l2 2 3-4\"/>", "chenh-lech":"<path d=\"M7 7h10M7 7l3-3M7 7l3 3M17 17H7M17 17l-3-3M17 17l-3 3\"/>", "so-sanh-nam":"<path d=\"M4 20V4M4 20h16\"/><path d=\"M7 15l4-5 3 3 5-7\"/><path d=\"M7 18l4-3 3 1 5-4\"/>", "tk-do-kho":"<path d=\"M12 3c3 4 6 7 6 11a6 6 0 0 1-12 0c0-4 3-7 6-11z\"/><path d=\"M9 15h6\"/>", "hao-hut":"<path d=\"M4 4v16h16\"/><path d=\"M7 8l4 4 3-3 5 6\"/>", "ton-lo":"<path d=\"M3 7l9-4 9 4-9 4z\"/><path d=\"M3 12l9 4 9-4M3 17l9 4 9-4\"/>", "so-nhat-ky":"<path d=\"M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z\"/><path d=\"M5 17a3 3 0 0 1 3-3h11M9 8h6M9 11h4\"/>", "huong-dan":"<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M9.5 9.2a2.6 2.6 0 0 1 5 .8c0 1.8-2.5 2.2-2.5 3.8M12 17.2v.1\"/>", "pivot":"<rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"1.5\"/><path d=\"M3 9h18M9 3v18M13 13h5M13 17h5\"/>", "tablet":"<rect x=\"5\" y=\"2.5\" width=\"14\" height=\"19\" rx=\"2\"/><path d=\"M11 18.5h2\"/>", "tong-quan": "<rect x=\"3\" y=\"3\" width=\"7\" height=\"7\" rx=\"1.5\"/><rect x=\"14\" y=\"3\" width=\"7\" height=\"7\" rx=\"1.5\"/><rect x=\"3\" y=\"14\" width=\"7\" height=\"7\" rx=\"1.5\"/><rect x=\"14\" y=\"14\" width=\"7\" height=\"7\" rx=\"1.5\"/>", "phieu-can": "<path d=\"M3 7h11v9H3z\"/><path d=\"M14 10h4l3 3v3h-7\"/><circle cx=\"7\" cy=\"17.5\" r=\"1.6\"/><circle cx=\"17\" cy=\"17.5\" r=\"1.6\"/>", "phieu": "<path d=\"M14 3H6.5A1.5 1.5 0 0 0 5 4.5v15A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5V8z\"/><path d=\"M14 3v5h5M8.5 13h7M8.5 17h4.5\"/>", "duyet": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"m8 12.2 2.8 2.8L16.5 9\"/>", "so-muon": "<path d=\"M4 8h14l-3.5-3.5M20 16H6l3.5 3.5\"/>", "tieu-hao": "<path d=\"M19 5 5 19\"/><circle cx=\"7\" cy=\"7\" r=\"2.2\"/><circle cx=\"17\" cy=\"17\" r=\"2.2\"/>", "dong-lo": "<rect x=\"5\" y=\"4\" width=\"14\" height=\"17\" rx=\"1.5\"/><path d=\"M9 4h6v3H9zM9 14l2.2 2.2L15.5 12\"/>", "nxt-kho": "<path d=\"M3 21V9l9-5 9 5v12\"/><path d=\"M7 21v-8h10v8M7 17h10\"/>", "tra-cuu": "<circle cx=\"11\" cy=\"11\" r=\"6.5\"/><path d=\"m20 20-4.2-4.2\"/>", "bao-cao": "<path d=\"M7 9V3h10v6\"/><rect x=\"3\" y=\"9\" width=\"18\" height=\"8\" rx=\"1.5\"/><path d=\"M7 14h10v7H7z\"/>", "danh-gia": "<path d=\"M3 17l6-6 4 4 8-8\"/><path d=\"M15 7h6v6\"/>", "can-doi": "<path d=\"M12 3v17M6 20h12M5 7h14\"/><path d=\"m5 7-3 6.5h6zM19 7l-3 6.5h6z\"/>", "bckk": "<path d=\"m12 3 9 5-9 5-9-5z\"/><path d=\"m3 13 9 5 9-5\"/>", "nxt": "<path d=\"M5 20V11M11 20V5M17 20v-7M3 20h18\"/>", "th-nxt": "<rect x=\"3\" y=\"4\" width=\"18\" height=\"16\" rx=\"1.5\"/><path d=\"M3 10h18M3 15h18M9 4v16\"/>", "nghi-van": "<path d=\"M12 3.5 2.5 20h19z\"/><path d=\"M12 10v4.5M12 17.2v.1\"/>", "doi-chieu": "<path d=\"M8 3v12M16 21V9\"/><path d=\"m5 6 3-3 3 3M13 18l3 3 3-3\"/>", "nhat-ky": "<path d=\"M3.5 12a8.5 8.5 0 1 0 2.6-6.1L3.5 8.5\"/><path d=\"M3.5 3.5v5h5M12 7.5V12l3 2\"/>", "danh-muc": "<path d=\"M9 6h12M9 12h12M9 18h12\"/><circle cx=\"4.5\" cy=\"6\" r=\"1\"/><circle cx=\"4.5\" cy=\"12\" r=\"1\"/><circle cx=\"4.5\" cy=\"18\" r=\"1\"/>", "cai-dat": "<circle cx=\"12\" cy=\"12\" r=\"3\"/><path d=\"M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1\"/>"};
 function renderNav() {
   const r = route(), n = openIssues().filter(i => i.level === 'CAO').length, nd = S.phieu.filter(p => !p.deleted && p.trangThai === 'CHO_DUYET').length;
   $('#nav').innerHTML = NAV.map(([g, items]) => `<h6>${g}</h6>` + items.map(([k, t]) =>
@@ -1768,6 +1768,85 @@ VIEWS['tk-do-kho'] = {
     on('#tk_ky', 'ky'); on('#tk_nh', 'nhom'); on('#tk_kho', 'kho'); on('#tk_f', 'from'); on('#tk_t', 'to');
     $('#tk_x').onclick = () => reportExcel(tkModel(tkDoKho()));
     $('#tk_in').onclick = async () => { const html = reportHtml(tkModel(tkDoKho())); if (NATIVE) { const p = await window.native.savePdf({ html, landscape: true, defaultName: 'Thong_ke_do_kho.pdf' }); if (p) toastAction('Đã lưu PDF', 'Mở thư mục', () => window.native.reveal(p)); } else { const w = window.open('', '_blank'); w.document.write(html); w.document.close(); w.print(); } };
+  },
+};
+// ---------- So sánh nhiều năm ----------
+// Mỗi tháng = dữ liệu đang dùng + tổng theo tháng của các lô đã lưu trữ (S.luuTru[].thang), nên không cần mở từng tệp lưu trữ
+const SSN = { chi: 'nBD', nam: [] };
+const SSN_CHI = { nBD: ['Nhập (BDMT)', 'n2'], xBD: ['Xuất (BDMT)', 'n2'], nMT: ['Nhập (MT)', 'n2'], xMT: ['Xuất (MT)', 'n2'], vao: ['Nhập ngoài (BDMT)', 'n2'], ra: ['Xuất ngoài (BDMT)', 'n2'], so: ['Nhập − xuất (BDMT)', 'n2'], dkN: ['Độ khô nhập bình quân', 'n4'], dkX: ['Độ khô xuất bình quân', 'n4'] };
+const SSN_MAU = ['#2563eb', '#d97706', '#059669', '#9333ea', '#dc2626', '#0891b2', '#65a30d', '#be185d'];
+function ssnGiaTri(o, chi) {
+  if (!o || !(o.nMT || o.xMT || o.nBD || o.xBD || o.so)) return null;
+  if (chi === 'dkN') return o.nMT > 0 ? o.nBD / o.nMT : null;
+  if (chi === 'dkX') return o.xMT > 0 ? o.xBD / o.xMT : null;
+  return o[chi];
+}
+function ssNam() {
+  const R = RP(), PM = new Map(R.map(r => [r.id, r])), by = {};
+  const add = (m, o) => {
+    const y = m.slice(0, 4), k = +m.slice(5, 7); if (!/^\d{4}$/.test(y) || !(k >= 1 && k <= 12)) return;
+    if (!by[y]) by[y] = Array.from({ length: 12 }, () => ({ so: 0, vao: 0, ra: 0, nMT: 0, nBD: 0, xMT: 0, xBD: 0 }));
+    const a = by[y][k - 1];
+    Object.keys(a).forEach(f => { a[f] += +o[f] || 0; });
+  };
+  const gom = t => Object.entries(t || {}).forEach(([m, o]) => add(m, o));
+  gom(ltTongThang(R, PM)); (S.luuTru || []).forEach(e => gom(e.thang));
+  const nams = Object.keys(by).sort(), chon = (SSN.nam.length ? nams.filter(n => SSN.nam.includes(n)) : nams);
+  const dk = SSN.chi === 'dkN' || SSN.chi === 'dkX';
+  const rows = Array.from({ length: 12 }, (_, i) => ({ ten: 'Tháng ' + (i + 1), v: chon.map(n => ssnGiaTri(by[n][i], SSN.chi)) }));
+  const tong = chon.map(n => { const t = { so: 0, vao: 0, ra: 0, nMT: 0, nBD: 0, xMT: 0, xBD: 0 }; by[n].forEach(o => Object.keys(t).forEach(f => { t[f] += o[f]; })); return ssnGiaTri(t, SSN.chi); });
+  const dlt = (a, b) => (a == null || b == null ? null : a - b), pct = (a, b) => (dk || a == null || b == null || !b ? null : (a - b) / Math.abs(b) * 100);
+  const L = chon.length;
+  const so = (v) => (L >= 2 ? [dlt(v[L - 1], v[L - 2]), pct(v[L - 1], v[L - 2])] : [null, null]);
+  rows.forEach(r => { [r.d, r.p] = so(r.v); });
+  const [td, tp] = so(tong);
+  return { nams, chon, rows, tong, td, tp, dk };
+}
+function ssnChart(d) {
+  const co = d.rows.some(r => r.v.some(x => x != null)); if (!co || !d.chon.length) return '';
+  const vals = d.rows.flatMap(r => r.v).filter(x => x != null); let lo = Math.min(...vals), hi = Math.max(...vals);
+  if (!d.dk) lo = Math.min(0, lo); if (hi === lo) hi = lo + 1; const pad = (hi - lo) * 0.06; hi += pad; if (d.dk) lo -= pad;
+  const W = 900, H = 240, Lm = 56, B = 30, T = 14, xs = i => Lm + i * (W - Lm - 14) / 11, ys = v => T + (hi - v) / (hi - lo) * (H - T - B), ft = d.dk ? f4 : f2;
+  const line = (j, col) => {
+    const segs = []; let cur = [];
+    d.rows.forEach((r, i) => { if (r.v[j] == null) { if (cur.length) segs.push(cur); cur = []; } else cur.push([i, r.v[j]]); }); if (cur.length) segs.push(cur);
+    return segs.map(s => (s.length > 1 ? `<polyline fill="none" stroke="${col}" stroke-width="2.2" points="${s.map(([i, v]) => `${xs(i).toFixed(1)},${ys(v).toFixed(1)}`).join(' ')}"/>` : '')).join('')
+      + segs.flat().map(([i, v]) => `<circle cx="${xs(i).toFixed(1)}" cy="${ys(v).toFixed(1)}" r="3" fill="${col}"><title>${esc(d.chon[j])} – T${i + 1}: ${ft(v)}</title></circle>`).join('');
+  };
+  const ticks = [0, 0.25, 0.5, 0.75, 1].map(t => lo + t * (hi - lo));
+  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto" role="img" aria-label="Biểu đồ so sánh các năm theo tháng">${ticks.map(v => `<line x1="${Lm}" x2="${W - 14}" y1="${ys(v)}" y2="${ys(v)}" stroke="var(--line)"/><text x="${Lm - 6}" y="${ys(v) + 4}" text-anchor="end" font-size="11" fill="var(--ink2)">${d.dk ? E.fmt(v, 3) : E.fmt(v, 0)}</text>`).join('')}
+    ${d.rows.map((r, i) => `<text x="${xs(i)}" y="${H - 10}" text-anchor="middle" font-size="11" fill="var(--ink2)">T${i + 1}</text>`).join('')}
+    ${d.chon.map((n, j) => line(j, SSN_MAU[j % SSN_MAU.length])).join('')}</svg>
+    <div class="muted" style="font-size:12.5px;display:flex;gap:16px;flex-wrap:wrap;margin-top:4px">${d.chon.map((n, j) => `<span><b style="color:${SSN_MAU[j % SSN_MAU.length]}">━</b> ${esc(n)}</span>`).join('')}</div>`;
+}
+function ssnModel(d) {
+  const cty = company(), nf = SSN_CHI[SSN.chi][1], L = d.chon.length, ky = L >= 2 ? `${d.chon[L - 1]} so với ${d.chon[L - 2]}` : '';
+  const cols = [{ h: 'Tháng', w: 12, a: 'c' }].concat(d.chon.map(n => ({ h: n, w: 14, a: 'r', f: nf })));
+  if (L >= 2) { cols.push({ h: 'Chênh ' + ky, w: 16, a: 'r', f: nf }); if (!d.dk) cols.push({ h: '% ' + ky, w: 12, a: 'r', f: 'n2' }); }
+  const cells = (ten, v, dd, pp) => [ten].concat(v, L >= 2 ? (d.dk ? [dd] : [dd, pp]) : []);
+  return { cty, unit: '', signers: [['Người lập biểu', cty.nguoiLap], ['Kế toán trưởng', cty.keToan], ['Giám đốc', cty.giamDoc]], title: 'SO SÁNH SỐ LIỆU NHIỀU NĂM', landscape: true,
+    sub: [`${SSN_CHI[SSN.chi][0]} · các năm ${d.chon.join(', ')} · mọi kho`], note: 'Số liệu gồm dữ liệu đang dùng và tổng theo tháng của các lô đã lưu trữ. Độ khô bình quân gia quyền = Σ BDMT ÷ Σ MT.', cols,
+    rows: d.rows.map(r => ({ cells: cells(r.ten, r.v, r.d, r.p) })).concat([{ kind: 'total', cells: cells(d.dk ? 'Bình quân' : 'Cộng', d.tong, d.td, d.tp) }]) };
+}
+VIEWS['so-sanh-nam'] = {
+  html() {
+    const d = ssNam(), ft = d.dk ? f4 : f2, cl = v => (v == null ? '' : v > 0 ? 'pos' : v < 0 ? 'neg' : ''), L = d.chon.length, sg = (v, f) => (v == null ? '' : (v >= 0 ? '+' : '') + f(v));
+    const ky = L >= 2 ? `${d.chon[L - 1]} so ${d.chon[L - 2]}` : '';
+    return `<div class="panel"><div class="bar-f"><select id="ss_chi" aria-label="Chỉ tiêu">${Object.entries(SSN_CHI).map(([k, v]) => `<option value="${k}" ${k === SSN.chi ? 'selected' : ''}>${v[0]}</option>`).join('')}</select>
+      ${d.nams.map(n => `<label><input type="checkbox" data-ssn="${n}" ${d.chon.includes(n) ? 'checked' : ''}> ${n}</label>`).join(' ')}
+      <span style="flex:1"></span><button class="btn sm" id="ss_in">In / PDF</button><button class="btn sm pri" id="ss_x">Xuất Excel</button></div>
+      ${d.nams.length ? `<div class="pad">${ssnChart(d)}</div>
+      <div class="tw"><table class="g compact"><thead><tr><th>Tháng</th>${d.chon.map(n => `<th class="num">${n}</th>`).join('')}${L >= 2 ? `<th class="num">Chênh ${ky}</th>${d.dk ? '' : `<th class="num">% ${ky}</th>`}` : ''}</tr></thead><tbody>
+      ${d.rows.map(r => `<tr><td><b>${r.ten}</b></td>${r.v.map(v => `<td class="num">${v == null ? '' : ft(v)}</td>`).join('')}${L >= 2 ? `<td class="num ${cl(r.d)}">${sg(r.d, ft)}</td>${d.dk ? '' : `<td class="num ${cl(r.p)}">${sg(r.p, f2)}</td>`}` : ''}</tr>`).join('')}
+      <tr class="tot"><td><b>${d.dk ? 'Bình quân' : 'Cộng'}</b></td>${d.tong.map(v => `<td class="num"><b>${v == null ? '' : ft(v)}</b></td>`).join('')}${L >= 2 ? `<td class="num ${cl(d.td)}"><b>${sg(d.td, ft)}</b></td>${d.dk ? '' : `<td class="num ${cl(d.tp)}"><b>${sg(d.tp, f2)}</b></td>`}` : ''}</tr>
+      </tbody></table></div>` : '<div class="pad empty">Chưa có số liệu.</div>'}
+      <div class="pad muted" style="font-size:12.5px">Mỗi tháng gồm phiếu đang dùng cộng tổng theo tháng của các lô đã lưu trữ, nên các năm đã lưu trữ vẫn đủ số mà không cần mở tệp. Số liệu cộng mọi kho, không lọc theo kho. <b>Nhập/Xuất</b> gồm cả chuyển kho nội bộ; <b>Nhập ngoài/Xuất ngoài</b> chỉ tính hàng vào/ra khỏi công ty. Chênh và % so sánh hai năm chọn cuối cùng. Muốn xem chi tiết từng phiếu của một năm: Cài đặt & sao lưu → Lưu trữ → Xem.</div></div>`;
+  },
+  bind() {
+    $('#ss_chi').onchange = e => { SSN.chi = e.target.value; render(); };
+    document.querySelectorAll('[data-ssn]').forEach(c => c.onchange = () => { SSN.nam = [...document.querySelectorAll('[data-ssn]')].filter(x => x.checked).map(x => x.dataset.ssn); render(); });
+    $('#ss_x') && ($('#ss_x').onclick = () => reportExcel(ssnModel(ssNam())));
+    $('#ss_in') && ($('#ss_in').onclick = async () => { const html = reportHtml(ssnModel(ssNam())); if (NATIVE) { const p = await window.native.savePdf({ html, landscape: true, defaultName: 'So_sanh_nhieu_nam.pdf' }); if (p) toastAction('Đã lưu PDF', 'Mở thư mục', () => window.native.reveal(p)); } else { const w = window.open('', '_blank'); w.document.write(html); w.document.close(); w.print(); } });
   },
 };
 // ---------- Theo dõi hao hụt theo tháng trong lô ----------
