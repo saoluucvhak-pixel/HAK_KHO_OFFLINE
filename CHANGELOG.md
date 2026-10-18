@@ -1,7 +1,7 @@
 # CHANGELOG
 
 ## Chưa phát hành
-- Mới: màn hình Báo cáo → **So sánh nhiều năm** – so sánh theo tháng giữa các năm (nhập, xuất, nhập/xuất ngoài, độ khô bình quân), có biểu đồ, chênh và % giữa hai năm chọn cuối, in PDF / xuất Excel. Số liệu gồm dữ liệu đang dùng và tổng theo tháng của các lô đã lưu trữ.
+- Mới: màn hình Báo cáo → **So sánh nhiều năm** – so sánh theo tháng giữa các năm (nhập, xuất, nhập/xuất ngoài, độ khô bình quân), có biểu đồ, chênh và % giữa hai năm chọn cuối, in PDF / xuất Excel. Có lọc theo kho. Số liệu gồm dữ liệu đang dùng và tổng theo tháng của các lô đã lưu trữ (lô lưu trữ mới lưu thêm số theo kho; lô lưu từ bản cũ cần Khôi phục rồi Lưu trữ lại mới lọc được kho).
 
 ## 3.1.53
 - Sửa: Đối chiếu liên kho & đối tác – bỏ bộ lọc thông minh trong từng dòng, dùng bộ lọc thường.

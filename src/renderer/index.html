@@ -3532,7 +3532,7 @@ VIEWS['tk-do-kho'] = {
 };
 // ---------- So sánh nhiều năm ----------
 // Mỗi tháng = dữ liệu đang dùng + tổng theo tháng của các lô đã lưu trữ (S.luuTru[].thang), nên không cần mở từng tệp lưu trữ
-const SSN = { chi: 'nBD', nam: [] };
+const SSN = { chi: 'nBD', nam: [], kho: '' };
 const SSN_CHI = { nBD: ['Nhập (BDMT)', 'n2'], xBD: ['Xuất (BDMT)', 'n2'], nMT: ['Nhập (MT)', 'n2'], xMT: ['Xuất (MT)', 'n2'], vao: ['Nhập ngoài (BDMT)', 'n2'], ra: ['Xuất ngoài (BDMT)', 'n2'], so: ['Nhập − xuất (BDMT)', 'n2'], dkN: ['Độ khô nhập bình quân', 'n4'], dkX: ['Độ khô xuất bình quân', 'n4'] };
 const SSN_MAU = ['#2563eb', '#d97706', '#059669', '#9333ea', '#dc2626', '#0891b2', '#65a30d', '#be185d'];
 function ssnGiaTri(o, chi) {
@@ -3549,8 +3549,10 @@ function ssNam() {
     const a = by[y][k - 1];
     Object.keys(a).forEach(f => { a[f] += +o[f] || 0; });
   };
-  const gom = t => Object.entries(t || {}).forEach(([m, o]) => add(m, o));
-  gom(ltTongThang(R, PM)); (S.luuTru || []).forEach(e => gom(e.thang));
+  const gom = (t, kho) => Object.entries(t || {}).forEach(([m, o]) => add(m, kho ? (o.k || {})[kho] : o));
+  const thieu = []; // lô lưu trữ từ bản cũ chưa tách theo kho → không có số khi lọc kho
+  gom(ltTongThang(R.filter(r => !SSN.kho || r.kho === SSN.kho), PM));
+  (S.luuTru || []).forEach(e => { if (SSN.kho && Object.values(e.thang || {}).some(o => !o.k)) thieu.push(e.lo); else gom(e.thang, SSN.kho); });
   const nams = Object.keys(by).sort(), chon = (SSN.nam.length ? nams.filter(n => SSN.nam.includes(n)) : nams);
   const dk = SSN.chi === 'dkN' || SSN.chi === 'dkX';
   const rows = Array.from({ length: 12 }, (_, i) => ({ ten: 'Tháng ' + (i + 1), v: chon.map(n => ssnGiaTri(by[n][i], SSN.chi)) }));
@@ -3560,7 +3562,7 @@ function ssNam() {
   const so = (v) => (L >= 2 ? [dlt(v[L - 1], v[L - 2]), pct(v[L - 1], v[L - 2])] : [null, null]);
   rows.forEach(r => { [r.d, r.p] = so(r.v); });
   const [td, tp] = so(tong);
-  return { nams, chon, rows, tong, td, tp, dk };
+  return { nams, chon, rows, tong, td, tp, dk, thieu };
 }
 function ssnChart(d) {
   const co = d.rows.some(r => r.v.some(x => x != null)); if (!co || !d.chon.length) return '';
@@ -3585,7 +3587,7 @@ function ssnModel(d) {
   if (L >= 2) { cols.push({ h: 'Chênh ' + ky, w: 16, a: 'r', f: nf }); if (!d.dk) cols.push({ h: '% ' + ky, w: 12, a: 'r', f: 'n2' }); }
   const cells = (ten, v, dd, pp) => [ten].concat(v, L >= 2 ? (d.dk ? [dd] : [dd, pp]) : []);
   return { cty, unit: '', signers: [['Người lập biểu', cty.nguoiLap], ['Kế toán trưởng', cty.keToan], ['Giám đốc', cty.giamDoc]], title: 'SO SÁNH SỐ LIỆU NHIỀU NĂM', landscape: true,
-    sub: [`${SSN_CHI[SSN.chi][0]} · các năm ${d.chon.join(', ')} · mọi kho`], note: 'Số liệu gồm dữ liệu đang dùng và tổng theo tháng của các lô đã lưu trữ. Độ khô bình quân gia quyền = Σ BDMT ÷ Σ MT.', cols,
+    sub: [`${SSN_CHI[SSN.chi][0]} · các năm ${d.chon.join(', ')} · ${SSN.kho ? 'kho ' + SSN.kho : 'mọi kho'}`], note: 'Số liệu gồm dữ liệu đang dùng và tổng theo tháng của các lô đã lưu trữ. Độ khô bình quân gia quyền = Σ BDMT ÷ Σ MT.', cols,
     rows: d.rows.map(r => ({ cells: cells(r.ten, r.v, r.d, r.p) })).concat([{ kind: 'total', cells: cells(d.dk ? 'Bình quân' : 'Cộng', d.tong, d.td, d.tp) }]) };
 }
 VIEWS['so-sanh-nam'] = {
@@ -3593,17 +3595,20 @@ VIEWS['so-sanh-nam'] = {
     const d = ssNam(), ft = d.dk ? f4 : f2, cl = v => (v == null ? '' : v > 0 ? 'pos' : v < 0 ? 'neg' : ''), L = d.chon.length, sg = (v, f) => (v == null ? '' : (v >= 0 ? '+' : '') + f(v));
     const ky = L >= 2 ? `${d.chon[L - 1]} so ${d.chon[L - 2]}` : '';
     return `<div class="panel"><div class="bar-f"><select id="ss_chi" aria-label="Chỉ tiêu">${Object.entries(SSN_CHI).map(([k, v]) => `<option value="${k}" ${k === SSN.chi ? 'selected' : ''}>${v[0]}</option>`).join('')}</select>
+      <select id="ss_kho" aria-label="Kho"><option value="">Mọi kho</option>${lists().kho.map(k => `<option ${k === SSN.kho ? 'selected' : ''}>${esc(k)}</option>`).join('')}</select>
       ${d.nams.map(n => `<label><input type="checkbox" data-ssn="${n}" ${d.chon.includes(n) ? 'checked' : ''}> ${n}</label>`).join(' ')}
       <span style="flex:1"></span><button class="btn sm" id="ss_in">In / PDF</button><button class="btn sm pri" id="ss_x">Xuất Excel</button></div>
+      ${d.thieu.length ? `<div class="msg warn" style="margin:12px 16px">Lô ${d.thieu.map(esc).join(', ')} đã lưu trữ từ bản cũ, chưa có số liệu tách theo kho nên không tính vào kết quả lọc kho. Muốn có đủ số: Khôi phục lô rồi Lưu trữ lại.</div>` : ''}
       ${d.nams.length ? `<div class="pad">${ssnChart(d)}</div>
       <div class="tw"><table class="g compact"><thead><tr><th>Tháng</th>${d.chon.map(n => `<th class="num">${n}</th>`).join('')}${L >= 2 ? `<th class="num">Chênh ${ky}</th>${d.dk ? '' : `<th class="num">% ${ky}</th>`}` : ''}</tr></thead><tbody>
       ${d.rows.map(r => `<tr><td><b>${r.ten}</b></td>${r.v.map(v => `<td class="num">${v == null ? '' : ft(v)}</td>`).join('')}${L >= 2 ? `<td class="num ${cl(r.d)}">${sg(r.d, ft)}</td>${d.dk ? '' : `<td class="num ${cl(r.p)}">${sg(r.p, f2)}</td>`}` : ''}</tr>`).join('')}
       <tr class="tot"><td><b>${d.dk ? 'Bình quân' : 'Cộng'}</b></td>${d.tong.map(v => `<td class="num"><b>${v == null ? '' : ft(v)}</b></td>`).join('')}${L >= 2 ? `<td class="num ${cl(d.td)}"><b>${sg(d.td, ft)}</b></td>${d.dk ? '' : `<td class="num ${cl(d.tp)}"><b>${sg(d.tp, f2)}</b></td>`}` : ''}</tr>
       </tbody></table></div>` : '<div class="pad empty">Chưa có số liệu.</div>'}
-      <div class="pad muted" style="font-size:12.5px">Mỗi tháng gồm phiếu đang dùng cộng tổng theo tháng của các lô đã lưu trữ, nên các năm đã lưu trữ vẫn đủ số mà không cần mở tệp. Số liệu cộng mọi kho, không lọc theo kho. <b>Nhập/Xuất</b> gồm cả chuyển kho nội bộ; <b>Nhập ngoài/Xuất ngoài</b> chỉ tính hàng vào/ra khỏi công ty. Chênh và % so sánh hai năm chọn cuối cùng. Muốn xem chi tiết từng phiếu của một năm: Cài đặt & sao lưu → Lưu trữ → Xem.</div></div>`;
+      <div class="pad muted" style="font-size:12.5px">Mỗi tháng gồm phiếu đang dùng cộng tổng theo tháng của các lô đã lưu trữ, nên các năm đã lưu trữ vẫn đủ số mà không cần mở tệp. Chọn kho để xem riêng một kho (lô lưu trữ từ bản cũ chưa tách theo kho sẽ có cảnh báo). <b>Nhập/Xuất</b> gồm cả chuyển kho nội bộ; <b>Nhập ngoài/Xuất ngoài</b> chỉ tính hàng vào/ra khỏi công ty. Chênh và % so sánh hai năm chọn cuối cùng. Muốn xem chi tiết từng phiếu của một năm: Cài đặt & sao lưu → Lưu trữ → Xem.</div></div>`;
   },
   bind() {
     $('#ss_chi').onchange = e => { SSN.chi = e.target.value; render(); };
+    $('#ss_kho').onchange = e => { SSN.kho = e.target.value; render(); };
     document.querySelectorAll('[data-ssn]').forEach(c => c.onchange = () => { SSN.nam = [...document.querySelectorAll('[data-ssn]')].filter(x => x.checked).map(x => x.dataset.ssn); render(); });
     $('#ss_x') && ($('#ss_x').onclick = () => reportExcel(ssnModel(ssNam())));
     $('#ss_in') && ($('#ss_in').onclick = async () => { const html = reportHtml(ssnModel(ssNam())); if (NATIVE) { const p = await window.native.savePdf({ html, landscape: true, defaultName: 'So_sanh_nhieu_nam.pdf' }); if (p) toastAction('Đã lưu PDF', 'Mở thư mục', () => window.native.reveal(p)); } else { const w = window.open('', '_blank'); w.document.write(html); w.document.close(); w.print(); } });
@@ -7060,10 +7065,12 @@ function ltTongThang(R, PM) {
   const thm = E.thMap(S.tieuHao), out = {};
   R.filter(E.isActive).forEach(p => {
     const c = E.calc(p, thm), v = (c.nBD + c.sBD) - c.xBD, m = p.ngay.slice(0, 7);
-    const o = out[m] || (out[m] = { so: 0, vao: 0, ra: 0, raGhi: 0, g: {}, d: {}, muon: {}, nMT: 0, nBD: 0, xMT: 0, xBD: 0 });
+    const o = out[m] || (out[m] = { so: 0, vao: 0, ra: 0, raGhi: 0, g: {}, d: {}, muon: {}, nMT: 0, nBD: 0, xMT: 0, xBD: 0, k: {} });
+    const ok = o.k[p.kho || ''] || (o.k[p.kho || ''] = { so: 0, vao: 0, ra: 0, nMT: 0, nBD: 0, xMT: 0, xBD: 0 }); // tách theo kho để So sánh nhiều năm lọc được kho
     o.so += v; o.nMT += c.nMT + c.sMT; o.nBD += c.nBD + c.sBD; o.xMT += c.xMT; o.xBD += c.xBD;
+    ok.so += v; ok.nMT += c.nMT + c.sMT; ok.nBD += c.nBD + c.sBD; ok.xMT += c.xMT; ok.xBD += c.xBD;
     const k = nhomBT(p); o.g[k] = (o.g[k] || 0) + v;
-    if (k === 'NGOAI') { if (p.loai === 'XK') { o.ra += p.dkThucTe != null && !p.dkTraTheoXuat ? (p.mt || 0) * p.dkThucTe : c.xBD; o.raGhi += c.xBD; } else o.vao += v; }
+    if (k === 'NGOAI') { if (p.loai === 'XK') { const ra = p.dkThucTe != null && !p.dkTraTheoXuat ? (p.mt || 0) * p.dkThucTe : c.xBD; o.ra += ra; ok.ra += ra; o.raGhi += c.xBD; } else { o.vao += v; ok.vao += v; } }
     const [dk, mk] = loaiDS(p, PM); if (dk) o.d[dk] = (o.d[dk] || 0) + v; if (dk && mk) o.muon[mk] = (o.muon[mk] || 0) + v;
   });
   return out;
