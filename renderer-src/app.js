@@ -1806,31 +1806,46 @@ const ssnCl = v => (v == null ? '' : v > 0 ? 'pos' : v < 0 ? 'neg' : '');
 function ssnMua(d) { // 4 mùa × 4 chỉ tiêu, cùng bộ lọc năm / tháng / kho
   return ['dkN', 'dkX', 'tlBai', 'tlVC'].map(chi => ({ chi, ten: SSN_CHI[chi][0], f: SSN_CHI[chi][1], d: E.ssnTinh(d.by, Object.assign({}, SSN, { chi, gop: 'mua' })) }));
 }
+// Hao hụt so với mức bình quân các năm – chỉ để tham khảo, tính tại chỗ từ số liệu đã có (không tạo phiếu, không ghi dữ liệu)
+function ssnThamKhaoRows(by) {
+  const tk = E.ssnThamKhao(by, SSN), out = [];
+  [['bai', 'Hao hụt bãi'], ['vc', 'Hao hụt vận chuyển']].forEach(([k, ten]) => {
+    out.push({ ten: `${ten} – thực tế (BDMT)`, f: 'n2', v: tk.rows.map(r => r[k].hao) });
+    out.push({ ten: `${ten} – tỷ lệ (% nhập ngoài)`, f: 'n2', v: tk.rows.map(r => r[k].tl), bq: tk.du && tk.rows.length ? tk.rows[0][k].bq : null });
+    if (tk.du) { out.push({ ten: `${ten} – ước theo tỷ lệ bình quân (BDMT)`, f: 'n2', v: tk.rows.map(r => r[k].uoc) });
+      out.push({ ten: `${ten} – chênh so với ước tính (BDMT; + là hao nhiều hơn mức bình quân)`, f: 'n2', v: tk.rows.map(r => r[k].chenh), nhan: true }); }
+  });
+  const L = tk.chon.length; out.forEach(r => { const x = r.v[L - 1], y = r.v[L - 2]; r.d = L >= 2 && x != null && y != null ? x - y : null; r.p = null; });
+  return out;
+}
+const SSN_TK_GHICHU = 'Chỉ để tham khảo: hệ thống tự tính tỷ lệ hao hụt bình quân gia quyền của các năm đã chọn rồi ước tính hao hụt của từng năm theo tỷ lệ đó. Không tạo phiếu và không thay đổi số liệu đang quản lý; định mức hao hụt vận chuyển, kiểm kê và phiếu HH vẫn theo cấu hình hiện hành.';
 function ssnModel(d) {
   const cty = company(), L = d.chon.length, ky = L >= 2 ? `${d.chon[L - 1]} so với ${d.chon[L - 2]}` : '', nf = SSN_CHI[SSN.chi][1];
   const cols = [{ h: 'Chỉ tiêu / kỳ', w: 36, a: 'l' }].concat(d.chon.map(n => ({ h: n, w: 13, a: 'r' })));
-  if (L >= 2) cols.push({ h: 'Chênh ' + ky, w: 15, a: 'r' }, { h: '% ' + ky, w: 11, a: 'r' });
+  if (L >= 2) cols.push({ h: 'Bình quân các năm', w: 13, a: 'r' }, { h: 'Chênh ' + ky, w: 15, a: 'r' }, { h: '% ' + ky, w: 11, a: 'r' });
   const cell = (v, f) => (v == null ? null : { v, f });
-  const line = (ten, v, f, dd, pp, kind) => ({ kind, cells: [ten].concat(v.map(x => cell(x, f)), L >= 2 ? [cell(dd, f), cell(pp, 'n2')] : []) });
-  const tt = E.ssnTomTat(d.by, SSN), rows = [{ label: 'A. Chỉ số chính theo năm' }].concat(tt.rows.map(r => line(r.ten, r.v, r.f, r.d, r.p)));
+  const line = (ten, v, f, dd, pp, kind, bq) => ({ kind, cells: [ten].concat(v.map(x => cell(x, f)), L >= 2 ? [cell(bq, f), cell(dd, f), cell(pp, 'n2')] : []) });
+  const tt = E.ssnTomTat(d.by, SSN), rows = [{ label: 'A. Chỉ số chính theo năm' }].concat(tt.rows.map(r => line(r.ten, r.v, r.f, r.d, r.p, null, r.bq)));
   rows.push({ label: `B. ${SSN_CHI[SSN.chi][0]} – ${SSN.gop === 'mua' ? 'theo mùa' : 'theo tháng'}` });
-  d.rows.forEach(r => rows.push(line(r.ten, r.v, nf, r.d, r.p)));
-  rows.push(line(d.dk ? 'Bình quân' : 'Cộng', d.tong, nf, d.td, d.tp, 'total'));
+  d.rows.forEach(r => rows.push(line(r.ten, r.v, nf, r.d, r.p, null, r.bq)));
+  rows.push(line(d.dk ? 'Bình quân' : 'Cộng', d.tong, nf, d.td, d.tp, 'total', d.tongBq));
   rows.push({ label: 'C. So sánh theo mùa (xuân T1–3, hạ T4–6, thu T7–9, đông T10–12)' });
-  ssnMua(d).forEach(m => { rows.push({ label: m.ten, kind: 'group' }); m.d.rows.forEach(r => rows.push(line(r.ten, r.v, m.f, r.d, r.p))); });
+  ssnMua(d).forEach(m => { rows.push({ label: m.ten, kind: 'group' }); m.d.rows.forEach(r => rows.push(line(r.ten, r.v, m.f, r.d, r.p, null, r.bq))); });
+  rows.push({ label: 'D. Hao hụt so với mức bình quân các năm (tham khảo)' });
+  ssnThamKhaoRows(d.by).forEach(r => rows.push(line(r.ten, r.v, r.f, r.d, r.p, null, r.bq)));
   return { cty, unit: '', signers: [['Người lập biểu', cty.nguoiLap], ['Kế toán trưởng', cty.keToan], ['Giám đốc', cty.giamDoc]], title: 'SO SÁNH SỐ LIỆU NHIỀU NĂM', landscape: true,
     sub: [`các năm ${d.chon.join(', ')} · ${d.tu === d.den ? 'tháng ' + d.tu : `tháng ${d.tu} – ${d.den}`}${SSN.chung ? ' (chỉ tháng có số ở mọi năm)' : ''} · ${SSN.kho ? 'kho ' + SSN.kho : 'mọi kho'}`],
-    note: 'Gồm dữ liệu đang dùng và tổng theo tháng của các lô đã lưu trữ. Độ khô bình quân = Σ BDMT ÷ Σ MT. Tỷ lệ hao hụt = hao hụt BDMT ÷ nhập từ ngoài BDMT cùng kỳ. Hao hụt bãi = kết quả kiểm kê lô, tính vào tháng kiểm kê; hao hụt vận chuyển = phiếu HH. Chênh của tỷ lệ và độ khô là hiệu số điểm, không có %.',
+    note: 'Gồm dữ liệu đang dùng và tổng theo tháng của các lô đã lưu trữ. Độ khô bình quân = Σ BDMT ÷ Σ MT. Tỷ lệ hao hụt = hao hụt BDMT ÷ nhập từ ngoài BDMT cùng kỳ. Hao hụt bãi = kết quả kiểm kê lô, tính vào tháng kiểm kê; hao hụt vận chuyển = phiếu HH. Chênh của tỷ lệ và độ khô là hiệu số điểm, không có %. Bình quân các năm = gia quyền (cộng tổng rồi chia). ' + SSN_TK_GHICHU,
     cols, rows };
 }
 VIEWS['so-sanh-nam'] = {
   html() {
     const d = ssNam(), ft = SSN_FT[SSN_CHI[SSN.chi][1]], L = d.chon.length, sg = ssnSg, cl = ssnCl;
     const ky = L >= 2 ? `${d.chon[L - 1]} so ${d.chon[L - 2]}` : '';
-    const head = first => `<thead><tr><th>${first}</th>${d.chon.map(n => `<th class="num">${n}</th>`).join('')}${L >= 2 ? `<th class="num">Chênh ${ky}</th><th class="num">% ${ky}</th>` : ''}</tr></thead>`;
-    const tail = (f, r) => (L >= 2 ? `<td class="num ${cl(r.d)}">${sg(r.d, f)}</td><td class="num ${cl(r.p)}">${sg(r.p, f2)}</td>` : '');
+    const head = first => `<thead><tr><th>${first}</th>${d.chon.map(n => `<th class="num">${n}</th>`).join('')}${L >= 2 ? `<th class="num">Bình quân các năm</th><th class="num">Chênh ${ky}</th><th class="num">% ${ky}</th>` : ''}</tr></thead>`;
+    const tail = (f, r) => (L >= 2 ? `<td class="num muted">${r.bq == null ? '' : f(r.bq)}</td><td class="num ${cl(r.d)}">${sg(r.d, f)}</td><td class="num ${cl(r.p)}">${sg(r.p, f2)}</td>` : '');
     const ngay = `${d.tu === d.den ? 'tháng ' + d.tu : `tháng ${d.tu} – ${d.den}`}${SSN.chung ? ', chỉ tháng có số ở mọi năm' : ''}`;
-    const tt = E.ssnTomTat(d.by, SSN), mua = ssnMua(d);
+    const tt = E.ssnTomTat(d.by, SSN), mua = ssnMua(d), tkRows = ssnThamKhaoRows(d.by);
     const opt = (a, cur) => a.map(([v, t]) => `<option value="${v}" ${v === cur ? 'selected' : ''}>${t}</option>`).join('');
     return `<div class="panel"><div class="bar-f"><select id="ss_chi" aria-label="Chỉ tiêu">${Object.entries(SSN_CHI).map(([k, v]) => `<option value="${k}" ${k === SSN.chi ? 'selected' : ''}>${v[0]}</option>`).join('')}</select>
       <select id="ss_gop" aria-label="Chia kỳ">${opt([['thang', 'Theo tháng'], ['mua', 'Theo mùa (xuân hạ thu đông)']], SSN.gop)}</select>
@@ -1846,12 +1861,15 @@ VIEWS['so-sanh-nam'] = {
     <div class="panel"><header><h2>${esc(SSN_CHI[SSN.chi][0])} – ${SSN.gop === 'mua' ? 'theo mùa' : 'theo tháng'}</h2></header><div class="pad">${ssnChart(d)}</div>
       <div class="tw"><table class="g compact">${head(SSN.gop === 'mua' ? 'Mùa' : 'Tháng')}<tbody>
       ${d.rows.map(r => `<tr><td><b>${esc(r.ten)}</b></td>${r.v.map(v => `<td class="num">${v == null ? '' : ft(v)}</td>`).join('')}${L >= 2 ? tail(ft, r) : ''}</tr>`).join('')}
-      <tr class="tot"><td><b>${d.dk ? 'Bình quân' : 'Cộng'}${SSN.chung ? ' (tháng chung)' : d.tu === 1 && d.den === 12 ? '' : ` T${d.tu}–${d.den}`}</b></td>${d.tong.map(v => `<td class="num"><b>${v == null ? '' : ft(v)}</b></td>`).join('')}${L >= 2 ? `<td class="num ${cl(d.td)}"><b>${sg(d.td, ft)}</b></td><td class="num ${cl(d.tp)}"><b>${sg(d.tp, f2)}</b></td>` : ''}</tr>
+      <tr class="tot"><td><b>${d.dk ? 'Bình quân' : 'Cộng'}${SSN.chung ? ' (tháng chung)' : d.tu === 1 && d.den === 12 ? '' : ` T${d.tu}–${d.den}`}</b></td>${d.tong.map(v => `<td class="num"><b>${v == null ? '' : ft(v)}</b></td>`).join('')}${L >= 2 ? `<td class="num muted">${d.tongBq == null ? '' : ft(d.tongBq)}</td><td class="num ${cl(d.td)}"><b>${sg(d.td, ft)}</b></td><td class="num ${cl(d.tp)}"><b>${sg(d.tp, f2)}</b></td>` : ''}</tr>
       </tbody></table></div></div>
     <div class="panel"><header><h2>So sánh theo mùa giữa các năm</h2><span class="hint">Xuân T1–3 · Hạ T4–6 · Thu T7–9 · Đông T10–12 · độ khô nhập / xuất và tỷ lệ hao hụt</span></header><div class="tw"><table class="g compact">${head('Mùa')}<tbody>
-      ${mua.map(m => `<tr class="group"><td colspan="${d.chon.length + (L >= 2 ? 3 : 1)}"><b>${esc(m.ten)}</b></td></tr>${m.d.rows.map(r => `<tr><td>${esc(r.ten)}</td>${r.v.map(v => `<td class="num">${v == null ? '' : SSN_FT[m.f](v)}</td>`).join('')}${tail(SSN_FT[m.f], r)}</tr>`).join('')}`).join('')}</tbody></table></div>
+      ${mua.map(m => `<tr class="group"><td colspan="${d.chon.length + (L >= 2 ? 4 : 1)}"><b>${esc(m.ten)}</b></td></tr>${m.d.rows.map(r => `<tr><td>${esc(r.ten)}</td>${r.v.map(v => `<td class="num">${v == null ? '' : SSN_FT[m.f](v)}</td>`).join('')}${tail(SSN_FT[m.f], r)}</tr>`).join('')}`).join('')}</tbody></table></div>
       <div class="pad muted" style="font-size:12.5px"><b>Đọc số:</b> độ khô nhập thường cao vào mùa khô, giảm vào mùa mưa; chênh độ khô xuất − nhập dương là hàng khô thêm khi tồn bãi, âm là hàng ẩm lên. Hao hụt bãi lấy từ kết quả kiểm kê lô và tính vào tháng kiểm kê (không rải theo tháng tồn), nên theo mùa chỉ mang tính tham khảo; số theo năm đáng tin hơn. Ở miền Trung mưa thường tập trung vào khoảng tháng 9–12 – nên đối chiếu nhóm Thu – Đông với số liệu của chính HAK.<br>
       <b>Tham khảo ngoài:</b> nghiên cứu bảo quản dăm gỗ ngoài trời cho thấy độ ẩm và nhiệt độ quyết định tốc độ phân hủy; mưa làm dăm ướt lại. Dăm bạch đàn ở Ý: hao hụt chất khô 8,5% khi để không che so với 2,7% khi che phủ; dăm bạch đàn ở Brazil: bãi không che kết thúc ở độ ẩm 48–54%, che phủ giữ dưới 35%. Chưa tìm được số liệu riêng cho dăm keo vùng nhiệt đới – chỉ dùng để tham khảo.</div></div>` : '<div class="panel"><div class="pad empty">Chưa có số liệu.</div></div>'}
+    ${d.nams.length ? `<div class="panel"><header><h2>Hao hụt so với mức bình quân các năm</h2><span class="hint">tham khảo – không tạo phiếu, không đổi số liệu</span></header><div class="tw"><table class="g compact">${head('Chỉ tiêu')}<tbody>
+      ${tkRows.map(r => `<tr><td${r.nhan ? ' class="wrap"' : ''}>${r.nhan ? '<b>' + esc(r.ten) + '</b>' : esc(r.ten)}</td>${r.v.map(v => `<td class="num ${r.nhan ? cl(v) : ''}">${v == null ? '' : r.nhan ? sg(v, f2) : f2(v)}</td>`).join('')}${tail(f2, r)}</tr>`).join('')}</tbody></table></div>
+      <div class="pad muted" style="font-size:12.5px">${esc(SSN_TK_GHICHU)} Cần chọn từ 2 năm để có mức bình quân; cộng chênh các năm bằng 0 vì bình quân gia quyền.</div></div>` : ''}
     <div class="pad muted" style="font-size:12.5px">Mỗi tháng gồm phiếu đang dùng cộng tổng theo tháng của các lô đã lưu trữ. Chọn kho để xem riêng một kho. <b>Nhập/Xuất</b> gồm cả chuyển kho nội bộ; <b>Nhập ngoài/Xuất ngoài</b> chỉ tính hàng vào/ra khỏi công ty. Chênh và % so sánh hai năm chọn cuối cùng. Muốn xem chi tiết từng phiếu của một năm: Cài đặt & sao lưu → Lưu trữ → Xem.</div>`;
   },
   bind() {

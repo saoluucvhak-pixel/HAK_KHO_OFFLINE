@@ -94,3 +94,22 @@ test('ssnTomTat: chỉ số chính theo năm và chênh hai năm cuối', () => 
   assert.ok(Math.abs(ch("tlVC").v[0] - 0.7) < 1e-9); assert.ok(Math.abs(ch("tlHH").v[0] - 3.6) < 1e-9);
   assert.equal(E.ssnTomTat(E.ssnGom(H, '').by, { tu: 1, den: 3 }).rows.find(r => r.chi === 'hhBai').v[0], 27); // T1–3/2025 = 20 + 7
 });
+
+test('Bình quân các năm: gia quyền (cộng tổng rồi chia) cho từng mùa, dòng tổng và chỉ số chính; một năm thì không có', () => {
+  const by = E.ssnGom(H, '').by;
+  const d = E.ssnTinh(by, { chi: 'tlBai', gop: 'mua' });
+  assert.ok(Math.abs(d.rows[0].bq - (27 + 10) / 2000 * 100) < 1e-9); // xuân: 2025 hao 27/nhập 1000, 2026 hao 10/nhập 1000
+  assert.ok(Math.abs(d.tongBq - 117 / 5000 * 100) < 1e-9);
+  assert.equal(E.ssnTinh(by, { chi: 'tlBai', nam: ['2025'] }).tongBq, null);
+  assert.ok(Math.abs(E.ssnTomTat(by, {}).rows.find(r => r.chi === 'tlBai').bq - 117 / 5000 * 100) < 1e-9);
+});
+test('ssnThamKhao: ước tính theo tỷ lệ bình quân, chênh đối xứng và không thay đổi dữ liệu vào', () => {
+  const nguon = JSON.parse(JSON.stringify(H)), snap = JSON.stringify(nguon), by = E.ssnGom(nguon, '').by, snapBy = JSON.stringify(by);
+  const t = E.ssnThamKhao(by, {}), a = t.rows[0], b = t.rows[1];
+  assert.equal(t.du, true); assert.equal(a.vao, 3000); assert.equal(b.vao, 2000);
+  assert.ok(Math.abs(a.bai.bq - 2.34) < 1e-9); assert.ok(Math.abs(a.bai.uoc - 70.2) < 1e-9); assert.ok(Math.abs(a.bai.chenh - (87 - 70.2)) < 1e-9);
+  assert.ok(Math.abs(a.bai.chenh + b.bai.chenh) < 1e-9); // cộng chênh các năm = 0 vì bình quân gia quyền
+  assert.ok(Math.abs(a.vc.chenh + b.vc.chenh) < 1e-9);
+  assert.equal(JSON.stringify(nguon), snap); assert.equal(JSON.stringify(by), snapBy);
+  assert.equal(E.ssnThamKhao(by, { nam: ['2025'] }).du, false);
+});

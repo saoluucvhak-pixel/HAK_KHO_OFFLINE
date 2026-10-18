@@ -1146,30 +1146,39 @@
     const giu = i => i + 1 >= tu && i + 1 <= den && (!opt.chung || (chon.length > 0 && chon.every(n => ssnCoSo(by[n][i]))));
     const nhom = opt.gop === 'mua' ? SSN_MUA.map((m, k) => ({ t: k + 1, ten: `${m[0]} (${m[1]})`, nhan: m[0], ms: m[2] })) : Array.from({ length: 12 }, (_, i) => ({ t: i + 1, ten: 'Tháng ' + (i + 1), nhan: 'T' + (i + 1), ms: [i] }));
     const zero = () => { const z = {}; SSN_F.forEach(f => { z[f] = 0; }); return z; };
-    const rows = [], tong = chon.map(zero);
+    const rows = [], tong = chon.map(zero), gop = o => { const z = zero(); o.forEach(x => SSN_F.forEach(f => { z[f] += x[f]; })); return z; };
     nhom.forEach(g => {
       const ms = g.ms.filter(giu); if (!ms.length) return;
-      rows.push({ t: g.t, ten: g.ten, nhan: g.nhan, v: chon.map((n, j) => { const z = zero(); ms.forEach(i => SSN_F.forEach(f => { z[f] += by[n][i][f]; tong[j][f] += by[n][i][f]; })); return ssnGiaTri(z, chi); }) });
+      const zs = chon.map((n, j) => { const z = zero(); ms.forEach(i => SSN_F.forEach(f => { z[f] += by[n][i][f]; tong[j][f] += by[n][i][f]; })); return z; });
+      rows.push({ t: g.t, ten: g.ten, nhan: g.nhan, v: zs.map(z => ssnGiaTri(z, chi)), bq: chon.length >= 2 ? ssnGiaTri(gop(zs), chi) : null }); // bq = bình quân gia quyền các năm đã chọn (cộng tổng rồi mới chia)
     });
-    const tongV = tong.map(t => ssnGiaTri(t, chi)), L = chon.length;
+    const tongV = tong.map(t => ssnGiaTri(t, chi)), L = chon.length, tongBq = L >= 2 ? ssnGiaTri(gop(tong), chi) : null;
     const dlt = (x, y) => (x == null || y == null ? null : x - y), pct = (x, y) => (dk || x == null || y == null || !y ? null : (x - y) / Math.abs(y) * 100);
     const so = v => (L >= 2 ? [dlt(v[L - 1], v[L - 2]), pct(v[L - 1], v[L - 2])] : [null, null]);
     rows.forEach(r => { [r.d, r.p] = so(r.v); });
     const [td, tp] = so(tongV);
-    return { nams, chon, rows, tong: tongV, tongO: tong, td, tp, dk, tu, den };
+    return { nams, chon, rows, tong: tongV, tongBq, tongO: tong, td, tp, dk, tu, den };
   }
   // Chỉ số chính theo năm (cùng bộ lọc tháng / năm): nhập, xuất, độ khô bình quân, hao hụt bãi và vận chuyển
   const SSN_TOMTAT = [['nBD', 'Nhập (BDMT)', 'n2'], ['xBD', 'Xuất (BDMT)', 'n2'], ['dkN', 'Độ khô nhập bình quân', 'n4'], ['dkX', 'Độ khô xuất bình quân', 'n4'], ['dkC', 'Chênh độ khô (xuất − nhập)', 'n4'],
     ['hhBai', 'Hao hụt bãi (BDMT)', 'n2'], ['tlBai', 'Tỷ lệ hao hụt bãi (% nhập ngoài)', 'n2'], ['hhVC', 'Hao hụt vận chuyển (BDMT)', 'n2'], ['tlVC', 'Tỷ lệ hao hụt vận chuyển (% nhập ngoài)', 'n2'], ['tlHH', 'Tổng hao hụt (% nhập ngoài)', 'n2']];
+  const sumO = a => { const z = {}; SSN_F.forEach(f => { z[f] = 0; }); a.forEach(x => SSN_F.forEach(f => { z[f] += x[f]; })); return z; };
   function ssnTomTat(by, opt) {
     const d = ssnTinh(by, Object.assign({}, opt, { gop: null })), L = d.chon.length;
     const rows = SSN_TOMTAT.map(([chi, ten, f]) => {
       const v = d.tongO.map(o => ssnGiaTri(o, chi)), x = v[L - 1], y = v[L - 2];
-      return { chi, ten, f, v, d: L >= 2 && x != null && y != null ? x - y : null, p: L >= 2 && !SSN_PHAN[chi] && x != null && y != null && y ? (x - y) / Math.abs(y) * 100 : null };
+      return { chi, ten, f, v, bq: L >= 2 ? ssnGiaTri(sumO(d.tongO), chi) : null, d: L >= 2 && x != null && y != null ? x - y : null, p: L >= 2 && !SSN_PHAN[chi] && x != null && y != null && y ? (x - y) / Math.abs(y) * 100 : null };
     });
     return { chon: d.chon, rows };
   }
-  const api = { xuatBan, tauOf, parseChungThu, matchDoiTac, doiSoatLo, chotKhoLech, pairIndex, doiChieuCap, soSanhDoiTac, r2, r6, toNum, toISO, kyOf, fmt, DEFAULT_CFG, calc, thMap, effBdmt, isActive, thNxt, sumRows, pivot, bckk, nxtHT, runningBalance, validate, pairInternal, diff, parseWorkbook, toSheetsAOA, srcRow, resolve, canDoiXuatBan, canDoiTrungChuyen, capTrungChuyen, HINH_THUC, tonKho, dinhMucVanChuyen, parseCanWorkbook, canIssues, applyCanImport, recalcFromCan, guessTram, ssnGiaTri, ssnGom, ssnTinh, ssnTomTat, SSN_TOMTAT, SSN_MUA };
+  // Hao hụt so với mức bình quân các năm đã chọn – CHỈ ĐỂ THAM KHẢO (tính tại chỗ, không tạo phiếu, không ghi vào dữ liệu đang quản lý).
+  // Ước tính = nhập ngoài của năm × tỷ lệ hao hụt bình quân gia quyền; chênh > 0 là năm đó hao hụt nhiều hơn mức bình quân.
+  function ssnThamKhao(by, opt) {
+    const d = ssnTinh(by, Object.assign({}, opt, { gop: null })), P = sumO(d.tongO), L = d.chon.length;
+    const loai = (hao, o) => { const tl = o.vao > 0 ? hao(o) / o.vao * 100 : null, bq = P.vao > 0 ? hao(P) / P.vao * 100 : null, uoc = bq != null ? o.vao * bq / 100 : null; return { hao: hao(o), tl, bq, uoc, chenh: uoc != null ? hao(o) - uoc : null }; };
+    return { chon: d.chon, du: L >= 2, rows: d.chon.map((nam, j) => { const o = d.tongO[j]; return { nam, vao: o.vao, bai: loai(x => -x.kql, o), vc: loai(x => -x.hhc, o) }; }) };
+  }
+  const api = { xuatBan, tauOf, parseChungThu, matchDoiTac, doiSoatLo, chotKhoLech, pairIndex, doiChieuCap, soSanhDoiTac, r2, r6, toNum, toISO, kyOf, fmt, DEFAULT_CFG, calc, thMap, effBdmt, isActive, thNxt, sumRows, pivot, bckk, nxtHT, runningBalance, validate, pairInternal, diff, parseWorkbook, toSheetsAOA, srcRow, resolve, canDoiXuatBan, canDoiTrungChuyen, capTrungChuyen, HINH_THUC, tonKho, dinhMucVanChuyen, parseCanWorkbook, canIssues, applyCanImport, recalcFromCan, guessTram, ssnGiaTri, ssnGom, ssnTinh, ssnTomTat, ssnThamKhao, SSN_TOMTAT, SSN_MUA };
   // Định mức hao hụt vận chuyển: mỗi lần bốc xếp (chở rời kho) hao cfg.haoHutVanChuyen (% BDMT), tính trên BDMT phiếu.
   // Áp dụng cho phiếu xuất TC (trung chuyển), TTXB (trung chuyển xuất bán) và phiếu xuất cho mượn (MUON_*).
   const VC_HINH_THUC = ['TC', 'TTXB', 'MUON_DN', 'MUON_QS', 'MUON_QC', 'MUON_DH'];

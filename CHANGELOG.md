@@ -1,6 +1,7 @@
 # CHANGELOG
 
 ## Chưa phát hành
+- Mới: So sánh nhiều năm – cột **Bình quân các năm** (gia quyền) và bảng **Hao hụt so với mức bình quân các năm**: tự tính tỷ lệ hao hụt bãi / vận chuyển bình quân, ước tính hao hụt từng năm theo tỷ lệ đó và chênh so với thực tế. Chỉ để tham khảo: không tạo phiếu, không ghi vào dữ liệu đang quản lý. Xuất Excel / PDF có thêm phần D.
 - Mới: So sánh nhiều năm – bảng **Chỉ số chính theo năm** (nhập, xuất, độ khô nhập / xuất bình quân, chênh độ khô, hao hụt bãi và vận chuyển kèm tỷ lệ % nhập ngoài), chia kỳ **theo mùa xuân hạ thu đông**, bảng **So sánh theo mùa** giữa các năm; thêm các chỉ tiêu hao hụt vào danh sách chỉ tiêu. Xuất Excel / PDF gồm cả ba phần. Lô lưu trữ từ nay lưu thêm hao hụt bãi / vận chuyển theo kho; nút Tự bổ sung số theo kho cũng cập nhật các lô lưu từ 3.1.54.
 - Mới: Kiểm tra tồn kho – thêm lọc theo **Lô** (kết hợp với Tính đến ngày): bảo toàn, đối soát nhanh, bảng theo lô và kho, bảng theo tháng đều tính riêng một lô, gồm cả phần lô đã lưu trữ. Đối soát sổ – lô theo kho vẫn tính toàn bộ.
 - Sửa: bỏ thanh Bộ lọc đã lưu ở Tồn kho theo lô và Hao hụt theo lô.
