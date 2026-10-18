@@ -264,6 +264,8 @@ class Store {
       fs.copyFileSync(this.file, target);
       const v = this.inspect(fs.readFileSync(target));
       if (!v.ok) { try { fs.unlinkSync(target); } catch (e) { /* bỏ qua */ } throw new Error('Bản sao lưu vừa tạo không đọc được: ' + v.reason); }
+      // Bản chốt theo năm: mỗi lần sao lưu ghi đè kho-nam-YYYY.sqlite nên cuối năm giữ lại bản cuối cùng của năm; không bao giờ bị xoay vòng xóa
+      try { const yf = path.join(this.backupDir, `kho-nam-${day.slice(0, 4)}.sqlite`), tmp = yf + '.tmp'; fs.copyFileSync(target, tmp); fs.renameSync(tmp, yf); } catch (x) { /* bản theo ngày đã có; lỗi ở đây không làm hỏng sao lưu */ }
       this.rotateBackups();
       // File chứng thư PDF: sao chép bổ sung vào backups/ChungThu (không xóa bản cũ); lỗi ở đây không làm hỏng bản sao lưu
       let pdf = null, pdfError = null;

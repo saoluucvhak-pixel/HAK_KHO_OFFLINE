@@ -1772,38 +1772,14 @@ VIEWS['tk-do-kho'] = {
 };
 // ---------- So sánh nhiều năm ----------
 // Mỗi tháng = dữ liệu đang dùng + tổng theo tháng của các lô đã lưu trữ (S.luuTru[].thang), nên không cần mở từng tệp lưu trữ
-const SSN = { chi: 'nBD', nam: [], kho: '', tu: 1, den: 12 };
+const SSN = { chi: 'nBD', nam: [], kho: '', tu: 1, den: 12, chung: false };
 const SSN_CHI = { nBD: ['Nhập (BDMT)', 'n2'], xBD: ['Xuất (BDMT)', 'n2'], nMT: ['Nhập (MT)', 'n2'], xMT: ['Xuất (MT)', 'n2'], vao: ['Nhập ngoài (BDMT)', 'n2'], ra: ['Xuất ngoài (BDMT)', 'n2'], so: ['Nhập − xuất (BDMT)', 'n2'], dkN: ['Độ khô nhập bình quân', 'n4'], dkX: ['Độ khô xuất bình quân', 'n4'] };
 const SSN_MAU = ['#2563eb', '#d97706', '#059669', '#9333ea', '#dc2626', '#0891b2', '#65a30d', '#be185d'];
-function ssnGiaTri(o, chi) {
-  if (!o || !(o.nMT || o.xMT || o.nBD || o.xBD || o.so)) return null;
-  if (chi === 'dkN') return o.nMT > 0 ? o.nBD / o.nMT : null;
-  if (chi === 'dkX') return o.xMT > 0 ? o.xBD / o.xMT : null;
-  return o[chi];
-}
 function ssNam() {
-  const R = RP(), PM = new Map(R.map(r => [r.id, r])), by = {};
-  const add = (m, o) => {
-    const y = m.slice(0, 4), k = +m.slice(5, 7); if (!/^\d{4}$/.test(y) || !(k >= 1 && k <= 12)) return;
-    if (!by[y]) by[y] = Array.from({ length: 12 }, () => ({ so: 0, vao: 0, ra: 0, nMT: 0, nBD: 0, xMT: 0, xBD: 0 }));
-    const a = by[y][k - 1];
-    Object.keys(a).forEach(f => { a[f] += +o[f] || 0; });
-  };
-  const gom = (t, kho) => Object.entries(t || {}).forEach(([m, o]) => add(m, kho ? (o.k || {})[kho] : o));
-  const thieu = []; // lô lưu trữ từ bản cũ chưa tách theo kho → không có số khi lọc kho
-  gom(ltTongThang(R.filter(r => !SSN.kho || r.kho === SSN.kho), PM));
-  (S.luuTru || []).forEach(e => { if (SSN.kho && Object.values(e.thang || {}).some(o => !o.k)) thieu.push(e.lo); else gom(e.thang, SSN.kho); });
-  const nams = Object.keys(by).sort(), chon = (SSN.nam.length ? nams.filter(n => SSN.nam.includes(n)) : nams);
-  const dk = SSN.chi === 'dkN' || SSN.chi === 'dkX';
-  const tu = Math.min(SSN.tu, SSN.den), den = Math.max(SSN.tu, SSN.den), trongKy = i => i + 1 >= tu && i + 1 <= den;
-  const rows = Array.from({ length: 12 }, (_, i) => ({ t: i + 1, ten: 'Tháng ' + (i + 1), v: chon.map(n => ssnGiaTri(by[n][i], SSN.chi)) })).filter(r => trongKy(r.t - 1));
-  const tong = chon.map(n => { const t = { so: 0, vao: 0, ra: 0, nMT: 0, nBD: 0, xMT: 0, xBD: 0 }; by[n].forEach((o, i) => { if (trongKy(i)) Object.keys(t).forEach(f => { t[f] += o[f]; }); }); return ssnGiaTri(t, SSN.chi); });
-  const dlt = (a, b) => (a == null || b == null ? null : a - b), pct = (a, b) => (dk || a == null || b == null || !b ? null : (a - b) / Math.abs(b) * 100);
-  const L = chon.length;
-  const so = (v) => (L >= 2 ? [dlt(v[L - 1], v[L - 2]), pct(v[L - 1], v[L - 2])] : [null, null]);
-  rows.forEach(r => { [r.d, r.p] = so(r.v); });
-  const [td, tp] = so(tong);
-  return { nams, chon, rows, tong, td, tp, dk, thieu, tu, den };
+  const R = RP(), PM = new Map(R.map(r => [r.id, r]));
+  const nguon = [{ thang: ltTongThang(R.filter(r => !SSN.kho || r.kho === SSN.kho), PM), daLoc: true }].concat((S.luuTru || []).map(e => ({ thang: e.thang, lo: e.lo })));
+  const g = E.ssnGom(nguon, SSN.kho), d = E.ssnTinh(g.by, SSN);
+  d.thieu = g.thieu; return d;
 }
 function ssnChart(d) {
   const co = d.rows.some(r => r.v.some(x => x != null)); if (!co || !d.chon.length) return '';
@@ -1828,7 +1804,7 @@ function ssnModel(d) {
   if (L >= 2) { cols.push({ h: 'Chênh ' + ky, w: 16, a: 'r', f: nf }); if (!d.dk) cols.push({ h: '% ' + ky, w: 12, a: 'r', f: 'n2' }); }
   const cells = (ten, v, dd, pp) => [ten].concat(v, L >= 2 ? (d.dk ? [dd] : [dd, pp]) : []);
   return { cty, unit: '', signers: [['Người lập biểu', cty.nguoiLap], ['Kế toán trưởng', cty.keToan], ['Giám đốc', cty.giamDoc]], title: 'SO SÁNH SỐ LIỆU NHIỀU NĂM', landscape: true,
-    sub: [`${SSN_CHI[SSN.chi][0]} · các năm ${d.chon.join(', ')} · ${d.tu === d.den ? 'tháng ' + d.tu : `tháng ${d.tu} – ${d.den}`} · ${SSN.kho ? 'kho ' + SSN.kho : 'mọi kho'}`], note: 'Số liệu gồm dữ liệu đang dùng và tổng theo tháng của các lô đã lưu trữ. Độ khô bình quân gia quyền = Σ BDMT ÷ Σ MT.', cols,
+    sub: [`${SSN_CHI[SSN.chi][0]} · các năm ${d.chon.join(', ')} · ${d.tu === d.den ? 'tháng ' + d.tu : `tháng ${d.tu} – ${d.den}`}${SSN.chung ? ' (chỉ tháng có số ở mọi năm)' : ''} · ${SSN.kho ? 'kho ' + SSN.kho : 'mọi kho'}`], note: 'Số liệu gồm dữ liệu đang dùng và tổng theo tháng của các lô đã lưu trữ. Độ khô bình quân gia quyền = Σ BDMT ÷ Σ MT.', cols,
     rows: d.rows.map(r => ({ cells: cells(r.ten, r.v, r.d, r.p) })).concat([{ kind: 'total', cells: cells(d.dk ? 'Bình quân' : 'Cộng', d.tong, d.td, d.tp) }]) };
 }
 VIEWS['so-sanh-nam'] = {
@@ -1838,13 +1814,14 @@ VIEWS['so-sanh-nam'] = {
     return `<div class="panel"><div class="bar-f"><select id="ss_chi" aria-label="Chỉ tiêu">${Object.entries(SSN_CHI).map(([k, v]) => `<option value="${k}" ${k === SSN.chi ? 'selected' : ''}>${v[0]}</option>`).join('')}</select>
       <select id="ss_kho" aria-label="Kho"><option value="">Mọi kho</option>${lists().kho.map(k => `<option ${k === SSN.kho ? 'selected' : ''}>${esc(k)}</option>`).join('')}</select>
       <label>Từ tháng <select id="ss_tu">${Array.from({ length: 12 }, (_, i) => `<option ${i + 1 === d.tu ? 'selected' : ''}>${i + 1}</option>`).join('')}</select></label><label>đến <select id="ss_den">${Array.from({ length: 12 }, (_, i) => `<option ${i + 1 === d.den ? 'selected' : ''}>${i + 1}</option>`).join('')}</select></label>
+      <label title="Bỏ các tháng mà một trong các năm đã chọn chưa có số (VD năm đang chạy) để so cùng kỳ"><input type="checkbox" id="ss_chung" ${SSN.chung ? 'checked' : ''}> Chỉ tháng có số ở mọi năm</label>
       ${d.nams.map(n => `<label><input type="checkbox" data-ssn="${n}" ${d.chon.includes(n) ? 'checked' : ''}> ${n}</label>`).join(' ')}
       <span style="flex:1"></span><button class="btn sm" id="ss_in">In / PDF</button><button class="btn sm pri" id="ss_x">Xuất Excel</button></div>
-      ${d.thieu.length ? `<div class="msg warn" style="margin:12px 16px">Lô ${d.thieu.map(esc).join(', ')} đã lưu trữ từ bản cũ, chưa có số liệu tách theo kho nên không tính vào kết quả lọc kho. Muốn có đủ số: Khôi phục lô rồi Lưu trữ lại.</div>` : ''}
+      ${d.thieu.length ? `<div class="msg warn" style="margin:12px 16px">Lô ${d.thieu.map(esc).join(', ')} đã lưu trữ từ bản cũ, chưa có số liệu tách theo kho nên không tính vào kết quả lọc kho. ${NATIVE && window.native.archiveRead ? '<button class="btn sm pri" id="ss_tk">Tự bổ sung số theo kho</button>' : 'Muốn có đủ số: Khôi phục lô rồi Lưu trữ lại.'}</div>` : ''}
       ${d.nams.length ? `<div class="pad">${ssnChart(d)}</div>
       <div class="tw"><table class="g compact"><thead><tr><th>Tháng</th>${d.chon.map(n => `<th class="num">${n}</th>`).join('')}${L >= 2 ? `<th class="num">Chênh ${ky}</th>${d.dk ? '' : `<th class="num">% ${ky}</th>`}` : ''}</tr></thead><tbody>
       ${d.rows.map(r => `<tr><td><b>${r.ten}</b></td>${r.v.map(v => `<td class="num">${v == null ? '' : ft(v)}</td>`).join('')}${L >= 2 ? `<td class="num ${cl(r.d)}">${sg(r.d, ft)}</td>${d.dk ? '' : `<td class="num ${cl(r.p)}">${sg(r.p, f2)}</td>`}` : ''}</tr>`).join('')}
-      <tr class="tot"><td><b>${d.dk ? 'Bình quân' : 'Cộng'}${d.tu === 1 && d.den === 12 ? '' : ` T${d.tu}–${d.den}`}</b></td>${d.tong.map(v => `<td class="num"><b>${v == null ? '' : ft(v)}</b></td>`).join('')}${L >= 2 ? `<td class="num ${cl(d.td)}"><b>${sg(d.td, ft)}</b></td>${d.dk ? '' : `<td class="num ${cl(d.tp)}"><b>${sg(d.tp, f2)}</b></td>`}` : ''}</tr>
+      <tr class="tot"><td><b>${d.dk ? 'Bình quân' : 'Cộng'}${SSN.chung ? ' (tháng chung)' : d.tu === 1 && d.den === 12 ? '' : ` T${d.tu}–${d.den}`}</b></td>${d.tong.map(v => `<td class="num"><b>${v == null ? '' : ft(v)}</b></td>`).join('')}${L >= 2 ? `<td class="num ${cl(d.td)}"><b>${sg(d.td, ft)}</b></td>${d.dk ? '' : `<td class="num ${cl(d.tp)}"><b>${sg(d.tp, f2)}</b></td>`}` : ''}</tr>
       </tbody></table></div>` : '<div class="pad empty">Chưa có số liệu.</div>'}
       <div class="pad muted" style="font-size:12.5px">Mỗi tháng gồm phiếu đang dùng cộng tổng theo tháng của các lô đã lưu trữ, nên các năm đã lưu trữ vẫn đủ số mà không cần mở tệp. Chọn kho để xem riêng một kho (lô lưu trữ từ bản cũ chưa tách theo kho sẽ có cảnh báo). <b>Nhập/Xuất</b> gồm cả chuyển kho nội bộ; <b>Nhập ngoài/Xuất ngoài</b> chỉ tính hàng vào/ra khỏi công ty. Chênh và % so sánh hai năm chọn cuối cùng. Muốn xem chi tiết từng phiếu của một năm: Cài đặt & sao lưu → Lưu trữ → Xem.</div></div>`;
   },
@@ -1852,6 +1829,8 @@ VIEWS['so-sanh-nam'] = {
     $('#ss_chi').onchange = e => { SSN.chi = e.target.value; render(); };
     $('#ss_tu').onchange = e => { SSN.tu = +e.target.value; render(); };
     $('#ss_den').onchange = e => { SSN.den = +e.target.value; render(); };
+    { const b = $('#ss_tk'); if (b) b.onclick = ltBoSungKho; }
+    $('#ss_chung').onchange = e => { SSN.chung = e.target.checked; render(); };
     $('#ss_kho').onchange = e => { SSN.kho = e.target.value; render(); };
     document.querySelectorAll('[data-ssn]').forEach(c => c.onchange = () => { SSN.nam = [...document.querySelectorAll('[data-ssn]')].filter(x => x.checked).map(x => x.dataset.ssn); render(); });
     $('#ss_x') && ($('#ss_x').onclick = () => reportExcel(ssnModel(ssNam())));
@@ -2980,7 +2959,7 @@ VIEWS['cai-dat'] = {
       <div class="full muted" style="font-size:12.5px">Kho nhà máy: <b>${esc(c.khoNhaMay)}</b> · Kho xuất bán: <b>${esc((c.khoXuatBan || [c.khoTrungChuyen]).join(', '))}</b> · TTXB: <b>${esc(c.ttxbCodes.join(', ') || '—')}</b> · Cần phiếu đối ứng: <b>${esc(c.noiBo.join(', ') || '—')}</b>. Thay đổi ở mục <a href="#danh-muc">Danh mục</a>.</div>
       <div class="full"><button class="btn pri" id="c_save">Lưu quy tắc</button></div></div></div></div>
       <div class="panel"><header><h2>Sao lưu và khôi phục</h2></header><div class="pad">
-        ${NATIVE ? `<p>Dữ liệu lưu trong file SQLite trên máy, tự sao lưu mỗi ngày (giữ 60 bản). File <b>.json</b> dùng để chuyển dữ liệu sang máy khác hoặc từ bản HTML cũ.</p>`
+        ${NATIVE ? `<p>Dữ liệu lưu trong file SQLite trên máy, tự sao lưu mỗi ngày (giữ 60 bản) và giữ riêng một bản chốt cho từng năm. File <b>.json</b> dùng để chuyển dữ liệu sang máy khác hoặc từ bản HTML cũ.</p>`
         : `<p>Dữ liệu nằm trong trình duyệt của máy này. Nên sao lưu ra file sau mỗi lần cập nhật để chuyển máy hoặc phòng khi xoá lịch sử trình duyệt.</p>`}
         <p><button class="btn pri" id="c_bk">Sao lưu ra file (.json)</button> <button class="btn" id="c_rs">Khôi phục từ file</button></p>
         <p><button class="btn" id="c_exj">Xuất dữ liệu trao đổi (JSON)…</button> <button class="btn" id="c_imj">Nhập dữ liệu trao đổi (JSON)…</button></p>
@@ -5033,9 +5012,9 @@ async function loadNativePanel() {
   el.innerHTML = `<span>File dữ liệu</span><span>${esc(info.file)}</span><span>Phiên bản</span><span>${esc(info.version)}${info.portable ? ' · bản portable' : ''}</span>`;
   const list = await window.native.listBackups();
   const kb = b => E.fmt(b.size / 1024, 0) + ' KB', lbl = b => `${new Date(b.mtime).toLocaleString('vi-VN')} · ${b.name} · ${kb(b)}`;
-  const sorted = list.slice().sort((x, y) => y.mtime - x.mtime), an = sorted.filter(b => /^kho-truoc-/.test(b.name)), ngay = sorted.filter(b => !/^kho-truoc-/.test(b.name));
+  const sorted = list.slice().sort((x, y) => y.mtime - x.mtime), an = sorted.filter(b => /^kho-truoc-/.test(b.name)), nam = sorted.filter(b => /^kho-nam-/.test(b.name)), ngay = sorted.filter(b => !/^kho-truoc-|^kho-nam-/.test(b.name));
   const grp = (t, a) => (a.length ? `<optgroup label="${t} (${a.length})">${a.map(b => `<option value="${esc(b.name)}">${esc(lbl(b))}</option>`).join('')}</optgroup>` : '');
-  $('#n_sel').innerHTML = sorted.length ? grp('Tự động theo ngày', ngay) + grp('Sao lưu an toàn trước thao tác lớn / khôi phục / nâng cấp', an) : '<option value="">Chưa có bản sao lưu nào</option>';
+  $('#n_sel').innerHTML = sorted.length ? grp('Tự động theo ngày', ngay) + grp('Bản chốt cuối năm (không tự xóa)', nam) + grp('Sao lưu an toàn trước thao tác lớn / khôi phục / nâng cấp', an) : '<option value="">Chưa có bản sao lưu nào</option>';
   $('#n_cnt').textContent = sorted.length ? `${sorted.length} bản` : '';
   $('#n_rb').disabled = !sorted.length;
   $('#n_open').onclick = () => window.native.openDataDir();
@@ -5305,8 +5284,8 @@ function ltCoDinh(p, r) { // trả bản sao đã cố định theo kết quả 
 }
 function ltBoCoDinh(p) { if (!p._goc) return p; LT_DK.forEach(k => { if (p._goc[k] == null) delete p[k]; else p[k] = p._goc[k]; }); delete p._goc; return p; }
 // tổng theo tháng của một nhóm phiếu đã tính (dùng cho kiểm tra tồn kho và đối soát nhanh)
-function ltTongThang(R, PM) {
-  const thm = E.thMap(S.tieuHao), out = {};
+function ltTongThang(R, PM, tieuHao) {
+  const thm = E.thMap(tieuHao || S.tieuHao), out = {};
   R.filter(E.isActive).forEach(p => {
     const c = E.calc(p, thm), v = (c.nBD + c.sBD) - c.xBD, m = p.ngay.slice(0, 7);
     const o = out[m] || (out[m] = { so: 0, vao: 0, ra: 0, raGhi: 0, g: {}, d: {}, muon: {}, nMT: 0, nBD: 0, xMT: 0, xBD: 0, k: {} });
@@ -5368,8 +5347,8 @@ async function luuTruLo(ma) {
     <p class="muted">Dữ liệu đang dùng giữ: tồn đầu lô sau, tổng theo tháng của lô (Kiểm tra tồn kho, Đối soát nhanh vẫn đủ số), số dư mượn. Trước khi tách, phần mềm lưu ngay một bản sao lưu đầy đủ và đối chiếu tệp lưu trữ. Xem lại lô: Cài đặt & sao lưu → Lưu trữ → Xem; cần sửa thì Khôi phục lô.</p>`;
   modal('Lưu trữ lô ' + ma, body, k.loi.length ? [{ label: 'Đóng' }] : [{ label: 'Huỷ' }, { label: 'Lưu trữ lô', cls: 'pri', fn: async () => { await thucHienLuuTru(ma); } }]);
 }
-async function thucHienLuuTru(ma) {
-  const k = ltKiemTra(ma); if (k.loi.length) { toast(k.loi[0]); return; }
+async function thucHienLuuTru(ma, quiet) { // quiet: dùng khi lưu trữ cả năm – không hiện hộp thoại từng lô, trả { ok, msg }
+  const k = ltKiemTra(ma); if (k.loi.length) { if (!quiet) toast(k.loi[0]); return { ok: false, msg: k.loi[0] }; }
   const truoc = kiemTraBaoToan(), dsTruoc = doiSoatNhanh();
   try {
     dirty = true; await saveNow(); await window.native.backupNow();
@@ -5395,10 +5374,32 @@ async function thucHienLuuTru(ma) {
     save(); await saveNow();
     const sau = kiemTraBaoToan(), ok = Math.abs(sau.so - truoc.so) < 0.01 && Math.abs(sau.lech - truoc.lech) < 0.01;
     render();
+    if (quiet) return { ok, msg: ok ? '' : 'Kiểm tra sau khi tách không khớp (tồn theo sổ ' + f2(truoc.so) + ' → ' + f2(sau.so) + ').' };
     modal('Đã lưu trữ lô ' + ma, `<div class="msg ${ok ? 'ok' : 'err'}">${ok ? '✓ Kiểm tra sau khi tách khớp' : '✗ Kiểm tra sau khi tách KHÔNG khớp – hãy Khôi phục lô và báo lại'}: tồn theo sổ ${f2(truoc.so)} → ${f2(sau.so)} BDMT; lệch bảo toàn ${f2(truoc.lech)} → ${f2(sau.lech)}.</div>
       <p>Tệp: <b>LuuTru\\${esc(name)}</b> (${(r.size / 1048576).toFixed(2)} MB, ${r.check.phieu} phiếu). Dữ liệu đang dùng còn ${S.phieu.length} phiếu.</p>`);
     void dsTruoc;
-  } catch (e) { toast('Không lưu trữ được: ' + e.message); }
+    return { ok, msg: '' };
+  } catch (e) { if (!quiet) toast('Không lưu trữ được: ' + e.message); return { ok: false, msg: e.message }; }
+}
+// Lưu trữ cả năm: lần lượt các lô đã đóng trong năm chưa lưu trữ (theo ngày đóng), dừng ở lô đầu tiên không tách được, rồi gộp thành tệp năm
+const ltLoNam = nam => (S.danhMuc.lo || []).filter(l => l.trangThai === 'DONG' && !l.luuTru && l.kiemKe && String(l.kiemKe.ngay || l.ngayDong || '').slice(0, 4) === nam)
+  .sort((a, b) => String(a.kiemKe.ngay || a.ngayDong).localeCompare(String(b.kiemKe.ngay || b.ngayDong)));
+function luuTruNam(nam) {
+  if (!NATIVE || !window.native.archiveWrite) return toast('Lưu trữ chỉ dùng trong ứng dụng cài trên máy.');
+  if (XEM_LT) return toast('Đang xem tệp lưu trữ.');
+  const ds = ltLoNam(nam); if (!ds.length) return toast(`Năm ${nam} không có lô đã đóng nào chưa lưu trữ.`);
+  const kt = ds.map(l => ({ l, k: ltKiemTra(l.ma) }));
+  modal('Lưu trữ cả năm ' + nam, `<p>Lần lượt lưu trữ ${ds.length} lô đã đóng trong năm ${esc(nam)}, rồi gộp thành <b>LuuTru\\${esc(`LuuTru_${ltTat()}_${nam}.sqlite`)}</b>. Mỗi lô tự sao lưu trước khi tách; gặp lô không tách được thì dừng, các lô đã tách vẫn giữ.</p>
+    <div class="tw"><table class="g compact nostick"><thead><tr><th>Lô</th><th>Đóng</th><th>Kiểm tra sơ bộ</th></tr></thead><tbody>${kt.map(({ l, k }) => `<tr><td><b>${esc(l.ma)}</b></td><td>${dVN(l.kiemKe.ngay || l.ngayDong)}</td><td>${k.loi.length ? `<span class="neg">${esc(k.loi[0])}</span>` : 'Tách được'}</td></tr>`).join('')}</tbody></table></div>
+    <p class="muted">Kiểm tra sơ bộ tính cho từng lô độc lập; kiểm tra lại đầy đủ trước khi tách từng lô.</p>`,
+  [{ label: 'Huỷ' }, { label: 'Lưu trữ cả năm', cls: 'pri', fn: async () => {
+    const okLo = [], loi = [];
+    for (const l of ds) { const r = await thucHienLuuTru(l.ma, true); if (r.ok) okLo.push(l.ma); else { loi.push(`${l.ma}: ${r.msg}`); break; } }
+    let gop = '';
+    if (okLo.length && !loi.length) { await gopNam(nam); gop = ` Đã gộp thành LuuTru_${ltTat()}_${nam}.sqlite.`; }
+    render();
+    modal('Lưu trữ cả năm ' + nam, `<div class="msg ${loi.length ? 'warn' : 'ok'}">Đã lưu trữ ${okLo.length}/${ds.length} lô${okLo.length ? ': ' + okLo.map(esc).join(', ') : ''}.${gop}</div>${loi.length ? `<div class="msg err">Dừng ở ${loi.map(esc).join('<br>')}<br>Xử lý lô này rồi bấm lại để tiếp tục các lô còn lại.</div>` : ''}`, [{ label: 'Đóng' }]);
+  } }]);
 }
 async function khoiPhucLo(ma) {
   const e = (S.luuTru || []).find(x => x.lo === ma); if (!e) return;
@@ -5440,6 +5441,33 @@ async function gopNam(nam) {
     log('GOP_LUU_TRU', null, `Gộp ${ds.length} lô năm ${nam} → ${target} (${r.check.phieu} phiếu)`); save(); await saveNow(); render(); toast(`Đã gộp ${ds.length} lô vào ${target}.`);
   } catch (e) { toast('Không gộp được: ' + e.message); }
 }
+// Lô lưu trữ từ bản cũ chưa có số theo kho: đọc lại tệp lưu trữ, tính lại tổng theo tháng và chỉ ghi khi khớp số đã lưu
+const ltThieuKho = () => (XEM_LT ? [] : S.luuTru || []).filter(e => Object.values(e.thang || {}).some(o => !o.k));
+function ltTachKho(st, e) {
+  const L = (st.phieu || []).filter(p => p.dot === e.lo), R = E.resolve(L, st.tieuHao || [], Object.assign({}, cfg(), st.cfg || {})).list;
+  const moi = ltTongThang(R, new Map(R.map(r => [r.id, r])), st.tieuHao || []), cu = e.thang || {}, F = ['so', 'vao', 'ra', 'nMT', 'nBD', 'xMT', 'xBD'];
+  const ms = [...new Set(Object.keys(cu).concat(Object.keys(moi)))];
+  for (const m of ms) {
+    const a = cu[m] || {}, b = moi[m] || {}, f = F.find(x => Math.abs((+a[x] || 0) - (+b[x] || 0)) > 0.01);
+    if (f) return { ok: false, why: `tháng ${m}: ${f} đã lưu ${f2(+a[f] || 0)} ≠ tính lại ${f2(+b[f] || 0)}` };
+  }
+  const out = {}; ms.forEach(m => { out[m] = Object.assign({}, cu[m], { k: moi[m] ? moi[m].k : {} }); });
+  return { ok: true, thang: out };
+}
+async function ltBoSungKho() {
+  const ds = ltThieuKho(), done = [], loi = [], docs = new Map();
+  for (const e of ds) {
+    try {
+      if (!docs.has(e.file)) docs.set(e.file, await window.native.archiveRead(e.file));
+      const r = ltTachKho(docs.get(e.file), e);
+      if (r.ok) { e.thang = r.thang; done.push(e.lo); } else loi.push(`${e.lo}: ${r.why}`);
+    } catch (x) { loi.push(`${e.lo}: ${x.message}`); }
+  }
+  if (done.length) { log('LT_TACH_KHO', null, `Bổ sung số theo kho cho lô ${done.join(', ')}`); save(); await saveNow(); }
+  render();
+  if (loi.length) modal('Chưa bổ sung được một số lô', `<div class="msg warn">${loi.map(esc).join('<br>')}</div><p class="muted">Các lô này giữ nguyên, số tính lại không khớp số đã lưu nên không ghi đè. ${done.length ? `Đã bổ sung ${done.length} lô.` : ''}</p>`, [{ label: 'Đóng' }]);
+  else toast(`Đã bổ sung số theo kho cho ${done.length} lô.`);
+}
 function ltPanel() {
   if (XEM_LT) return `<div class="panel"><header><h2>Lưu trữ</h2></header><div class="pad"><div class="msg warn">Đang xem tệp ${esc(XEM_LT.file)}.</div><button class="btn pri" id="lt_thoat2">Thoát xem lưu trữ</button></div></div>`;
   const ls = (S.luuTru || []).slice().sort((a, b) => a.ngayDong.localeCompare(b.ngayDong));
@@ -5453,6 +5481,7 @@ function ltPanel() {
       <td style="white-space:nowrap">${NATIVE ? `<button class="btn sm pri" data-ltxem="${esc(e.file)}">Xem</button> <button class="btn sm" data-ltkp="${esc(e.lo)}">Khôi phục lô</button>` : ''}</td></tr>`).join('') || '<tr><td colspan="7" class="empty">Chưa lưu trữ lô nào.</td></tr>'}
     </tbody></table></div>
     <div class="pad">${nams.map(n => `<button class="btn sm" data-ltgop="${n}">Gộp các tệp lô năm ${n} thành LuuTru_${esc(ltTat())}_${n}.sqlite</button> `).join('')}
+    ${NATIVE ? [...new Set(choLT.map(l => String((l.kiemKe && l.kiemKe.ngay) || l.ngayDong || '').slice(0, 4)).filter(y => /^\d{4}$/.test(y)))].sort().map(y => `<button class="btn sm pri" data-ltnam="${y}">Lưu trữ cả năm ${y}</button> `).join('') : ''}
     ${choLT.length ? `<span class="muted">Lô đã đóng chưa lưu trữ: ${choLT.map(l => `<a href="#dong-lo">${esc(l.ma)}</a>`).join(', ')}</span>` : ''}</div></div>`;
 }
 function ltBind() {
@@ -5460,6 +5489,7 @@ function ltBind() {
   { const b = $('#lt_dir'); if (b) b.onclick = () => window.native.archiveOpenDir(); }
   document.querySelectorAll('[data-ltxem]').forEach(b => b.onclick = () => xemLuuTru(b.dataset.ltxem));
   document.querySelectorAll('[data-ltkp]').forEach(b => b.onclick = () => khoiPhucLo(b.dataset.ltkp));
+  document.querySelectorAll('[data-ltnam]').forEach(b => b.onclick = () => luuTruNam(b.dataset.ltnam));
   document.querySelectorAll('[data-ltgop]').forEach(b => b.onclick = () => gopNam(b.dataset.ltgop));
   document.querySelectorAll('[data-ltlo]').forEach(b => b.onclick = () => luuTruLo(b.dataset.ltlo));
 }

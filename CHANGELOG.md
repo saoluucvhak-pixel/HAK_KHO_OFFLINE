@@ -1,7 +1,11 @@
 # CHANGELOG
 
-## Chưa phát hành
-- Mới: màn hình Báo cáo → **So sánh nhiều năm** – so sánh theo tháng giữa các năm (nhập, xuất, nhập/xuất ngoài, độ khô bình quân), có biểu đồ, chênh và % giữa hai năm chọn cuối, in PDF / xuất Excel. Có lọc theo kho và theo khoảng tháng trong năm (VD tháng 1–6 để so cùng kỳ). Số liệu gồm dữ liệu đang dùng và tổng theo tháng của các lô đã lưu trữ (lô lưu trữ mới lưu thêm số theo kho; lô lưu từ bản cũ cần Khôi phục rồi Lưu trữ lại mới lọc được kho).
+## 3.1.54
+- Mới: **Báo cáo → So sánh nhiều năm** – so sánh theo tháng giữa các năm (nhập, xuất, nhập/xuất ngoài, nhập trừ xuất, độ khô bình quân), có biểu đồ, chênh và % giữa hai năm chọn cuối, In / PDF, Xuất Excel. Lọc theo kho, theo khoảng tháng trong năm và ô "Chỉ tháng có số ở mọi năm" để so cùng kỳ. Số liệu gồm dữ liệu đang dùng và tổng theo tháng của các lô đã lưu trữ.
+- Mới: lưu trữ lô lưu thêm tổng theo tháng tách theo kho; lô lưu trữ từ bản cũ bổ sung bằng nút **Tự bổ sung số theo kho** (đọc lại tệp lưu trữ, chỉ ghi khi số tính lại khớp số đã lưu).
+- Mới: nút **Lưu trữ cả năm …** (Cài đặt & sao lưu → Lưu trữ) – lưu trữ lần lượt các lô đã đóng trong năm rồi gộp thành tệp năm; dừng ở lô đầu tiên không tách được.
+- Mới: sao lưu giữ riêng **bản chốt từng năm** `kho-nam-YYYY.sqlite` (ghi đè bằng bản mới nhất của năm, không bị xoay vòng xóa), hiện thành nhóm riêng trong danh sách bản sao lưu.
+- Thêm kiểm thử cho phần tính So sánh nhiều năm và sao lưu theo năm.
 
 ## 3.1.53
 - Sửa: Đối chiếu liên kho & đối tác – bỏ bộ lọc thông minh trong từng dòng, dùng bộ lọc thường.

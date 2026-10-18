@@ -1100,7 +1100,51 @@
     return rows.sort((a, b) => a.ngay.localeCompare(b.ngay) || String(a.soCT).localeCompare(String(b.soCT)));
   }
 
-  const api = { xuatBan, tauOf, parseChungThu, matchDoiTac, doiSoatLo, chotKhoLech, pairIndex, doiChieuCap, soSanhDoiTac, r2, r6, toNum, toISO, kyOf, fmt, DEFAULT_CFG, calc, thMap, effBdmt, isActive, thNxt, sumRows, pivot, bckk, nxtHT, runningBalance, validate, pairInternal, diff, parseWorkbook, toSheetsAOA, srcRow, resolve, canDoiXuatBan, canDoiTrungChuyen, capTrungChuyen, HINH_THUC, tonKho, dinhMucVanChuyen, parseCanWorkbook, canIssues, applyCanImport, recalcFromCan, guessTram };
+
+  // ---------- So sánh nhiều năm (hàm thuần; màn hình ở app.js, kiểm thử ở tests/ssnam.test.js) ----------
+  const SSN_F = ['so', 'vao', 'ra', 'nMT', 'nBD', 'xMT', 'xBD'];
+  const ssnCoSo = o => !!(o && (o.nMT || o.xMT || o.nBD || o.xBD || o.so));
+  function ssnGiaTri(o, chi) {
+    if (!ssnCoSo(o)) return null;
+    if (chi === 'dkN') return o.nMT > 0 ? o.nBD / o.nMT : null;
+    if (chi === 'dkX') return o.xMT > 0 ? o.xBD / o.xMT : null;
+    return o[chi];
+  }
+  // nguon: [{ thang: { 'YYYY-MM': {so,vao,ra,nMT,nBD,xMT,xBD,k?:{kho:{…}}} }, lo?, daLoc? }]; daLoc = thang đã lọc kho sẵn.
+  // Khi lọc kho, nguồn chưa có tách theo kho (k) bị bỏ qua và ghi tên lô vào thieu.
+  function ssnGom(nguon, kho) {
+    const by = {}, thieu = [];
+    const add = (m, o) => {
+      const y = m.slice(0, 4), k = +m.slice(5, 7); if (!o || !/^\d{4}$/.test(y) || !(k >= 1 && k <= 12)) return;
+      if (!by[y]) by[y] = Array.from({ length: 12 }, () => { const z = {}; SSN_F.forEach(f => { z[f] = 0; }); return z; });
+      SSN_F.forEach(f => { by[y][k - 1][f] += +o[f] || 0; });
+    };
+    (nguon || []).forEach(n => {
+      const t = n.thang || {}, tach = !!kho && !n.daLoc;
+      if (tach && Object.values(t).some(o => !o.k)) { thieu.push(n.lo); return; }
+      Object.entries(t).forEach(([m, o]) => add(m, tach ? (o.k || {})[kho] : o));
+    });
+    return { by, thieu };
+  }
+  // opt: chi (nBD|xBD|nMT|xMT|vao|ra|so|dkN|dkX), nam ([] = tất cả), tu/den (1–12), chung (chỉ tháng có số ở mọi năm đã chọn)
+  function ssnTinh(by, opt) {
+    opt = opt || {}; const chi = opt.chi || 'nBD', dk = chi === 'dkN' || chi === 'dkX';
+    const nams = Object.keys(by).sort(), chon = (opt.nam && opt.nam.length ? nams.filter(n => opt.nam.includes(n)) : nams);
+    const a = +opt.tu || 1, b = +opt.den || 12, tu = Math.min(a, b), den = Math.max(a, b);
+    const giu = i => i + 1 >= tu && i + 1 <= den && (!opt.chung || (chon.length > 0 && chon.every(n => ssnCoSo(by[n][i]))));
+    const rows = [], tong = chon.map(() => { const z = {}; SSN_F.forEach(f => { z[f] = 0; }); return z; });
+    for (let i = 0; i < 12; i++) {
+      if (!giu(i)) continue;
+      rows.push({ t: i + 1, ten: 'Tháng ' + (i + 1), v: chon.map((n, j) => { SSN_F.forEach(f => { tong[j][f] += by[n][i][f]; }); return ssnGiaTri(by[n][i], chi); }) });
+    }
+    const tongV = tong.map(t => ssnGiaTri(t, chi)), L = chon.length;
+    const dlt = (x, y) => (x == null || y == null ? null : x - y), pct = (x, y) => (dk || x == null || y == null || !y ? null : (x - y) / Math.abs(y) * 100);
+    const so = v => (L >= 2 ? [dlt(v[L - 1], v[L - 2]), pct(v[L - 1], v[L - 2])] : [null, null]);
+    rows.forEach(r => { [r.d, r.p] = so(r.v); });
+    const [td, tp] = so(tongV);
+    return { nams, chon, rows, tong: tongV, td, tp, dk, tu, den };
+  }
+  const api = { xuatBan, tauOf, parseChungThu, matchDoiTac, doiSoatLo, chotKhoLech, pairIndex, doiChieuCap, soSanhDoiTac, r2, r6, toNum, toISO, kyOf, fmt, DEFAULT_CFG, calc, thMap, effBdmt, isActive, thNxt, sumRows, pivot, bckk, nxtHT, runningBalance, validate, pairInternal, diff, parseWorkbook, toSheetsAOA, srcRow, resolve, canDoiXuatBan, canDoiTrungChuyen, capTrungChuyen, HINH_THUC, tonKho, dinhMucVanChuyen, parseCanWorkbook, canIssues, applyCanImport, recalcFromCan, guessTram, ssnGiaTri, ssnGom, ssnTinh };
   // Định mức hao hụt vận chuyển: mỗi lần bốc xếp (chở rời kho) hao cfg.haoHutVanChuyen (% BDMT), tính trên BDMT phiếu.
   // Áp dụng cho phiếu xuất TC (trung chuyển), TTXB (trung chuyển xuất bán) và phiếu xuất cho mượn (MUON_*).
   const VC_HINH_THUC = ['TC', 'TTXB', 'MUON_DN', 'MUON_QS', 'MUON_QC', 'MUON_DH'];
