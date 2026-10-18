@@ -1,7 +1,7 @@
 // Kiểm thử So sánh nhiều năm (hàm thuần trong engine.js) – chạy: node --test tests/
 const test = require('node:test'), assert = require('node:assert/strict');
 const E = require('../renderer-src/engine.js');
-const m = (nBD, nMT, xBD, xMT, k) => Object.assign({ so: nBD - xBD, vao: nBD, ra: xBD, nMT, nBD, xMT, xBD }, k ? { k } : {});
+const m = (nBD, nMT, xBD, xMT, k, kql = 0, hhc = 0) => Object.assign({ so: nBD - xBD, vao: nBD, ra: xBD, nMT, nBD, xMT, xBD, kql, hhc }, k ? { k } : {});
 const NGUON = [
   { thang: { '2025-01': m(100, 200, 40, 80), '2025-02': m(50, 100, 10, 20), '2026-01': m(130, 250, 40, 80) }, lo: 'L1' },
   { thang: { '2025-01': m(20, 40, 0, 0), '2026-02': m(70, 140, 0, 0) }, lo: 'L2' },
@@ -24,6 +24,8 @@ test('ssnGom: lọc kho dùng số tách theo kho; nguồn thiếu k thì bị b
   ];
   const r = E.ssnGom(nguon, 'A');
   assert.equal(r.by['2025'][0].nBD, 67); assert.deepEqual(r.thieu, ['CU']);
+  const cu2 = [{ thang: { '2025-01': Object.assign(m(100, 200, 0, 0), { k: { A: { so: 60, vao: 60, ra: 0, nMT: 120, nBD: 60, xMT: 0, xBD: 0 } } }) }, lo: 'KHONG_HHC' }]; // k của 3.1.54 chưa có hao hụt
+  assert.deepEqual(E.ssnGom(cu2, 'A').thieu, ['KHONG_HHC']);
   assert.equal(E.ssnGom(nguon, '').by['2025'][0].nBD, 100 + 999 + 7); // không lọc kho: cộng tất cả
 });
 test('ssnTinh: bảng, tổng, chênh và % giữa hai năm cuối', () => {
@@ -55,4 +57,40 @@ test('ssnTinh: "chỉ tháng có số ở mọi năm" bỏ tháng năm đang ch�
   assert.deepEqual(tat.tong, [60, 32]); assert.equal(tat.rows.length, 12);
   assert.deepEqual(bat.rows.map(r => r.t), [1, 2]); assert.deepEqual(bat.tong, [30, 32]); assert.equal(bat.td, 2);
   assert.deepEqual(E.ssnTinh({}, { chung: true }).rows, []);
+});
+
+// Hao hụt bãi / vận chuyển, độ khô nhập – xuất, mùa
+const H = [
+  { thang: { '2025-01': m(1000, 2000, 400, 800, null, -20, -5), '2025-04': m(1000, 2000, 400, 800, null, -30, -10), '2025-07': m(500, 1000, 200, 400, null, -5, 0), '2025-11': m(500, 1000, 200, 400, null, -25, -5),
+    '2026-02': m(1000, 2000, 500, 1000, null, -10, -10), '2026-05': m(1000, 2000, 500, 1000, null, -20, -20) }, lo: 'H' },
+  { thang: { '2025-02': { so: 0, vao: 0, ra: 0, nMT: 0, nBD: 0, xMT: 0, xBD: 0, d: { kql: -7, hhc: -1 } } }, lo: 'CU' }, // lô cũ: hao hụt chỉ nằm trong d
+];
+test('ssnGiaTri: độ khô nhập / xuất / chênh, hao hụt và tỷ lệ so nhập ngoài; không chia cho 0', () => {
+  const o = { so: 0, vao: 1000, ra: 0, nMT: 2000, nBD: 900, xMT: 500, xBD: 260, kql: -20, hhc: -5 };
+  assert.equal(E.ssnGiaTri(o, 'dkN'), 0.45); assert.equal(E.ssnGiaTri(o, 'dkX'), 0.52); assert.ok(Math.abs(E.ssnGiaTri(o, 'dkC') - 0.07) < 1e-12);
+  assert.equal(E.ssnGiaTri(o, 'hhBai'), 20); assert.equal(E.ssnGiaTri(o, 'hhVC'), 5); assert.equal(E.ssnGiaTri(o, 'tlBai'), 2); assert.equal(E.ssnGiaTri(o, 'tlVC'), 0.5); assert.equal(E.ssnGiaTri(o, 'tlHH'), 2.5);
+  assert.equal(E.ssnGiaTri(Object.assign({}, o, { vao: 0 }), 'tlBai'), null); assert.equal(E.ssnGiaTri(Object.assign({}, o, { xMT: 0 }), 'dkC'), null);
+});
+test('ssnGom: lô cũ lấy hao hụt từ d.kql / d.hhc', () => {
+  const { by } = E.ssnGom(H, '');
+  assert.equal(by['2025'][1].kql, -7); assert.equal(by['2025'][1].hhc, -1); assert.equal(by['2025'][0].kql, -20);
+});
+test('ssnTinh gop=mua: gộp xuân hạ thu đông, cộng theo tổng rồi mới chia (không lấy bình quân các tháng)', () => {
+  const by = E.ssnGom(H, '').by;
+  const d = E.ssnTinh(by, { chi: 'tlBai', gop: 'mua' });
+  assert.deepEqual(d.rows.map(r => r.nhan), ['Xuân', 'Hạ', 'Thu', 'Đông']);
+  assert.ok(Math.abs(d.rows[0].v[0] - 27 / 1000 * 100) < 1e-9); // T1+T2/2025: hao 27 trên nhập 1000
+  assert.equal(d.rows[1].v[0], 3); assert.equal(d.rows[2].v[0], 1); assert.equal(d.rows[3].v[0], 5);
+  assert.equal(d.rows[0].v[1], 1); assert.equal(d.rows[2].v[1], null);
+  assert.equal(E.ssnTinh(by, { chi: 'hhBai', gop: 'mua', tu: 4, den: 9 }).rows.map(r => r.nhan).join(), 'Hạ,Thu'); // lọc tháng vẫn áp dụng
+  const tong = E.ssnTinh(by, { chi: 'tlBai' }).tong; assert.ok(Math.abs(tong[0] - 87 / 3000 * 100) < 1e-9); assert.equal(E.ssnTinh(by, { chi: 'tlBai' }).rows[0].p, null);
+});
+test('ssnTomTat: chỉ số chính theo năm và chênh hai năm cuối', () => {
+  const t = E.ssnTomTat(E.ssnGom(H, '').by, {}), ch = c => t.rows.find(r => r.chi === c);
+  assert.deepEqual(t.chon, ['2025', '2026']);
+  assert.equal(ch('nBD').v[0], 3000); assert.equal(ch('nBD').v[1], 2000); assert.equal(ch('nBD').d, -1000); assert.ok(Math.abs(ch('nBD').p + 100 / 3) < 1e-9);
+  assert.equal(ch('dkN').v[0], 0.5); assert.equal(ch('dkX').v[1], 0.5); assert.ok(Math.abs(ch('hhBai').v[0] - 87) < 1e-9);
+  assert.ok(Math.abs(ch('tlBai').v[0] - 2.9) < 1e-9 && Math.abs(ch('tlBai').v[1] - 1.5) < 1e-9); assert.equal(ch('tlBai').p, null);
+  assert.ok(Math.abs(ch("tlVC").v[0] - 0.7) < 1e-9); assert.ok(Math.abs(ch("tlHH").v[0] - 3.6) < 1e-9);
+  assert.equal(E.ssnTomTat(E.ssnGom(H, '').by, { tu: 1, den: 3 }).rows.find(r => r.chi === 'hhBai').v[0], 27); // T1–3/2025 = 20 + 7
 });
