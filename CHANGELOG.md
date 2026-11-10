@@ -1,5 +1,17 @@
 # CHANGELOG
 
+## 3.1.56
+Rà soát logic nhập – xuất kho (bộ tính độ khô FIFO / bình quân) bằng 1.500 kịch bản ngẫu nhiên, sửa các lỗi tìm được:
+- Sửa: xuất theo **bình quân cả tháng** bị kéo độ khô xuống khi trong tháng (hoặc tồn đầu tháng) có phiếu nhập chưa có độ khô – trước đây cộng MT của lô chờ độ khô mà không cộng BDMT (VD ra 0,25 thay vì 0,50).
+- Sửa: xuất bình quân (tức thời / tháng) khi kho còn lô chưa có độ khô – độ khô bình quân chỉ tính trên các lô đã có độ khô; lô chưa có độ khô không bị ghi thành BDMT = 0.
+- Sửa: xuất bình quân khi kho chỉ có lô chưa có độ khô – MT không được rút khỏi lô, làm Tồn kho theo lô lệch sổ.
+- Sửa: xuất bình quân tháng xuất hết kho – phần chênh BDMT bị mất, làm sổ lệch lô.
+- Sửa: BDMT dư bị thất thoát khi rải vào kho còn lô chưa có độ khô.
+- Sửa: xuất vượt tồn rồi hàng bù chưa có độ khô, và FIFO không xác định được độ khô mà còn vượt tồn – sổ lệch lô.
+- Sửa: phiếu nhập "lấy theo độ khô xuất" dùng ngay độ khô thực tế của phiếu xuất, kể cả khi kho xuất chưa tính được độ khô.
+- Mới: cảnh báo **Xuất vượt tồn** cho phiếu xuất nhập tay độ khô (xuất bán theo chứng thư) và **Kho âm MT kéo dài**; phiếu vừa có lô tạm vừa vượt tồn báo cả hai.
+- Thêm kiểm thử bất biến "sổ khớp lô" (tests/khoinvariant.test.js).
+
 ## 3.1.55
 - Mới: So sánh nhiều năm – cột **Bình quân các năm** (gia quyền) và bảng **Hao hụt so với mức bình quân các năm**: tự tính tỷ lệ hao hụt bãi / vận chuyển bình quân, ước tính hao hụt từng năm theo tỷ lệ đó và chênh so với thực tế. Chỉ để tham khảo: không tạo phiếu, không ghi vào dữ liệu đang quản lý. Xuất Excel / PDF có thêm phần D.
 - Mới: So sánh nhiều năm – bảng **Chỉ số chính theo năm** (nhập, xuất, độ khô nhập / xuất bình quân, chênh độ khô, hao hụt bãi và vận chuyển kèm tỷ lệ % nhập ngoài), chia kỳ **theo mùa xuân hạ thu đông**, bảng **So sánh theo mùa** giữa các năm; thêm các chỉ tiêu hao hụt vào danh sách chỉ tiêu. Xuất Excel / PDF gồm cả ba phần. Lô lưu trữ từ nay lưu thêm hao hụt bãi / vận chuyển theo kho; nút Tự bổ sung số theo kho cũng cập nhật các lô lưu từ 3.1.54.
