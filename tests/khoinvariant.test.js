@@ -76,3 +76,48 @@ test('Cảnh báo: xuất nhập tay độ khô vượt tồn và kho âm MT đ�
   const tam = run([N('a', '2026-01-01', 50, 0.5), N('b', '2026-01-01', 10, null), X('x', '2026-01-02', 80, 'FIFO')]); // vừa có lô tạm vừa vượt tồn: báo cả hai
   assert.ok(tam.includes('DK_TAM') && tam.includes('FIFO_VUOT_TON'));
 });
+
+// ---- Phiếu đảo, đánh giá lại (DGL), cân bằng MT ----
+const DGL = (id, ngay, kho, loai, mt, dk, role, pair) => ({ id, ngay, kho, loai, dot: 'L1', ky: '012026', hinhThuc: 'DGL', mt, doKho: null, bdmt: 0, bdmtTay: true, doKhoTheo: 'TAY', nguon: 'DGL', dglDk: dk, dglRole: role, pairId: pair });
+test('Phiếu đảo của phiếu xuất tự tính độ khô luôn triệt tiêu phiếu gốc, kể cả khi phiếu gốc được tính lại sau đó', () => {
+  for (const mode of ['FIFO', 'BQ_TT', 'BQ_KY']) {
+    // xuất vượt tồn → lập phiếu đảo (ghi cố định BDMT lúc đó) → hàng về bù làm phiếu gốc được định giá lại / bình quân tháng đổi
+    const L0 = [N('a', '2026-01-01', 100, 0.5), X('x', '2026-01-02', 150, mode)], x0 = E.resolve(L0, [], {}).list.find(p => p.id === 'x');
+    const dao = P({ id: 'd', ngay: '2026-01-03', loai: 'XK', hinhThuc: 'XB', doKho: x0.doKho, bdmtTay: true, doKhoTheo: 'TAY', nguon: 'DAO', daoCua: 'x', mt: -150, bdmt: -x0.bdmt });
+    const L = L0.concat([dao, N('b', '2026-01-05', 200, 0.6)]), R = E.resolve(L, [], {}), m = new Map(R.list.map(p => [p.id, p]));
+    near(E.effBdmt(m.get('x')) + E.effBdmt(m.get('d')), 0);
+    assert.deepEqual(E.doiSoatLo(R, []).map(d => [+d.lechMT.toFixed(6), +d.lechBD.toFixed(6), +d.debt.toFixed(6)]), [[0, 0, 0]]);
+    near(E.tonKho(R.list, [], 'A', '2026-12-31').bd, 100 * 0.5 + 200 * 0.6); near(E.tonKho(R.list, [], 'A', '2026-12-31').mt, 300);
+  }
+});
+test('Đánh giá lại: kho đang có phần xuất vượt chờ bù → phần vượt cũng quy theo độ khô đánh giá, sổ khớp lô', () => {
+  // A: nhập 100 @0,5, xuất tay 130 @0,5 (vượt 30). Tồn sổ: MT −30, BDMT −15. Đánh giá 0,6 → MT = −25, chênh +5
+  const L = [N('a', '2026-01-01', 100, 0.5), X('x', '2026-01-02', 130, 'TAY', { doKho: 0.5 }), DGL('g', '2026-01-31', 'A', 'TT', 5, 0.6, 'MAIN')];
+  assert.deepEqual(lech(L), [[0, 0]]);
+});
+test('Đánh giá lại: kho nhận chênh lệch (OFFSET) bị giảm quá số còn tồn hoặc đang hết hàng → thành xuất vượt / bù xuất vượt, không mất MT', () => {
+  const giam = [N('a', '2026-01-01', 10, 0.5), N('b', '2026-01-01', 300, 0.5, { kho: 'B' }), DGL('g1', '2026-01-31', 'B', 'TT', 40, 0.5 * 300 / 340, 'MAIN', 'g2'), DGL('g2', '2026-01-31', 'A', 'XK', 40, 0.5 * 300 / 340, 'OFFSET', 'g1')];
+  assert.deepEqual(lech(giam), [[0, 0], [0, 0]]);
+  const het = [X('x', '2026-01-02', 20, 'TAY', { doKho: 0.5 }), N('b', '2026-01-01', 300, 0.5, { kho: 'B' }), DGL('g1', '2026-01-31', 'B', 'XK', 30, 0.5 * 300 / 270, 'MAIN', 'g2'), DGL('g2', '2026-01-31', 'A', 'TT', 30, 0.5 * 300 / 270, 'OFFSET', 'g1')];
+  assert.deepEqual(lech(het), [[0, 0], [0, 0]]);
+});
+test('Ngẫu nhiên 800 kịch bản có phiếu đảo và phiếu cân bằng MT: sổ khớp lô, phiếu đảo triệt tiêu phiếu gốc', () => {
+  let seed = 771; const rnd = () => (seed = (seed * 1664525 + 1013904223) % 4294967296) / 4294967296, pick = a => a[Math.floor(rnd() * a.length)], r2 = x => Math.round(x * 100) / 100;
+  const TH = [{ thang: '012026', dot: 'L1', tyLe: 0.03 }];
+  for (let t = 0; t < 800; t++) {
+    const s0 = seed, L = [N('o1', '2025-12-31', 300, 0.5), N('o2', '2025-12-31', 300, 0.5, { kho: 'B' })]; let id = 0, day = 0;
+    for (let i = 0, n = 4 + Math.floor(rnd() * 16); i < n; i++) {
+      day += Math.floor(rnd() * 2); const ngay = new Date(Date.UTC(2026, 0, 1 + day)).toISOString().slice(0, 10), kho = pick(['A', 'B']), u = rnd(), base = { id: 'p' + (++id), ngay, kho, dot: 'L1', ky: '012026' };
+      if (u < 0.25) L.push(Object.assign(base, { loai: 'TT', hinhThuc: 'NK', mt: r2(50 + rnd() * 200), doKho: rnd() < 0.15 ? null : r2(0.4 + rnd() * 0.2) }));
+      else if (u < 0.33) L.push(Object.assign(base, { loai: 'SX', hinhThuc: 'NTP', klGo: r2(100 + rnd() * 300), doKho: r2(0.42 + rnd() * 0.1), mauDN: null }));
+      else if (u < 0.48) { const C = E.resolve(L, TH, {}).list.filter(p => !/^o/.test(p.id) && p.nguon !== 'DAO' && !p.canBang && !L.some(q => q.daoCua === p.id)); if (!C.length) continue; const o = pick(C);
+        const d = { id: 'd' + (++id), loai: o.loai, ngay: rnd() < 0.5 ? o.ngay : ngay, ky: o.ky, dot: 'L1', hinhThuc: o.hinhThuc, kho: o.kho, doKho: o.doKho, bdmtTay: true, doKhoTheo: 'TAY', nguon: 'DAO', daoCua: o.id };
+        if (o.loai === 'SX') d.klGo = -(o.klGo || 0); else { d.mt = -(o.mt || 0); d.bdmt = -(E.effBdmt(o) || 0); } L.push(d); }
+      else if (u < 0.58) L.push(Object.assign(base, { loai: pick(['TT', 'XK']), hinhThuc: 'KQL', nguon: 'KQL', mt: r2(rnd() * (rnd() < 0.2 ? 600 : 30)), bdmt: 0, doKho: null, canBang: true, cbBD: 0, bdmtTay: true, doKhoTheo: 'TAY' }));
+      else { const mode = pick(['TAY', 'FIFO', 'BQ_TT', 'BQ_KY']), x = Object.assign(base, { loai: 'XK', hinhThuc: 'XB', mt: r2(10 + rnd() * 150), doKhoTheo: mode }); if (mode === 'TAY') x.doKho = r2(0.4 + rnd() * 0.2); L.push(x); }
+    }
+    const R = E.resolve(L, TH, {}), m = new Map(R.list.map(p => [p.id, p])), thm = E.thMap(TH);
+    for (const d of E.doiSoatLo(R, TH)) assert.ok(Math.abs(d.lechMT) < 1e-6 && Math.abs(d.lechBD) < 1e-6, `seed ${s0}: kho ${d.kho} lệch MT ${d.lechMT}, BDMT ${d.lechBD}`);
+    for (const d of R.list) if (d.nguon === 'DAO') { const a = E.calc(m.get(d.daoCua), thm), b = E.calc(d, thm); for (const f of ['nMT', 'nBD', 'sMT', 'sBD', 'xMT', 'xBD']) assert.ok(Math.abs(a[f] + b[f]) < 1e-6, `seed ${s0}: phiếu đảo ${d.id} không triệt tiêu ${d.daoCua} (${f}: ${a[f]} + ${b[f]})`); }
+  }
+});

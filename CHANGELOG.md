@@ -10,7 +10,11 @@ Rà soát logic nhập – xuất kho (bộ tính độ khô FIFO / bình quân)
 - Sửa: xuất vượt tồn rồi hàng bù chưa có độ khô, và FIFO không xác định được độ khô mà còn vượt tồn – sổ lệch lô.
 - Sửa: phiếu nhập "lấy theo độ khô xuất" dùng ngay độ khô thực tế của phiếu xuất, kể cả khi kho xuất chưa tính được độ khô.
 - Mới: cảnh báo **Xuất vượt tồn** cho phiếu xuất nhập tay độ khô (xuất bán theo chứng thư) và **Kho âm MT kéo dài**; phiếu vừa có lô tạm vừa vượt tồn báo cả hai.
-- Thêm kiểm thử bất biến "sổ khớp lô" (tests/khoinvariant.test.js).
+- Sửa: **phiếu đảo** của phiếu xuất tự tính độ khô (FIFO / bình quân) không còn triệt tiêu phiếu gốc khi phiếu gốc được tính lại sau ngày lập phiếu đảo (hàng về bù, bình quân tháng đổi) – làm tồn BDMT sai. Nay phiếu đảo luôn lấy đúng số phiếu gốc; phiếu đã đảo không bị định giá lại; phần xuất vượt còn treo của phiếu gốc được xóa khi đảo.
+- Sửa: **đánh giá lại (DGL)** – kho đang có xuất vượt chờ bù, kho nhận chênh lệch bị giảm quá số còn tồn hoặc đang hết hàng, lô có BDMT âm: trước đây mất MT làm sổ lệch lô.
+- Sửa: danh sách xuất vượt chờ bù không đồng bộ sau phiếu cân bằng / kiểm kê → lần hàng về bù sau định giá lại nhầm phiếu.
+- Mới: màn Cân đối kho định kỳ chặn đánh giá lại khi kho còn phiếu nhập chưa có độ khô (MT đánh giá sẽ thiếu).
+- Thêm kiểm thử bất biến "sổ khớp lô" và "phiếu đảo triệt tiêu phiếu gốc" (tests/khoinvariant.test.js).
 
 ## 3.1.55
 - Mới: So sánh nhiều năm – cột **Bình quân các năm** (gia quyền) và bảng **Hao hụt so với mức bình quân các năm**: tự tính tỷ lệ hao hụt bãi / vận chuyển bình quân, ước tính hao hụt từng năm theo tỷ lệ đó và chênh so với thực tế. Chỉ để tham khảo: không tạo phiếu, không ghi vào dữ liệu đang quản lý. Xuất Excel / PDF có thêm phần D.

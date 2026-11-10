@@ -4215,6 +4215,9 @@ VIEWS['danh-gia'] = {
       inp.addEventListener('input', calc); calc();
       tr.querySelector('.dg_go').onclick = () => {
         const x = calc(); if (!x) return toast('Nhập độ khô giám định trong khoảng 0–1.');
+        // lô nhập chưa có độ khô: sổ chưa tính BDMT của lô đó nên MT đánh giá (BDMT ÷ độ khô) sẽ thiếu và Tồn kho theo lô lệch sổ
+        { const cho = RP().filter(p => E.isActive(p) && p.kho === r.kho && p.ngay <= den && p.loai !== 'XK' && p.nguon !== 'DAO' && !p.canBang && p.hinhThuc !== 'DGL' && (p.mt > 0 || p.klGo > 0) && p.doKho == null && p.bdmt == null);
+          if (cho.length) return toastLong(`Kho ${r.kho} còn ${cho.length} phiếu nhập chưa có độ khô đến ${dVN(den)} (VD ${cho[0].soCT || dVN(cho[0].ngay)}). Bổ sung độ khô các phiếu này trước khi đánh giá lại.`, 'warn'); }
         const off = r.kho !== c.khoNhaMay;
         modal(`Đánh giá lại kho ${r.kho} – tháng ${ym.slice(5)}/${ym.slice(0, 4)}`, `<div class="kv"><span>Tồn BDMT (giữ nguyên)</span><b class="num">${f2(r.bd)}</b><span>Tồn sổ MT</span><b class="num">${f2(x.base)}</b><span>Độ khô giám định</span><b class="num">${f4(x.v)}</b><span>MT đánh giá</span><b class="num">${f2(x.mtDg)}</b><span>Chênh lệch MT</span><b class="num ${sgn(x.cl)}">${f2(x.cl)}</b></div>
           <div class="msg warn">Ghi ngày ${dVN(den)}: ${x.cl < 0 ? 'xuất' : 'nhập'} kho ${esc(r.kho)} ${f2(Math.abs(x.cl))} MT, BDMT 0${off ? `; kho nhà máy ${esc(c.khoNhaMay)} ${x.cl < 0 ? 'nhập' : 'xuất'} ${f2(Math.abs(x.cl))} MT, BDMT 0` : ''}.</div>
