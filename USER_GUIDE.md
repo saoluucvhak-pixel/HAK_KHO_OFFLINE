@@ -9,7 +9,7 @@ Phần mềm Kho dăm keo HAK chạy offline trên Windows 10/11 64-bit. Phần 
 | Cài lần đầu / nâng cấp | Chạy file Setup → chọn thư mục → Install. Nếu Windows báo "Windows protected your PC", bấm **More info → Run anyway**. Cài đè lên bản cũ thì **dữ liệu giữ nguyên** |
 | Nơi lưu dữ liệu | `%APPDATA%\kho-dam-keo-hak\DuLieu\kho.sqlite`. Mở nhanh ở **Cài đặt & sao lưu → Mở thư mục dữ liệu** |
 | Lưu | Phần mềm tự lưu sau mỗi thao tác. Chân menu trái hiện "Đã lưu lúc …" và ngày khóa sổ (nếu có) |
-| Sao lưu tự động | Mỗi ngày một bản (theo giờ máy), giữ 60 bản. Mỗi bản vừa tạo được mở thử để chắc chắn đọc được. Khôi phục ở **Cài đặt & sao lưu → Bản sao lưu tự động** |
+| Sao lưu tự động | Mỗi ngày một bản (theo giờ máy), giữ 60 bản; ngoài ra giữ riêng một **bản chốt cho từng năm** (`kho-nam-YYYY`, ghi đè bằng bản mới nhất của năm, không bao giờ tự xóa). Mỗi bản vừa tạo được mở thử để chắc chắn đọc được. Khôi phục ở **Cài đặt & sao lưu → Bản sao lưu tự động** |
 | Sao lưu thủ công | **Ctrl+B**, hoặc **Cài đặt & sao lưu → Sao lưu ra file (.json)**. Nên làm trước mỗi lần nâng cấp, mở lại lô hay dọn dữ liệu |
 | Chuyển sang máy khác | Máy cũ: **Sao lưu ra file (.json)**. Máy mới: **Khôi phục từ file** |
 
@@ -375,11 +375,12 @@ Khi dữ liệu nhiều lên, chuyển các lô đã đóng ra **tệp lưu tr�
 4. **Cài đặt & sao lưu → Lưu trữ theo lô / năm**:
    - **Xem**: mở tệp lưu trữ ở chế độ chỉ xem (dải vàng trên cùng), dùng mọi màn hình, báo cáo, xuất Excel; bấm **Thoát xem lưu trữ** để quay lại.
    - **Khôi phục lô**: đưa phiếu của lô trở lại dữ liệu đang dùng (lô vẫn đã đóng; muốn sửa thì Mở lại lô). Tệp cũ được giữ một bản trong `LuuTru\da_khoi_phuc`.
+   - **Lưu trữ cả năm …**: lần lượt lưu trữ mọi lô đã đóng trong năm chưa lưu trữ rồi tự gộp thành tệp năm; gặp lô không tách được thì dừng và báo lý do, các lô đã tách vẫn giữ.
    - **Gộp các tệp lô năm …**: gộp các tệp lô cùng năm (theo ngày đóng lô) thành `LuuTru_<tên tắt>_<năm>.sqlite`; tệp lô gốc chuyển vào `LuuTru\da_gop`.
 
 Ví dụ thử trên dữ liệu HAK: lưu trữ lô 12026 chuyển 1.046 phiếu sang tệp lưu trữ, dữ liệu đang dùng còn 89 phiếu; tồn theo sổ 574,00 BDMT, Đối soát nhanh và sổ mượn (QS 20.510,52, QC −293,64, ĐH 280,79) giữ nguyên.
 
-> Màn hình báo cáo theo kỳ (Nhập – xuất theo kho, Sổ nhật ký, Báo cáo in…) chỉ có số liệu đang dùng; kỳ thuộc lô đã lưu trữ xem bằng **Xem** tệp lưu trữ. **Sao lưu ra file (.json) không gồm tệp lưu trữ** – khi chuyển máy, chép cả thư mục `LuuTru` trong thư mục dữ liệu.
+> Riêng **Báo cáo → So sánh nhiều năm** gồm cả số theo tháng của lô đã lưu trữ (xem mục dưới). Màn hình báo cáo theo kỳ (Nhập – xuất theo kho, Sổ nhật ký, Báo cáo in…) chỉ có số liệu đang dùng; kỳ thuộc lô đã lưu trữ xem bằng **Xem** tệp lưu trữ. **Sao lưu ra file (.json) không gồm tệp lưu trữ** – khi chuyển máy, chép cả thư mục `LuuTru` trong thư mục dữ liệu.
 
 ## 11. Tra cứu và báo cáo
 
@@ -391,6 +392,7 @@ Ví dụ thử trên dữ liệu HAK: lưu trữ lô 12026 chuyển 1.046 phiế
 | Tra cứu nhiều cấp | Chọn thứ tự (Kho → Lô → Hình thức…), bấm dòng để đào sâu đến từng phiếu. Dùng để tìm nguồn gốc tồn âm, chênh lệch |
 | Sổ nhật ký kho | Mọi phiếu đã ghi sổ theo thứ tự ngày với **tồn BDMT lũy kế**; lọc kỳ, kho, lô, hình thức; bấm dòng mở phiếu |
 | Thống kê độ khô | So sánh độ khô nhập và xuất bán (chứng thư) theo tháng / quý / năm: bình quân gia quyền, thấp – cao nhất, chênh, diễn giải tự động, biểu đồ |
+| So sánh nhiều năm | So sánh các năm với nhau. **Chỉ số chính theo năm**: nhập, xuất, **độ khô nhập / xuất bình quân**, chênh độ khô, **hao hụt bãi** (kết quả kiểm kê lô) và **hao hụt vận chuyển** (phiếu HH), kèm tỷ lệ hao hụt % so với nhập từ ngoài. Bảng và biểu đồ theo từng chỉ tiêu, chia **theo tháng hoặc theo 4 mùa** (xuân T1–3, hạ T4–6, thu T7–9, đông T10–12); bảng **So sánh theo mùa** cho thấy độ khô nhập / xuất và tỷ lệ hao hụt từng mùa giữa các năm. Lọc theo kho, khoảng tháng, chọn năm; ô **Chỉ tháng có số ở mọi năm** để so cùng kỳ. Hao hụt bãi tính vào tháng kiểm kê lô nên theo mùa chỉ để tham khảo. Các bảng có cột **Bình quân các năm** (gia quyền), và bảng **Hao hụt so với mức bình quân các năm** tự ước tính hao hụt từng năm theo tỷ lệ bình quân để thấy năm nào hao nhiều hơn mức thường – **chỉ để tham khảo, không tạo phiếu và không đổi số liệu đang quản lý**. Có biểu đồ, In / PDF, Xuất Excel (gồm cả ba phần). Số liệu gồm dữ liệu đang dùng và tổng theo tháng của lô đã lưu trữ. Lô lưu trữ cũ chưa có số theo kho / hao hụt theo kho: bấm **Tự bổ sung số theo kho** khi lọc kho (chỉ ghi khi số tính lại khớp số đã lưu) |
 | Báo cáo pivot tùy biến | Thay 3 pivot BCKK, NXT\_HTNX, TH\_NXT của file Excel cũ (xem dưới) |
 | Báo cáo in ấn | Mẫu in A4 có chỗ ký (xem dưới) |
 

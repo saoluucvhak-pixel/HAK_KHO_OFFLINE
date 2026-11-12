@@ -1,5 +1,40 @@
 # CHANGELOG
 
+## 3.1.57
+- Sửa: hủy cặp trung chuyển / trao đổi (hoặc phiếu trả mượn) bằng **phiếu đảo** mà phiếu chênh lệch tự động vẫn còn → kho xuất bị thừa BDMT. Nay phiếu chênh lệch được hủy theo (trừ kỳ đã khóa / lô đã đóng).
+- Sửa: phiếu xuất đã hủy bằng phiếu đảo vẫn bị tính **hao hụt vận chuyển**. Nay phiếu đã đảo và phiếu đảo không tính định mức; phiếu HH tương ứng tự hủy.
+- Sửa: form phiếu chặn BDMT nhập tay âm.
+- Rà mã nguồn bằng công cụ phân tích tĩnh: không có biến chưa khai báo; dọn một khóa trùng.
+
+## 3.1.56
+Rà soát logic nhập – xuất kho (bộ tính độ khô FIFO / bình quân) bằng 1.500 kịch bản ngẫu nhiên, sửa các lỗi tìm được:
+- Sửa: xuất theo **bình quân cả tháng** bị kéo độ khô xuống khi trong tháng (hoặc tồn đầu tháng) có phiếu nhập chưa có độ khô – trước đây cộng MT của lô chờ độ khô mà không cộng BDMT (VD ra 0,25 thay vì 0,50).
+- Sửa: xuất bình quân (tức thời / tháng) khi kho còn lô chưa có độ khô – độ khô bình quân chỉ tính trên các lô đã có độ khô; lô chưa có độ khô không bị ghi thành BDMT = 0.
+- Sửa: xuất bình quân khi kho chỉ có lô chưa có độ khô – MT không được rút khỏi lô, làm Tồn kho theo lô lệch sổ.
+- Sửa: xuất bình quân tháng xuất hết kho – phần chênh BDMT bị mất, làm sổ lệch lô.
+- Sửa: BDMT dư bị thất thoát khi rải vào kho còn lô chưa có độ khô.
+- Sửa: xuất vượt tồn rồi hàng bù chưa có độ khô, và FIFO không xác định được độ khô mà còn vượt tồn – sổ lệch lô.
+- Sửa: phiếu nhập "lấy theo độ khô xuất" dùng ngay độ khô thực tế của phiếu xuất, kể cả khi kho xuất chưa tính được độ khô.
+- Mới: cảnh báo **Xuất vượt tồn** cho phiếu xuất nhập tay độ khô (xuất bán theo chứng thư) và **Kho âm MT kéo dài**; phiếu vừa có lô tạm vừa vượt tồn báo cả hai.
+- Sửa: **phiếu đảo** của phiếu xuất tự tính độ khô (FIFO / bình quân) không còn triệt tiêu phiếu gốc khi phiếu gốc được tính lại sau ngày lập phiếu đảo (hàng về bù, bình quân tháng đổi) – làm tồn BDMT sai. Nay phiếu đảo luôn lấy đúng số phiếu gốc; phiếu đã đảo không bị định giá lại; phần xuất vượt còn treo của phiếu gốc được xóa khi đảo.
+- Sửa: **đánh giá lại (DGL)** – kho đang có xuất vượt chờ bù, kho nhận chênh lệch bị giảm quá số còn tồn hoặc đang hết hàng, lô có BDMT âm: trước đây mất MT làm sổ lệch lô.
+- Sửa: danh sách xuất vượt chờ bù không đồng bộ sau phiếu cân bằng / kiểm kê → lần hàng về bù sau định giá lại nhầm phiếu.
+- Mới: màn Cân đối kho định kỳ chặn đánh giá lại khi kho còn phiếu nhập chưa có độ khô (MT đánh giá sẽ thiếu).
+- Thêm kiểm thử bất biến "sổ khớp lô" và "phiếu đảo triệt tiêu phiếu gốc" (tests/khoinvariant.test.js).
+
+## 3.1.55
+- Mới: So sánh nhiều năm – cột **Bình quân các năm** (gia quyền) và bảng **Hao hụt so với mức bình quân các năm**: tự tính tỷ lệ hao hụt bãi / vận chuyển bình quân, ước tính hao hụt từng năm theo tỷ lệ đó và chênh so với thực tế. Chỉ để tham khảo: không tạo phiếu, không ghi vào dữ liệu đang quản lý. Xuất Excel / PDF có thêm phần D.
+- Mới: So sánh nhiều năm – bảng **Chỉ số chính theo năm** (nhập, xuất, độ khô nhập / xuất bình quân, chênh độ khô, hao hụt bãi và vận chuyển kèm tỷ lệ % nhập ngoài), chia kỳ **theo mùa xuân hạ thu đông**, bảng **So sánh theo mùa** giữa các năm; thêm các chỉ tiêu hao hụt vào danh sách chỉ tiêu. Xuất Excel / PDF gồm cả ba phần. Lô lưu trữ từ nay lưu thêm hao hụt bãi / vận chuyển theo kho; nút Tự bổ sung số theo kho cũng cập nhật các lô lưu từ 3.1.54.
+- Mới: Kiểm tra tồn kho – thêm lọc theo **Lô** (kết hợp với Tính đến ngày): bảo toàn, đối soát nhanh, bảng theo lô và kho, bảng theo tháng đều tính riêng một lô, gồm cả phần lô đã lưu trữ. Đối soát sổ – lô theo kho vẫn tính toàn bộ.
+- Sửa: bỏ thanh Bộ lọc đã lưu ở Tồn kho theo lô và Hao hụt theo lô.
+
+## 3.1.54
+- Mới: **Báo cáo → So sánh nhiều năm** – so sánh theo tháng giữa các năm (nhập, xuất, nhập/xuất ngoài, nhập trừ xuất, độ khô bình quân), có biểu đồ, chênh và % giữa hai năm chọn cuối, In / PDF, Xuất Excel. Lọc theo kho, theo khoảng tháng trong năm và ô "Chỉ tháng có số ở mọi năm" để so cùng kỳ. Số liệu gồm dữ liệu đang dùng và tổng theo tháng của các lô đã lưu trữ.
+- Mới: lưu trữ lô lưu thêm tổng theo tháng tách theo kho; lô lưu trữ từ bản cũ bổ sung bằng nút **Tự bổ sung số theo kho** (đọc lại tệp lưu trữ, chỉ ghi khi số tính lại khớp số đã lưu).
+- Mới: nút **Lưu trữ cả năm …** (Cài đặt & sao lưu → Lưu trữ) – lưu trữ lần lượt các lô đã đóng trong năm rồi gộp thành tệp năm; dừng ở lô đầu tiên không tách được.
+- Mới: sao lưu giữ riêng **bản chốt từng năm** `kho-nam-YYYY.sqlite` (ghi đè bằng bản mới nhất của năm, không bị xoay vòng xóa), hiện thành nhóm riêng trong danh sách bản sao lưu.
+- Thêm kiểm thử cho phần tính So sánh nhiều năm và sao lưu theo năm.
+
 ## 3.1.53
 - Sửa: Đối chiếu liên kho & đối tác – bỏ bộ lọc thông minh trong từng dòng, dùng bộ lọc thường.
 - Gộp nhánh phát triển vào main.

@@ -146,3 +146,16 @@ test('Sao lưu kèm file chứng thư PDF: sao chép bổ sung vào backups/Chun
   assert.equal(fs.readFileSync(dir + '/ChungThu/sub/b.pdf', 'utf8'), 'pdf-b');
   assert.equal(fs.readFileSync(dir + '/ChungThu/c.pdf', 'utf8'), 'pdf-c');
 });
+
+test('Sao lưu theo năm: kho-nam-YYYY được ghi đè bằng bản mới nhất của năm, không bị xoay vòng xóa và khôi phục được', async () => {
+  const { dir, st } = await mk(); st.save(ST(5)); st.dailyBackup(true);
+  const yf = dir + '/backups/kho-nam-' + new Date().getFullYear() + '.sqlite';
+  assert.ok(fs.existsSync(yf)); assert.equal(st.inspect(fs.readFileSync(yf)).phieu, 5);
+  st.save(ST(8)); st.dailyBackup(true); assert.equal(st.inspect(fs.readFileSync(yf)).phieu, 8);
+  const cu = dir + '/backups/kho-nam-2020.sqlite'; fs.copyFileSync(yf, cu);
+  for (let i = 0; i < 70; i++) { const f = `${dir}/backups/kho-2026-01-${String(i % 28 + 1).padStart(2, '0')}-${String(i).padStart(6, '0')}.sqlite`; fs.copyFileSync(yf, f); }
+  st.rotateBackups(); const names = st.listBackups().map(b => b.name);
+  assert.ok(names.includes('kho-nam-2020.sqlite') && names.includes(require('path').basename(yf)));
+  assert.ok(!fs.readdirSync(dir + '/backups').some(f => f.endsWith('.tmp')));
+  st.save(ST(2)); st.restoreBackup('kho-nam-2020.sqlite'); assert.equal(st.load().phieu.length, 8);
+});

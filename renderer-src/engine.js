@@ -115,9 +115,10 @@
     const thm = thMap(tieuHao);
     const list = phieu.map(p => Object.assign({}, p));
     // NTP: độ khô áp dụng = mẫu ĐN → mẫu ĐH → bình quân gia quyền tháng (tạm)
-    const bq = new Map();
+    const bq = new Map(), goc = new Map(phieu.map(p => [p.id, p]));
     for (const p of list) {
       if (p.loai !== 'SX' || !isActive(p)) continue;
+      if (p.nguon === 'DAO') { const o = goc.get(p.daoCua); if (o && o.doKho == null && o.mauDN == null && o.mauDH == null) continue; } // phiếu gốc không tham gia bình quân tháng thì phiếu đảo của nó cũng không
       const mau = p.mauDN != null ? p.mauDN : p.mauDH != null ? p.mauDH : null;
       if (mau != null) { p.doKho = mau; p.dkNguon = p.mauDN != null ? 'ĐN' : 'ĐH'; }
       if (p.doKho != null && (mau != null || p.dkNguon == null)) { const th = thm.get(`${p.ky}|${p.dot}`), mt = nz(p.klGo) * (1 - nz(th)); const b = bq.get(p.ky) || { m: 0, bd: 0 }; b.m += mt; b.bd += mt * p.doKho; bq.set(p.ky, b); }
@@ -126,7 +127,9 @@
     const { byId, source } = pairIndex(list);
     const meta = new Map(), tb = new Map(); // tb: độ khô trung bình thời điểm của kho ngay trước mỗi phiếu xuất (chỉ ghi nhận, không ảnh hưởng tính toán)
     const order = new Map(list.map((p, i) => [p.id, i]));
-    const phase = p => (p.hinhThuc === 'DGL' ? 4 : p.nguon === 'KQK' ? 3.9 : p.canBang ? 3.8 : p.nguon === 'CDXB' ? 3.7 : p.chenhCua ? 3.6 : p.loai === 'XK' ? (cfg.chuyenCodes.includes(p.hinhThuc) ? 1 : 3) : (p.doKhoTheo === 'THEO_XUAT' ? 2 : 0));
+    const phase0 = p => (p.hinhThuc === 'DGL' ? 4 : p.nguon === 'KQK' ? 3.9 : p.canBang ? 3.8 : p.nguon === 'CDXB' ? 3.7 : p.chenhCua ? 3.6 : p.loai === 'XK' ? (cfg.chuyenCodes.includes(p.hinhThuc) ? 1 : 3) : (p.doKhoTheo === 'THEO_XUAT' ? 2 : 0));
+    // phiếu đảo đi ngay sau phiếu gốc trong cùng ngày để lấy đúng số phiếu gốc vừa tính
+    const phase = p => { const o = p.nguon === 'DAO' && p.daoCua ? byId.get(p.daoCua) : null; return o && isActive(o) && o.ngay === p.ngay ? phase0(o) + 0.01 : phase0(p); };
     const act = list.filter(isActive).sort((a, b) => a.ngay.localeCompare(b.ngay) || phase(a) - phase(b) || order.get(a.id) - order.get(b.id));
     // Độ khô xuất: FIFO (nhập trước xuất trước) | BQ_TT (bình quân tức thời của tồn kho lúc xuất) | BQ_KY (bình quân cả tháng: tồn đầu tháng + nhập trong tháng)
     const needKy = act.some(p => p.loai === 'XK' && p.doKhoTheo === 'BQ_KY');
@@ -137,34 +140,47 @@
     kho = new Map(); stat = new Map(); adjBu = new Map();
     const K = k => { let L = kho.get(k); if (!L) kho.set(k, L = { kho: k, q: [], debt: 0, debtBD: 0, resid: 0, tamBD: 0, lastDk: null, ym: null, debts: [] }); return L; };
     const knownDk = L => { let m = 0, b = 0; L.q.forEach(l => { if (!l.tam && l.bd != null) { m += l.mt; b += l.bd; } }); return m > 1e-9 ? b / m : L.lastDk; };
-    const foldResid = L => { const m = L.q.reduce((s, l) => s + l.mt, 0); if (Math.abs(L.resid) > 1e-12 && m > 1e-9) { L.q.forEach(l => { if (l.bd != null) l.bd += L.resid * l.mt / m; }); L.resid = 0; } };
+    const foldResid = L => { const m = L.q.reduce((s, l) => s + (l.bd != null ? l.mt : 0), 0); if (Math.abs(L.resid) > 1e-12 && m > 1e-9) { L.q.forEach(l => { if (l.bd != null) l.bd += L.resid * l.mt / m; }); L.resid = 0; } }; // chỉ rải vào lô đã có độ khô, chia theo MT của chính các lô đó
     const sums = L => L.q.reduce((s, l) => { s.mt += l.mt; s.bd += (l.bd || 0); return s; }, { mt: 0, bd: 0 });
+    const sumsK = L => L.q.reduce((s, l) => { if (l.bd != null) { s.mt += l.mt; s.bd += l.bd; } return s; }, { mt: 0, bd: 0 }); // chỉ các lô đã có độ khô (kể cả tạm tính) – dùng để tính độ khô bình quân
+    // danh sách phần xuất vượt (L.debts) phải đi cùng L.debt: mọi chỗ tăng / giảm xuất vượt đều ghi vào đây, nếu không lần định giá lại sau sẽ gán nhầm phiếu
+    const payDebts = (L, pay) => { let left = pay; while (left > 1e-9 && L.debts.length) { const d0 = L.debts[0], t = Math.min(left, d0.mt); d0.mt -= t; left -= t; if (d0.mt <= 1e-9) L.debts.shift(); } };
+    const tamMT = L => L.q.reduce((s, l) => s + (l.tam ? l.mt : 0), 0);
     for (const p of act) {
       const L = K(p.kho), ym = p.ngay.slice(0, 7), sk = p.kho + '|' + ym;
-      if (L.ym !== ym) { L.ym = ym; if (!stat.has(sk)) { const s0 = sums(L); stat.set(sk, { oMT: s0.mt - L.debt, oBD: s0.bd + L.resid - L.debtBD - L.tamBD, iMT: 0, iBD: 0 }); } }
+      // Phiếu đảo luôn triệt tiêu đúng phiếu gốc: lấy BDMT / độ khô phiếu gốc vừa tính trong lượt này (phiếu gốc tự tính độ khô có thể đổi số sau ngày lập phiếu đảo)
+      if (p.nguon === 'DAO' && p.daoCua) { const o = byId.get(p.daoCua); if (o && isActive(o) && o.ngay <= p.ngay) { if (o.loai === 'SX') p.doKho = o.doKho; else { const b = effBdmt(o); p.bdmt = b != null ? -b : 0; p.bdmtTay = true; if (o.doKho != null) p.doKho = o.doKho; } } }
+      if (L.ym !== ym) { L.ym = ym; if (!stat.has(sk)) { const s0 = sums(L); stat.set(sk, { oMT: s0.mt - L.debt - tamMT(L), oBD: s0.bd + L.resid - L.debtBD - L.tamBD, iMT: 0, iBD: 0 }); } }
       if (p.hinhThuc === 'DGL') {
         // Đánh giá lại: kho được đánh giá → mọi lô giữ BDMT, MT = BDMT ÷ độ khô đánh giá; kho nhà máy nhận chênh lệch → rải MT theo tỷ lệ các lô
-        if (p.dglRole === 'MAIN' && p.dglDk > 0) { foldResid(L); L.q.forEach(l => { if (l.bd != null) l.mt = l.bd / p.dglDk; }); L.lastDk = p.dglDk; }
-        else if (p.dglRole === 'OFFSET') {
-          const tot = L.q.reduce((s, l) => s + l.mt, 0), delta = (p.loai === 'XK' ? -1 : 1) * nz(p.mt);
-          if (tot > 1e-9) L.q.forEach(l => { l.mt = Math.max(1e-9, l.mt + delta * l.mt / tot); });
+        if (p.dglRole === 'MAIN' && p.dglDk > 0) {
+          foldResid(L);
+          { // lô có BDMT ≤ 0 (VD lô chỉ mang MT chênh, sau đó bị trừ BDMT dư âm) không quy đổi được: dồn BDMT của nó vào các lô dương, nếu không MT lô ra âm và sổ lệch lô
+            const am = L.q.filter(l => l.bd != null && l.bd <= 0), duong = L.q.filter(l => l.bd != null && l.bd > 0), bAm = am.reduce((x, l) => x + l.bd, 0), bDuong = duong.reduce((x, l) => x + l.bd, 0);
+            if (am.length && bDuong + bAm > 1e-9) { duong.forEach(l => { l.bd += bAm * l.bd / bDuong; }); L.q = L.q.filter(l => !am.includes(l)); }
+            else if (am.length) { const B = bDuong + bAm; L.q = L.q.filter(l => l.bd == null); if (B < -1e-9) { L.debt += -B / p.dglDk; L.debtBD += -B; L.debts.push({ id: null, mt: -B / p.dglDk, dk: null }); } else L.resid += B; }
+          }
+          L.q.forEach(l => { if (l.bd != null) l.mt = l.bd / p.dglDk; }); L.lastDk = p.dglDk;
+          // phần xuất vượt chờ bù cũng quy về độ khô đánh giá (MT = BDMT ÷ độ khô), nếu không sổ lệch lô
+          if (L.debt > 1e-9) { const nd = L.debtBD > 1e-9 ? L.debtBD / p.dglDk : 0, k = nd / L.debt; L.debts.forEach(d => { d.mt *= k; }); L.debts = L.debts.filter(d => d.mt > 1e-9); L.debt = nd; if (!(nd > 0)) L.debtBD = 0; }
         }
         meta.set(p.id, { mode: 'DGL' });
-        continue;
+        if (p.dglRole !== 'OFFSET') continue;
       }
-      if (p.canBang) {
+      // Kho nhận chênh lệch MT của đánh giá lại (OFFSET) xử lý như phiếu cân bằng MT không BDMT: giảm quá số lô còn thì thành xuất vượt, kho hết lô thì bù xuất vượt / tạo lô
+      if (p.canBang || p.hinhThuc === 'DGL') {
         const tot = L.q.reduce((s, l) => s + l.mt, 0), dM = (p.loai === 'XK' ? -1 : 1) * nz(p.mt), dB = nz(p.cbBD);
         if (tot > 1e-9 && dM < 0 && -dM > tot + 1e-9) { // giảm MT lớn hơn MT các lô còn lại: lấy hết lô, phần thiếu thành xuất vượt chờ bù
-          L.resid += L.q.reduce((x, l) => x + (l.bd || 0), 0); L.debt += -dM - tot; L.q = [];
+          L.resid += L.q.reduce((x, l) => x + (l.bd || 0), 0); L.debt += -dM - tot; L.debts.push({ id: null, mt: -dM - tot, dk: null }); L.q = [];
         } else if (tot > 1e-9) { L.q.forEach(l => { const sh = l.mt / tot; l.mt = Math.max(0, l.mt + dM * sh); if (l.bd != null) l.bd += dB * sh; }); L.q = L.q.filter(l => l.mt > 1e-9 || Math.abs(l.bd || 0) > 1e-9); L.resid -= dB; }
         else if (dM > 0) {
           // kho không còn lô: bù phần xuất vượt trước, phần còn lại thành lô mới mang BDMT chênh
           let m0 = dM, b0 = dB;
-          if (L.debt > 1e-9) { const pay = Math.min(L.debt, m0), dBD = L.debtBD * pay / L.debt, inB = b0 * pay / m0; L.resid += inB - dBD; b0 -= inB; m0 -= pay; L.debt -= pay; L.debtBD -= dBD; L.resid -= inB; }
+          if (L.debt > 1e-9) { const pay = Math.min(L.debt, m0), dBD = L.debtBD * pay / L.debt, inB = b0 * pay / m0; payDebts(L, pay); L.resid += inB - dBD; b0 -= inB; m0 -= pay; L.debt -= pay; L.debtBD -= dBD; L.resid -= inB; }
           if (m0 > 1e-9) { L.q.push({ id: p.id, ngay: p.ngay, hinhThuc: p.hinhThuc, dot: p.dot, mt: m0, bd: b0 }); L.resid -= b0; }
           else L.resid -= 0;
-        } else if (dM < 0) { L.debt += -dM; L.debtBD += -dB; L.resid -= dB; }
-        meta.set(p.id, { mode: 'CAN_BANG' });
+        } else if (dM < 0) { L.debt += -dM; L.debtBD += -dB; L.resid -= dB; L.debts.push({ id: null, mt: -dM, dk: null }); }
+        if (p.hinhThuc !== 'DGL') meta.set(p.id, { mode: 'CAN_BANG' });
         continue;
       }
       if (p.loai !== 'XK') {
@@ -172,7 +188,7 @@
         if (p.loai === 'TT') {
           if (p.doKhoTheo === 'THEO_XUAT') {
             const s = source(p), m = s && meta.get(s.id);
-            if (m && m.dk != null) {
+            if (m && (m.dk != null || s.dkThucTe != null)) {
               // Phiếu nhập lấy ĐỘ KHÔ THAM CHIẾU (thực tế) của phiếu xuất đối ứng nếu có; không copy BDMT ghi sổ của phiếu xuất
               const dkRef = s.dkThucTe != null ? s.dkThucTe : m.dk;
               p.doKho = dkRef; p.bdmtTay = false; p.bdmt = p.mt != null ? p.mt * dkRef : null;
@@ -185,7 +201,7 @@
           // phiếu đảo của phiếu nhập: rút đúng lô gốc; lô đã xuất hết thì ghi thành phần xuất vượt
           const bAbs = -nz(bd); let rest = -mt, removed = 0; const lot = L.q.find(l => l.id === p.daoCua);
           if (lot) { const take = Math.min(rest, lot.mt), rb = lot.bd != null ? lot.bd * take / lot.mt : 0; removed += rb; if (lot.bd != null) lot.bd -= rb; lot.mt -= take; rest -= take; if (lot.mt <= 1e-9) L.q.splice(L.q.indexOf(lot), 1); }
-          let dAdd = 0; if (rest > 1e-9) { dAdd = bAbs * rest / -mt; L.debt += rest; L.debtBD += dAdd; }
+          let dAdd = 0; if (rest > 1e-9) { dAdd = bAbs * rest / -mt; L.debt += rest; L.debtBD += dAdd; L.debts.push({ id: null, mt: rest, dk: null }); }
           L.resid += removed + dAdd - bAbs;
           continue;
         }
@@ -195,20 +211,30 @@
         if (bd == null) { const est = knownDk(L); bd = est != null ? mt * est : null; tam = true; if (bd != null) L.tamBD += bd; }
         if (L.debt > 1e-9) {
           // hàng về bù phần đã xuất vượt tồn: chênh độ khô giữa hàng bù và độ khô tạm lúc xuất vượt nằm lại kho (BDMT không còn MT)
-          const pay = Math.min(L.debt, mt), dBD = L.debtBD * pay / L.debt, inBD = bd != null ? bd * pay / mt : dBD;
-          if (bd != null && !tam) { let left = pay; const inDk = bd / mt; while (left > 1e-9 && L.debts.length) { const d0 = L.debts[0], t = Math.min(left, d0.mt); if (d0.dk != null) adjBu.set(d0.id, (adjBu.get(d0.id) || 0) + t * (inDk - d0.dk)); d0.mt -= t; left -= t; if (d0.mt <= 1e-9) L.debts.shift(); } }
+          const pay = Math.min(L.debt, mt), dBD = L.debtBD * pay / L.debt, inBD = bd != null ? bd * pay / mt : 0; // hàng bù chưa có độ khô: sổ ghi BDMT = 0 nên phần đã xuất vượt chuyển thành BDMT dư âm
+          { let left = pay; const inDk = bd != null && !tam ? bd / mt : null; while (left > 1e-9 && L.debts.length) { const d0 = L.debts[0], t = Math.min(left, d0.mt); if (inDk != null && d0.id != null && d0.dk != null) adjBu.set(d0.id, (adjBu.get(d0.id) || 0) + t * (inDk - d0.dk)); d0.mt -= t; left -= t; if (d0.mt <= 1e-9) L.debts.shift(); } }
           L.resid += inBD - dBD; if (bd != null) bd -= inBD; mt -= pay; L.debt -= pay; L.debtBD -= dBD;
           if (L.debt <= 1e-9) { L.debt = 0; L.debtBD = 0; }
         }
-        if (mt > 1e-9) { L.q.push({ id: p.id, ngay: p.ngay, hinhThuc: p.hinhThuc, dot: p.dot, mt, bd, tam }); if (bd != null && !tam) L.lastDk = bd / mt; const st0 = stat.get(sk); if (st0 && bd != null) { st0.iMT += mt; st0.iBD += tam ? 0 : bd; } }
+        if (mt > 1e-9) { L.q.push({ id: p.id, ngay: p.ngay, hinhThuc: p.hinhThuc, dot: p.dot, mt, bd, tam }); if (bd != null && !tam) L.lastDk = bd / mt; const st0 = stat.get(sk); if (st0 && bd != null && !tam) { st0.iMT += mt; st0.iBD += bd; } /* lô chờ độ khô không vào bình quân tháng: cộng MT mà không cộng BDMT sẽ kéo độ khô xuống */ }
         continue;
       }
       // phiếu xuất
       const need = nz(p.mt);
-      if (p.nguon === 'DAO' && need < 0) { const b = -nz(effBdmt(p)); if (-need > 1e-9) L.q.unshift({ id: p.id, ngay: p.ngay, hinhThuc: p.hinhThuc, dot: p.dot, mt: -need, bd: b }); else L.resid += b; continue; }
+      if (p.nguon === 'DAO' && need < 0) {
+        const b = -nz(effBdmt(p)), back = -need;
+        if (!(back > 1e-9)) { L.resid += b; continue; }
+        // phần xuất vượt còn treo của chính phiếu gốc được xóa trước (không để kho vừa có lô trả về vừa còn xuất vượt), phần còn lại trả về đầu hàng đợi lô
+        const own = L.debts.filter(d => d.id === p.daoCua), dm = Math.min(own.reduce((x, d) => x + d.mt, 0), L.debt, back);
+        let dBD = 0; if (dm > 1e-9) { dBD = L.debtBD * dm / L.debt; L.debt -= dm; L.debtBD -= dBD; L.debts = L.debts.filter(d => d.id !== p.daoCua); if (L.debt <= 1e-9) { L.debt = 0; L.resid -= L.debtBD; L.debtBD = 0; } }
+        const mLo = back - dm, bLo = b * mLo / back;
+        if (mLo > 1e-9) L.q.unshift({ id: p.id, ngay: p.ngay, hinhThuc: p.hinhThuc, dot: p.dot, mt: mLo, bd: bLo });
+        L.resid += b - bLo - dBD + (mLo > 1e-9 ? 0 : bLo);
+        continue;
+      }
       if (!(need > 0)) { const b0 = nz(effBdmt(p)); if (b0) L.resid -= b0; continue; }
       if (force && force.has(p.id)) { p.bdmt = force.get(p.id); p.doKho = p.bdmt / need; p.bdmtTay = false; p.__buLai = true; }
-      { const sT = sums(L), okT = v => v != null && v > 0.05 && v < 0.95, dA = sT.mt > 1e-9 ? (sT.bd + L.resid) / sT.mt : null, dL = sT.mt > 1e-9 ? sT.bd / sT.mt : null;
+      { const sT = sumsK(L), okT = v => v != null && v > 0.05 && v < 0.95, dA = sT.mt > 1e-9 ? (sT.bd + L.resid) / sT.mt : null, dL = sT.mt > 1e-9 ? sT.bd / sT.mt : null;
         const snap = cfg.snapHinhThuc && cfg.snapHinhThuc.includes(p.hinhThuc);
         tb.set(p.id, { mt: sT.mt, bd: sT.bd, resid: L.resid, dk: okT(dA) ? dA : okT(dL) ? dL : L.lastDk, lots: snap ? L.q.map(l => ({ id: l.id, ngay: l.ngay, hinhThuc: l.hinhThuc, mt: l.mt, bd: l.bd, tam: !!l.tam })) : null }); }
       let rem = need, bdSum = 0; const lots = [];
@@ -216,7 +242,7 @@
       if (bqMode) {
         // bình quân: lấy đều theo tỷ lệ từ mọi lô còn tồn
         // bình quân = (BDMT lô + BDMT dư) ÷ MT; nếu phần dư làm độ khô vô lý (≤ 0 hoặc ≥ 1) thì chỉ lấy bình quân các lô, giữ phần dư riêng
-        const sL = sums(L), okDk = v => v != null && v > 0.05 && v < 0.95;
+        const sL = sumsK(L), okDk = v => v != null && v > 0.05 && v < 0.95;
         const dAll = sL.mt > 1e-9 ? (sL.bd + L.resid) / sL.mt : null, dLo = sL.mt > 1e-9 ? sL.bd / sL.mt : null;
         if (okDk(dAll)) foldResid(L);
         const s0 = sums(L), dkTT = okDk(dAll) ? dAll : okDk(dLo) ? dLo : L.lastDk;
@@ -225,16 +251,20 @@
         const take = Math.min(need, s0.mt), f = s0.mt > 1e-9 ? take / s0.mt : 0;
         if (take > 1e-9 && dk != null) {
           const bdOut = take * dk, bdLotOut = s0.bd * f, adj = bdOut - bdLotOut;
-          L.q.forEach(l => { l.bd -= l.bd * f; l.mt -= l.mt * f; });
+          L.q.forEach(l => { if (l.bd != null) l.bd -= l.bd * f; l.mt -= l.mt * f; }); // lô chưa có độ khô (bd = null) giữ nguyên là chưa biết, không biến thành 0
           L.q = L.q.filter(l => l.mt > 1e-9);
-          // BQ tháng: phần BDMT lấy ra khác tỷ lệ lô → trừ phần chênh vào các lô còn lại theo MT
-          const remMT = L.q.reduce((s, l) => s + l.mt, 0);
-          if (Math.abs(adj) > 1e-9 && remMT > 1e-9) L.q.forEach(l => { l.bd -= adj * l.mt / remMT; });
+          // BQ tháng: phần BDMT lấy ra khác tỷ lệ lô → trừ phần chênh vào các lô còn lại (đã có độ khô) theo MT
+          const coDk = L.q.filter(l => l.bd != null), remMT = coDk.reduce((s, l) => s + l.mt, 0);
+          if (Math.abs(adj) > 1e-9) { if (remMT > 1e-9) coDk.forEach(l => { l.bd -= adj * l.mt / remMT; }); else L.resid -= adj; } // kho xuất hết: phần chênh nằm lại ở BDMT dư, không được mất
           bdSum = bdOut; lots.push({ id: 'BQ', mt: take, dk });
+        } else if (take > 1e-9) {
+          // kho còn hàng nhưng chưa lô nào có độ khô: vẫn phải rút MT khỏi lô (nếu không sổ lệch lô); BDMT đã rút giữ lại ở BDMT dư
+          L.q.forEach(l => { if (l.bd != null) l.bd -= l.bd * f; l.mt -= l.mt * f; });
+          L.q = L.q.filter(l => l.mt > 1e-9); L.resid += s0.bd * f; lots.push({ id: 'BQ', mt: take, dk: null });
         }
         rem = need - take;
         const fb = dk != null ? dk : L.lastDk;
-        if (rem > 1e-9) { L.debt += rem; L.debtBD += rem * nz(fb); if (fb != null) L.debts.push({ id: p.id, mt: rem, dk: fb }); }
+        if (rem > 1e-9) { L.debt += rem; L.debtBD += rem * nz(fb); L.debts.push({ id: p.id, mt: rem, dk: fb }); }
         const ok = dk != null || (rem > 1e-9 && fb != null);
         if (ok) { p.bdmt = bdSum + (rem > 1e-9 ? rem * fb : 0); p.doKho = p.bdmt / need; p.bdmtTay = false; } else { p.bdmt = null; p.doKho = null; }
         meta.set(p.id, { mode: p.doKhoTheo, dk: ok ? p.doKho : null, lots, thieu: rem > 1e-9 ? rem : 0, fallback: fb, bqTT: dkTT, bqKy: dkKy, tam: L.q.some(l => l.tam), dkLo: knownDk(L) });
@@ -255,7 +285,7 @@
         const ok = !unk && (rem <= 1e-9 || fallback != null);
         if (ok) { p.bdmt = bdSum + (rem > 1e-9 ? rem * fallback : 0); p.doKho = p.bdmt / need; p.bdmtTay = false; }
         else { p.bdmt = null; p.doKho = null; }
-        if (rem > 1e-9) { L.debt += rem; L.debtBD += rem * nz(fallback); if (ok) L.debts.push({ id: p.id, mt: rem, dk: fallback }); }
+        if (rem > 1e-9) { L.debt += rem; L.debtBD += ok ? rem * nz(fallback) : 0; L.debts.push({ id: p.id, mt: rem, dk: ok ? fallback : null }); } // không xác định được độ khô: sổ ghi BDMT xuất = 0 nên phần vượt cũng không mang BDMT
         meta.set(p.id, { mode: 'FIFO', dk: ok ? p.doKho : null, lots, thieu: rem > 1e-9 ? rem : 0, fallback, tam: tamIds, dkLo: knownDk(L) });
         if (!ok) L.resid += bdSum; // không xác định được độ khô: phần BDMT đã rút khỏi lô giữ lại trong kho
       } else {
@@ -277,7 +307,9 @@
     }
     // lượt định giá lại: phần xuất vượt tồn (tạm tính theo lô gần nhất) lấy độ khô của hàng về bù – không để chênh dồn vào bình quân các lần xuất sau
     if (adjBu.size) {
-      const f = new Map(); act.forEach(p => { if (adjBu.has(p.id) && p.loai === 'XK' && p.bdmt != null && ['FIFO', 'BQ_TT', 'BQ_KY'].includes(p.doKhoTheo)) f.set(p.id, p.bdmt + adjBu.get(p.id)); });
+      // phiếu đã bị hủy bằng phiếu đảo thì không định giá lại: phiếu đảo ghi cố định BDMT lúc hủy, định giá lại sẽ làm cặp phiếu – phiếu đảo không còn triệt tiêu nhau
+      const daDao = new Set(act.filter(p => p.nguon === 'DAO' && p.daoCua).map(p => p.daoCua));
+      const f = new Map(); act.forEach(p => { if (adjBu.has(p.id) && !daDao.has(p.id) && p.loai === 'XK' && p.bdmt != null && ['FIFO', 'BQ_TT', 'BQ_KY'].includes(p.doKhoTheo)) f.set(p.id, p.bdmt + adjBu.get(p.id)); });
       if (f.size) { act.forEach(p => { const s = snap.get(p.id); if (s && p.loai === 'XK' && ['FIFO', 'BQ_TT', 'BQ_KY'].includes(p.doKhoTheo)) Object.assign(p, s); }); force = f; meta.clear(); run(bqM); force = null; act.forEach(p => { delete p.__buLai; }); }
     }
     return { list, meta, kho, tb };
@@ -383,7 +415,7 @@
     const out = new Map();
     for (const m of mv) {
       let s = out.get(m.kho);
-      if (!s) out.set(m.kho, s = { kho: m.kho, mt: 0, bd: 0, series: [], minBD: 0, firstNeg: null });
+      if (!s) out.set(m.kho, s = { kho: m.kho, mt: 0, bd: 0, series: [], minBD: 0, firstNeg: null, firstNegMT: null });
       s.mt += m.dMT; s.bd += m.dBD;
       const last = s.series[s.series.length - 1];
       if (last && last.ngay === m.ngay) { last.mt = s.mt; last.bd = s.bd; } else s.series.push({ ngay: m.ngay, mt: s.mt, bd: s.bd });
@@ -392,6 +424,7 @@
       for (const d of s.series) {           // số dư cuối ngày
         if (d.bd < s.minBD) s.minBD = d.bd;
         if (d.bd < -0.5) { if (!s.firstNeg) s.firstNeg = d.ngay; } else s.firstNeg = null;
+        if (d.mt < -0.5) { if (!s.firstNegMT) s.firstNegMT = d.ngay; } else s.firstNegMT = null;
       }
     }
     return [...out.values()];
@@ -592,14 +625,16 @@
       const m = cfg._meta.get(p.id); if (!m) continue;
       if (['FIFO', 'BQ_TT', 'BQ_KY'].includes(m.mode) && m.dk == null) add('CAO', p, 'FIFO_KHONG_LO', `Kho ${p.kho} không còn tồn (chưa có phiếu nhập nào có độ khô) trước ngày ${p.ngay} → không tính được độ khô xuất.`);
       if (m.tam && (m.tam === true || m.tam.length)) add('TRUNG_BINH', p, 'DK_TAM', `Độ khô xuất có phần lấy từ lô nhập chưa có độ khô (đang tạm tính theo bình quân kho) – bổ sung độ khô phiếu nhập để tính chính xác.`);
-      else if (['FIFO', 'BQ_TT', 'BQ_KY'].includes(m.mode) && m.thieu > 0.005) add('THAP', p, 'FIFO_VUOT_TON', `Xuất vượt tồn ${fmt(m.thieu)} MT; phần vượt tạm dùng độ khô bình quân gần nhất ${fmt(m.fallback, 4)}.`);
+      if (['FIFO', 'BQ_TT', 'BQ_KY'].includes(m.mode) && m.dk != null && m.thieu > 0.005) add('THAP', p, 'FIFO_VUOT_TON', `Xuất vượt tồn ${fmt(m.thieu)} MT; phần vượt tạm dùng độ khô bình quân gần nhất ${fmt(m.fallback, 4)}.`);
+      if (m.mode === 'TAY' && m.thieu > 0.005) add('THAP', p, 'XUAT_VUOT_TON', `Xuất vượt tồn ${fmt(m.thieu)} MT: kho ${p.kho} không đủ hàng tại ngày ${p.ngay} (độ khô nhập tay) – kiểm tra thứ tự ngày phiếu nhập / xuất.`);
       if (m.mode === 'THEO_XUAT' && m.missing) add('TRUNG_BINH', p, 'THEO_XUAT_THIEU', 'Phiếu nhập lấy độ khô theo phiếu xuất đối ứng nhưng chưa tìm thấy / chưa tính được phiếu xuất.');
     }
     for (const r of canDoiXuatBan(phieu, cfg)) {
       if (r.st === 'CHUA_TAO') add('TRUNG_BINH', null, 'CDXB_CHUA', `Kho ${r.kho}: nhập ${fmt(r.ttBD)} BDMT, XB ${fmt(r.xbBD)}, xuất khác ${fmt(r.xkBD)}, đã cân đối ${fmt(r.cdBD)} → còn lệch ${fmt(r.remain)} BDMT chưa ghi phiếu CDXB.`);
     }
     // Kho âm kéo dài
-    for (const s of runningBalance(phieu, tieuHao)) if (s.firstNeg) add('THAP', null, 'KHO_AM', `Kho ${s.kho} âm BDMT liên tục từ ${s.firstNeg} (hiện ${fmt(s.bd)}).`);
+    for (const s of runningBalance(phieu, tieuHao)) { if (s.firstNeg) add('THAP', null, 'KHO_AM', `Kho ${s.kho} âm BDMT liên tục từ ${s.firstNeg} (hiện ${fmt(s.bd)}).`);
+      if (s.firstNegMT) add('THAP', null, 'KHO_AM_MT', `Kho ${s.kho} âm MT liên tục từ ${s.firstNegMT} (hiện ${fmt(s.mt)} MT) – xuất nhiều hơn nhập.`); }
     const ord = { CAO: 0, TRUNG_BINH: 1, THAP: 2 };
     return iss.sort((a, b) => ord[a.level] - ord[b.level]);
   }
@@ -1100,14 +1135,93 @@
     return rows.sort((a, b) => a.ngay.localeCompare(b.ngay) || String(a.soCT).localeCompare(String(b.soCT)));
   }
 
-  const api = { xuatBan, tauOf, parseChungThu, matchDoiTac, doiSoatLo, chotKhoLech, pairIndex, doiChieuCap, soSanhDoiTac, r2, r6, toNum, toISO, kyOf, fmt, DEFAULT_CFG, calc, thMap, effBdmt, isActive, thNxt, sumRows, pivot, bckk, nxtHT, runningBalance, validate, pairInternal, diff, parseWorkbook, toSheetsAOA, srcRow, resolve, canDoiXuatBan, canDoiTrungChuyen, capTrungChuyen, HINH_THUC, tonKho, dinhMucVanChuyen, parseCanWorkbook, canIssues, applyCanImport, recalcFromCan, guessTram };
+
+  // ---------- So sánh nhiều năm (hàm thuần; màn hình ở app.js, kiểm thử ở tests/ssnam.test.js) ----------
+  // kql = kết quả kiểm kê (BDMT có dấu, âm = hao hụt bãi), hhc = hao hụt vận chuyển (BDMT có dấu, âm = hao). Lô lưu trữ cũ chỉ có hai số này trong d.kql / d.hhc.
+  const SSN_F = ['so', 'vao', 'ra', 'nMT', 'nBD', 'xMT', 'xBD', 'kql', 'hhc'];
+  const SSN_PHAN = { dkN: 1, dkX: 1, dkC: 1, tlBai: 1, tlVC: 1, tlHH: 1 }; // chỉ tiêu dạng tỷ lệ / độ khô: không tính % chênh
+  const SSN_MUA = [['Xuân', 'T1–3', [0, 1, 2]], ['Hạ', 'T4–6', [3, 4, 5]], ['Thu', 'T7–9', [6, 7, 8]], ['Đông', 'T10–12', [9, 10, 11]]];
+  const ssnCoSo = o => !!(o && (o.nMT || o.xMT || o.nBD || o.xBD || o.so || o.kql || o.hhc));
+  function ssnGiaTri(o, chi) {
+    if (!ssnCoSo(o)) return null;
+    const rate = x => (o.vao > 0 ? x / o.vao * 100 : null);
+    switch (chi) {
+      case 'dkN': return o.nMT > 0 ? o.nBD / o.nMT : null;
+      case 'dkX': return o.xMT > 0 ? o.xBD / o.xMT : null;
+      case 'dkC': return o.nMT > 0 && o.xMT > 0 ? o.xBD / o.xMT - o.nBD / o.nMT : null;
+      case 'hhBai': return -o.kql;
+      case 'hhVC': return -o.hhc;
+      case 'tlBai': return rate(-o.kql);
+      case 'tlVC': return rate(-o.hhc);
+      case 'tlHH': return rate(-o.kql - o.hhc);
+      default: return o[chi];
+    }
+  }
+  // nguon: [{ thang: { 'YYYY-MM': {so,vao,ra,nMT,nBD,xMT,xBD,kql?,hhc?,d?,k?:{kho:{…}}} }, lo?, daLoc? }]; daLoc = thang đã lọc kho sẵn.
+  // Khi lọc kho, nguồn chưa tách theo kho (k) hoặc tách từ bản cũ chưa có hao hụt (k.hhc) bị bỏ qua và ghi tên lô vào thieu.
+  function ssnGom(nguon, kho) {
+    const by = {}, thieu = [];
+    const add = (m, o) => {
+      const y = m.slice(0, 4), k = +m.slice(5, 7); if (!o || !/^\d{4}$/.test(y) || !(k >= 1 && k <= 12)) return;
+      if (!by[y]) by[y] = Array.from({ length: 12 }, () => { const z = {}; SSN_F.forEach(f => { z[f] = 0; }); return z; });
+      SSN_F.forEach(f => { by[y][k - 1][f] += +(o[f] != null ? o[f] : f === 'kql' || f === 'hhc' ? (o.d || {})[f] : 0) || 0; });
+    };
+    (nguon || []).forEach(n => {
+      const t = n.thang || {}, tach = !!kho && !n.daLoc;
+      if (tach && Object.values(t).some(o => !o.k || Object.values(o.k).some(z => z.hhc === undefined))) { thieu.push(n.lo); return; }
+      Object.entries(t).forEach(([m, o]) => add(m, tach ? (o.k || {})[kho] : o));
+    });
+    return { by, thieu };
+  }
+  // opt: chi, nam ([] = tất cả), tu/den (1–12), chung (chỉ tháng có số ở mọi năm đã chọn), gop ('mua' = 4 mùa xuân hạ thu đông, mặc định từng tháng)
+  function ssnTinh(by, opt) {
+    opt = opt || {}; const chi = opt.chi || 'nBD', dk = !!SSN_PHAN[chi];
+    const nams = Object.keys(by).sort(), chon = (opt.nam && opt.nam.length ? nams.filter(n => opt.nam.includes(n)) : nams);
+    const a = +opt.tu || 1, b = +opt.den || 12, tu = Math.min(a, b), den = Math.max(a, b);
+    const giu = i => i + 1 >= tu && i + 1 <= den && (!opt.chung || (chon.length > 0 && chon.every(n => ssnCoSo(by[n][i]))));
+    const nhom = opt.gop === 'mua' ? SSN_MUA.map((m, k) => ({ t: k + 1, ten: `${m[0]} (${m[1]})`, nhan: m[0], ms: m[2] })) : Array.from({ length: 12 }, (_, i) => ({ t: i + 1, ten: 'Tháng ' + (i + 1), nhan: 'T' + (i + 1), ms: [i] }));
+    const zero = () => { const z = {}; SSN_F.forEach(f => { z[f] = 0; }); return z; };
+    const rows = [], tong = chon.map(zero), gop = o => { const z = zero(); o.forEach(x => SSN_F.forEach(f => { z[f] += x[f]; })); return z; };
+    nhom.forEach(g => {
+      const ms = g.ms.filter(giu); if (!ms.length) return;
+      const zs = chon.map((n, j) => { const z = zero(); ms.forEach(i => SSN_F.forEach(f => { z[f] += by[n][i][f]; tong[j][f] += by[n][i][f]; })); return z; });
+      rows.push({ t: g.t, ten: g.ten, nhan: g.nhan, v: zs.map(z => ssnGiaTri(z, chi)), bq: chon.length >= 2 ? ssnGiaTri(gop(zs), chi) : null }); // bq = bình quân gia quyền các năm đã chọn (cộng tổng rồi mới chia)
+    });
+    const tongV = tong.map(t => ssnGiaTri(t, chi)), L = chon.length, tongBq = L >= 2 ? ssnGiaTri(gop(tong), chi) : null;
+    const dlt = (x, y) => (x == null || y == null ? null : x - y), pct = (x, y) => (dk || x == null || y == null || !y ? null : (x - y) / Math.abs(y) * 100);
+    const so = v => (L >= 2 ? [dlt(v[L - 1], v[L - 2]), pct(v[L - 1], v[L - 2])] : [null, null]);
+    rows.forEach(r => { [r.d, r.p] = so(r.v); });
+    const [td, tp] = so(tongV);
+    return { nams, chon, rows, tong: tongV, tongBq, tongO: tong, td, tp, dk, tu, den };
+  }
+  // Chỉ số chính theo năm (cùng bộ lọc tháng / năm): nhập, xuất, độ khô bình quân, hao hụt bãi và vận chuyển
+  const SSN_TOMTAT = [['nBD', 'Nhập (BDMT)', 'n2'], ['xBD', 'Xuất (BDMT)', 'n2'], ['dkN', 'Độ khô nhập bình quân', 'n4'], ['dkX', 'Độ khô xuất bình quân', 'n4'], ['dkC', 'Chênh độ khô (xuất − nhập)', 'n4'],
+    ['hhBai', 'Hao hụt bãi (BDMT)', 'n2'], ['tlBai', 'Tỷ lệ hao hụt bãi (% nhập ngoài)', 'n2'], ['hhVC', 'Hao hụt vận chuyển (BDMT)', 'n2'], ['tlVC', 'Tỷ lệ hao hụt vận chuyển (% nhập ngoài)', 'n2'], ['tlHH', 'Tổng hao hụt (% nhập ngoài)', 'n2']];
+  const sumO = a => { const z = {}; SSN_F.forEach(f => { z[f] = 0; }); a.forEach(x => SSN_F.forEach(f => { z[f] += x[f]; })); return z; };
+  function ssnTomTat(by, opt) {
+    const d = ssnTinh(by, Object.assign({}, opt, { gop: null })), L = d.chon.length;
+    const rows = SSN_TOMTAT.map(([chi, ten, f]) => {
+      const v = d.tongO.map(o => ssnGiaTri(o, chi)), x = v[L - 1], y = v[L - 2];
+      return { chi, ten, f, v, bq: L >= 2 ? ssnGiaTri(sumO(d.tongO), chi) : null, d: L >= 2 && x != null && y != null ? x - y : null, p: L >= 2 && !SSN_PHAN[chi] && x != null && y != null && y ? (x - y) / Math.abs(y) * 100 : null };
+    });
+    return { chon: d.chon, rows };
+  }
+  // Hao hụt so với mức bình quân các năm đã chọn – CHỈ ĐỂ THAM KHẢO (tính tại chỗ, không tạo phiếu, không ghi vào dữ liệu đang quản lý).
+  // Ước tính = nhập ngoài của năm × tỷ lệ hao hụt bình quân gia quyền; chênh > 0 là năm đó hao hụt nhiều hơn mức bình quân.
+  function ssnThamKhao(by, opt) {
+    const d = ssnTinh(by, Object.assign({}, opt, { gop: null })), P = sumO(d.tongO), L = d.chon.length;
+    const loai = (hao, o) => { const tl = o.vao > 0 ? hao(o) / o.vao * 100 : null, bq = P.vao > 0 ? hao(P) / P.vao * 100 : null, uoc = bq != null ? o.vao * bq / 100 : null; return { hao: hao(o), tl, bq, uoc, chenh: uoc != null ? hao(o) - uoc : null }; };
+    return { chon: d.chon, du: L >= 2, rows: d.chon.map((nam, j) => { const o = d.tongO[j]; return { nam, vao: o.vao, bai: loai(x => -x.kql, o), vc: loai(x => -x.hhc, o) }; }) };
+  }
+  const api = { xuatBan, tauOf, parseChungThu, matchDoiTac, doiSoatLo, chotKhoLech, pairIndex, doiChieuCap, soSanhDoiTac, r2, r6, toNum, toISO, kyOf, fmt, DEFAULT_CFG, calc, thMap, effBdmt, isActive, thNxt, sumRows, pivot, bckk, nxtHT, runningBalance, validate, pairInternal, diff, parseWorkbook, toSheetsAOA, srcRow, resolve, canDoiXuatBan, canDoiTrungChuyen, capTrungChuyen, HINH_THUC, tonKho, dinhMucVanChuyen, parseCanWorkbook, canIssues, applyCanImport, recalcFromCan, guessTram, ssnGiaTri, ssnGom, ssnTinh, ssnTomTat, ssnThamKhao, SSN_TOMTAT, SSN_MUA };
   // Định mức hao hụt vận chuyển: mỗi lần bốc xếp (chở rời kho) hao cfg.haoHutVanChuyen (% BDMT), tính trên BDMT phiếu.
   // Áp dụng cho phiếu xuất TC (trung chuyển), TTXB (trung chuyển xuất bán) và phiếu xuất cho mượn (MUON_*).
   const VC_HINH_THUC = ['TC', 'TTXB', 'MUON_DN', 'MUON_QS', 'MUON_QC', 'MUON_DH'];
   function dinhMucVanChuyen(phieu, cfg0) {
     const rate = Number(((cfg0 || {}).haoHutVanChuyen) || 0) / 100;
     const hts = Array.isArray((cfg0 || {}).vcHinhThuc) ? cfg0.vcHinhThuc : VC_HINH_THUC;
-    const rows = (phieu || []).filter(p => isActive(p) && p.loai === 'XK' && hts.includes(p.hinhThuc)).map(p => {
+    const daDao = new Set((phieu || []).filter(p => isActive(p) && p.nguon === 'DAO' && p.daoCua).map(p => p.daoCua)); // phiếu đã hủy bằng phiếu đảo và chính phiếu đảo: không bốc xếp, không tính hao hụt
+    const rows = (phieu || []).filter(p => isActive(p) && p.loai === 'XK' && hts.includes(p.hinhThuc) && p.nguon !== 'DAO' && !daDao.has(p.id)).map(p => {
       const bd = effBdmt(p) || 0;
       return { id: p.id, ngay: p.ngay, dot: p.dot, kho: p.kho, hinhThuc: p.hinhThuc, bdmt: bd, dinhMuc: bd * rate };
     });
