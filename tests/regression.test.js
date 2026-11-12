@@ -136,6 +136,17 @@ test('Hủy cặp trao đổi bằng phiếu đảo: phiếu chênh lệch bị 
   near(a.mt, 1000, 1e-9); near(a.bd, 500, 1e-9); near(b.mt, 0, 1e-9); near(b.bd, 0, 1e-9);
   assert.equal(api.syncChenhLech(), 0); // không tạo lại
 });
+test('Đối chiếu liên kho và cảnh báo cặp nội bộ: cặp đã hủy bằng phiếu đảo không còn bị báo thiếu chênh lệch / thiếu đối ứng', () => {
+  const S = traoDoi(), api = load(S); api.syncChenhLech();
+  const R = new Map(E.resolve(S.phieu, [], {}).list.map(p => [p.id, p]));
+  for (const id of ['x', 'n']) { const o = S.phieu.find(p => p.id === id), r = R.get(id);
+    S.phieu.push(P({ id: 'DAO' + id, loai: o.loai, ngay: '2026-10-06', hinhThuc: o.hinhThuc, kho: o.kho, doKho: r.doKho, bdmtTay: true, doKhoTheo: 'TAY', nguon: 'DAO', daoCua: o.id, mt: -o.mt, bdmt: -E.effBdmt(r) })); o.daHuy = true; }
+  api.syncChenhLech();
+  const RR = E.resolve(S.phieu, [], {});
+  assert.deepEqual(E.doiChieuCap(RR.list, { chuyenCodes: ['TĐ'] }), []);
+  const rules = E.validate(RR.list, [], { _meta: RR.meta, noiBo: ['TĐ'] }, '2026-12-31').map(i => i.rule);
+  assert.ok(!rules.includes('NOI_BO_MO_COI'), rules.join());
+});
 test('Hao hụt vận chuyển: phiếu xuất đã hủy bằng phiếu đảo và chính phiếu đảo không tính định mức', () => {
   const ps = [P({ id: 'a', loai: 'XK', ngay: '2026-10-05', hinhThuc: 'TC', kho: 'A', mt: 100, doKho: 0.5, bdmt: 50, bdmtTay: true }), P({ id: 'b', loai: 'XK', ngay: '2026-10-05', hinhThuc: 'TC', kho: 'A', mt: 200, doKho: 0.5, bdmt: 100, bdmtTay: true }),
     P({ id: 'db', loai: 'XK', ngay: '2026-10-06', hinhThuc: 'TC', kho: 'A', mt: -200, bdmt: -100, bdmtTay: true, nguon: 'DAO', daoCua: 'b' })];

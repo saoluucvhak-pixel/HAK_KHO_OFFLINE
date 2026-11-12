@@ -558,9 +558,11 @@ function kiemTraBaoToan(ngayDen, lo) { // lo: chỉ tính các phiếu của lô
   const R = RP().filter(p => E.isActive(p) && (!ngayDen || p.ngay <= ngayDen)), Rl = lo ? R.filter(p => p.dot === lo) : R, thm = E.thMap(S.tieuHao), RM = new Map(R.map(p => [p.id, p]));
   const bd = p => { const c = E.calc(p, thm); return (c.nBD + c.sBD) - c.xBD; }; // BDMT có dấu theo sổ
   const nhom = nhomBT;
+  // Phiếu đã hủy bằng phiếu đảo và chính phiếu đảo triệt tiêu nhau: không xét cặp / chênh lệch, chỉ kiểm tra tổng hai phiếu bằng 0
+  const daoCua = new Map(R.filter(p => p.nguon === 'DAO' && p.daoCua).map(p => [p.daoCua, p])), dd = p => p.nguon === 'DAO' || daoCua.has(p.id);
   let so = 0; const g = {}; Rl.forEach(p => { const v = bd(p); so += v; const k = nhom(p); g[k] = (g[k] || 0) + v; });
   // luồng thật: nhập từ ngoài theo ghi sổ (= thực tế), ra ngoài theo thực tế (chứng thư / đối tác xác nhận)
-  let vao = 0, ra = 0, raGhi = 0; Rl.forEach(p => { if (nhom(p) !== 'NGOAI') return; if (p.loai === 'XK') { const tt = p.dkThucTe != null && !p.dkTraTheoXuat ? (p.mt || 0) * p.dkThucTe : E.calc(p, thm).xBD; ra += tt; raGhi += E.calc(p, thm).xBD; } else vao += bd(p); });
+  let vao = 0, ra = 0, raGhi = 0; Rl.forEach(p => { if (nhom(p) !== 'NGOAI') return; if (p.loai === 'XK') { const tt = !dd(p) && p.dkThucTe != null && !p.dkTraTheoXuat ? (p.mt || 0) * p.dkThucTe : E.calc(p, thm).xBD; ra += tt; raGhi += E.calc(p, thm).xBD; } else vao += bd(p); });
   // cộng phần các lô đã chuyển vào tệp lưu trữ (tổng theo tháng lưu lúc lưu trữ)
   ltThangDen(ngayDen, lo).forEach(c => { so += c.so; vao += c.vao; ra += c.ra; raGhi += c.raGhi; Object.entries(c.g).forEach(([k, v]) => (g[k] = (g[k] || 0) + v)); });
   const kq = g.KQL || 0, tinh = vao - ra + kq + (XEM_LT || lo ? (g.CHUYEN_LO || 0) : 0); // xem tệp lưu trữ: phần chuyển sang lô sau coi như ra khỏi tệp
@@ -568,14 +570,15 @@ function kiemTraBaoToan(ngayDen, lo) { // lo: chỉ tính các phiếu của lô
   const loi = [], ix = E.pairIndex(R), nhapOf = new Map(); R.forEach(n => { if (n.loai === 'TT') { const sx = ix.source(n); if (sx) nhapOf.set(sx.id, n); } });
   const clOf = new Map(); R.filter(p => p.chenhCua).forEach(c => clOf.set(c.chenhCua, (clOf.get(c.chenhCua) || 0) + bd(c)));
   Rl.filter(p => p.chenhCua && !RM.has(p.chenhCua)).forEach(c => loi.push({ id: c.id, nhom: 'Phiếu chênh lệch', lech: bd(c), msg: `Phiếu chênh lệch ${c.soCT || ''} không còn phiếu xuất gốc đang hiệu lực.` }));
-  Rl.filter(p => p.loai === 'XK' && nhom(p) === 'CAP').forEach(x => { const n = nhapOf.get(x.id); const net = bd(x) + (n ? bd(n) : 0) + (clOf.get(x.id) || 0);
+  Rl.filter(p => p.loai === 'XK' && nhom(p) === 'CAP' && !dd(p)).forEach(x => { const n = nhapOf.get(x.id); const net = bd(x) + (n ? bd(n) : 0) + (clOf.get(x.id) || 0);
     if (!n) loi.push({ id: x.id, nhom: 'Cặp xuất – nhập', lech: net, msg: `Phiếu xuất ${x.soCT || ''} (${x.hinhThuc}) chưa có phiếu nhập đi cặp – ${f2(Math.abs(bd(x)))} BDMT rời kho mà chưa vào kho nào.` });
     else if (Math.abs(net) >= 0.01) loi.push({ id: x.id, nhom: 'Cặp xuất – nhập', lech: net, msg: `Cặp ${x.soCT || ''} → ${n.soCT || ''}: xuất ${f2(-bd(x))} − nhập ${f2(bd(n))} − chênh lệch ${f2(clOf.get(x.id) || 0)} = ${f2(net)} BDMT (phải bằng 0).` }); });
-  Rl.filter(p => p.loai === 'TT' && nhom(p) === 'CAP' && !ix.source(p)).forEach(n => loi.push({ id: n.id, nhom: 'Cặp xuất – nhập', lech: bd(n), msg: `Phiếu nhập ${n.soCT || ''} (${n.hinhThuc}) không có phiếu xuất đi cặp.` }));
-  Rl.filter(p => p.loai === 'XK' && nhom(p) === 'NGOAI' && clOf.has(p.id)).forEach(x => { const tt = x.dkThucTe != null && !x.dkTraTheoXuat ? (x.mt || 0) * x.dkThucTe : null; const net = tt == null ? clOf.get(x.id) : (bd(x) + clOf.get(x.id)) + tt;
+  Rl.filter(p => p.loai === 'TT' && nhom(p) === 'CAP' && !dd(p) && !ix.source(p)).forEach(n => loi.push({ id: n.id, nhom: 'Cặp xuất – nhập', lech: bd(n), msg: `Phiếu nhập ${n.soCT || ''} (${n.hinhThuc}) không có phiếu xuất đi cặp.` }));
+  Rl.filter(p => p.loai === 'XK' && nhom(p) === 'NGOAI' && !dd(p) && clOf.has(p.id)).forEach(x => { const tt = x.dkThucTe != null && !x.dkTraTheoXuat ? (x.mt || 0) * x.dkThucTe : null; const net = tt == null ? clOf.get(x.id) : (bd(x) + clOf.get(x.id)) + tt;
     if (Math.abs(net) >= 0.01) loi.push({ id: x.id, nhom: 'Phiếu chênh lệch', lech: net, msg: tt == null ? `Phiếu ${x.soCT || ''} không có độ khô thực tế riêng nhưng có phiếu chênh lệch ${f2(net)} BDMT (thừa).` : `Phiếu ${x.soCT || ''}: ghi sổ ${f2(-bd(x))} − chênh lệch ${f2(clOf.get(x.id))} ≠ thực tế ${f2(tt)} (lệch ${f2(net)}).` }); });
-  Rl.filter(p => p.loai === 'XK' && nhom(p) === 'NGOAI' && !clOf.has(p.id) && p.dkThucTe != null && !p.dkTraTheoXuat).forEach(x => { const net = (x.mt || 0) * x.dkThucTe + bd(x);
+  Rl.filter(p => p.loai === 'XK' && nhom(p) === 'NGOAI' && !dd(p) && !clOf.has(p.id) && p.dkThucTe != null && !p.dkTraTheoXuat).forEach(x => { const net = (x.mt || 0) * x.dkThucTe + bd(x);
     if (Math.abs(net) >= 0.01) loi.push({ id: x.id, nhom: 'Phiếu chênh lệch', lech: net, msg: `Phiếu ${x.soCT || ''} (${x.hinhThuc}, ${dVN(x.ngay)}): ghi sổ ${f2(-bd(x))} khác thực tế ${f2((x.mt || 0) * x.dkThucTe)} nhưng KHÔNG có phiếu chênh lệch${x.canDoiId || x.canDoiTcId ? ' (đang nằm trong phiếu cân đối)' : loDong(x.dot) || daKhoa(x.ngay) ? ' (lô đã đóng / kỳ đã khóa)' : ''}.` }); });
+  Rl.filter(p => p.nguon === 'DAO' && p.daoCua && RM.has(p.daoCua)).forEach(d => { const net = bd(d) + bd(RM.get(d.daoCua)); if (Math.abs(net) >= 0.01) loi.push({ id: d.id, nhom: 'Phiếu đảo', lech: net, msg: `Phiếu đảo ${d.soCT || ''} không triệt tiêu hết phiếu gốc ${RM.get(d.daoCua).soCT || ''}: còn ${f2(net)} BDMT.` }); });
   const cdx = Rl.filter(p => nhom(p) === 'CDXB'), cdNet = cdx.reduce((a, p) => a + bd(p), 0); if (Math.abs(cdNet) >= 0.01) loi.push({ id: (cdx[0] || {}).id, nhom: 'Cân đối tàu', lech: cdNet, msg: `Các phiếu cân đối xuất bán theo tàu cộng lại ${f2(cdNet)} BDMT (phải bằng 0: chuyển từ kho xuất bán về kho nhà máy).` });
   if (!XEM_LT && !lo && Math.abs(g.CHUYEN_LO || 0) >= 0.01) loi.push({ id: null, nhom: 'Chuyển tồn sang lô sau', lech: g.CHUYEN_LO, msg: `Phiếu chuyển tồn và tồn đầu lô lệch ${f2(g.CHUYEN_LO)} BDMT.` });
   if (Math.abs(g.DGL || 0) >= 0.01) loi.push({ id: null, nhom: 'Đánh giá lại', lech: g.DGL, msg: `Phiếu đánh giá lại MT có BDMT ${f2(g.DGL)} (phải bằng 0).` });
@@ -5342,6 +5345,7 @@ function ltBoCoDinh(p) { if (!p._goc) return p; LT_DK.forEach(k => { if (p._goc[
 // tổng theo tháng của một nhóm phiếu đã tính (dùng cho kiểm tra tồn kho và đối soát nhanh)
 function ltTongThang(R, PM, tieuHao) {
   const thm = E.thMap(tieuHao || S.tieuHao), out = {};
+  const daDaoLT = new Set(R.filter(p => p.nguon === 'DAO' && p.daoCua && E.isActive(p)).map(p => p.daoCua)); // phiếu đã đảo: ra ngoài tính theo ghi sổ để triệt tiêu với phiếu đảo
   R.filter(E.isActive).forEach(p => {
     const c = E.calc(p, thm), v = (c.nBD + c.sBD) - c.xBD, m = p.ngay.slice(0, 7);
     const o = out[m] || (out[m] = { so: 0, vao: 0, ra: 0, raGhi: 0, g: {}, d: {}, muon: {}, nMT: 0, nBD: 0, xMT: 0, xBD: 0, k: {} });
@@ -5349,7 +5353,7 @@ function ltTongThang(R, PM, tieuHao) {
     o.so += v; o.nMT += c.nMT + c.sMT; o.nBD += c.nBD + c.sBD; o.xMT += c.xMT; o.xBD += c.xBD;
     ok.so += v; ok.nMT += c.nMT + c.sMT; ok.nBD += c.nBD + c.sBD; ok.xMT += c.xMT; ok.xBD += c.xBD;
     const k = nhomBT(p); o.g[k] = (o.g[k] || 0) + v;
-    if (k === 'NGOAI') { if (p.loai === 'XK') { const ra = p.dkThucTe != null && !p.dkTraTheoXuat ? (p.mt || 0) * p.dkThucTe : c.xBD; o.ra += ra; ok.ra += ra; o.raGhi += c.xBD; } else { o.vao += v; ok.vao += v; } }
+    if (k === 'NGOAI') { if (p.loai === 'XK') { const ra = !(p.nguon === 'DAO' || daDaoLT.has(p.id)) && p.dkThucTe != null && !p.dkTraTheoXuat ? (p.mt || 0) * p.dkThucTe : c.xBD; o.ra += ra; ok.ra += ra; o.raGhi += c.xBD; } else { o.vao += v; ok.vao += v; } }
     const [dk, mk] = loaiDS(p, PM); if (dk) o.d[dk] = (o.d[dk] || 0) + v; if (dk === 'kql' || dk === 'hhc') ok[dk] += v; if (dk && mk) o.muon[mk] = (o.muon[mk] || 0) + v;
   });
   return out;

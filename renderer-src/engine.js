@@ -445,7 +445,9 @@
   // Dòng nhập chuyển kho không có phiếu xuất đối ứng cũng được liệt kê (THIEU_XUAT).
   function doiChieuCap(list, cfg0, opt) {
     const cfg = Object.assign({}, DEFAULT_CFG, cfg0 || {}), codes = cfg.chuyenCodes || [], ngUong = (opt && opt.nguong != null) ? opt.nguong : 0.005, ids = opt && opt.ids ? new Set(opt.ids) : null;
-    const ix = pairIndex(list), act = list.filter(p => !p.deleted), rows = [], daNhap = new Set();
+    // phiếu đã hủy bằng phiếu đảo và chính phiếu đảo triệt tiêu nhau: không còn là cặp cần đối chiếu
+    const daDao = new Set(list.filter(p => !p.deleted && p.nguon === 'DAO' && p.daoCua).map(p => p.daoCua));
+    const ix = pairIndex(list), act = list.filter(p => !p.deleted && p.nguon !== 'DAO' && !daDao.has(p.id)), rows = [], daNhap = new Set();
     const clOf = new Map(); act.forEach(p => { if (p.chenhCua) clOf.set(p.chenhCua, p); });
     act.forEach(x => {
       if (x.loai !== 'XK' || x.tuDong || x.chenhCua || !codes.includes(x.hinhThuc)) return;
@@ -600,7 +602,8 @@
       else byQ.set(k, p);
     }
     // Ghép cặp nội bộ
-    for (const pr of pairInternal(act, cfg)) {
+    const daDaoV = new Set(act.filter(p => p.nguon === 'DAO' && p.daoCua).map(p => p.daoCua));
+    for (const pr of pairInternal(act.filter(p => p.nguon !== 'DAO' && !daDaoV.has(p.id)), cfg)) {
       if (pr.x && !pr.n) add('TRUNG_BINH', pr.x, 'NOI_BO_MO_COI', `Xuất ${pr.x.hinhThuc} ${fmt(pr.x.mt)} MT từ ${pr.x.kho} không có phiếu nhập đối ứng.`);
       if (pr.n && !pr.x) add('TRUNG_BINH', pr.n, 'NOI_BO_MO_COI', `Nhập ${pr.n.hinhThuc} ${fmt(pr.n.mt)} MT vào ${pr.n.kho} không có phiếu xuất đối ứng.`);
       if (pr.x && pr.n && pr.x.dot !== pr.n.dot) add('THAP', pr.n, 'NOI_BO_LECH_DOT', `Cặp nội bộ lệch đợt: xuất ${pr.x.dot} ↔ nhập ${pr.n.dot}.`);
