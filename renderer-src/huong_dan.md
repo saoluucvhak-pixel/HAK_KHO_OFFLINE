@@ -337,6 +337,8 @@ Kho đang tồn BDMT âm thì không làm được; xử lý tồn âm trước.
 
 Sau khi kiểm tra tồn kho, bù trừ mượn và in báo cáo: **Cân đối kho định kỳ → Khóa sổ đến hết tháng …**. Từ đó, phiếu có ngày ≤ ngày khóa chỉ xem được: không thêm / sửa / xóa phiếu, không nhập phiếu cân, không chốt kho, không bù trừ, không kiểm kê vào kỳ đã khóa. Cần sửa thì bấm **Mở khóa…**, ghi lý do (bắt buộc) và chọn ngày khóa mới. Mọi lần khóa / mở đều ghi nhật ký.
 
+Khi khóa, phần mềm **cố định độ khô** của các phiếu tự tính trong kỳ (xuất FIFO / bình quân, nhập lấy theo độ khô xuất, nhập sản xuất lấy bình quân tháng) theo số đang tính, nên phiếu lùi ngày hay hàng về bù sau này không làm đổi số liệu kỳ đã khóa. Mở khóa thì các phiếu sau ngày khóa mới trở lại tự tính.
+
 ### Kiểm kê và đóng lô
 
 1. **Kiểm kê & đóng lô**, chọn lô.

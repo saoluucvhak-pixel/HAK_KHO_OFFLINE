@@ -121,3 +121,11 @@ test('Ngẫu nhiên 800 kịch bản có phiếu đảo và phiếu cân bằng 
     for (const d of R.list) if (d.nguon === 'DAO') { const a = E.calc(m.get(d.daoCua), thm), b = E.calc(d, thm); for (const f of ['nMT', 'nBD', 'sMT', 'sBD', 'xMT', 'xBD']) assert.ok(Math.abs(a[f] + b[f]) < 1e-6, `seed ${s0}: phiếu đảo ${d.id} không triệt tiêu ${d.daoCua} (${f}: ${a[f]} + ${b[f]})`); }
   }
 });
+
+test('amSauNgay: phiếu xuất lùi ngày đủ hàng tại ngày phiếu nhưng làm ngày sau âm → trả ngày âm đầu tiên; không âm thì null', () => {
+  const L = [N('a', '2026-01-01', 100, 0.5), X('x2', '2026-01-10', 80, 'TAY', { doKho: 0.5 }), N('b', '2026-01-20', 50, 0.5)];
+  assert.equal(E.amSauNgay(L, [], 'A', '2026-01-05'), null);
+  const sim = L.concat([X('lui', '2026-01-05', 40, 'TAY', { doKho: 0.5 })]), r = E.amSauNgay(sim, [], 'A', '2026-01-05');
+  assert.equal(r.ngay, '2026-01-10'); near(r.mt, -20);
+  assert.equal(E.amSauNgay(sim, [], 'B', '2026-01-05'), null); assert.equal(E.amSauNgay(L.concat([X('lui', '2026-01-05', 20, 'TAY', { doKho: 0.5 })]), [], 'A', '2026-01-05'), null);
+});
