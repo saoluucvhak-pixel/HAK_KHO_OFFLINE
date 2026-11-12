@@ -1,5 +1,10 @@
 # CHANGELOG
 
+## 3.1.58
+- Sửa: **Kiểm tra tồn kho** báo lệch giả và liệt kê "phiếu gây lệch" không có thật sau khi hủy phiếu bằng phiếu đảo (cặp trung chuyển / trao đổi, phiếu trả mượn có độ khô thực tế). Nay phiếu đã đảo và phiếu đảo chỉ được kiểm tra là triệt tiêu nhau; nếu không triệt tiêu hết thì báo ở nhóm "Phiếu đảo".
+- Sửa: **Đối chiếu liên kho & đối tác** và cảnh báo "cặp nội bộ mồ côi" không còn báo thiếu chênh lệch / thiếu đối ứng cho cặp đã hủy bằng phiếu đảo.
+- Sửa: tổng theo tháng lưu khi lưu trữ lô tính đúng phần "ra ngoài" của phiếu đã đảo.
+
 ## 3.1.57
 - Sửa: hủy cặp trung chuyển / trao đổi (hoặc phiếu trả mượn) bằng **phiếu đảo** mà phiếu chênh lệch tự động vẫn còn → kho xuất bị thừa BDMT. Nay phiếu chênh lệch được hủy theo (trừ kỳ đã khóa / lô đã đóng).
 - Sửa: phiếu xuất đã hủy bằng phiếu đảo vẫn bị tính **hao hụt vận chuyển**. Nay phiếu đã đảo và phiếu đảo không tính định mức; phiếu HH tương ứng tự hủy.
