@@ -140,14 +140,16 @@ function syncChenhLech() {
         } else if (!co && pn.dkTuXuat != null) { pn.doKhoTheo = 'THEO_XUAT'; pn.doKho = null; pn.bdmt = null; delete pn.dkTuXuat; bump(pn); n0++; log('TU_DONG', pn.id, `Phiếu xuất ${x.soCT || ''} không còn độ khô thực tế: phiếu nhập lấy lại theo độ khô xuất`); }
       }
       if (n0) { doi += n0; dataVer++; resolvedCache = null; issuesCache = null; continue; }
-      const con =S.phieu.filter(p => p.chenhCua && !p.deleted), conLai = new Set(con.map(p => p.id)), conOf = new Map(con.map(p => [p.chenhCua, p]));
+      const daDao = new Set(R.filter(p => p.nguon === 'DAO' && p.daoCua && E.isActive(p)).map(p => p.daoCua)); // phiếu xuất đã hủy bằng phiếu đảo: không còn chênh lệch
+      const con = S.phieu.filter(p => p.chenhCua && !p.deleted), conLai = new Set(con.map(p => p.id)), conOf = new Map(con.map(p => [p.chenhCua, p]));
       for (const x of R) {
         if (x.loai !== 'XK' || !E.isActive(x) || x.tuDong || x.chenhCua || x.nguon === 'DAO' || x.canDoiId || x.canDoiTcId) continue;
         const nh = nhomHT(x.hinhThuc); let thuc = null, n = null;
         if (chuyen.includes(x.hinhThuc)) { n = capN(x); if (n && n.doKho != null && !n.canDoiTcId) thuc = E.effBdmt(n); }
         else if (nh === 'MUON' && x.dkThucTe != null && !x.dkTraTheoXuat) thuc = (x.mt || 0) * x.dkThucTe; // xuất bán: ghi sổ theo chứng thư, không có phiếu chênh lệch
         const cur = conOf.get(x.id); if (cur) conLai.delete(cur.id);
-        if (thuc == null) { if (cur && !daKhoa(cur.ngay) && !loDong(cur.dot)) { cur.deleted = true; cur.deletedReason = 'Không còn độ khô thực tế riêng (lấy theo độ khô xuất) – hết chênh lệch'; bump(cur); n0++; } continue; }
+        const dao = daDao.has(x.id); if (dao) thuc = null;
+        if (thuc == null) { if (cur && !daKhoa(cur.ngay) && !loDong(cur.dot)) { cur.deleted = true; cur.deletedReason = dao ? 'Phiếu xuất đã hủy bằng phiếu đảo – hết chênh lệch' : 'Không còn độ khô thực tế riêng (lấy theo độ khô xuất) – hết chênh lệch'; bump(cur); n0++; } continue; }
         if (daKhoa(x.ngay) || loDong(x.dot) || (cur && (daKhoa(cur.ngay) || loDong(cur.dot)))) continue;
         const bx = E.effBdmt(x); if (bx == null || !(x.mt > 0)) continue;
         const ch = bx - thuc, dk = bx / x.mt;
@@ -1475,6 +1477,7 @@ function editPhieu(id, loaiNew, tpl, preset) {
     if (!q.dot) err.push('Chưa nhập đợt.');
     if (isSX ? (q.klGo == null || q.klGo < 0) : (q.mt == null && q.bdmt == null)) err.push(isSX ? 'KL gỗ keo phải là số ≥ 0.' : 'Cần ít nhất MT hoặc BDMT.');
     if (q.mt != null && q.mt < 0) err.push('MT không được âm.');
+    if (q.bdmt != null && q.bdmt < 0) err.push('BDMT không được âm.');
     if (q.doKhoTheo === 'THEO_XUAT' && !partnerSrc) err.push('Chưa có phiếu xuất đối ứng để lấy độ khô.');
     if (loDong(q.dot)) err.push(`Lô ${q.dot} đã đóng, không ghi thêm được.`);
     if (daKhoa(q.ngay)) err.push(`Đã khóa sổ đến ${dVN(khoaDen())}: không ghi được phiếu ngày ${dVN(q.ngay)}.`);
@@ -5721,7 +5724,7 @@ async function init() {
 }
 // nút trong bảng gọi bằng onclick nên phải là thuộc tính của window (app nằm trong IIFE)
 window.tinhLaiHHVC = tinhLaiHHVC;
-window.__app = { finalizeLo, syncHHPhieu, XB, NV, NKK, TL, TKD, NK, HH, vcNhacDinhKy, tinhLaiHHVC, vcDangCho, chotKhoCanhBao, vcDangCho, cfg, setLK: o => Object.assign(LK, o), chayThuCap, lkCap, lkSoSanh, taoPhieuTuChungThu, pmPhieuXuat, pmKeHoach, nhapPhieuMuonFile, xuatPhieuMuon, ltKiemTra, thucHienLuuTru, khoiPhucLo, xemLuuTru, thoatXemLT, gopNam, smData, get XEM_LT() { return XEM_LT; }, doiSoatNhanh, syncChotKho, nhomChot, chotKho, tonKhoNgay, kiemTraBaoToan, syncDieuChinh, tinhLaiKetQuaLo, kiemTraChongLan, rounds: () => lastSyncRounds, get S() { return S; }, render, save, saveNow, log, editPhieu, bulkHT, counterpartMap, handleKhoImport, handleCanImport, E };
+window.__app = { finalizeLo, syncHHPhieu, XB, NV, NKK, TL, TKD, NK, HH, vcNhacDinhKy, tinhLaiHHVC, vcDangCho, chotKhoCanhBao, cfg, setLK: o => Object.assign(LK, o), chayThuCap, lkCap, lkSoSanh, taoPhieuTuChungThu, pmPhieuXuat, pmKeHoach, nhapPhieuMuonFile, xuatPhieuMuon, ltKiemTra, thucHienLuuTru, khoiPhucLo, xemLuuTru, thoatXemLT, gopNam, smData, get XEM_LT() { return XEM_LT; }, doiSoatNhanh, syncChotKho, nhomChot, chotKho, tonKhoNgay, kiemTraBaoToan, syncDieuChinh, tinhLaiKetQuaLo, kiemTraChongLan, rounds: () => lastSyncRounds, get S() { return S; }, render, save, saveNow, log, editPhieu, bulkHT, counterpartMap, handleKhoImport, handleCanImport, E };
 init();
 
 })();

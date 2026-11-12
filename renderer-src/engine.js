@@ -1220,7 +1220,8 @@
   function dinhMucVanChuyen(phieu, cfg0) {
     const rate = Number(((cfg0 || {}).haoHutVanChuyen) || 0) / 100;
     const hts = Array.isArray((cfg0 || {}).vcHinhThuc) ? cfg0.vcHinhThuc : VC_HINH_THUC;
-    const rows = (phieu || []).filter(p => isActive(p) && p.loai === 'XK' && hts.includes(p.hinhThuc)).map(p => {
+    const daDao = new Set((phieu || []).filter(p => isActive(p) && p.nguon === 'DAO' && p.daoCua).map(p => p.daoCua)); // phiếu đã hủy bằng phiếu đảo và chính phiếu đảo: không bốc xếp, không tính hao hụt
+    const rows = (phieu || []).filter(p => isActive(p) && p.loai === 'XK' && hts.includes(p.hinhThuc) && p.nguon !== 'DAO' && !daDao.has(p.id)).map(p => {
       const bd = effBdmt(p) || 0;
       return { id: p.id, ngay: p.ngay, dot: p.dot, kho: p.kho, hinhThuc: p.hinhThuc, bdmt: bd, dinhMuc: bd * rate };
     });

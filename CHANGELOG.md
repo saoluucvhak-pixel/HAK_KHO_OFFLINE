@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## 3.1.57
+- Sửa: hủy cặp trung chuyển / trao đổi (hoặc phiếu trả mượn) bằng **phiếu đảo** mà phiếu chênh lệch tự động vẫn còn → kho xuất bị thừa BDMT. Nay phiếu chênh lệch được hủy theo (trừ kỳ đã khóa / lô đã đóng).
+- Sửa: phiếu xuất đã hủy bằng phiếu đảo vẫn bị tính **hao hụt vận chuyển**. Nay phiếu đã đảo và phiếu đảo không tính định mức; phiếu HH tương ứng tự hủy.
+- Sửa: form phiếu chặn BDMT nhập tay âm.
+- Rà mã nguồn bằng công cụ phân tích tĩnh: không có biến chưa khai báo; dọn một khóa trùng.
+
 ## 3.1.56
 Rà soát logic nhập – xuất kho (bộ tính độ khô FIFO / bình quân) bằng 1.500 kịch bản ngẫu nhiên, sửa các lỗi tìm được:
 - Sửa: xuất theo **bình quân cả tháng** bị kéo độ khô xuống khi trong tháng (hoặc tồn đầu tháng) có phiếu nhập chưa có độ khô – trước đây cộng MT của lô chờ độ khô mà không cộng BDMT (VD ra 0,25 thay vì 0,50).
