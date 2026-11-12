@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## 3.1.59
+- Mới: **khóa sổ cố định độ khô** – khi khóa sổ, phiếu tự tính độ khô trong kỳ (xuất FIFO / bình quân, nhập lấy theo độ khô xuất, nhập sản xuất lấy bình quân tháng) được ghi cứng theo số đang tính, nên phiếu lùi ngày hay hàng về bù sau này không làm đổi số liệu kỳ đã khóa. Mở khóa thì các phiếu sau ngày khóa mới trở lại tự tính. Dữ liệu đã khóa sổ từ bản cũ được cố định một lần khi mở bản này (có ghi nhật ký).
+- Mới: lập phiếu xuất **lùi ngày** – ngoài kiểm tra tồn tại ngày phiếu, cảnh báo (hoặc chặn, theo Cài đặt → Xuất vượt tồn) khi phiếu làm tồn MT các ngày sau bị âm.
+- Sửa: nhập phiếu cân hai lần trong cùng một mili giây có thể sinh trùng mã lượt cân.
+- Rà soát thêm bằng kịch bản ngẫu nhiên: lưu – đọc cơ sở dữ liệu (giữ đủ mọi trường, kể cả ký tự đặc biệt) và nhập phiếu cân chồng lấn nhiều lần (không trùng xe, không lệch MT) – không phát hiện lỗi khác.
+
 ## 3.1.58
 - Sửa: **Kiểm tra tồn kho** báo lệch giả và liệt kê "phiếu gây lệch" không có thật sau khi hủy phiếu bằng phiếu đảo (cặp trung chuyển / trao đổi, phiếu trả mượn có độ khô thực tế). Nay phiếu đã đảo và phiếu đảo chỉ được kiểm tra là triệt tiêu nhau; nếu không triệt tiêu hết thì báo ở nhóm "Phiếu đảo".
 - Sửa: **Đối chiếu liên kho & đối tác** và cảnh báo "cặp nội bộ mồ côi" không còn báo thiếu chênh lệch / thiếu đối ứng cho cặp đã hủy bằng phiếu đảo.
