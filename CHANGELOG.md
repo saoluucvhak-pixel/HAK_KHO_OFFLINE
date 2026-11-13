@@ -3,6 +3,7 @@
 ## 3.1.60
 - Sửa: **mở khóa sổ** không cho lùi ngày khóa về trước ngày đóng của lô đã lưu trữ (phiếu của lô đã tách ra tệp, tổng theo tháng đã chốt) – phải Khôi phục lô trước.
 - Nhanh hơn: màn **Kiểm tra tồn kho** – bảng "Theo từng tháng" không còn tính lại toàn bộ độ khô cho mỗi tháng (đo với 8.000 phiếu / 24 tháng: 3,4 giây → 0,9 giây, kết quả bảng không đổi).
+- Giao diện: màn Phiếu theo nghiệp vụ dùng biểu tượng nét thay emoji; nhãn nhóm menu, tiêu đề cột bảng và nhãn ô số liệu viết thường (không còn IN HOA giãn chữ, dễ đọc dấu tiếng Việt hơn); logo phẳng; bảng Chỉ số chính không in đậm đồng loạt; biểu đồ So sánh nhiều năm dùng màu chủ đạo của giao diện.
 - Bảo mật: nâng thư viện đọc / ghi Excel **xlsx 0.18.5 → 0.20.3** (bản vá các lỗ hổng mức cao đã công bố; tải từ cdn.sheetjs.com vì nhà phát triển không còn phát hành trên npm). Đọc file kho và file phiếu cân cho kết quả giống bản cũ.
 
 ## 3.1.59

@@ -41,7 +41,7 @@ a{color:var(--pri);text-decoration:none} a:hover{text-decoration:underline}
 .brand b{display:block;font:600 14.5px/1.2 var(--f-body);color:var(--side-hi)}
 .brand span{font-size:12px;color:var(--ink3)}
 nav{padding:6px 10px 16px}
-nav h6{margin:16px 10px 6px;font:600 11px var(--f-body);color:var(--ink3);text-transform:uppercase;letter-spacing:.06em}
+nav h6{margin:16px 10px 6px;font:600 12px var(--f-body);color:var(--ink3)}
 nav a{display:flex;align-items:center;gap:10px;padding:7px 10px;margin:1px 0;border-radius:6px;color:var(--side-ink);font-size:13.5px;line-height:1.3}
 nav a:hover{background:var(--hover);color:var(--side-hi);text-decoration:none}
 nav a.on{background:var(--pri-bg);color:var(--pri-ink);font-weight:600}
@@ -243,11 +243,11 @@ details summary{cursor:pointer;color:var(--ink2)}
 body{font-size:14.5px;grid-template-columns:268px 1fr}
 #side{background:var(--side-grad);border-right:0;box-shadow:4px 0 24px rgba(0,0,0,.12);color:var(--side-ink)}
 .brand{padding:20px 20px 14px;border-bottom:0;gap:12px}
-.brand .logo{width:42px;height:42px;border-radius:12px;background:linear-gradient(135deg,#14a3ad,#0a5f68);font-weight:800;box-shadow:0 4px 12px rgba(20,163,173,.4)}
+.brand .logo{width:42px;height:42px;border-radius:12px;background:#0e7c86;font-weight:700}
 .brand b{color:#fff;font-weight:700;font-size:15px}
 .brand span{color:var(--side-ink);opacity:.7;font-size:11.5px}
 nav{padding:8px 12px 16px}
-nav h6{color:var(--side-ink);opacity:.5;font-size:10.5px;letter-spacing:.08em;margin:14px 10px 6px}
+nav h6{color:var(--side-ink);opacity:.55;font-size:12px;margin:16px 10px 6px}
 nav a{color:var(--side-ink);padding:9px 12px;border-radius:10px;font-weight:500;margin:2px 0;transition:all .15s}
 nav a:hover{background:rgba(255,255,255,.07);color:#fff}
 nav a.on{background:linear-gradient(90deg,rgba(20,163,173,.35),rgba(20,163,173,.12));color:#fff;font-weight:600;box-shadow:inset 3px 0 0 #14a3ad}
@@ -265,14 +265,14 @@ main{padding:24px}
 :root[data-theme="dark"] .btn.pri{color:var(--on-pri,#062c30)}
 input,select,textarea{border-radius:8px}
 input:focus,select:focus,textarea:focus{border-color:var(--pri);box-shadow:0 0 0 .2rem var(--pri-bg)}
-table.g th{background:var(--panel);text-transform:uppercase;font-size:11.5px;letter-spacing:.04em;color:var(--ink2);box-shadow:0 1px 0 var(--line);border-bottom:0;padding:9px 11px}
+table.g th{background:var(--panel);font-size:12.5px;font-weight:600;color:var(--ink2);box-shadow:0 1px 0 var(--line);border-bottom:0;padding:9px 11px}
 table.g td{padding:7px 11px;font-size:13px}
 table.g tfoot td{background:var(--head)}
 table.g.grid thead .fz{background:var(--panel)}
 table.g.grid tr.on td,table.g.grid tr.on .fz{background:var(--pri-bg)}
 .ledger > div{border-radius:12px;padding:14px 16px;box-shadow:none}
-.ledger small{text-transform:uppercase;font-size:11px;letter-spacing:.05em;color:var(--ink2)}
-.ledger strong{font-weight:800;font-size:23px;color:var(--pri)}
+.ledger small{font-size:12.5px;color:var(--ink2)}
+.ledger strong{font-weight:600;font-size:23px;color:var(--pri)}
 .ledger strong.neg{color:var(--neg)} .ledger strong.pos{color:var(--pos)}
 .tabs{border-bottom:0;gap:6px;margin:0 0 16px}
 .tabs a{border:0;border-radius:10px;padding:7px 14px;color:var(--ink2);font-weight:600;margin:0}
@@ -3697,7 +3697,7 @@ const SSN = { chi: 'nBD', nam: [], kho: '', tu: 1, den: 12, chung: false, gop: '
 const SSN_CHI = { nBD: ['Nhập (BDMT)', 'n2'], xBD: ['Xuất (BDMT)', 'n2'], nMT: ['Nhập (MT)', 'n2'], xMT: ['Xuất (MT)', 'n2'], vao: ['Nhập ngoài (BDMT)', 'n2'], ra: ['Xuất ngoài (BDMT)', 'n2'], so: ['Nhập − xuất (BDMT)', 'n2'], dkN: ['Độ khô nhập bình quân', 'n4'], dkX: ['Độ khô xuất bình quân', 'n4'], dkC: ['Chênh độ khô (xuất − nhập)', 'n4'],
   hhBai: ['Hao hụt bãi (BDMT)', 'n2'], tlBai: ['Tỷ lệ hao hụt bãi (% nhập ngoài)', 'n2'], hhVC: ['Hao hụt vận chuyển (BDMT)', 'n2'], tlVC: ['Tỷ lệ hao hụt vận chuyển (% nhập ngoài)', 'n2'], tlHH: ['Tổng hao hụt (% nhập ngoài)', 'n2'] };
 const SSN_FT = { n2: x => f2(x), n4: x => f4(x) };
-const SSN_MAU = ['#2563eb', '#d97706', '#059669', '#9333ea', '#dc2626', '#0891b2', '#65a30d', '#be185d'];
+const SSN_MAU = ['var(--pri)', '#d97706', '#059669', '#9333ea', '#dc2626', '#0891b2', '#65a30d', '#be185d'];
 function ssNam() {
   const R = RP(), PM = new Map(R.map(r => [r.id, r]));
   const nguon = [{ thang: ltTongThang(R.filter(r => !SSN.kho || r.kho === SSN.kho), PM), daLoc: true }].concat((S.luuTru || []).map(e => ({ thang: e.thang, lo: e.lo })));
@@ -3777,7 +3777,7 @@ VIEWS['so-sanh-nam'] = {
       <span style="flex:1"></span><button class="btn sm" id="ss_in">In / PDF</button><button class="btn sm pri" id="ss_x">Xuất Excel</button></div>
       ${d.thieu.length ? `<div class="msg warn" style="margin:12px 16px">Lô ${d.thieu.map(esc).join(', ')} đã lưu trữ từ bản cũ, chưa có số liệu tách theo kho (hoặc chưa có hao hụt theo kho) nên không tính vào kết quả lọc kho. ${NATIVE && window.native.archiveRead ? '<button class="btn sm pri" id="ss_tk">Tự bổ sung số theo kho</button>' : 'Muốn có đủ số: Khôi phục lô rồi Lưu trữ lại.'}</div>` : ''}</div>
     ${d.nams.length ? `<div class="panel"><header><h2>Chỉ số chính theo năm</h2><span class="hint">${ngay} · ${SSN.kho ? 'kho ' + esc(SSN.kho) : 'mọi kho'}</span></header><div class="tw"><table class="g compact">${head('Chỉ số')}<tbody>
-      ${tt.rows.map(r => `<tr><td><b>${esc(r.ten)}</b></td>${r.v.map(v => `<td class="num">${v == null ? '' : SSN_FT[r.f](v)}</td>`).join('')}${tail(SSN_FT[r.f], r)}</tr>`).join('')}</tbody></table></div>
+      ${tt.rows.map(r => `<tr><td>${esc(r.ten)}</td>${r.v.map(v => `<td class="num">${v == null ? '' : SSN_FT[r.f](v)}</td>`).join('')}${tail(SSN_FT[r.f], r)}</tr>`).join('')}</tbody></table></div>
       <div class="pad muted" style="font-size:12.5px">Tỷ lệ hao hụt = hao hụt BDMT ÷ nhập từ ngoài BDMT cùng kỳ. Chênh của độ khô và tỷ lệ là hiệu số điểm (không tính %).</div></div>
     <div class="panel"><header><h2>${esc(SSN_CHI[SSN.chi][0])} – ${SSN.gop === 'mua' ? 'theo mùa' : 'theo tháng'}</h2></header><div class="pad">${ssnChart(d)}</div>
       <div class="tw"><table class="g compact">${head(SSN.gop === 'mua' ? 'Mùa' : 'Tháng')}<tbody>
@@ -4190,14 +4190,14 @@ ${tableLo(KT_NGAY || undefined, KT_LO || undefined)}
   },
 };
 const KHOI = {
-  NSX: { ten: 'Nhập sản xuất', chieu: 'N', icon: '🏭', nhom: ['SAN_XUAT'], ghiSo: 'Mẫu ĐN → mẫu ĐH', doiChieu: '', mau: '#0e7c86' },
-  NMU: { ten: 'Nhập mượn', chieu: 'N', icon: '🤝', nhom: ['MUON'], ghiSo: 'Độ khô thực tế bên đối tác giao', doiChieu: '', mau: '#0e7c86' },
-  NKH: { ten: 'Nhập khác', chieu: 'N', icon: '📥', nhom: ['DIEU_CHINH'], ghiSo: 'Độ khô thực tế theo biên bản', doiChieu: '', mau: '#0e7c86' },
-  XBA: { ten: 'Xuất bán', chieu: 'X', icon: '🚢', nhom: ['XUAT_BAN'], ghiSo: 'Độ khô chứng thư', doiChieu: 'Không có phiếu chênh lệch – chênh tính một lần khi chốt kho / đóng lô', mau: '#d97706' },
-  XTC: { ten: 'Xuất trung chuyển / trao đổi', chieu: 'X', icon: '🚚', nhom: ['CHUYEN_KHO', 'TTXB', 'TRAO_DOI'], ghiSo: 'Theo cách tính kho xuất', doiChieu: 'Độ khô thực tế (giao dịch, chứng thư) → phiếu nhập kho nhập + phiếu chênh lệch tại kho xuất', mau: '#d97706' },
-  XMU: { ten: 'Xuất mượn (trả mượn)', chieu: 'X', icon: '↩️', nhom: ['MUON'], ghiSo: 'Theo cách tính kho xuất', doiChieu: 'Độ khô thực tế (đối tác xác nhận) → phiếu chênh lệch tại kho xuất', mau: '#d97706' },
-  XKH: { ten: 'Xuất khác', chieu: 'X', icon: '📤', nhom: ['DIEU_CHINH'], ghiSo: 'Theo cách tính kho xuất, hoặc nhập tay', doiChieu: '', mau: '#d97706' },
-  XHH: { ten: 'Xuất hao hụt vận chuyển', chieu: 'X', icon: '📉', nhom: [], ghiSo: 'Định mức BDMT theo lần bốc xếp; không có kho đến', doiChieu: '', mau: '#b45309' },
+  NSX: { ten: 'Nhập sản xuất', chieu: 'N', icon: '<svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21V10l6 4v-4l6 4V5h4v16z"/><path d="M8 17h2M13 17h2"/></svg>', nhom: ['SAN_XUAT'], ghiSo: 'Mẫu ĐN → mẫu ĐH', doiChieu: '', mau: '#0e7c86' },
+  NMU: { ten: 'Nhập mượn', chieu: 'N', icon: '<svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 7 7 17M7 9v8h8"/></svg>', nhom: ['MUON'], ghiSo: 'Độ khô thực tế bên đối tác giao', doiChieu: '', mau: '#0e7c86' },
+  NKH: { ten: 'Nhập khác', chieu: 'N', icon: '<svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m0 0-4-4m4 4 4-4"/><path d="M5 15v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/></svg>', nhom: ['DIEU_CHINH'], ghiSo: 'Độ khô thực tế theo biên bản', doiChieu: '', mau: '#0e7c86' },
+  XBA: { ten: 'Xuất bán', chieu: 'X', icon: '<svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 15h18l-2.5 4.5h-13z"/><path d="M7 15V9h7v6M14 11h3l2 4M10 9V5h2"/></svg>', nhom: ['XUAT_BAN'], ghiSo: 'Độ khô chứng thư', doiChieu: 'Không có phiếu chênh lệch – chênh tính một lần khi chốt kho / đóng lô', mau: '#d97706' },
+  XTC: { ten: 'Xuất trung chuyển / trao đổi', chieu: 'X', icon: '<svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h11v9H3z"/><path d="M14 10h4l3 3v3h-7"/><circle cx="7" cy="17.5" r="1.6"/><circle cx="17" cy="17.5" r="1.6"/></svg>', nhom: ['CHUYEN_KHO', 'TTXB', 'TRAO_DOI'], ghiSo: 'Theo cách tính kho xuất', doiChieu: 'Độ khô thực tế (giao dịch, chứng thư) → phiếu nhập kho nhập + phiếu chênh lệch tại kho xuất', mau: '#d97706' },
+  XMU: { ten: 'Xuất mượn (trả mượn)', chieu: 'X', icon: '<svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>', nhom: ['MUON'], ghiSo: 'Theo cách tính kho xuất', doiChieu: 'Độ khô thực tế (đối tác xác nhận) → phiếu chênh lệch tại kho xuất', mau: '#d97706' },
+  XKH: { ten: 'Xuất khác', chieu: 'X', icon: '<svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4m0 0-4 4m4-4 4 4"/><path d="M5 15v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/></svg>', nhom: ['DIEU_CHINH'], ghiSo: 'Theo cách tính kho xuất, hoặc nhập tay', doiChieu: '', mau: '#d97706' },
+  XHH: { ten: 'Xuất hao hụt vận chuyển', chieu: 'X', icon: '<svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7l6 6 4-4 8 8"/><path d="M15 17h6v-6"/></svg>', nhom: [], ghiSo: 'Định mức BDMT theo lần bốc xếp; không có kho đến', doiChieu: '', mau: '#b45309' },
 };
 const KH = { blk: '', from: '', to: '', kho: '', dot: '', ht: '', q: '' };
 const nhomHT = ma => (S.danhMuc.hinhThuc.find(x => x.ma === ma) || {}).nhom;
@@ -4262,14 +4262,14 @@ function khoiHub() {
     const chuaCD = 0, coCL = ps.filter(p => coCLset.has(p.id)).length;
     const thieuGD = k === 'XMU' ? ps.filter(p => p.dkThucTe == null && !p.dkTraTheoXuat && !p.canDoiTcId).length : k === 'XBA' ? 0 : 0;
     return `<div class="panel khoi" data-kmo="${k}" style="cursor:pointer;border-top:4px solid ${b.mau};margin:0">
-      <div class="pad" style="display:flex;gap:12px;align-items:flex-start"><div style="font-size:30px;line-height:1">${b.icon}</div><div style="flex:1"><div style="font-weight:700;font-size:16px">${b.ten}</div><div class="muted" style="font-size:12px">Hình thức: ${hs.join(', ') || '—'}</div></div><button class="btn sm pri" data-klap="${k}">+ Lập phiếu</button></div>
+      <div class="pad" style="display:flex;gap:12px;align-items:flex-start"><div style="font-size:26px;line-height:1;color:${b.mau};padding-top:2px">${b.icon}</div><div style="flex:1"><div style="font-weight:700;font-size:16px">${b.ten}</div><div class="muted" style="font-size:12px">Hình thức: ${hs.join(', ') || '—'}</div></div><button class="btn sm pri" data-klap="${k}">+ Lập phiếu</button></div>
       <div class="pad" style="padding-top:0;font-size:12.5px"><div>Độ khô ghi sổ: <b>${b.ghiSo}</b></div>${b.doiChieu ? `<div>Độ khô đối chiếu: <b>${b.doiChieu}</b></div>` : ''}</div>
       <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:0 16px 14px">
-        <div><div class="muted" style="font-size:11px">PHIẾU (THÁNG NÀY)</div><b>${ps.length}</b> <span class="muted">(${th.length})</span></div>
+        <div><div class="muted" style="font-size:11px">Phiếu (tháng này)</div><b>${ps.length}</b> <span class="muted">(${th.length})</span></div>
         <div><div class="muted" style="font-size:11px">MT</div><b>${f2(mt(ps))}</b></div><div><div class="muted" style="font-size:11px">BDMT</div><b>${f2(bd(ps))}</b></div></div>
       ${thieuDK || thieuGD || coCL ? `<div style="padding:0 16px 12px;font-size:12px">${thieuDK ? `<span class="lv TRUNG_BINH">${thieuDK} chưa có độ khô</span> ` : ''}${thieuGD ? `<span class="lv TRUNG_BINH">${thieuGD} chưa có độ khô giao dịch</span> ` : ''}${coCL ? `<span class="lv THAP">${coCL} phiếu đã có phiếu chênh lệch</span>` : ''}</div>` : ''}</div>`; };
-  return `<div style="display:flex;justify-content:flex-end;gap:8px;margin-bottom:-28px">${NATIVE ? '<button class="btn sm pri" id="kh_ct" title="Tạo phiếu xuất bán từ file chứng thư PDF">📎 Phiếu xuất bán từ chứng thư (PDF)…</button>' : ''}<button class="btn sm" id="kh_tinhlai" title="Tính lại toàn bộ phiếu chênh lệch theo phiếu xuất và phiếu cân đối tàu">↻ Tính lại phiếu chênh lệch</button></div><h3 style="margin:4px 0 10px">↓ NHẬP</h3><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:14px">${['NSX', 'NMU', 'NKH'].map(card).join('')}</div>
-    <h3 style="margin:22px 0 10px">↑ XUẤT</h3><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:14px">${['XBA', 'XTC', 'XMU', 'XKH', 'XHH'].map(card).join('')}</div>
+  return `<div style="display:flex;justify-content:flex-end;gap:8px;margin-bottom:-28px">${NATIVE ? '<button class="btn sm pri" id="kh_ct" title="Tạo phiếu xuất bán từ file chứng thư PDF">📎 Phiếu xuất bán từ chứng thư (PDF)…</button>' : ''}<button class="btn sm" id="kh_tinhlai" title="Tính lại toàn bộ phiếu chênh lệch theo phiếu xuất và phiếu cân đối tàu">↻ Tính lại phiếu chênh lệch</button></div><h3 style="margin:4px 0 10px">Nhập</h3><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:14px">${['NSX', 'NMU', 'NKH'].map(card).join('')}</div>
+    <h3 style="margin:22px 0 10px">Xuất</h3><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:14px">${['XBA', 'XTC', 'XMU', 'XKH', 'XHH'].map(card).join('')}</div>
     <div class="muted" style="font-size:12.5px;margin-top:14px">Bấm vào khối để xem danh sách phiếu của khối và nhập liệu; <b>+ Lập phiếu</b> mở đúng phiếu của hình thức. Phiếu tự động (chênh lệch, chốt kho, kết quả lô, tồn đầu lô) xem ở <b>Kiểm kê &amp; đóng lô</b>; danh sách mọi phiếu ở <b>Tất cả phiếu</b>.</div>`;
 }
 function khoiTrang(k) {
@@ -4300,7 +4300,7 @@ function khoiTrang(k) {
   if (b.chieu === 'X' && k !== 'XKH') { const CLm = new Map(S.phieu.filter(x => x.chenhCua && !x.deleted).map(x => [x.chenhCua, x])); col('Phiếu chênh lệch', p => { const c0 = CLm.get(p.id); return c0 ? `${esc(c0.soCT || '')} <span class="${c0.loai === 'TT' ? 'pos' : 'neg'}">${c0.loai === 'TT' ? '+' : '−'}${f2(c0.bdmt)}</span>` : ''; }); }
   col('Ghi chú', p => `<span class="muted">${esc((p.ghiChu || '').slice(0, 60))}</span>`);
   const L = lists(), selx = (id, opts, cur, all) => `<select id="${id}"><option value="">${all}</option>${opts.map(o => `<option ${o === cur ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select>`;
-  return `<div style="display:flex;align-items:center;gap:12px;margin-bottom:12px"><button class="btn sm" id="kh_back">← Các khối phiếu</button><div style="font-size:26px">${b.icon}</div><h2 style="margin:0;font-size:19px">${b.ten}</h2><span style="flex:1"></span>${b.chieu === 'X' && k !== 'XKH' && k !== 'XHH' ? '<button class="btn sm" id="kh_tinhlai">↻ Tính lại phiếu chênh lệch</button>' : ''}${b.nhom.length ? `<button class="btn pri" data-klap="${k}">+ Lập phiếu ${b.ten.toLowerCase()}</button>` : ''}</div>
+  return `<div style="display:flex;align-items:center;gap:12px;margin-bottom:12px"><button class="btn sm" id="kh_back">← Các khối phiếu</button><div style="font-size:24px;line-height:1;color:${b.mau}">${b.icon}</div><h2 style="margin:0;font-size:19px">${b.ten}</h2><span style="flex:1"></span>${b.chieu === 'X' && k !== 'XKH' && k !== 'XHH' ? '<button class="btn sm" id="kh_tinhlai">↻ Tính lại phiếu chênh lệch</button>' : ''}${b.nhom.length ? `<button class="btn pri" data-klap="${k}">+ Lập phiếu ${b.ten.toLowerCase()}</button>` : ''}</div>
     <div class="msg ok" style="margin-bottom:12px"><b>Độ khô ghi sổ:</b> ${b.ghiSo}${b.doiChieu ? ` · <b>Độ khô đối chiếu:</b> ${b.doiChieu}` : ''}${b.canDoi ? ' · chênh lệch cân đối ở <b>Cân đối</b>' : ''}</div>
     <div class="panel"><div class="bar-f"><input type="search" id="kh_q" placeholder="Tìm số phiếu, ghi chú…" value="${esc(KH.q)}" style="min-width:180px"><label>Từ <input type="date" id="kh_f" value="${KH.from}"></label><label>đến <input type="date" id="kh_t" value="${KH.to}"></label>${selx('kh_kho', L.kho, KH.kho, 'Mọi kho')}${selx('kh_dot', L.dot, KH.dot, 'Mọi lô')}${hs.length > 1 ? selx('kh_ht', hs, KH.ht, 'Mọi hình thức') : ''}<span style="flex:1"></span><span class="muted">${ps.length} phiếu</span></div>
     <div class="tw" style="max-height:calc(100vh - 290px)"><table class="g compact"><thead><tr>${C.map(c => `<th class="${c.num ? 'num' : ''}">${c.t}</th>`).join('')}</tr></thead><tbody>
