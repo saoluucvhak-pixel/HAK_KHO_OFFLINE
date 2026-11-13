@@ -1,5 +1,10 @@
 # CHANGELOG
 
+## 3.1.60
+- Sửa: **mở khóa sổ** không cho lùi ngày khóa về trước ngày đóng của lô đã lưu trữ (phiếu của lô đã tách ra tệp, tổng theo tháng đã chốt) – phải Khôi phục lô trước.
+- Nhanh hơn: màn **Kiểm tra tồn kho** – bảng "Theo từng tháng" không còn tính lại toàn bộ độ khô cho mỗi tháng (đo với 8.000 phiếu / 24 tháng: 3,4 giây → 0,9 giây, kết quả bảng không đổi).
+- Bảo mật: nâng thư viện đọc / ghi Excel **xlsx 0.18.5 → 0.20.3** (bản vá các lỗ hổng mức cao đã công bố; tải từ cdn.sheetjs.com vì nhà phát triển không còn phát hành trên npm). Đọc file kho và file phiếu cân cho kết quả giống bản cũ.
+
 ## 3.1.59
 - Mới: **khóa sổ cố định độ khô** – khi khóa sổ, phiếu tự tính độ khô trong kỳ (xuất FIFO / bình quân, nhập lấy theo độ khô xuất, nhập sản xuất lấy bình quân tháng) được ghi cứng theo số đang tính, nên phiếu lùi ngày hay hàng về bù sau này không làm đổi số liệu kỳ đã khóa. Mở khóa thì các phiếu sau ngày khóa mới trở lại tự tính. Dữ liệu đã khóa sổ từ bản cũ được cố định một lần khi mở bản này (có ghi nhật ký).
 - Mới: lập phiếu xuất **lùi ngày** – ngoài kiểm tra tồn tại ngày phiếu, cảnh báo (hoặc chặn, theo Cài đặt → Xuất vượt tồn) khi phiếu làm tồn MT các ngày sau bị âm.

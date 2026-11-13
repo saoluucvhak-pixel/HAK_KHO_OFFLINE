@@ -583,7 +583,7 @@ const nhomBT = p => { const n = nhomHT(p.hinhThuc);
   return 'NGOAI'; };
 // Phần đóng góp của các lô đã lưu trữ đến hết tháng của ngày (không có ngày: tất cả)
 function ltThangDen(ngayDen, lo) { const ym = ngayDen ? ngayDen.slice(0, 7) : '9999-99'; const out = []; (XEM_LT ? [] : S.luuTru || []).filter(e => !lo || e.lo === lo).forEach(e => Object.entries(e.thang || {}).forEach(([m, c]) => { if (m <= ym) out.push(c); })); return out; }
-function kiemTraBaoToan(ngayDen, lo) { // lo: chỉ tính các phiếu của lô này (cặp / phiếu chênh lệch vẫn tra trong toàn bộ dữ liệu)
+function kiemTraBaoToan(ngayDen, lo, opt) { // opt.boSoLo: bỏ đối soát sổ – lô theo kho (phải tính lại toàn bộ độ khô đến ngày đó – chậm), dùng cho bảng theo tháng // lo: chỉ tính các phiếu của lô này (cặp / phiếu chênh lệch vẫn tra trong toàn bộ dữ liệu)
   const R = RP().filter(p => E.isActive(p) && (!ngayDen || p.ngay <= ngayDen)), Rl = lo ? R.filter(p => p.dot === lo) : R, thm = E.thMap(S.tieuHao), RM = new Map(R.map(p => [p.id, p]));
   const bd = p => { const c = E.calc(p, thm); return (c.nBD + c.sBD) - c.xBD; }; // BDMT có dấu theo sổ
   const nhom = nhomBT;
@@ -612,7 +612,7 @@ function kiemTraBaoToan(ngayDen, lo) { // lo: chỉ tính các phiếu của lô
   if (!XEM_LT && !lo && Math.abs(g.CHUYEN_LO || 0) >= 0.01) loi.push({ id: null, nhom: 'Chuyển tồn sang lô sau', lech: g.CHUYEN_LO, msg: `Phiếu chuyển tồn và tồn đầu lô lệch ${f2(g.CHUYEN_LO)} BDMT.` });
   if (Math.abs(g.DGL || 0) >= 0.01) loi.push({ id: null, nhom: 'Đánh giá lại', lech: g.DGL, msg: `Phiếu đánh giá lại MT có BDMT ${f2(g.DGL)} (phải bằng 0).` });
   if (Math.abs(g.CD_CU || 0) >= 0.01) loi.push({ id: null, nhom: 'Cân đối kiểu cũ', lech: g.CD_CU, msg: `Còn phiếu cân đối kiểu cũ ${f2(g.CD_CU)} BDMT – có thể tính trùng với phiếu chênh lệch.` });
-  const ds = E.doiSoatLo(E.resolve(S.phieu.filter(p => !ngayDen || p.ngay <= ngayDen), S.tieuHao, cfg()), S.tieuHao).filter(x => Math.abs(x.lechMT) > 0.01 || Math.abs(x.lechBD) > 0.01);
+  const ds = opt && opt.boSoLo ? [] : E.doiSoatLo(E.resolve(S.phieu.filter(p => !ngayDen || p.ngay <= ngayDen), S.tieuHao, cfg()), S.tieuHao).filter(x => Math.abs(x.lechMT) > 0.01 || Math.abs(x.lechBD) > 0.01);
   return { so, vao, ra, raGhi, kq, tinh, lech: so - tinh, g, loi, soLo: ds };
 }
 function issues() {
@@ -2269,7 +2269,7 @@ VIEWS['kiem-tra'] = {
   html() {
     if (KT_LO && !loChoices().includes(KT_LO)) KT_LO = '';
     const b = kiemTraBaoToan(KT_NGAY || undefined, KT_LO || undefined), ok = Math.abs(b.lech) < 0.05 && !b.loi.length && (KT_LO || !b.soLo.length), g = b.g;
-    const thang = []; { const ms = [...new Set(RP().filter(p => E.isActive(p)).map(p => p.ngay.slice(0, 7)).concat(...(XEM_LT ? [] : S.luuTru || []).map(e => Object.keys(e.thang || {}))))].sort(); let truoc = 0; ms.forEach(m => { const [y, mm] = m.split('-').map(Number); const den = new Date(Date.UTC(y, mm, 0)).toISOString().slice(0, 10); const x = kiemTraBaoToan(den, KT_LO || undefined); thang.push({ m, so: x.so, tinh: x.tinh, lech: x.lech, moi: x.lech - truoc, nloi: x.loi.length }); truoc = x.lech; }); }
+    const thang = []; { const ms = [...new Set(RP().filter(p => E.isActive(p)).map(p => p.ngay.slice(0, 7)).concat(...(XEM_LT ? [] : S.luuTru || []).map(e => Object.keys(e.thang || {}))))].sort(); let truoc = 0; ms.forEach(m => { const [y, mm] = m.split('-').map(Number); const den = new Date(Date.UTC(y, mm, 0)).toISOString().slice(0, 10); const x = kiemTraBaoToan(den, KT_LO || undefined, { boSoLo: true }); thang.push({ m, so: x.so, tinh: x.tinh, lech: x.lech, moi: x.lech - truoc, nloi: x.loi.length }); truoc = x.lech; }); }
     const dong = (t, v, c) => `<tr><td>${t}</td><td class="num ${c || ''}"><b>${f2(v)}</b></td></tr>`;
     return `<div class="panel"><header><h2>Tính đến ngày</h2><span class="hint">Chọn ngày để xem tồn, đối soát và lô tại thời điểm đó; để trống = toàn bộ dữ liệu</span></header><div class="pad" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><input type="date" id="kt_ngay" value="${KT_NGAY}"><button id="kt_all" type="button">Toàn bộ dữ liệu</button>
       <label style="margin-left:12px">Lô <select id="kt_lo"><option value="">Mọi lô</option>${loChoices().map(l => `<option ${l === KT_LO ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></label></div></div>
@@ -4232,6 +4232,8 @@ VIEWS['danh-gia'] = {
     const mb = $('#ks_mo'); if (mb) mb.onclick = () => modal('Mở khóa sổ', `<div class="form"><label for="ks_den">Khóa lại đến ngày</label><input type="date" id="ks_den" value=""><label></label><span class="muted">Để trống = mở toàn bộ. Chỉ chọn được ngày trước ngày khóa hiện tại (${dVN(khoaDen())}).</span><label for="ks_ld">Lý do mở khóa</label><input id="ks_ld" placeholder="Bắt buộc"></div>`, [{ label: 'Huỷ' }, { label: 'Mở khóa', cls: 'danger', fn: d => {
       const den = d.querySelector('#ks_den').value, ld = d.querySelector('#ks_ld').value.trim();
       if (!ld) { toast('Phải ghi lý do mở khóa.'); return false; } if (den && den >= khoaDen()) { toast('Ngày khóa mới phải trước ngày khóa hiện tại.'); return false; }
+      { const lt = (S.luuTru || []).slice().sort((a, b) => b.ngayDong.localeCompare(a.ngayDong))[0]; // kỳ của lô đã lưu trữ phải luôn khóa: phiếu đã tách ra tệp, tổng theo tháng đã chốt
+        if (lt && (!den || den < lt.ngayDong)) { toastLong(`Lô ${lt.lo} đã lưu trữ (đóng ngày ${dVN(lt.ngayDong)}) nên không mở khóa trước ngày này được. Chọn ngày khóa từ ${dVN(lt.ngayDong)} trở đi, hoặc Khôi phục lô trước (Cài đặt & sao lưu → Lưu trữ).`, 'warn'); return false; } }
       snapshotUndo(); const ks = S.khoaSo; ks.lichSu = ks.lichSu || []; ks.lichSu.push({ loai: 'MO', tu: ks.den, den, lyDo: ld, nguoi: curUser(), luc: nowStr() }); ks.den = den; const nMo = ksBoCoDinh(den); if (nMo) syncDieuChinh();
       log('MO_KHOA_SO', null, `Mở khóa sổ ${ks.lichSu[ks.lichSu.length - 1].tu} → ${den || 'không khóa'}: ${ld}${nMo ? `; ${nMo} phiếu trở lại tự tính độ khô` : ''}`); save(); render(); toast(den ? `Đã lùi ngày khóa về ${dVN(den)}.` : 'Đã mở khóa toàn bộ.'); } }]);
     const ym = DG.thang || prevMonth(), den = endOfMonth(ym), c = cfg();
