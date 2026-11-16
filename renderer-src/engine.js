@@ -953,6 +953,20 @@
   // Ghi phiếu cân vào kho: gom theo ngày + loại + kho + hình thức + đợt thành phiếu kho
   // map[nhom] = { loai: 'TT'|'SX'|'XK'|'CHUYEN'|'', hinhThuc, kho, khoDen, dot, doKho }
   let canSeq = 0;
+  // Lượt cân đã nhập nhưng được ĐỔI SỐ (soPhieuGoc): nhập lại file cũ vẫn phải nhận ra, nếu không sẽ nhập đôi. Khớp theo trạm + số gốc + biển số + KL.
+  function chiMucSoGoc(canXe) {
+    const m = new Map(); (canXe || []).forEach(t => { if (t.soPhieuGoc != null) { const k = `${t.tram}|${t.soPhieuGoc}`; if (!m.has(k)) m.set(k, []); m.get(k).push(t); } });
+    return m;
+  }
+  function daNhapDuoiSoKhac(chiMuc, tram, r) {
+    const ds = chiMuc.get(`${tram}|${r.soPhieu}`); if (!ds) return null;
+    return ds.find(t => String(t.bienSo || '') === String(r.bienSo || '') && Math.abs((t.kl || 0) - (r.kl || 0)) < 0.5) || null;
+  }
+  // Nhập dữ liệu trao đổi từ máy khác: bỏ phiếu cân đã có theo mã HOẶC theo trạm + số phiếu (một bên có thể đã đổi số phiếu của cùng lượt cân)
+  function canXeChuaCo(hienCo, den) {
+    const ids = new Set(hienCo.map(t => t.id)), keys = new Set(hienCo.map(t => `${t.tram}|${t.soPhieu}`)), goc = chiMucSoGoc(hienCo), seen = new Set();
+    return (den || []).filter(t => { if (ids.has(t.id) || seen.has(t.id) || keys.has(`${t.tram}|${t.soPhieu}`) || daNhapDuoiSoKhac(goc, t.tram, t)) return false; seen.add(t.id); return true; });
+  }
   // Gợi ý số phiếu mới cho một lượt cân đã nhập: số hiện tại + hậu tố, tăng 2, 3… cho tới khi không trùng trong cùng trạm
   function goiYSoPhieuCan(canXe, id, hauTo) {
     const t = canXe.find(x => x.id === id); if (!t) return '';
@@ -970,15 +984,19 @@
     if (trung) return { ok: false, loi: `Trạm ${t.tram} đã có phiếu cân số ${moi} (ngày ${trung.ngay}, ${trung.bienSo || 'không biển số'}).` };
     if (t.soPhieuGoc == null) t.soPhieuGoc = cu;
     t.soPhieu = moi; delete t.trungVoi;
+    // phiếu khác từng bị đánh dấu "trùng số" với phiếu này mà nay không còn trùng nữa thì hết cờ
+    canXe.forEach(x => { if (x.trungVoi && !canXe.some(y => y.id !== x.id && y.tram === x.tram && String(y.soPhieu) === String(x.soPhieu))) delete x.trungVoi; });
     return { ok: true, cu, moi };
   }
   // Đổi số phiếu cân trùng bằng cách thêm hậu tố phía sau (VD 1234 → 1234-B). keys: các số phiếu được chọn đổi; coSan: số phiếu đã có của trạm.
   // Trùng số mới (đã có, hoặc hai dòng cùng số trong file) thì thêm 2, 3… sau hậu tố. Trả bản sao các dòng (số gốc giữ ở soPhieuGoc) và danh sách đổi.
-  function doiSoPhieuHauTo(rows, coSan, keys, hauTo) {
+  // daCo (tuỳ chọn): các lượt cân đã có của trạm – dòng giống hệt một lượt đã có (cùng số, biển số, KL) là cùng một lần cân nên KHÔNG đổi số (để bị bỏ qua như trùng, không nhập đôi).
+  function doiSoPhieuHauTo(rows, coSan, keys, hauTo, daCo) {
     const ht = String(hauTo == null ? '' : hauTo).trim(); if (!ht) throw new Error('Chưa nhập hậu tố.');
     const dung = new Set((coSan || []).map(String)); rows.forEach(r => { if (!keys.has(String(r.soPhieu))) dung.add(String(r.soPhieu)); });
     const doi = [], out = rows.map(r => {
       if (!keys.has(String(r.soPhieu))) return r;
+      if ((daCo || []).some(t => String(t.soPhieu) === String(r.soPhieu) && String(t.bienSo || '') === String(r.bienSo || '') && Math.abs((t.kl || 0) - (r.kl || 0)) < 0.5)) return r;
       let moi = String(r.soPhieu) + ht, n = 2; while (dung.has(moi)) moi = String(r.soPhieu) + ht + (n++); dung.add(moi);
       doi.push({ cu: String(r.soPhieu), moi }); return Object.assign({}, r, { soPhieu: moi, soPhieuGoc: String(r.soPhieu) });
     });
@@ -988,10 +1006,12 @@
     const tram = code(opts.tram), basis = opts.dateBasis === '2' ? '2' : '1';
     const have = new Map(st.canXe.map(t => [`${t.tram}|${t.soPhieu}`, t]));
     const res = { added: 0, dup: [], changed: [], ignored: 0, phieuNew: [], phieuUpd: new Set() };
-    const touched = new Set();
+    const touched = new Set(), chiMucGoc = chiMucSoGoc(st.canXe);
     const mk = p => `${p}-${Date.now().toString(36)}-${(canSeq++).toString(36)}_${Math.random().toString(36).slice(2, 5)}`; // bộ đếm dùng chung mọi lần nhập: hai lần nhập trong cùng một mili giây không sinh trùng mã
     for (const r of rows) {
       const key = `${tram}|${r.soPhieu}`, ex = have.get(key);
+      const daCo = chiMucGoc.size ? daNhapDuoiSoKhac(chiMucGoc, tram, r) : null; // đã nhập trước đó nhưng đã đổi số phiếu
+      if (daCo) { res.dup.push({ old: daCo, now: r }); continue; }
       const force = ex && opts.forceAdd && opts.forceAdd.has(String(r.soPhieu));
       if (ex && !force) { (Math.abs(ex.kl - r.kl) < 0.5 ? res.dup : res.changed).push({ old: ex, now: r }); continue; }
       const ngay = opts.dateFixed || (basis === '2' ? (r.ngay2 || r.ngay1) : (r.ngay1 || r.ngay2)); // ngày ghi sổ: cân 1 / cân 2 / ngày tự chọn
@@ -1254,7 +1274,7 @@
     const loai = (hao, o) => { const tl = o.vao > 0 ? hao(o) / o.vao * 100 : null, bq = P.vao > 0 ? hao(P) / P.vao * 100 : null, uoc = bq != null ? o.vao * bq / 100 : null; return { hao: hao(o), tl, bq, uoc, chenh: uoc != null ? hao(o) - uoc : null }; };
     return { chon: d.chon, du: L >= 2, rows: d.chon.map((nam, j) => { const o = d.tongO[j]; return { nam, vao: o.vao, bai: loai(x => -x.kql, o), vc: loai(x => -x.hhc, o) }; }) };
   }
-  const api = { xuatBan, tauOf, parseChungThu, matchDoiTac, doiSoatLo, chotKhoLech, pairIndex, doiChieuCap, soSanhDoiTac, r2, r6, toNum, toISO, kyOf, fmt, DEFAULT_CFG, calc, thMap, effBdmt, isActive, thNxt, sumRows, pivot, bckk, nxtHT, runningBalance, validate, pairInternal, diff, parseWorkbook, toSheetsAOA, srcRow, resolve, canDoiXuatBan, canDoiTrungChuyen, capTrungChuyen, HINH_THUC, tonKho, dinhMucVanChuyen, parseCanWorkbook, canIssues, applyCanImport, recalcFromCan, guessTram, goiYSoPhieuCan, doiSoPhieuCan, doiSoPhieuHauTo, amSauNgay, ssnGiaTri, ssnGom, ssnTinh, ssnTomTat, ssnThamKhao, SSN_TOMTAT, SSN_MUA };
+  const api = { xuatBan, tauOf, parseChungThu, matchDoiTac, doiSoatLo, chotKhoLech, pairIndex, doiChieuCap, soSanhDoiTac, r2, r6, toNum, toISO, kyOf, fmt, DEFAULT_CFG, calc, thMap, effBdmt, isActive, thNxt, sumRows, pivot, bckk, nxtHT, runningBalance, validate, pairInternal, diff, parseWorkbook, toSheetsAOA, srcRow, resolve, canDoiXuatBan, canDoiTrungChuyen, capTrungChuyen, HINH_THUC, tonKho, dinhMucVanChuyen, parseCanWorkbook, canIssues, applyCanImport, recalcFromCan, guessTram, chiMucSoGoc, daNhapDuoiSoKhac, canXeChuaCo, goiYSoPhieuCan, doiSoPhieuCan, doiSoPhieuHauTo, amSauNgay, ssnGiaTri, ssnGom, ssnTinh, ssnTomTat, ssnThamKhao, SSN_TOMTAT, SSN_MUA };
   // Định mức hao hụt vận chuyển: mỗi lần bốc xếp (chở rời kho) hao cfg.haoHutVanChuyen (% BDMT), tính trên BDMT phiếu.
   // Áp dụng cho phiếu xuất TC (trung chuyển), TTXB (trung chuyển xuất bán) và phiếu xuất cho mượn (MUON_*).
   const VC_HINH_THUC = ['TC', 'TTXB', 'MUON_DN', 'MUON_QS', 'MUON_QC', 'MUON_DH'];

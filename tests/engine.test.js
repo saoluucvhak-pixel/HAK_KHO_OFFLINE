@@ -331,3 +331,42 @@ test('Đổi số phiếu của lượt cân đã nhập: kiểm tra trùng tron
   E.doiSoPhieuCan(ds, 'd', '100-C'); assert.equal(ds[3].soPhieuGoc, '100'); // đổi tiếp vẫn giữ số gốc đầu tiên
   assert.equal(E.doiSoPhieuCan(ds, 'c', '100-B').ok, true); // trạm khác nhau thì 100-B của HAKDN không trùng TS
 });
+
+test('Đổi số phiếu rồi nhập lại file cũ: không nhập đôi lượt đã đổi số; hai xe cùng số nhưng khác biển số / KL vẫn phân biệt được', () => {
+  const map = { 'Xuất bán': { loai: 'XK', hinhThuc: 'XB', kho: 'TS', dot: 'L1' } }, mkRow = (so, kl, bien) => ({ soPhieu: so, ngay1: '2026-10-01', kl, kieuCan: 'Xuất bán', nhom: 'Xuất bán', bienSo: bien }), opts = { tram: 'TS', dateBasis: 1, at: 'x' };
+  const file = [mkRow('100', 20000, '92C-1'), mkRow('100', 23000, '92C-2'), mkRow('101', 21000, '92C-3')];
+  const st = { phieu: [], canXe: [] }; E.applyCanImport(st, [file[0], file[2]], map, opts);
+  // xe thứ hai cùng số 100 nhập bằng hậu tố, rồi đổi số bản gốc sang 100-A
+  E.applyCanImport(st, E.doiSoPhieuHauTo([file[1]], ['100', '101'], new Set(['100']), '-B').rows, map, opts);
+  assert.equal(E.doiSoPhieuCan(st.canXe, st.canXe.find(t => t.bienSo === '92C-1').id, '100-A').ok, true);
+  const mt = () => st.phieu.filter(p => !p.deleted).reduce((a, p) => a + p.mt, 0);
+  assert.deepEqual(st.canXe.map(t => t.soPhieu).sort(), ['100-A', '100-B', '101']); const mt0 = mt(); assert.ok(Math.abs(mt0 - 64) < 1e-9);
+  const r = E.applyCanImport(st, file.map(x => Object.assign({}, x)), map, opts); // nhập lại đúng file ban đầu
+  assert.equal(r.added, 0); assert.equal(r.dup.length, 3); assert.equal(st.canXe.length, 3); assert.ok(Math.abs(mt() - mt0) < 1e-9);
+  // dòng mới cùng số 100 nhưng xe khác thì vẫn là phiếu mới (không bị nuốt)
+  const r2 = E.applyCanImport(st, [mkRow('100', 19000, '92C-9')], map, opts); assert.equal(r2.added, 1); assert.equal(st.canXe.length, 4);
+});
+test('Nhập dữ liệu trao đổi: lượt cân đã đổi số ở một máy không bị thêm lần nữa ở máy kia (khớp theo mã, hoặc số gốc + xe + KL)', () => {
+  const T = (id, so, extra) => Object.assign({ id, tram: 'TS', soPhieu: so, kl: 25000, bienSo: '92C-' + id, ngay: '2026-10-01' }, extra || {});
+  const maySau = [T('a', '100-A', { soPhieuGoc: '100' }), T('b', '101')]; // máy này đã đổi số 100 → 100-A
+  const mayKia = [T('a', '100'), T('b', '101'), T('c', '102'), T('c', '102')]; // máy kia còn số 100, có thêm 102 (lặp 2 lần trong file)
+  assert.deepEqual(E.canXeChuaCo(maySau, mayKia).map(t => t.id), ['c']);
+  const ngược = E.canXeChuaCo(mayKia.slice(0, 2), [T('a', '100-A', { soPhieuGoc: '100' }), T('x', '103')]); assert.deepEqual(ngược.map(t => t.id), ['x']); // cùng mã a → bỏ dù số khác
+  assert.deepEqual(E.canXeChuaCo([T('a', '100')], [T('z', '100', { soPhieuGoc: '100' }), T('y', '100-B', { soPhieuGoc: '100', bienSo: 'khác' })]).map(t => t.id), ['y']); // z trùng số 100 với phiếu đang có → bỏ (như trước); y khác mã, khác số, không khớp gì → là phiếu mới
+});
+test('Đổi số phiếu: phiếu khác bị đánh dấu trùng với phiếu này hết cờ khi phiếu này đổi sang số khác', () => {
+  const T = (id, so, extra) => Object.assign({ id, tram: 'TS', soPhieu: so, kl: 1000, bienSo: id, ngay: '2026-10-01' }, extra || {});
+  const ds = [T('a', '100'), T('d', '100', { trungVoi: 'a' }), T('e', '100', { trungVoi: 'a' })];
+  E.doiSoPhieuCan(ds, 'a', '100-A'); assert.equal(ds[1].trungVoi, 'a'); assert.equal(ds[2].trungVoi, 'a'); // d và e vẫn trùng nhau
+  E.doiSoPhieuCan(ds, 'd', '100-D'); assert.equal(ds[1].trungVoi, undefined); assert.equal(ds[2].trungVoi, undefined); // e không còn trùng ai
+});
+
+test('Đổi số khi nhập: dòng giống hệt lượt đã nhập (cùng số, biển số, KL) không bị đổi số để nhập đôi, chỉ xe khác mới được đổi', () => {
+  const map = { 'Xuất bán': { loai: 'XK', hinhThuc: 'XB', kho: 'TS', dot: 'L1' } }, mkRow = (so, kl, bien) => ({ soPhieu: so, ngay1: '2026-10-01', kl, kieuCan: 'Xuất bán', nhom: 'Xuất bán', bienSo: bien }), opts = { tram: 'TS', dateBasis: 1, at: 'x' };
+  const st = { phieu: [], canXe: [] }; E.applyCanImport(st, [mkRow('100', 20000, '92C-1'), mkRow('101', 21000, '92C-3')], map, opts);
+  const file = [mkRow('100', 20000, '92C-1'), mkRow('100', 23000, '92C-2'), mkRow('101', 21000, '92C-3')];
+  const kq = E.doiSoPhieuHauTo(file, st.canXe.map(t => t.soPhieu), new Set(['100', '101']), '-B', st.canXe);
+  assert.deepEqual(kq.doi, [{ cu: '100', moi: '100-B' }]); assert.equal(kq.rows[0].soPhieu, '100'); assert.equal(kq.rows[2].soPhieu, '101');
+  const r = E.applyCanImport(st, kq.rows, map, opts); assert.equal(r.added, 1); assert.equal(r.dup.length, 2); assert.equal(st.canXe.length, 3);
+  assert.ok(Math.abs(st.phieu.filter(p => !p.deleted).reduce((a, p) => a + p.mt, 0) - 64) < 1e-9);
+});
