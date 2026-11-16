@@ -93,3 +93,59 @@ test('Nhập phiếu cân: số phiếu dùng lại cho xe / giờ khác KHÔNG 
   assert.ok(!E.cungLuotCan(a, Object.assign({}, a, { gio1: '09:00' })));
   assert.ok(!E.cungLuotCan(a, Object.assign({}, a, { kl: 21000 })));
 });
+
+// ===== Vá 3.1.67: bảo toàn chứng từ, khóa, nháp / ghi sổ, xuất vượt tồn cộng dồn =====
+const ctxOf = o => Object.assign({}, o);
+const rs = L => R(L).list;
+test('Hủy: thiếu vế hoặc hai vế khác trạng thái → dừng, báo cần đối soát', () => {
+  const f = F(), ma = E.dcamMa(f), L = ghi(base(), f);
+  const thieu = L.filter(p => p.id !== E.dcamIdG(ma)); const r1 = E.dcamHuyAnToan(thieu, ma, 'x', {}, {}); assert.ok(!r1.ok && /đối soát/.test(r1.errs[0]));
+  const lech = L.map(p => p.id.endsWith('-G') ? Object.assign({}, p, { trangThai: 'NHAP' }) : p); const r2 = E.dcamHuyAnToan(lech, ma, 'x', {}, {}); assert.ok(!r2.ok && /đối soát/.test(r2.errs[0]));
+  const r3 = E.dcamGhiAnToan(lech, rs(lech), [], f, ma, 'THUC_TE', {}, {}); assert.ok(!r3.ok && /đối soát/.test(r3.errs[0]));
+});
+test('Hủy cả cặp qua luồng chung; vế ở lô đóng / kỳ khóa chặn cả chứng từ và nêu kho, lô, ngày', () => {
+  const f = F(), ma = E.dcamMa(f), L = ghi(base(), f);
+  const r = E.dcamHuyAnToan(L, ma, 'nhập nhầm', { by: 'u', at: 't' }, {}); assert.ok(r.ok); assert.ok(r.list.filter(E.dcamIsVe).every(p => p.deleted)); assert.deepEqual(ton(r.list, 'A'), [0, -5]);
+  const k = E.dcamHuyAnToan(L, ma, 'x', {}, { loDong: lo => lo === 'L1' }); assert.ok(!k.ok); assert.ok(k.errs.some(e => /kho A, lô L1, ngày 2026-01-10/.test(e))); assert.ok(k.errs.some(e => /kho B/.test(e)));
+  assert.ok(!E.dcamHuyAnToan(L, ma, 'x', {}, { daKhoa: d => d <= '2026-01-31' }).ok);
+  assert.ok(!E.dcamHuyAnToan(L, ma, '', {}, {}).ok, 'cần lý do');
+});
+test('Sửa vế từ lô đã đóng sang lô mở bị chặn; kiểm cả vế cũ và vế mới', () => {
+  const f = F({ loNhan: 'L1', loGiam: 'L1' }), ma = E.dcamMa(f), L = ghi(base(), f);
+  const loDong = lo => lo === 'L1', sua = Object.assign({}, f, { loNhan: 'L2', loGiam: 'L2' });
+  const r = E.dcamGhiAnToan(L, rs(L), [], sua, ma, 'THUC_TE', {}, { loDong, loTonTai: () => true }); assert.ok(!r.ok); assert.ok(r.errs.some(e => /Vế hiện có/.test(e) && /lô L1/.test(e)) && r.errs.some(e => /Lô L2|L2/.test(e) === false));
+  const r2 = E.dcamGhiAnToan(base(), rs(base()), [], F({ loGiam: 'L1' }), 'DCAMX', 'THUC_TE', {}, { loDong, loTonTai: () => true }); assert.ok(!r2.ok && r2.errs.some(e => /Lô L1.*đã đóng/.test(e)));
+});
+test('Nháp: lưu được khi chưa biết kho / lô đối ứng, không ảnh hưởng tồn, không báo lỗi toàn vẹn', () => {
+  const f = { ngay: '2026-01-10', khoNhan: 'A', khoGiam: '', loNhan: '', loGiam: '', kg: '', lyDo: '', chungTu: '' }, ma = 'DCAMNHAP1', L = base();
+  const r = E.dcamGhiAnToan(L, rs(L), [], f, ma, 'NHAP', {}, {}); assert.ok(r.ok, JSON.stringify(r.errs));
+  assert.deepEqual(ton(r.list, 'A'), [0, -5]); assert.deepEqual(ton(r.list, 'B'), [0, 5]); assert.deepEqual(E.dcamToanVen(r.list), []);
+  const g = E.dcamGhiAnToan(r.list, rs(r.list), [], f, ma, 'THUC_TE', {}, {}); assert.ok(!g.ok, 'ghi sổ thiếu thông tin bị chặn'); assert.deepEqual(ton(r.list, 'A'), [0, -5]);
+  const f2 = F({ ma }), g2 = E.dcamGhiAnToan(r.list, rs(r.list), [], f2, ma, 'THUC_TE', {}, {}); assert.ok(g2.ok, JSON.stringify(g2.errs)); assert.deepEqual(ton(g2.list, 'A'), [0, 0]); assert.equal(g2.list.filter(E.dcamIsVe).length, 2);
+});
+test('Chứng từ đã ghi sổ không bị Lưu nháp đưa về Nháp; hủy rồi không sửa lại', () => {
+  const f = F(), ma = E.dcamMa(f), L = ghi(base(), f);
+  const r = E.dcamGhiAnToan(L, rs(L), [], f, ma, 'NHAP', {}, {}); assert.ok(!r.ok && /không đưa về Nháp/.test(r.errs[0])); assert.deepEqual(ton(L, 'A'), [0, 0]);
+  const h = E.dcamHuyAnToan(L, ma, 'x', {}, {}).list; assert.ok(!E.dcamGhiAnToan(h, rs(h), [], f, ma, 'THUC_TE', {}, {}).ok);
+});
+test('Mã mới duy nhất; ghi lại cùng mã & cùng nội dung cho đúng một chứng từ', () => {
+  assert.notEqual(E.dcamMaMoi(), E.dcamMaMoi()); const ma = E.dcamMaMoi(), f = F();
+  let L = base(); for (let i = 0; i < 3; i++) { const r = E.dcamGhiAnToan(L, rs(L), [], f, ma, 'THUC_TE', {}, {}); assert.ok(r.ok, JSON.stringify(r.errs)); L = r.list; }
+  assert.equal(L.filter(E.dcamIsVe).length, 2); assert.equal(L.length, base().length + 2);
+});
+test('Xuất vượt tồn cộng dồn: từng dòng đủ tồn nhưng tổng lượt nhập vượt', () => {
+  const truoc = [P({ id: 'n', kho: 'A', ngay: '2026-01-01', loai: 'TT', hinhThuc: 'NK', mt: 100, doKho: 0.5 })];
+  const x = (id, mt) => P({ id, kho: 'A', ngay: '2026-01-05', loai: 'XK', hinhThuc: 'XB', mt, doKhoTheo: 'TAY', doKho: 0.5 });
+  const sau = truoc.concat([x('x1', 60), x('x2', 60.123)]);
+  const v = E.xuatVuotCongDon(truoc, sau, []); assert.equal(v.length, 1); assert.equal(v[0].kho, 'A'); assert.equal(v[0].ngay, '2026-01-05'); assert.ok(Math.abs(v[0].vuot - 20.123) < 1e-9, 'chính xác đến kg: ' + v[0].vuot);
+  assert.deepEqual(E.xuatVuotCongDon(truoc, truoc.concat([x('y', 100)]), []), [], 'vừa đủ thì không vượt');
+  // phiếu lùi ngày làm ngày sau thiếu hàng
+  const t2 = truoc.concat([P({ id: 'z', kho: 'A', ngay: '2026-01-10', loai: 'XK', hinhThuc: 'XB', mt: 90, doKhoTheo: 'TAY', doKho: 0.5 })]);
+  const v2 = E.xuatVuotCongDon(t2, t2.concat([x('l', 20)]), []); assert.equal(v2.length, 1); assert.equal(v2[0].ngay, '2026-01-10'); assert.ok(Math.abs(v2[0].vuot - 10) < 1e-9);
+  // đã âm từ trước và không tệ thêm → không báo
+  const t3 = [P({ id: 'q', kho: 'A', ngay: '2026-01-02', loai: 'XK', hinhThuc: 'XB', mt: 5, doKhoTheo: 'TAY', doKho: 0.5 })]; assert.deepEqual(E.xuatVuotCongDon(t3, t3.concat([P(Object.assign({}, { id: 'r', kho: 'B', ngay: '2026-01-03', loai: 'TT', hinhThuc: 'NK', mt: 1, doKho: 0.5 }))]), []), []);
+});
+test('Hồi quy: kho tồn 0, xuất 13.000 kg tươi độ khô 50% → sổ −13 MT / −6,5 BDMT và đối soát lô cùng số', () => {
+  const L = [P({ id: 'x', kho: 'A', ngay: '2026-01-05', loai: 'XK', hinhThuc: 'XB', mt: 13, doKhoTheo: 'TAY', doKho: 0.5 })]; assert.deepEqual(ton(L, 'A'), [-13, -6.5]);
+  const d = E.doiSoatLo(R(L), [])[0]; assert.equal(d.debt, 13); assert.equal(d.debtBD, 6.5); assert.equal(d.soMT, -13); assert.equal(d.soBD, -6.5);
+});

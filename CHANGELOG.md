@@ -10,6 +10,10 @@
 - Sửa: **Bảng kê tồn theo phiếu nhập** hiện cả BDMT xuất vượt tồn chờ bù, BDMT dư và dòng tồn theo sổ kho để đối chiếu; **Bảng tổng hợp phiếu cân** tách theo kho nhận và tính bằng kg (không làm tròn tấn).
 - Sửa: xóa phiếu cân thuộc kỳ đã khóa sổ bị chặn kể cả khi chưa ghi sang phiếu kho; sửa phiếu cặp mà phiếu đối ứng đã khóa / lô đã đóng bị chặn thay vì lệch ngầm; khôi phục phiếu kho từ phiếu cân phải còn đủ phiếu cân nguồn (nối lại liên kết) và không ở kỳ khóa / lô đóng.
 - Sửa: đóng lô chặn khi còn phiếu của lô có ngày sau ngày kiểm kê hoặc còn phiếu điều chỉnh âm kho nháp, nêu rõ kho / chứng từ.
+- Vá điều chỉnh âm kho: không hủy / đảo riêng một vế (gỡ khỏi menu chuột phải và chặn trong hàm xử lý); mọi ghi / sửa / hủy đi qua luồng dùng chung trong engine, kiểm cặp vế theo mã chứng từ (thiếu vế / khác trạng thái thì dừng và báo cần đối soát), kiểm khóa sổ / lô đóng của cả vế cũ lẫn vế mới (không sửa lô đóng sang lô mở); phiếu đã ghi sổ không bị Lưu nháp đưa về Nháp; nháp lưu được khi chưa có kho / lô đối ứng và không ảnh hưởng tồn; mã chứng từ cấp một lần khi mở form nên Lưu nhiều lần / thử lại chỉ ra một chứng từ; số dư đổi sau xem trước thì phải tick xác nhận lại.
+- Vá nhập phiếu cân: mô phỏng cả lượt nhập (phiếu mới, phiếu kho cộng thêm, phiếu cũ bị thay, vế trung chuyển) và kiểm xuất vượt tồn cộng dồn theo kho / ngày tới kg; cấu hình Chặn thì không ghi gì và nêu kho, ngày, kg vượt; Cảnh báo thì hỏi, Huỷ không ghi.
+- Vá Bảng kê tồn theo phiếu nhập: cùng công thức với bộ đối soát tồn theo lô (xuất vượt chưa bù cả MT và BDMT, BDMT dư, BDMT tạm), có dòng Tồn theo Sổ kho và dòng lệch, hiện kg tươi / kg khô (VD xuất 13.000 kg độ khô 50% khi kho 0: −13.000 kg tươi / −6.500 kg khô ở cả sổ và bảng kê).
+- Vá đóng lô: tồn sổ tính đến đúng ngày kiểm kê, tự tính lại khi đổi ngày và khi bấm Đóng lô (cùng số cho bảng xem trước và phiếu kết quả lô); phiếu của lô sau ngày kiểm kê được liệt kê (mã phiếu, ngày, kho) và chặn đóng; kết quả lô ghi chú phần đã điều chỉnh bằng DCAM để không ghi hai lần.
 - Đồng bộ bộ lọc thông minh theo repo gốc (chống ghi đè kho bộ lọc đã lưu bị lỗi).
 
 ## 3.1.66

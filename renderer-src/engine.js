@@ -1309,7 +1309,9 @@
   const dcamIdN = ma => 'DCAM-' + ma + '-N', dcamIdG = ma => 'DCAM-' + ma + '-G';
   const dcamNorm = s => String(s == null ? '' : s).trim().replace(/\s+/g, ' ').toUpperCase();
   const dcamIsVe = p => p && p.nguon === 'DCAM' && p.dcamId;
-  // Mã chứng từ ổn định theo nội dung (ngày + cặp kho + chứng từ tham chiếu): bấm Lưu hai lần ra cùng một mã → không tạo cặp thứ hai.
+  // Mã chứng từ MỚI cho một phiếu (cấp một lần khi mở form; bấm Lưu nhiều lần / thử lại dùng lại mã này nên ra đúng một chứng từ).
+  const dcamMaMoi = (now) => { const d = (now ? new Date(now) : new Date()); return 'DCAM' + d.toISOString().slice(0, 10).replace(/-/g, '') + '-' + Math.random().toString(36).slice(2, 8).toUpperCase(); };
+  // (cũ) Mã chứng từ ổn định theo nội dung (ngày + cặp kho + chứng từ tham chiếu): bấm Lưu hai lần ra cùng một mã → không tạo cặp thứ hai.
   function dcamMa(f) { const k = [f.ngay, dcamNorm(f.khoNhan), dcamNorm(f.khoGiam), dcamNorm(f.chungTu)].join('|'); let h = 5381; for (let i = 0; i < k.length; i++) h = ((h << 5) + h + k.charCodeAt(i)) >>> 0; return 'DCAM' + String(f.ngay || '').replace(/-/g, '') + '-' + h.toString(36).toUpperCase(); }
   // Các vế của một chứng từ (đang hiệu lực hoặc không, theo cờ onlyActive)
   function dcamCacVe(list, ma, onlyActive) { return list.filter(p => dcamIsVe(p) && p.dcamId === ma && (!onlyActive || isActive(p))); }
@@ -1323,9 +1325,10 @@
     const tan = dcamTan(f.kg), ma = f.ma || dcamMa(f);
     const bad = (code, msg) => errs.push({ code, msg });
     if (!f.ngay || !/^\d{4}-\d{2}-\d{2}$/.test(f.ngay)) bad('NGAY', 'Chưa chọn ngày ghi sổ.');
-    if (!f.khoNhan || !f.khoGiam) bad('KHO', 'Chọn đủ kho nhận (đang âm BDMT) và kho giảm (đang dương BDMT).');
-    else if (f.khoNhan === f.khoGiam) bad('KHO_TRUNG', 'Kho nhận và kho giảm phải là hai kho khác nhau.');
-    if (!Number.isFinite(tan) || !(tan > 0)) bad('KG', 'Số kg khô phải là số hữu hạn lớn hơn 0.');
+    // Nháp có thể còn thiếu kho / lô / kg (chưa biết kho đối ứng); chỉ khi ghi sổ mới bắt buộc đủ. Nháp không sinh ảnh hưởng tồn.
+    if (ghiSo && (!f.khoNhan || !f.khoGiam)) bad('KHO', 'Chọn đủ kho nhận (đang âm BDMT) và kho giảm (đang dương BDMT).');
+    else if (f.khoNhan && f.khoNhan === f.khoGiam) bad('KHO_TRUNG', 'Kho nhận và kho giảm phải là hai kho khác nhau.');
+    if ((ghiSo || f.kg !== '' && f.kg != null) && (!Number.isFinite(tan) || !(tan > 0))) bad('KG', 'Số kg khô phải là số hữu hạn lớn hơn 0.');
     if (ghiSo) { if (!String(f.lyDo || '').trim()) bad('LY_DO', 'Chưa nhập lý do điều chỉnh.'); if (!String(f.chungTu || '').trim()) bad('CHUNG_TU', 'Chưa nhập chứng từ tham chiếu (căn cứ chênh quy đổi).'); }
     const mk = kho => ({ kho, truoc: 0, dc: 0, sau: 0, mtTruoc: 0, mtSau: 0 });
     const nhan = mk(f.khoNhan), giam = mk(f.khoGiam);
@@ -1346,13 +1349,74 @@
       if (b.mt < -1e-9) warns.push(`Kho ${f.khoGiam} còn âm MT ${E_fmtKg(-b.mt)} kg – điều chỉnh BDMT không sửa được MT âm.`);
       // khóa sổ / lô đóng – dừng cả chứng từ, nêu rõ kho / lô / ngày chặn
       if (ctx.daKhoa && ctx.daKhoa(f.ngay)) bad('KHOA_SO', `Ngày ${f.ngay} thuộc kỳ đã khóa sổ (chặn cả hai vế: kho ${f.khoNhan} và kho ${f.khoGiam}).`);
-      [[f.khoNhan, f.loNhan, 'nhận'], [f.khoGiam, f.loGiam, 'giảm']].forEach(([k, lo, vt]) => { if (!lo) bad('LO', `Chưa chọn lô cho vế ${vt} (kho ${k}).`); else { if (ctx.loTonTai && !ctx.loTonTai(lo)) bad('LO_KHONG_CO', `Lô ${lo} (vế ${vt}, kho ${k}) không tồn tại.`); else if (ctx.loDong && ctx.loDong(lo)) bad('LO_DONG', `Lô ${lo} (vế ${vt}, kho ${k}, ngày ${f.ngay}) đã đóng – mở lại lô trước khi điều chỉnh.`); } });
+      [[f.khoNhan, f.loNhan, 'nhận'], [f.khoGiam, f.loGiam, 'giảm']].forEach(([k, lo, vt]) => { if (!lo && !ghiSo) return; if (!lo) bad('LO', `Chưa chọn lô cho vế ${vt} (kho ${k}).`); else { if (ctx.loTonTai && !ctx.loTonTai(lo)) bad('LO_KHONG_CO', `Lô ${lo} (vế ${vt}, kho ${k}) không tồn tại.`); else if (ctx.loDong && ctx.loDong(lo)) bad('LO_DONG', `Lô ${lo} (vế ${vt}, kho ${k}, ngày ${f.ngay}) đã đóng – mở lại lô trước khi điều chỉnh.`); } });
       // đối chiếu chênh đã xử lý
       const dx = dcamDaXuLy(list, f, ma); dx.chan.forEach(m => bad('DA_XU_LY', m)); dx.xem.forEach(m => review.push(m));
     }
     const sig = [f.ngay, f.khoNhan, f.khoGiam, nhan.truoc, giam.truoc, nhan.mtTruoc, giam.mtTruoc, Number.isFinite(tan) ? tan : ''].join('|');
     if (ghiSo && ctx.sigXem != null && ctx.sigXem !== sig) bad('SO_DU_DOI', 'Số dư hai kho đã thay đổi so với bảng xem trước – kiểm tra lại bảng rồi xác nhận lại trước khi ghi sổ.');
     return { ok: !errs.length, errs, warns, review, tan, kg: dcamKg(tan), nhan, giam, sig, ma };
+  }
+
+  // Đối soát cặp vế theo mã chứng từ chung: trả thông báo nếu thiếu / thừa vế hoặc trạng thái hai vế không khớp, ngược lại null.
+  function dcamDoiSoatCap(list, ma) {
+    const vs = list.filter(p => dcamIsVe(p) && p.dcamId === ma); if (!vs.length) return null;
+    const n = vs.filter(p => p.loai === 'TT'), g = vs.filter(p => p.loai === 'XK');
+    if (n.length !== 1 || g.length !== 1) return `Chứng từ ${ma} có ${n.length} vế nhận và ${g.length} vế giảm (phải đúng 1 + 1) – cần đối soát chứng từ, đã dừng thao tác.`;
+    const st = p => (p.trangThai || 'THUC_TE') + (p.deleted ? '/HUY' : '');
+    if (st(n[0]) !== st(g[0])) return `Hai vế của chứng từ ${ma} khác trạng thái (${st(n[0])} / ${st(g[0])}) – cần đối soát chứng từ, đã dừng thao tác.`;
+    return null;
+  }
+  // Mô tả vướng khóa sổ / lô đóng của một vế
+  const dcamVuong = (v, ctx) => (ctx.daKhoa && ctx.daKhoa(v.ngay) ? `kho ${v.kho}, lô ${v.dot || '(chưa chọn)'}, ngày ${v.ngay} thuộc kỳ đã khóa sổ` : ctx.loDong && v.dot && ctx.loDong(v.dot) ? `kho ${v.kho}, lô ${v.dot}, ngày ${v.ngay}: lô đã đóng` : null);
+  // Kiểm khóa cho thao tác lên chứng từ: các vế ĐANG GHI SỔ hiện có (kể cả khi chuyển sang lô khác) và các vế mới (f).
+  function dcamChanKhoa(list, ma, f, ctx) {
+    const out = [];
+    dcamCacVe(list, ma, true).forEach(v => { const m = dcamVuong(v, ctx); if (m) out.push(`Vế hiện có – ${m}.`); });
+    if (f && f.ngay) [{ kho: f.khoNhan, dot: f.loNhan }, { kho: f.khoGiam, dot: f.loGiam }].forEach(v => { if (!v.kho && !v.dot) return; const m = dcamVuong(Object.assign({ ngay: f.ngay }, v), ctx); if (m) out.push(`Vế mới – ${m}.`); });
+    return out;
+  }
+  // Ghi / sửa chứng từ trong MỘT lần thay đổi danh sách; mọi kiểm tra bắt buộc nằm ở đây (không chỉ ở giao diện).
+  // raw: danh sách phiếu gốc (ghi); resolved: danh sách đã tính (dùng cho tồn). Trả {ok, list, errs, kq}.
+  function dcamGhiAnToan(raw, resolved, tieuHao, f, ma, trangThai, meta, ctx) {
+    ctx = ctx || {}; const errs = [], ghiSo = trangThai === 'THUC_TE';
+    if (trangThai !== 'THUC_TE' && trangThai !== 'NHAP') return { ok: false, errs: ['Trạng thái chứng từ không hợp lệ.'], list: raw };
+    const dc = dcamDoiSoatCap(raw, ma); if (dc) return { ok: false, errs: [dc], list: raw };
+    const cu = dcamCacVe(raw, ma, false), daGhi = cu.some(p => !p.deleted && isActive(p)), daHuy = cu.length && cu.every(p => p.deleted);
+    if (daHuy) return { ok: false, errs: [`Chứng từ ${ma} đã hủy – không sửa lại; lập chứng từ mới.`], list: raw };
+    if (daGhi && !ghiSo) return { ok: false, errs: [`Chứng từ ${ma} đã ghi sổ – không đưa về Nháp. Sửa bằng cập nhật chứng từ đã ghi hoặc hủy cả cặp.`], list: raw };
+    if (daGhi || ghiSo) dcamChanKhoa(raw, ma, null, ctx).forEach(m => errs.push(m)); // vế mới do dcamKiemTra kiểm (khóa sổ / lô đóng kèm kho, lô, ngày) // nháp thuần túy chưa ảnh hưởng tồn nên không bị khóa chặn
+    const kq = dcamKiemTra(resolved, tieuHao, Object.assign({}, f, { ma }), Object.assign({}, ctx, { mode: ghiSo ? 'GHI_SO' : 'NHAP' }));
+    kq.errs.forEach(e => { if (!errs.includes(e.msg)) errs.push(e.msg); });
+    if (errs.length) return { ok: false, errs, list: raw, kq };
+    return { ok: true, errs: [], list: dcamGhi(raw, f, ma, trangThai, meta), kq };
+  }
+  // Hủy cả cặp (đánh dấu deleted): kiểm lại khóa sổ / lô đóng của CẢ HAI vế ngay trước khi ghi.
+  function dcamHuyAnToan(raw, ma, lyDo, meta, ctx) {
+    ctx = ctx || {}; const cu = dcamCacVe(raw, ma, false);
+    if (!cu.length) return { ok: false, errs: [`Không tìm thấy chứng từ ${ma}.`], list: raw };
+    const dc = dcamDoiSoatCap(raw, ma); if (dc) return { ok: false, errs: [dc], list: raw };
+    if (cu.every(p => p.deleted)) return { ok: true, errs: [], list: raw, khongDoi: true };
+    const errs = []; cu.forEach(v => { const m = dcamVuong(v, ctx); if (m) errs.push(`Vế ${v.loai === 'TT' ? 'nhận' : 'giảm'} – ${m}.`); });
+    if (!String(lyDo || '').trim()) errs.push('Chưa nhập lý do hủy.');
+    if (errs.length) return { ok: false, errs, list: raw };
+    return { ok: true, errs: [], list: dcamHuy(raw, ma, lyDo, meta) };
+  }
+  // Xuất vượt tồn cộng dồn của MỘT lượt thay đổi (nhập phiếu cân…): so danh sách trước / sau, chỉ xét kho có phiếu xuất mới hoặc tăng.
+  // Trả các điểm tồn MT bị âm THÊM so với trước (kg chính xác): [{kho, ngay, ton (MT sau), truoc (MT trước), vuot (MT âm thêm)}].
+  function xuatVuotCongDon(truoc, sau, tieuHao) {
+    const tm = new Map(truoc.map(p => [p.id, p])), minNgay = new Map();
+    sau.forEach(p => {
+      if (p.loai !== 'XK' || !isActive(p) || p.nguon === 'DAO' || !(p.mt > 0)) return; const o = tm.get(p.id);
+      if (o && isActive(o) && o.kho === p.kho && o.ngay === p.ngay && nz(p.mt) <= nz(o.mt) + 1e-9) return;
+      const m = o && isActive(o) && o.kho === p.kho && o.ngay < p.ngay ? o.ngay : p.ngay; if (!minNgay.has(p.kho) || m < minNgay.get(p.kho)) minNgay.set(p.kho, m);
+    });
+    const out = [], ser = (L, kho) => { const s = runningBalance(L.filter(p => p.kho === kho), tieuHao)[0]; return s ? s.series : []; };
+    for (const [kho, d0] of minNgay) {
+      const a = ser(truoc, kho), b = ser(sau, kho), at = ng => { let v = 0; for (const x of a) { if (x.ngay <= ng) v = x.mt; else break; } return v; };
+      for (const x of b) { if (x.ngay < d0 || !(x.mt < -0.0005)) continue; const t = at(x.ngay), base = Math.min(t, 0), them = base - x.mt; if (them > 0.0005) { out.push({ kho, ngay: x.ngay, ton: x.mt, truoc: t, vuot: them }); break; } }
+    }
+    return out;
   }
   function E_fmtKg(t) { return fmt(dcamKg(t), 3); }
   // Chênh đã được xử lý trước đó: cùng chứng từ tham chiếu đã có phiếu điều chỉnh hiệu lực → chặn; cùng cặp kho cùng ngày → báo xem xét.
@@ -1392,6 +1456,7 @@
     list.filter(p => dcamIsVe(p) && !p.deleted).forEach(p => { (g.get(p.dcamId) || g.set(p.dcamId, []).get(p.dcamId)).push(p); });
     for (const [ma, vs] of g) {
       const n = vs.filter(p => p.loai === 'TT'), x = vs.filter(p => p.loai === 'XK');
+      if (vs.every(p => !isActive(p))) { if (n.length > 1 || x.length > 1) out.push({ ma, id: vs[0].id, msg: `Nháp ${ma} có ${n.length} vế nhập và ${x.length} vế xuất.` }); continue; } // nháp: không ảnh hưởng tồn
       if (n.length !== 1 || x.length !== 1) { out.push({ ma, id: vs[0].id, msg: `Chứng từ điều chỉnh âm kho ${ma} có ${n.length} vế nhập và ${x.length} vế xuất (phải đúng 1 + 1).` }); continue; }
       const a = n[0], b = x[0];
       if (isActive(a) !== isActive(b)) out.push({ ma, id: a.id, msg: `Hai vế của ${ma} khác trạng thái (một vế ghi sổ, một vế chưa).` });
@@ -1408,7 +1473,7 @@
     return [...g.values()].sort((a, b) => b.ngay.localeCompare(a.ngay) || b.ma.localeCompare(a.ma));
   }
 
-  const api = { cungLuotCan, dcamTan, dcamKg, dcamMa, dcamIdN, dcamIdG, dcamIsVe, dcamCacVe, dcamTon, dcamKiemTra, dcamDaXuLy, dcamDungVe, dcamGhi, dcamHuy, dcamToanVen, dcamDanhSach, DCAM_HT, xuatBan, tauOf, parseChungThu, matchDoiTac, doiSoatLo, chotKhoLech, pairIndex, doiChieuCap, soSanhDoiTac, r2, r6, toNum, toISO, kyOf, fmt, DEFAULT_CFG, calc, thMap, effBdmt, isActive, thNxt, sumRows, pivot, bckk, nxtHT, runningBalance, validate, pairInternal, diff, parseWorkbook, toSheetsAOA, srcRow, resolve, canDoiXuatBan, canDoiTrungChuyen, capTrungChuyen, HINH_THUC, tonKho, dinhMucVanChuyen, parseCanWorkbook, canIssues, applyCanImport, recalcFromCan, guessTram, keHoachDoiSoHauTo, chiMucSoGoc, daNhapDuoiSoKhac, canXeChuaCo, goiYSoPhieuCan, doiSoPhieuCan, doiSoPhieuHauTo, amSauNgay, ssnGiaTri, ssnGom, ssnTinh, ssnTomTat, ssnThamKhao, SSN_TOMTAT, SSN_MUA };
+  const api = { dcamMaMoi, dcamDoiSoatCap, dcamChanKhoa, dcamGhiAnToan, dcamHuyAnToan, xuatVuotCongDon, cungLuotCan, dcamTan, dcamKg, dcamMa, dcamIdN, dcamIdG, dcamIsVe, dcamCacVe, dcamTon, dcamKiemTra, dcamDaXuLy, dcamDungVe, dcamGhi, dcamHuy, dcamToanVen, dcamDanhSach, DCAM_HT, xuatBan, tauOf, parseChungThu, matchDoiTac, doiSoatLo, chotKhoLech, pairIndex, doiChieuCap, soSanhDoiTac, r2, r6, toNum, toISO, kyOf, fmt, DEFAULT_CFG, calc, thMap, effBdmt, isActive, thNxt, sumRows, pivot, bckk, nxtHT, runningBalance, validate, pairInternal, diff, parseWorkbook, toSheetsAOA, srcRow, resolve, canDoiXuatBan, canDoiTrungChuyen, capTrungChuyen, HINH_THUC, tonKho, dinhMucVanChuyen, parseCanWorkbook, canIssues, applyCanImport, recalcFromCan, guessTram, keHoachDoiSoHauTo, chiMucSoGoc, daNhapDuoiSoKhac, canXeChuaCo, goiYSoPhieuCan, doiSoPhieuCan, doiSoPhieuHauTo, amSauNgay, ssnGiaTri, ssnGom, ssnTinh, ssnTomTat, ssnThamKhao, SSN_TOMTAT, SSN_MUA };
   // Định mức hao hụt vận chuyển: mỗi lần bốc xếp (chở rời kho) hao cfg.haoHutVanChuyen (% BDMT), tính trên BDMT phiếu.
   // Áp dụng cho phiếu xuất TC (trung chuyển), TTXB (trung chuyển xuất bán) và phiếu xuất cho mượn (MUON_*).
   const VC_HINH_THUC = ['TC', 'TTXB', 'MUON_DN', 'MUON_QS', 'MUON_QC', 'MUON_DH'];
