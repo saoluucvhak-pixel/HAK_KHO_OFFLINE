@@ -1,5 +1,8 @@
 # CHANGELOG
 
+## 3.1.65
+- Mới: **Thêm hậu tố cho nhiều phiếu cân cùng lúc** – ở màn Phiếu cân tích chọn các phiếu rồi bấm **Thêm hậu tố cho X phiếu đã chọn**: nhập hậu tố (mặc định -B), xem trước số cũ → số mới (cập nhật ngay khi gõ), bấm Đổi số. Trùng số phiếu khác của cùng trạm thì tự thêm 2, 3… (12345-B2); hai phiếu cùng số trong một lần chọn ra hai số khác nhau. Giữ số gốc, một dòng Nhật ký cho cả lần đổi, hoàn tác (Ctrl+Z) được một lần; kỳ khóa sổ / lô đã đóng phải ghi lý do; chặn khi xem tệp lưu trữ. MT / BDMT không đổi.
+
 ## 3.1.64
 Rà kỹ tính năng đổi số phiếu cân (3.1.62 – 3.1.63), sửa các lỗi tìm được:
 - Sửa: **nhập lại file cân cũ sau khi đã đổi số** làm nhập đôi lượt cân đã đổi số (app chỉ nhận ra theo số phiếu hiện tại). Nay nhận ra theo số gốc + biển số + KL và tự bỏ qua, không hỏi lại; xe khác cùng số vẫn là phiếu mới.

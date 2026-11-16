@@ -370,3 +370,17 @@ test('Đổi số khi nhập: dòng giống hệt lượt đã nhập (cùng s�
   const r = E.applyCanImport(st, kq.rows, map, opts); assert.equal(r.added, 1); assert.equal(r.dup.length, 2); assert.equal(st.canXe.length, 3);
   assert.ok(Math.abs(st.phieu.filter(p => !p.deleted).reduce((a, p) => a + p.mt, 0) - 64) < 1e-9);
 });
+
+test('Thêm hậu tố hàng loạt cho phiếu cân đã nhập: kế hoạch không trùng, không sửa dữ liệu, áp dụng giữ số gốc', () => {
+  const T = (id, tram, so) => ({ id, tram, soPhieu: so, kl: 1000, bienSo: id, ngay: '2026-10-01' });
+  const ds = [T('a', 'TS', '100'), T('b', 'TS', '101'), T('c', 'TS', '100-B'), T('d', 'HAKDN', '100'), T('e', 'TS', 'x'.repeat(39))];
+  const snap = JSON.stringify(ds), kh = E.keHoachDoiSoHauTo(ds, ['a', 'b', 'd'], ' -B ');
+  assert.equal(JSON.stringify(ds), snap); assert.equal(kh.loi, '');
+  assert.deepEqual(kh.plan.map(x => x.moi), ['100-B2', '101-B', '100-B']); // a: 100-B đã có (phiếu c) → 100-B2; d ở trạm khác nên dùng được 100-B
+  kh.plan.forEach(x => assert.equal(E.doiSoPhieuCan(ds, x.id, x.moi).ok, true));
+  assert.deepEqual(ds.map(t => t.soPhieu), ['100-B2', '101-B', '100-B', '100-B', 'x'.repeat(39)]); assert.equal(ds[0].soPhieuGoc, '100');
+  assert.equal(new Set(ds.filter(t => t.tram === 'TS').map(t => t.soPhieu)).size, 4);
+  assert.match(E.keHoachDoiSoHauTo(ds, ['a'], '').loi, /hậu tố/); assert.match(E.keHoachDoiSoHauTo(ds, [], '-B').loi, /Chưa chọn/); assert.match(E.keHoachDoiSoHauTo(ds, ['e'], '-BB').loi, /40 ký tự/);
+  // hai phiếu cùng số trong một lần chọn → hai số mới khác nhau
+  const trung = [T('p', 'TS', '7'), T('q', 'TS', '7')]; assert.deepEqual(E.keHoachDoiSoHauTo(trung, ['p', 'q'], '-A').plan.map(x => x.moi), ['7-A', '7-A2']);
+});
