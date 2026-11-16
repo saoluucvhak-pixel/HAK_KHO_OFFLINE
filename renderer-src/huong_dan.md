@@ -100,6 +100,8 @@ Mỗi ngày, xuất file **báo cáo xe đã cân** từ phần mềm của 2 tr
    - **Hình thức**, **Kho**, **kho đến** (nếu trung chuyển), **Lô**.
 6. Bấm **Nhập vào kho**. Lựa chọn được nhớ cho lần sau.
 
+**Số phiếu cân trùng:** nếu trạm cân dùng lại số phiếu (VD phiếu xuất), hộp thoại báo trùng cho chọn **Thay phiếu cũ**, **Nhập thêm** (đánh dấu cảnh báo) hoặc **Đổi số phiếu** – thêm hậu tố phía sau (VD 12345 → 12345-B, trùng nữa thì -B2…). Tích các dòng cần đổi, nhập hậu tố rồi bấm Nhập; số gốc được ghi trong Nhật ký.
+
 | Tình huống | Cách xử lý |
 | --- | --- |
 | File có phiếu trùng số với phiếu đã nhập | Bảng cảnh báo từng phiếu. Mặc định **bỏ qua**; tích phiếu muốn nhập rồi chọn **Thay phiếu cũ** hoặc **Nhập thêm, giữ cả hai** |

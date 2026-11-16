@@ -1,5 +1,8 @@
 # CHANGELOG
 
+## 3.1.62
+- Mới: **Nhập phiếu cân trùng số** – ngoài Thay phiếu cũ / Nhập thêm, có lựa chọn **Đổi số phiếu**: thêm hậu tố phía sau số phiếu mới (VD 12345 → 12345-B; trùng nữa thì -B2, -B3…). Phiếu mới nhập như phiếu cân bình thường (không đánh dấu trùng), số gốc lưu ở `soPhieuGoc` và ghi trong Nhật ký.
+
 ## 3.1.61
 - Mới: **Gửi báo cáo tồn ngày** cảnh báo khi kho Tiên Sa / Dung Quất đã hết MT nhưng còn BDMT dư (bán theo độ khô chứng thư khác độ khô lô) – Web App sẽ báo tồn BDMT đó từ ngày sau; cảnh báo kèm gợi ý tất toán ở Cân đối kho định kỳ. Không chặn nút gửi.
 

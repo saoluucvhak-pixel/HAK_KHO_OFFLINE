@@ -298,3 +298,21 @@ test('tìm phiếu không dấu: "chot kho" khớp ghi chú "Chốt kho TS"', ()
   assert.ok(hay.includes(SF.fold('chot kho')));
   assert.ok(!hay.includes(SF.fold('chốt xyz')));
 });
+
+test('Đổi số phiếu cân trùng bằng hậu tố: số mới không trùng, nhập được như phiếu mới, số gốc giữ ở soPhieuGoc', () => {
+  const map = { 'Xuất bán': { loai: 'XK', hinhThuc: 'XB', kho: 'TS', dot: 'L1' } }, mkRow = (so, kl) => ({ soPhieu: so, ngay1: '2026-10-01', kl, kieuCan: 'Xuất bán', nhom: 'Xuất bán', bienSo: '92C-' + so });
+  const st = { phieu: [], canXe: [] }, opts = { tram: 'TS', dateBasis: 1, at: 'x' };
+  E.applyCanImport(st, [mkRow('100', 20000), mkRow('101', 21000)], map, opts);
+  const file = [mkRow('100', 22000), mkRow('100', 23000), mkRow('101', 21000), mkRow('102', 24000)];
+  const r0 = E.applyCanImport({ phieu: [], canXe: st.canXe.map(t => Object.assign({}, t)) }, file, map, opts); assert.equal(r0.added, 1); assert.equal(r0.dup.length + r0.changed.length, 3); // trước khi đổi: 3 dòng bị bỏ
+  const kq = E.doiSoPhieuHauTo(file, st.canXe.map(t => t.soPhieu), new Set(['100', '101']), ' -B ');
+  assert.deepEqual(kq.doi, [{ cu: '100', moi: '100-B' }, { cu: '100', moi: '100-B2' }, { cu: '101', moi: '101-B' }]);
+  assert.equal(file[0].soPhieu, '100'); assert.equal(kq.rows[0].soPhieuGoc, '100'); assert.equal(kq.rows[3].soPhieu, '102'); assert.equal(kq.rows[3].soPhieuGoc, undefined);
+  const r = E.applyCanImport(st, kq.rows, map, opts);
+  assert.equal(r.added, 4); assert.equal(r.dup.length + r.changed.length, 0); assert.equal(st.canXe.length, 6);
+  assert.equal(new Set(st.canXe.map(t => t.soPhieu)).size, 6); assert.equal(st.canXe.find(t => t.soPhieu === '100-B').soPhieuGoc, '100');
+  assert.ok(Math.abs(st.phieu.filter(p => !p.deleted).reduce((a, p) => a + p.mt, 0) - (20000 + 21000 + 22000 + 23000 + 21000 + 24000) / 1000) < 1e-9);
+  // hậu tố đã có sẵn: tiếp tục tăng; hậu tố rỗng báo lỗi
+  assert.equal(E.doiSoPhieuHauTo([mkRow('100', 1)], ['100', '100-B'], new Set(['100']), '-B').rows[0].soPhieu, '100-B2');
+  assert.throws(() => E.doiSoPhieuHauTo([mkRow('100', 1)], ['100'], new Set(['100']), '  '), /hậu tố/);
+});
