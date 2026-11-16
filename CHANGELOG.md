@@ -1,5 +1,10 @@
 # CHANGELOG
 
+## 3.1.68
+- Vá DCAM: số dư kiểm theo **kho + lô + ngày** của từng vế (không lấy số dương của lô này giảm ở lô khác); bảng xem trước hiện dòng từng lô và dòng tổng toàn kho; khi sửa, số dư tính trên dữ liệu đã loại cả hai vế cũ; chặn nêu rõ kho, lô, ngày, kg khô hiện có và kg yêu cầu.
+- Vá nhập / thay phiếu cân: kiểm tồn âm theo mọi kho và ngày bị tác động ở cả trạng thái cũ và mới (nhập giảm, xóa, chuyển kho, dời ngày, thay phiếu trung chuyển) kể cả khi phiếu xuất giữ nguyên; Chặn thì giữ nguyên toàn bộ dữ liệu và nhật ký.
+- Vá lưu trữ lô: chứng từ điều chỉnh âm kho có hai vế ở hai lô khác nhau bị chặn trước khi tạo tệp / đổi dữ liệu (nêu mã chứng từ, kho, lô của cả hai vế); thiếu vế hoặc lệch trạng thái thì báo cần đối soát; sau lưu trữ / khôi phục kiểm lại toàn vẹn chứng từ.
+
 ## 3.1.67
 - Mới: **Lập phiếu điều chỉnh âm kho** (Kiểm soát → Điều chỉnh âm kho; nút cũng có ở Dòng nghi vấn "Kho âm BDMT", Kiểm tra tồn kho, Gửi báo cáo tồn ngày). Chuyển BDMT giữa hai kho khi cùng một chênh quy đổi (mưa làm MT tăng, độ khô giảm): kho nhận +, kho giảm −, **MT hai kho và tổng BDMT không đổi**. Bảng xem trước tồn trước / điều chỉnh / sau; điều chỉnh một phần (VD chỉ 3.000 kg trong 5.000 kg); lưu nháp không ảnh hưởng tồn.
 - Ghi sổ luôn gồm đúng 2 vế (cùng mã chứng từ, cùng ngày, cùng độ lớn, ngược dấu, MT = 0), ghi / sửa / hủy cả hai vế cùng lúc, chỉ báo thành công sau khi lưu bền; lỗi lưu thì trả lại như cũ. Bấm Lưu hai lần không tạo cặp thứ hai. Chặn: cùng kho, kg không hợp lệ, thiếu lý do / chứng từ, vượt chênh đã xác nhận, kho giảm thành âm, khóa sổ, lô đã đóng, chứng từ đã được điều chỉnh; số dư đổi sau khi xem trước thì phải xác nhận lại. Nhật ký ghi người lập, chứng từ, lý do, số trước / sau. Kiểm tra tồn kho phân loại riêng "Điều chỉnh âm kho" (nội bộ, cộng = 0), không tính vào nhập / xuất thực tế.
