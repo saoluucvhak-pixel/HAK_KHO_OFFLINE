@@ -644,7 +644,7 @@
       if (r.st === 'CHUA_TAO') add('TRUNG_BINH', null, 'CDXB_CHUA', `Kho ${r.kho}: nhập ${fmt(r.ttBD)} BDMT, XB ${fmt(r.xbBD)}, xuất khác ${fmt(r.xkBD)}, đã cân đối ${fmt(r.cdBD)} → còn lệch ${fmt(r.remain)} BDMT chưa ghi phiếu CDXB.`);
     }
     // Kho âm kéo dài
-    for (const s of runningBalance(phieu, tieuHao)) { if (s.firstNeg) add('THAP', null, 'KHO_AM', `Kho ${s.kho} âm BDMT liên tục từ ${s.firstNeg} (hiện ${fmt(s.bd)}).`);
+    for (const s of runningBalance(phieu, tieuHao)) { if (s.firstNeg) iss.push({ level: 'THAP', id: null, rule: 'KHO_AM', kho: s.kho, msg: `Kho ${s.kho} âm BDMT liên tục từ ${s.firstNeg} (hiện ${fmt(s.bd)}).` });
       if (s.firstNegMT) add('THAP', null, 'KHO_AM_MT', `Kho ${s.kho} âm MT liên tục từ ${s.firstNegMT} (hiện ${fmt(s.mt)} MT) – xuất nhiều hơn nhập.`); }
     const ord = { CAO: 0, TRUNG_BINH: 1, THAP: 2 };
     return iss.sort((a, b) => ord[a.level] - ord[b.level]);

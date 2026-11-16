@@ -209,7 +209,7 @@ class Store {
       }
       d.exec('COMMIT');
     } catch (e) { d.exec('ROLLBACK'); throw e; }
-    this.flush();
+    this.flushOrReload();
     this.lastSaved = new Date();
     this.dailyBackup();
     return this.lastSaved.toISOString();
@@ -240,10 +240,18 @@ class Store {
       }
       d.exec('COMMIT');
     } catch (e) { d.exec('ROLLBACK'); throw e; }
-    this.flush();
+    this.flushOrReload();
     this.lastSaved = new Date();
     if (!(opt && opt.noBackup)) this.dailyBackup();
     return this.lastSaved.toISOString();
+  }
+  // Ghi file sau COMMIT trong bộ nhớ. Nếu ghi file lỗi thì bộ nhớ đã chạy trước đĩa: nạp lại từ file bền (bản đã ghi thành công gần nhất)
+  // để bộ nhớ = đĩa, rồi báo lỗi. Giao diện gửi lại cùng thay đổi sẽ cho đúng một kết quả, không nhân đôi dòng nhật ký.
+  flushOrReload() {
+    try { this.flush(); } catch (e) {
+      try { this.db = new this.SQL.Database(fs.readFileSync(this.file)); } catch (x) { /* file đĩa không đọc được: giữ bộ nhớ, lần ghi sau sẽ thử lại */ }
+      throw new Error('Không ghi được file dữ liệu (' + e.message + '). Thay đổi CHƯA được lưu bền – hãy thử lại.');
+    }
   }
   flush() {
     const data = Buffer.from(this.db.export());
