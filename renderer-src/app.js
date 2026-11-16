@@ -960,7 +960,7 @@ const SF_SCREENS = {
   'hao-hut': { obj: () => HH, def: { lo: '', kho: '' }, dates: null, labels: { lo: 'Lô', kho: 'Kho' } },
   'tk-do-kho': { obj: () => TKD, def: { kho: '', from: '', to: '' }, dates: { tu: 'from', den: 'to' }, labels: { kho: 'Kho' } },
   'tra-cuu': { obj: () => TC, def: { from: '', to: '' }, dates: { tu: 'from', den: 'to' }, labels: {} },
-  'phieu-can': { obj: () => CF, def: { q: '', tram: '', nhom: '', from: '', to: '', only: '' }, dates: { tu: 'from', den: 'to' }, labels: { tram: 'Trạm cân', nhom: 'Kiểu cân', only: 'Cảnh báo' } },
+  'phieu-can': { obj: () => CF, def: { q: '', tram: '', nhom: '', lan: '', from: '', to: '', only: '' }, dates: { tu: 'from', den: 'to' }, labels: { tram: 'Trạm cân', nhom: 'Kiểu cân', lan: 'Lần nhập', only: 'Cảnh báo' } },
   'so-muon': { obj: () => SM, def: { den: '', lo: '' }, dates: { den: 'den' }, labels: { lo: 'Lô' } },
 };
 const SF_CUR = {};
@@ -4822,7 +4822,16 @@ VIEWS['huong-dan'] = {
 };
 
 // ---------- Phiếu cân ----------
-const CF = { q: '', tram: '', nhom: '', from: '', to: '', only: '', sel: new Set() };
+const CF = { q: '', tram: '', nhom: '', lan: '', from: '', to: '', only: '', sel: new Set() };
+// Thời điểm nhập file ("14:05:33 16/11/2026" – giờ phút giây ngày/tháng/năm theo vi-VN) → mili giây, để xếp lần nhập mới nhất lên đầu; không đọc được thì 0
+const tsNhap = str => { const x = String(str || ''), m = /(\d{1,2}):(\d{2}):(\d{2})\D+(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(x), n = m ? null : /(\d{1,2})\/(\d{1,2})\/(\d{4})\D+(\d{1,2}):(\d{2}):(\d{2})/.exec(x); // giờ trước ngày (vi-VN) hoặc ngày trước giờ
+  return m ? Date.UTC(+m[6], +m[5] - 1, +m[4], +m[1], +m[2], +m[3]) : n ? Date.UTC(+n[3], +n[2] - 1, +n[1], +n[4], +n[5], +n[6]) : 0; };
+const lanNhapKey = t => t.importedAt || '(không rõ)';
+// Các lần nhập (mỗi lần bấm "Nhập phiếu cân" = một nhóm importedAt): mới nhất trước
+function lanNhapDs() {
+  const g = new Map(); S.canXe.forEach(t => { const k = lanNhapKey(t), r = g.get(k) || { k, trams: new Set(), n: 0, kg: 0, ts: tsNhap(t.importedAt) }; r.trams.add(t.tram); r.n++; r.kg += t.kl || 0; g.set(k, r); });
+  return [...g.values()].sort((a, b) => b.ts - a.ts || String(b.k).localeCompare(String(a.k)));
+}
 function xoaPhieuCan(ids, nhan) {
   const set = new Set(ids), ts = S.canXe.filter(t => set.has(t.id)); if (!ts.length) return toast('Chưa chọn phiếu cân nào.');
   const pids = new Set(); ts.forEach(t => (t.phieuIds || []).forEach(id => pids.add(id)));
@@ -4862,7 +4871,7 @@ function boPhieuCan(set, plan, remain) {
 }
 function xoaTheoLanNhap() {
   const g = new Map(); S.canXe.forEach(t => { const k = (t.importedAt || '(không rõ)') + '|' + t.tram; const r = g.get(k) || { k, at: t.importedAt || '(không rõ)', tram: t.tram, ids: [], kg: 0, d1: t.ngay, d2: t.ngay, file: t.file || '' }; r.ids.push(t.id); r.kg += t.kl || 0; if (t.ngay < r.d1) r.d1 = t.ngay; if (t.ngay > r.d2) r.d2 = t.ngay; g.set(k, r); });
-  const rs = [...g.values()].sort((a, b) => String(b.at).localeCompare(String(a.at)));
+  const rs = [...g.values()].sort((a, b) => tsNhap(b.at) - tsNhap(a.at) || String(b.at).localeCompare(String(a.at)));
   const d = modal('Xóa phiếu cân theo lần nhập', `<p>Mỗi dòng là một lần bấm "Nhập phiếu cân". Chọn lần nhập sai để xóa toàn bộ phiếu cân của lần đó.</p>
     <table class="g compact"><thead><tr><th>Thời điểm nhập</th><th>Trạm</th><th>Ngày cân</th><th class="num">Số phiếu</th><th class="num">Tấn</th><th></th></tr></thead><tbody>
     ${rs.map((r, i) => `<tr><td>${esc(r.at)}</td><td>${esc(r.tram)}</td><td>${dVN(r.d1)}${r.d2 !== r.d1 ? ' – ' + dVN(r.d2) : ''}</td><td class="num">${r.ids.length}</td><td class="num">${E.fmt(r.kg / 1000, 2)}</td><td><button class="btn sm danger" data-lan="${i}">Xóa lần nhập này</button></td></tr>`).join('') || '<tr><td colspan="6" class="empty">Chưa có phiếu cân.</td></tr>'}</tbody></table>`, [{ label: 'Đóng' }]);
@@ -4917,9 +4926,11 @@ VIEWS['phieu-can'] = {
     if (!window._ciCache || window._ciCache.k !== S.canXe || window._ciCache.v !== dataVer || window._ciCache.n !== S.canXe.length) window._ciCache = { k: S.canXe, v: dataVer, n: S.canXe.length, ci: E.canIssues(S.canXe) };
     const ci = window._ciCache.ci, cim = new Map(); ci.forEach(i => { if (!cim.has(i.id)) cim.set(i.id, []); cim.get(i.id).push(i); });
     const trams = [...new Set(S.canXe.map(t => t.tram))].sort(), nhoms = [...new Set(S.canXe.map(t => t.nhom))].sort();
+    const lanDs = lanNhapDs(); if (CF.lan && !lanDs.some(r => r.k === CF.lan)) CF.lan = ''; // lần nhập đã xóa hết phiếu thì bỏ lọc
     let rows = S.canXe.slice();
     if (CF.tram) rows = rows.filter(t => t.tram === CF.tram);
     if (CF.nhom) rows = rows.filter(t => t.nhom === CF.nhom);
+    if (CF.lan) rows = rows.filter(t => lanNhapKey(t) === CF.lan);
     if (CF.from) rows = rows.filter(t => t.ngay >= CF.from);
     if (CF.to) rows = rows.filter(t => t.ngay <= CF.to);
     if (CF.only === 'loi') rows = rows.filter(t => cim.has(t.id));
@@ -4933,6 +4944,7 @@ VIEWS['phieu-can'] = {
     return `${sfTopBar('phieu-can')}<div class="panel"><header><h2>Phiếu cân đã nhập</h2><span class="hint">Mỗi phiếu cân chỉ nhập một lần (theo trạm cân + số phiếu). Phiếu kho được gom theo ngày.</span><button class="btn pri" id="cImp">Nhập phiếu cân</button></header>
     <div class="bar-f"><input type="search" id="cq" placeholder="Số phiếu, biển số, khách hàng…" value="${esc(CF.q)}">
       ${sel('ctram', trams, CF.tram, 'Mọi trạm cân')}${sel('cnhom', nhoms, CF.nhom, 'Mọi kiểu cân')}
+      <select id="clan" title="Lọc theo thời điểm nhập file" style="max-width:290px"><option value="">Mọi lần nhập</option>${lanDs.slice(0, 300).map(r => `<option value="${esc(r.k)}" ${r.k === CF.lan ? 'selected' : ''}>${esc(r.k)} · ${esc([...r.trams].join(', '))} · ${r.n} phiếu · ${E.fmt(r.kg / 1000, 1)} tấn</option>`).join('')}</select>
       <label>Từ <input type="date" id="cfrom" value="${CF.from}"></label><label>đến <input type="date" id="cto" value="${CF.to}"></label>
       <select id="conly"><option value="">Tất cả</option><option value="loi" ${CF.only === 'loi' ? 'selected' : ''}>Có cảnh báo (${ci.length})</option><option value="boqua" ${CF.only === 'boqua' ? 'selected' : ''}>Không ghi vào kho</option></select>
       <span style="flex:1"></span><span class="muted">${rows.length} phiếu · ${E.fmt(tong / 1000, 2)} tấn</span>
@@ -4951,6 +4963,7 @@ VIEWS['phieu-can'] = {
     $('#cq').oninput = e => { CF.q = e.target.value; clearTimeout(this.t); this.t = setTimeout(() => { re(); const i = $('#cq'); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }, 250); };
     $('#ctram').onchange = e => { CF.tram = e.target.value; re(); };
     $('#cnhom').onchange = e => { CF.nhom = e.target.value; re(); };
+    $('#clan').onchange = e => { CF.lan = e.target.value; re(); };
     $('#cfrom').onchange = e => { CF.from = e.target.value; re(); };
     $('#cto').onchange = e => { CF.to = e.target.value; re(); };
     $('#conly').onchange = e => { CF.only = e.target.value; re(); };

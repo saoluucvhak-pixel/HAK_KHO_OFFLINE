@@ -1,6 +1,7 @@
 # CHANGELOG
 
 ## 3.1.66
+- Mới: màn **Phiếu cân** – bộ lọc **Lần nhập** (thời điểm nhập file): mỗi lần bấm Nhập phiếu cân là một mục, ghi giờ nhập, trạm, số phiếu và số tấn, mới nhất trước. Chọn một lần nhập rồi **chọn tất cả** để xóa hoặc thêm hậu tố cho đúng các phiếu của lần đó; lọc này lưu được trong "Bộ lọc đã lưu". Hộp "Xóa theo lần nhập" cũng xếp theo thời gian đúng.
 - Sửa: màn **Phiếu cân** – ô chọn đầu bảng ("chọn tất cả phiếu đang lọc") chỉ chọn phần đang hiện (tối đa 500 dòng) nên xóa hoặc thêm hậu tố theo bộ lọc bỏ sót phiếu. Nay chọn **toàn bộ phiếu đang lọc** (VD lọc trạm + kiểu cân ra 1.200 phiếu thì chọn đủ 1.200; tiêu đề ô ghi rõ số phiếu).
 - Sửa: đổi bộ lọc không còn để lại phiếu đã chọn mà đang bị ẩn – phần chọn luôn chỉ gồm phiếu nằm trong bộ lọc hiện tại, nút Xóa / Thêm hậu tố đếm đúng số phiếu thấy được, tránh xóa nhầm phiếu không nhìn thấy.
 
