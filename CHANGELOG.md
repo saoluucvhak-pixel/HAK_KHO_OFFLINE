@@ -1,5 +1,8 @@
 # CHANGELOG
 
+## 3.1.63
+- Mới: **Đổi số phiếu của phiếu cân đã nhập** – ở màn Phiếu cân, bấm **Đổi số** cạnh số phiếu: gợi ý sẵn hậu tố -B (trùng thì -B2, -B3…), sửa tùy ý. Không cho trùng số phiếu khác của cùng trạm; số gốc giữ lại (hiện "gốc …" trong danh sách, tìm theo số gốc được) và ghi trong Nhật ký; phiếu từng bị đánh dấu "trùng số" hết cảnh báo sau khi đổi. Chỉ đổi mã tra cứu, MT / BDMT các phiếu kho không đổi. Kỳ đã khóa sổ hoặc lô đã đóng: phải ghi lý do.
+
 ## 3.1.62
 - Mới: **Nhập phiếu cân trùng số** – ngoài Thay phiếu cũ / Nhập thêm, có lựa chọn **Đổi số phiếu**: thêm hậu tố phía sau số phiếu mới (VD 12345 → 12345-B; trùng nữa thì -B2, -B3…). Phiếu mới nhập như phiếu cân bình thường (không đánh dấu trùng), số gốc lưu ở `soPhieuGoc` và ghi trong Nhật ký.
 

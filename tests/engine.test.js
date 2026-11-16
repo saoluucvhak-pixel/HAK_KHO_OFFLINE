@@ -316,3 +316,18 @@ test('Đổi số phiếu cân trùng bằng hậu tố: số mới không trùn
   assert.equal(E.doiSoPhieuHauTo([mkRow('100', 1)], ['100', '100-B'], new Set(['100']), '-B').rows[0].soPhieu, '100-B2');
   assert.throws(() => E.doiSoPhieuHauTo([mkRow('100', 1)], ['100'], new Set(['100']), '  '), /hậu tố/);
 });
+
+test('Đổi số phiếu của lượt cân đã nhập: kiểm tra trùng trong cùng trạm, giữ số gốc, hết cờ trùng số, không đổi KL', () => {
+  const T = (id, tram, so, extra) => Object.assign({ id, tram, soPhieu: so, kl: 25000, ngay: '2026-10-01', bienSo: '92C-' + id }, extra || {});
+  const ds = [T('a', 'TS', '100'), T('b', 'TS', '100-B'), T('c', 'HAKDN', '100'), T('d', 'TS', '100', { trungVoi: 'a' })];
+  assert.equal(E.goiYSoPhieuCan(ds, 'd', '-B'), '100-B2'); assert.equal(E.goiYSoPhieuCan(ds, 'c', '-B'), '100-B'); assert.equal(E.goiYSoPhieuCan(ds, 'zzz'), '');
+  assert.match(E.doiSoPhieuCan(ds, 'd', '100-B').loi, /đã có phiếu cân số 100-B/); assert.match(E.doiSoPhieuCan(ds, 'd', '  ').loi, /Chưa nhập/);
+  assert.match(E.doiSoPhieuCan(ds, 'd', '100').loi, /giống/); assert.match(E.doiSoPhieuCan(ds, 'd', 'x'.repeat(41)).loi, /40 ký tự/); assert.match(E.doiSoPhieuCan(ds, 'khong', '1').loi, /Không tìm thấy/);
+  assert.equal(ds[3].soPhieu, '100'); assert.equal(ds[3].trungVoi, 'a'); // lỗi thì không đổi gì
+  assert.ok(E.canIssues(ds).some(i => i.id === 'd' && i.rule === 'CAN_TRUNG_SO'));
+  const r = E.doiSoPhieuCan(ds, 'd', ' 100-B2 '); assert.deepEqual(r, { ok: true, cu: '100', moi: '100-B2' });
+  assert.equal(ds[3].soPhieu, '100-B2'); assert.equal(ds[3].soPhieuGoc, '100'); assert.equal(ds[3].trungVoi, undefined); assert.equal(ds[3].kl, 25000);
+  assert.ok(!E.canIssues(ds).some(i => i.id === 'd' && i.rule === 'CAN_TRUNG_SO'));
+  E.doiSoPhieuCan(ds, 'd', '100-C'); assert.equal(ds[3].soPhieuGoc, '100'); // đổi tiếp vẫn giữ số gốc đầu tiên
+  assert.equal(E.doiSoPhieuCan(ds, 'c', '100-B').ok, true); // trạm khác nhau thì 100-B của HAKDN không trùng TS
+});

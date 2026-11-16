@@ -953,6 +953,25 @@
   // Ghi phiếu cân vào kho: gom theo ngày + loại + kho + hình thức + đợt thành phiếu kho
   // map[nhom] = { loai: 'TT'|'SX'|'XK'|'CHUYEN'|'', hinhThuc, kho, khoDen, dot, doKho }
   let canSeq = 0;
+  // Gợi ý số phiếu mới cho một lượt cân đã nhập: số hiện tại + hậu tố, tăng 2, 3… cho tới khi không trùng trong cùng trạm
+  function goiYSoPhieuCan(canXe, id, hauTo) {
+    const t = canXe.find(x => x.id === id); if (!t) return '';
+    const dung = new Set(canXe.filter(x => x.tram === t.tram && x.id !== id).map(x => String(x.soPhieu))), ht = String(hauTo == null ? '-B' : hauTo).trim() || '-B';
+    let moi = String(t.soPhieu) + ht, n = 2; while (dung.has(moi)) moi = String(t.soPhieu) + ht + (n++); return moi;
+  }
+  // Đổi số phiếu của một lượt cân đã nhập (số phiếu chỉ là mã tra cứu: MT / BDMT các phiếu kho không đổi). Số gốc giữ ở soPhieuGoc; hết cảnh báo "trùng số" (trungVoi).
+  function doiSoPhieuCan(canXe, id, soMoi) {
+    const t = canXe.find(x => x.id === id); if (!t) return { ok: false, loi: 'Không tìm thấy phiếu cân.' };
+    const moi = String(soMoi == null ? '' : soMoi).trim(), cu = String(t.soPhieu);
+    if (!moi) return { ok: false, loi: 'Chưa nhập số phiếu mới.' };
+    if (moi.length > 40) return { ok: false, loi: 'Số phiếu tối đa 40 ký tự.' };
+    if (moi === cu) return { ok: false, loi: 'Số phiếu mới giống số hiện tại.' };
+    const trung = canXe.find(x => x.id !== id && x.tram === t.tram && String(x.soPhieu) === moi);
+    if (trung) return { ok: false, loi: `Trạm ${t.tram} đã có phiếu cân số ${moi} (ngày ${trung.ngay}, ${trung.bienSo || 'không biển số'}).` };
+    if (t.soPhieuGoc == null) t.soPhieuGoc = cu;
+    t.soPhieu = moi; delete t.trungVoi;
+    return { ok: true, cu, moi };
+  }
   // Đổi số phiếu cân trùng bằng cách thêm hậu tố phía sau (VD 1234 → 1234-B). keys: các số phiếu được chọn đổi; coSan: số phiếu đã có của trạm.
   // Trùng số mới (đã có, hoặc hai dòng cùng số trong file) thì thêm 2, 3… sau hậu tố. Trả bản sao các dòng (số gốc giữ ở soPhieuGoc) và danh sách đổi.
   function doiSoPhieuHauTo(rows, coSan, keys, hauTo) {
@@ -1235,7 +1254,7 @@
     const loai = (hao, o) => { const tl = o.vao > 0 ? hao(o) / o.vao * 100 : null, bq = P.vao > 0 ? hao(P) / P.vao * 100 : null, uoc = bq != null ? o.vao * bq / 100 : null; return { hao: hao(o), tl, bq, uoc, chenh: uoc != null ? hao(o) - uoc : null }; };
     return { chon: d.chon, du: L >= 2, rows: d.chon.map((nam, j) => { const o = d.tongO[j]; return { nam, vao: o.vao, bai: loai(x => -x.kql, o), vc: loai(x => -x.hhc, o) }; }) };
   }
-  const api = { xuatBan, tauOf, parseChungThu, matchDoiTac, doiSoatLo, chotKhoLech, pairIndex, doiChieuCap, soSanhDoiTac, r2, r6, toNum, toISO, kyOf, fmt, DEFAULT_CFG, calc, thMap, effBdmt, isActive, thNxt, sumRows, pivot, bckk, nxtHT, runningBalance, validate, pairInternal, diff, parseWorkbook, toSheetsAOA, srcRow, resolve, canDoiXuatBan, canDoiTrungChuyen, capTrungChuyen, HINH_THUC, tonKho, dinhMucVanChuyen, parseCanWorkbook, canIssues, applyCanImport, recalcFromCan, guessTram, doiSoPhieuHauTo, amSauNgay, ssnGiaTri, ssnGom, ssnTinh, ssnTomTat, ssnThamKhao, SSN_TOMTAT, SSN_MUA };
+  const api = { xuatBan, tauOf, parseChungThu, matchDoiTac, doiSoatLo, chotKhoLech, pairIndex, doiChieuCap, soSanhDoiTac, r2, r6, toNum, toISO, kyOf, fmt, DEFAULT_CFG, calc, thMap, effBdmt, isActive, thNxt, sumRows, pivot, bckk, nxtHT, runningBalance, validate, pairInternal, diff, parseWorkbook, toSheetsAOA, srcRow, resolve, canDoiXuatBan, canDoiTrungChuyen, capTrungChuyen, HINH_THUC, tonKho, dinhMucVanChuyen, parseCanWorkbook, canIssues, applyCanImport, recalcFromCan, guessTram, goiYSoPhieuCan, doiSoPhieuCan, doiSoPhieuHauTo, amSauNgay, ssnGiaTri, ssnGom, ssnTinh, ssnTomTat, ssnThamKhao, SSN_TOMTAT, SSN_MUA };
   // Định mức hao hụt vận chuyển: mỗi lần bốc xếp (chở rời kho) hao cfg.haoHutVanChuyen (% BDMT), tính trên BDMT phiếu.
   // Áp dụng cho phiếu xuất TC (trung chuyển), TTXB (trung chuyển xuất bán) và phiếu xuất cho mượn (MUON_*).
   const VC_HINH_THUC = ['TC', 'TTXB', 'MUON_DN', 'MUON_QS', 'MUON_QC', 'MUON_DH'];
