@@ -3728,6 +3728,9 @@ function gbcTinh(ngay, map) {
       vb.mt += bd / x.dk; vb.bd += bd; vb.clMt += (bd - sbd) / x.dk; vb.clBd += bd - sbd; });
     if (co) vb.lo.push(l.ma);
   });
+  // Kho xuất hàng đã hết MT nhưng còn BDMT dư (bán theo độ khô chứng thư khác độ khô lô): Web App vẫn báo tồn BDMT đó từ ngày sau → cần tất toán
+  out.bdDu = ['tienSa', 'dungQuat'].filter(k => out.dung.has(k)).map(k => { const c = out.candoi && out.candoi.cot === k ? out.candoi.cuoiNgay : out.cot[k]; return { k, kho: k === 'tienSa' ? 'Kho Tiên Sa' : 'Kho Dung Quất', mt: c.mt, bd: c.bd }; })
+    .filter(x => Math.abs(x.mt) < 0.005 && Math.abs(x.bd) >= 0.05);
   if (vb.lo.length) out.vetBai = { ngay, lo: vb.lo, mt: r2(vb.mt), bd: r2(vb.bd), clMt: r2(vb.clMt), clBd: r2(vb.clBd) };
   return out;
 }
@@ -3791,6 +3794,7 @@ VIEWS['gui-bao-cao'] = {
       <div class="bar-f"><label>Ngày tồn kho <input type="date" id="gb_ngay" value="${esc(ngay)}"></label><span class="muted">Đơn vị: <b>${esc(cf.donVi)}</b> · ${v.soPhieu} phiếu trong ngày${lanTr.length ? ` · đã mở gửi ${lanTr.length} lần, gần nhất lúc ${esc(lanTr[lanTr.length - 1].luc)}` : ''}</span></div>
       ${khacTr ? (khacTr.length ? `<div class="msg warn"><b>Số liệu hiện tại khác lần mở gửi gần nhất (${esc(lanTr[lanTr.length - 1].luc)}):</b><br>${khacTr.map(d => `${esc(gbcNhan(d.k))}: ${gbcSoTxt(d.truoc)} → <b>${gbcSoTxt(d.nay)}</b>`).join('<br>')}<br>Gửi lại sẽ sửa báo cáo ngày này trên Web App.</div>` : `<div class="msg ok">Số liệu hiện tại giống hệt lần mở gửi gần nhất.</div>`) : ''}
       ${!v.soPhieu ? `<div class="msg warn">Ngày ${esc(ngay)} chưa có phiếu nào trong phần mềm – kiểm tra đã nhập đủ số liệu ngày này chưa trước khi gửi.</div>` : ''}
+      ${v.bdDu.map(x => `<div class="msg warn"><b>${esc(x.kho)} đã hết MT nhưng còn ${f2(x.bd)} BDMT dư</b> (chênh độ khô giữa hàng bán theo chứng thư và độ khô lô). Web App sẽ báo tồn ${f2(x.bd)} BDMT cho kho này từ ngày sau. Tất toán trước khi gửi: <a href="#danh-gia">Cân đối kho định kỳ</a> hoặc phiếu cân đối xuất bán / kết quả lô, rồi mở lại màn này.</div>`).join('')}
       ${am.length ? `<div class="msg err">Tồn đang âm ở ${esc(am.join(', '))} – Web App không nhận số âm. Kiểm tra lại phiếu trước khi gửi.</div>` : ''}
       <table class="tbl"><thead><tr><th>Mục trên Web App</th><th class="num">MT</th><th class="num">BDMT</th><th>Cách tính trong phần mềm</th></tr></thead><tbody>
       ${GBC_COT.filter(([k]) => k && v.dung.has(k)).map(([k, t]) => row(t, v.cot[k].mt, v.cot[k].bd, (v.candoi && v.candoi.cot === k ? `Tồn cuối ngày kho ${esc(Object.keys(cf.map).filter(m => cf.map[m] === k).join(', '))} (${f2(v.candoi.cuoiNgay.mt)} MT / ${f2(v.candoi.cuoiNgay.bd)} BDMT) + lượng xuất bán trong ngày – Web App lấy làm "MT kho", ngày sau trừ KL thực tế ra đúng tồn thật` : 'Tồn cuối ngày kho ' + esc(Object.keys(cf.map).filter(m => cf.map[m] === k).join(', '))))).join('')}
@@ -4305,10 +4309,10 @@ async function importExchange(file) {
   let j; try { j = JSON.parse(await file.text()); } catch (e) { return toast('File không phải JSON hợp lệ.'); }
   if (j.app !== 'kho-dam-keo-hak') return toast('File không phải dữ liệu của phần mềm kho dăm keo.');
   if (j.type !== 'trao-doi' && j.state) return toast('Đây là file sao lưu toàn bộ — dùng "Khôi phục từ file" thay vì nhập trao đổi.');
-  const cur = new Map(S.phieu.map(p => [p.id, p])), canKey = t => `${t.tram}|${t.soPhieu}`, curCan = new Map(S.canXe.map(t => [canKey(t), t]));
+  const cur = new Map(S.phieu.map(p => [p.id, p]));
   const add = [], upd = [], same = [], older = [];
   (j.phieu || []).forEach(p => { const c0 = cur.get(p.id); if (!c0) add.push(p); else if ((p.version || 1) > (c0.version || 1)) upd.push(p); else if ((p.version || 1) === (c0.version || 1)) same.push(p); else older.push(p); });
-  const canAdd = (j.canXe || []).filter(t => !curCan.has(canKey(t)));
+  const canAdd = E.canXeChuaCo(S.canXe, j.canXe || []);
   // làm sạch dữ liệu nhập từ máy khác: bỏ khóa lạ, giới hạn độ dài chuỗi
   const sach = o => { Object.keys(o).forEach(k => { if (k.startsWith('__') || k === 'constructor' || k === 'prototype') delete o[k]; else if (typeof o[k] === 'string' && o[k].length > 2000) o[k] = o[k].slice(0, 2000); }); return o; };
   add.forEach(sach); upd.forEach(sach); canAdd.forEach(sach);
@@ -4871,6 +4875,22 @@ function canDest(t) {
   const m = phieuMap();
   return (t.phieuIds || []).map(id => m.get(id)).filter(Boolean).map(p => `${LOAI[p.loai]} ${p.kho} ${p.hinhThuc}`).join(' + ');
 }
+// Đổi số phiếu của một phiếu cân đã nhập (VD thêm hậu tố khi trùng số). Kỳ khóa sổ / lô đã đóng: phải ghi lý do. Không đổi MT / BDMT.
+async function doiSoPhieuCanUI(id) {
+  const t = S.canXe.find(x => x.id === id); if (!t) return;
+  if (XEM_LT) return toast('Đang xem tệp lưu trữ – không sửa được.');
+  const khoa = daKhoa(t.ngay) || (t.phieuIds || []).some(pid => { const p = S.phieu.find(q => q.id === pid); return p && !p.deleted && loDong(p.dot); });
+  let lyDo = '';
+  if (khoa) { lyDo = await confirmReason('Đổi số phiếu cân trong kỳ đã khóa', `Phiếu cân ${esc(t.tram)} / ${esc(t.soPhieu)} thuộc kỳ đã khóa sổ hoặc lô đã đóng. Đổi số phiếu chỉ đổi mã tra cứu, không đổi MT / BDMT. Lý do:`); if (!lyDo) return; }
+  modal('Đổi số phiếu cân', `<div class="kv"><span>Trạm cân</span><b>${esc(t.tram)}</b><span>Số phiếu hiện tại</span><b>${esc(t.soPhieu)}</b><span>Ngày · biển số · KL</span><b>${dVN(t.ngay)} · ${esc(t.bienSo || '—')} · ${E.fmt(t.kl, 0)} kg</b></div>
+    <div class="form"><label for="dsp_moi">Số phiếu mới</label><input id="dsp_moi" value="${esc(E.goiYSoPhieuCan(S.canXe, id, '-B'))}" maxlength="40"></div><div id="dsp_err"></div>
+    <p class="muted">Gợi ý đã thêm hậu tố <b>-B</b>; sửa tùy ý. Số phiếu mới không được trùng phiếu khác của cùng trạm. Số gốc được giữ lại và ghi trong Nhật ký.</p>`,
+    [{ label: 'Huỷ' }, { label: 'Đổi số phiếu', cls: 'pri', fn: d => {
+      const moi = d.querySelector('#dsp_moi').value, kq = E.doiSoPhieuCan(S.canXe.map(x => (x.id === id ? Object.assign({}, x) : x)), id, moi);
+      if (!kq.ok) { d.querySelector('#dsp_err').innerHTML = `<div class="msg err">${esc(kq.loi)}</div>`; return false; }
+      snapshotUndo(); E.doiSoPhieuCan(S.canXe, id, moi);
+      log('DOI_SO_PHIEU_CAN', id, `Phiếu cân ${t.tram}: số ${kq.cu} → ${kq.moi}${lyDo ? ' – ' + lyDo : ''}`); save(); render(); toast(`Đã đổi số phiếu ${kq.cu} → ${kq.moi}.`); } }]);
+}
 VIEWS['phieu-can'] = {
   html() {
     const pm = new Map(S.phieu.map(p => [p.id, p]));
@@ -4884,7 +4904,7 @@ VIEWS['phieu-can'] = {
     if (CF.to) rows = rows.filter(t => t.ngay <= CF.to);
     if (CF.only === 'loi') rows = rows.filter(t => cim.has(t.id));
     if (CF.only === 'boqua') rows = rows.filter(t => t.boQua);
-    if (CF.q) { const q = CF.q.toLowerCase(); rows = rows.filter(t => [t.soPhieu, t.bienSo, t.khachHang, t.loaiHang, t.kl].join(' ').toLowerCase().includes(q)); }
+    if (CF.q) { const q = CF.q.toLowerCase(); rows = rows.filter(t => [t.soPhieu, t.soPhieuGoc, t.bienSo, t.khachHang, t.loaiHang, t.kl].join(' ').toLowerCase().includes(q)); }
     rows.sort((a, b) => (b.ngay + (b.gio1 || '')).localeCompare(a.ngay + (a.gio1 || '')));
     const tong = rows.reduce((s, t) => s + (t.kl || 0), 0);
     CF.lim = CF.lim || 500; const shown = rows.slice(0, CF.lim);
@@ -4897,7 +4917,7 @@ VIEWS['phieu-can'] = {
       <button class="btn sm danger" id="cDel" ${CF.sel.size ? '' : 'disabled'}>Xóa ${CF.sel.size || ''} phiếu cân đã chọn</button><button class="btn sm" id="cDelLan">Xóa theo lần nhập…</button></div>
     <div class="tw"><table class="g"><thead><tr><th><input type="checkbox" id="cAll" title="Chọn tất cả phiếu đang lọc"></th><th></th><th>Trạm</th><th>Số phiếu</th><th>Ngày ghi sổ</th><th>Ngày cân 1</th><th>Ngày cân 2</th><th>Giờ cân</th><th>Biển số</th><th class="num">Cân lần 1</th><th class="num">Cân lần 2</th><th class="num">KL hàng (kg)</th><th>Kiểu cân</th><th>Loại hàng</th><th>Ghi vào kho</th></tr></thead><tbody>
     ${shown.map(t => { const is = cim.get(t.id); const ps = (t.phieuIds || []).map(id => pm.get(id)).filter(Boolean);
-      return `<tr class="${CF.sel.has(t.id) ? 'sel' : ''}"><td><input type="checkbox" class="cchk" data-cid="${t.id}" ${CF.sel.has(t.id) ? 'checked' : ''}></td><td>${is ? `<span class="dot ${is[0].level}" title="${esc(is.map(i => i.msg).join('\n'))}"></span>` : ''}</td><td>${esc(t.tram)}</td><td>${esc(t.soPhieu)}</td><td>${t.ngay}</td><td>${t.ngay1 || ''}</td><td>${t.ngay2 || ''}</td><td>${esc(t.gio1)}${t.gio2 ? '–' + esc(t.gio2) : ''}</td><td title="${esc(t.khachHang)}">${esc(t.bienSo)}</td>
+      return `<tr class="${CF.sel.has(t.id) ? 'sel' : ''}"><td><input type="checkbox" class="cchk" data-cid="${t.id}" ${CF.sel.has(t.id) ? 'checked' : ''}></td><td>${is ? `<span class="dot ${is[0].level}" title="${esc(is.map(i => i.msg).join('\n'))}"></span>` : ''}</td><td>${esc(t.tram)}</td><td>${esc(t.soPhieu)}${t.soPhieuGoc ? ` <span class="muted" title="Số phiếu gốc">(gốc ${esc(t.soPhieuGoc)})</span>` : ''} <a href="#" class="muted" data-dsp="${t.id}" title="Đổi số phiếu cân (VD thêm hậu tố khi trùng số)">Đổi số</a></td><td>${t.ngay}</td><td>${t.ngay1 || ''}</td><td>${t.ngay2 || ''}</td><td>${esc(t.gio1)}${t.gio2 ? '–' + esc(t.gio2) : ''}</td><td title="${esc(t.khachHang)}">${esc(t.bienSo)}</td>
       <td class="num">${E.fmt(t.can1, 0)}</td><td class="num">${E.fmt(t.can2, 0)}</td><td class="num">${E.fmt(t.kl, 0)}</td><td>${esc(t.kieuCan)}</td><td>${esc(t.loaiHang)}</td>
       <td>${t.boQua ? '<span class="muted">Không ghi</span>' : ps.map(p => `<a href="#phieu" data-open="${p.id}" class="${p.deleted ? 'muted' : ''}">${p.loai === 'XK' ? 'Xuất' : 'Nhập'} ${esc(p.kho)}${p.deleted ? ' (đã huỷ)' : ''}</a>`).join(' → ')}</td></tr>`; }).join('') || '<tr><td colspan="12" class="empty">Chưa có phiếu cân nào. Bấm "Nhập phiếu cân" và chọn file báo cáo xe đã cân.</td></tr>'}
     </tbody></table>${rows.length > shown.length ? `<div class="pad muted">Đang hiện ${shown.length.toLocaleString('vi-VN')} / ${rows.length.toLocaleString('vi-VN')} phiếu mới nhất. <button class="btn sm" id="cmore">Hiện thêm 500</button> hoặc dùng bộ lọc để thu hẹp.</div>` : ''}</div></div>`;
@@ -4913,6 +4933,7 @@ VIEWS['phieu-can'] = {
     $('#cto').onchange = e => { CF.to = e.target.value; re(); };
     $('#conly').onchange = e => { CF.only = e.target.value; re(); };
     document.querySelectorAll('[data-open]').forEach(a => a.onclick = e => { e.preventDefault(); editPhieu(a.dataset.open); });
+    document.querySelectorAll('[data-dsp]').forEach(a => a.onclick = e => { e.preventDefault(); doiSoPhieuCanUI(a.dataset.dsp); });
     document.querySelectorAll('.cchk').forEach(cb => cb.onchange = () => { cb.checked ? CF.sel.add(cb.dataset.cid) : CF.sel.delete(cb.dataset.cid); const b = $('#cDel'); b.disabled = !CF.sel.size; b.textContent = `Xóa ${CF.sel.size || ''} phiếu cân đã chọn`; });
     $('#cAll').onchange = e => { document.querySelectorAll('.cchk').forEach(cb => { cb.checked = e.target.checked; e.target.checked ? CF.sel.add(cb.dataset.cid) : CF.sel.delete(cb.dataset.cid); }); const b = $('#cDel'); b.disabled = !CF.sel.size; b.textContent = `Xóa ${CF.sel.size || ''} phiếu cân đã chọn`; };
     $('#cDel').onclick = () => xoaPhieuCan([...CF.sel]);
@@ -4992,7 +5013,7 @@ async function handleCanImport(files) {
     let nKhoa = 0; for (let i = all.length - 1; i >= 0; i--) if (daKhoa(ngayRow(all[i]))) { all.splice(i, 1); nKhoa++; }
     if (nKhoa && !all.length) { toast(`Tất cả phiếu cân có ngày trong kỳ đã khóa sổ (đến ${dVN(khoaDen())}) – không nhập.`); return false; }
     const haveK = new Map(S.canXe.filter(t => t.tram === tram).map(t => [String(t.soPhieu), t]));
-    const dups = all.filter(r0 => haveK.has(String(r0.soPhieu)));
+    const chiMucGoc = E.chiMucSoGoc(S.canXe), dups = all.filter(r0 => haveK.has(String(r0.soPhieu)) && !E.daNhapDuoiSoKhac(chiMucGoc, tram, r0)); // dòng đã nhập dưới số khác (đã đổi số) tự bỏ qua, không hỏi
     const doImport = dec => {
     snapshotUndo();
       let replaced = 0, keptOld = 0;
@@ -5003,7 +5024,10 @@ async function handleCanImport(files) {
         log('THAY_PHIEU_CAN', null, `Thay ${replaced} phiếu cân trùng số: ${olds.slice(0, 20).map(o => o.soPhieu).join(', ')}`, { before: { canXe: cp.ts } });
       }
       const dkMethod = Object.fromEntries(S.danhMuc.kho.map(k => [k.ma, k.dkMethod || 'BQ_TT']));
-      const r = E.applyCanImport(S, all, map, { tram, dateBasis: basis, dateFixed: fxDate || null, at: nowStr(), dkMethod, forceAdd: dec.mode === 'add' ? dec.keys : null });
+      let doiSo = [], rowsNhap = all;
+      if (dec.mode === 'suffix' && dec.keys.size) { const kq = E.doiSoPhieuHauTo(all, S.canXe.filter(t => t.tram === tram).map(t => t.soPhieu), dec.keys, dec.hauTo, S.canXe.filter(t => t.tram === tram)); rowsNhap = kq.rows; doiSo = kq.doi; }
+      const r = E.applyCanImport(S, rowsNhap, map, { tram, dateBasis: basis, dateFixed: fxDate || null, at: nowStr(), dkMethod, forceAdd: dec.mode === 'add' ? dec.keys : null });
+      if (doiSo.length) log('DOI_SO_PHIEU_CAN', null, `Nhập ${doiSo.length} phiếu cân trùng số bằng cách thêm hậu tố "${dec.hauTo}": ${doiSo.slice(0, 20).map(x => x.cu + ' → ' + x.moi).join(', ')}`);
       Object.entries(map).forEach(([k, m]) => { S.canMap[k] = Object.assign({}, m); delete S.canMap[k].doKho; });
       log('NHAP_PHIEU_CAN', null, `${files.map(f => f.name).join(', ')} — trạm ${tram}: ${r.added} phiếu mới, ${r.dup.length} đã có, ${r.changed.length} trùng số khác KL, ${r.phieuNew.length} phiếu kho mới, ${r.phieuUpd.length} phiếu kho cập nhật`);
       save(); location.hash = 'phieu-can'; render();
@@ -5011,6 +5035,7 @@ async function handleCanImport(files) {
       if (nKhoa) msg.push(`${nKhoa} phiếu cân có ngày trong kỳ đã khóa sổ (đến ${dVN(khoaDen())}) không được nhập.`);
     if (replaced) msg.push(`${replaced} phiếu cũ đã được thay bằng phiếu mới.`);
       if (r.forced) msg.push(`${r.forced} phiếu trùng được nhập thêm (đánh dấu cảnh báo).`);
+      if (doiSo.length) msg.push(`${doiSo.length} phiếu trùng số được nhập với số mới (${doiSo.slice(0, 3).map(x => x.cu + ' → ' + x.moi).join(', ')}${doiSo.length > 3 ? ', …' : ''}).`);
       if (keptOld) msg.push(`${keptOld} phiếu trùng thuộc lô đã đóng nên giữ phiếu cũ.`);
       if (r.dup.length + r.changed.length) msg.push(`${r.dup.length + r.changed.length} phiếu trùng được bỏ qua.`);
       if (r.ignored) msg.push(`${r.ignored} phiếu thuộc kiểu cân "không ghi vào kho".`);
@@ -5020,12 +5045,16 @@ async function handleCanImport(files) {
     };
     if (!dups.length) { doImport({ mode: 'skip', keys: new Set() }); return; }
     const dd = modal(`Có ${dups.length} phiếu cân trùng số với phiếu đã nhập`, `<p>Các phiếu dưới đây đã có trong phần mềm (cùng trạm ${esc(tram)}, cùng số phiếu). Mặc định sẽ <b>bỏ qua</b>. Tích chọn phiếu muốn vẫn nhập và chọn cách xử lý:</p>
-      <div class="kv" style="margin-bottom:8px"><label><input type="radio" name="dmode" value="replace" checked> <b>Thay phiếu cũ</b> bằng phiếu mới (phiếu kho tự tính lại)</label><span></span><label><input type="radio" name="dmode" value="add"> <b>Nhập thêm</b>, giữ cả hai (đánh dấu cảnh báo trùng)</label><span></span></div>
+      <div class="kv" style="margin-bottom:8px"><label><input type="radio" name="dmode" value="replace" checked> <b>Thay phiếu cũ</b> bằng phiếu mới (phiếu kho tự tính lại)</label><span></span><label><input type="radio" name="dmode" value="add"> <b>Nhập thêm</b>, giữ cả hai (đánh dấu cảnh báo trùng)</label><span></span>
+        <label><input type="radio" name="dmode" value="suffix"> <b>Đổi số phiếu</b>: thêm hậu tố phía sau số phiếu mới <input id="dsuf" value="-B" maxlength="12" style="width:84px" aria-label="Hậu tố"> <span class="muted">(VD 12345 → 12345-B; dòng giống hệt phiếu đã nhập – cùng biển số, KL – vẫn bị bỏ qua, không nhập đôi)</span></label><span></span></div>
       <div class="tw" style="max-height:340px"><table class="g compact nostick"><thead><tr><th><input type="checkbox" id="dall"></th><th>Số phiếu</th><th>Đã nhập</th><th>File mới</th><th>So sánh</th></tr></thead><tbody>
       ${dups.map(r0 => { const o = haveK.get(String(r0.soPhieu)), same = Math.abs((o.kl || 0) - (r0.kl || 0)) < 0.5; return `<tr><td><input type="checkbox" class="dchk" value="${esc(r0.soPhieu)}"></td><td><b>${esc(r0.soPhieu)}</b></td><td>${dVN(o.ngay)} · ${esc(o.bienSo || '')} · ${E.fmt(o.kl, 0)} kg${loDong((S.phieu.find(p => (o.phieuIds || []).includes(p.id)) || {}).dot) ? ' <span class="tag">lô đã đóng</span>' : ''}</td><td>${dVN(r0.ngay1 || r0.ngay2 || '')} · ${esc(r0.bienSo || '')} · ${E.fmt(r0.kl, 0)} kg</td><td>${same ? '<span class="muted">Giống hệt</span>' : '<span class="neg">Khác KL ' + E.fmt((r0.kl || 0) - (o.kl || 0), 0) + ' kg</span>'}</td></tr>`; }).join('')}
       </tbody></table></div><p class="muted">${all.length - dups.length} phiếu không trùng sẽ được nhập bình thường.</p>`, [{ label: 'Huỷ nhập' }, { label: 'Bỏ qua tất cả phiếu trùng', fn: () => { doImport({ mode: 'skip', keys: new Set() }); } },
-      { label: 'Nhập', cls: 'pri', fn: x => { const keys = new Set([...x.querySelectorAll('.dchk:checked')].map(c => c.value)); doImport({ mode: keys.size ? x.querySelector('input[name=dmode]:checked').value : 'skip', keys }); } }]);
+      { label: 'Nhập', cls: 'pri', fn: x => { const keys = new Set([...x.querySelectorAll('.dchk:checked')].map(c => c.value)), mode = keys.size ? x.querySelector('input[name=dmode]:checked').value : 'skip', hauTo = x.querySelector('#dsuf').value.trim();
+        if (mode === 'suffix' && !hauTo) { toast('Nhập hậu tố cho số phiếu mới (VD -B).'); return false; }
+        doImport({ mode, keys, hauTo }); } }]);
     dd.style.width = 'min(860px,96vw)';
+    dd.querySelector('#dsuf').onfocus = () => { dd.querySelector('input[name=dmode][value=suffix]').checked = true; };
     dd.querySelector('#dall').onchange = e => dd.querySelectorAll('.dchk').forEach(c => (c.checked = e.target.checked));
     return false;
   } }]);
@@ -5205,7 +5234,7 @@ function exportExcel(what) {
     add('NXT_HTNX', pivAoa(E.nxtHT(RP(), S.tieuHao), 'Hình thức', 'Đợt'));
     add('TH_NXT', thAoa());
     add('Nghi van', nvAoa());
-    if (S.canXe.length) add('Phieu can', [['Trạm cân', 'Số phiếu', 'Ngày ghi sổ', 'Ngày cân 1', 'Giờ cân 1', 'Ngày cân 2', 'Giờ cân 2', 'Biển số', 'Cân lần 1', 'Cân lần 2', 'KL hàng (kg)', 'Kiểu cân', 'Loại hàng', 'Khách hàng', 'Ghi vào', 'File nguồn']].concat(S.canXe.map(t => [t.tram, t.soPhieu, t.ngay, t.ngay1, t.gio1, t.ngay2, t.gio2, t.bienSo, t.can1, t.can2, t.kl, t.kieuCan, t.loaiHang, t.khachHang, t.boQua ? 'Bỏ qua' : canDest(t), t.src ? t.src.file : ''])), [8, 9, 11, 11, 7, 11, 7, 11, 10, 10, 11, 14, 12, 16, 30, 30]);
+    if (S.canXe.length) add('Phieu can', [['Trạm cân', 'Số phiếu', 'Ngày ghi sổ', 'Ngày cân 1', 'Giờ cân 1', 'Ngày cân 2', 'Giờ cân 2', 'Biển số', 'Cân lần 1', 'Cân lần 2', 'KL hàng (kg)', 'Kiểu cân', 'Loại hàng', 'Khách hàng', 'Ghi vào', 'File nguồn', 'Số phiếu gốc']].concat(S.canXe.map(t => [t.tram, t.soPhieu, t.ngay, t.ngay1, t.gio1, t.ngay2, t.gio2, t.bienSo, t.can1, t.can2, t.kl, t.kieuCan, t.loaiHang, t.khachHang, t.boQua ? 'Bỏ qua' : canDest(t), t.src ? t.src.file : '', t.soPhieuGoc || ''])), [8, 9, 11, 11, 7, 11, 7, 11, 10, 10, 11, 14, 12, 16, 30, 30, 12]);
     add('Kiem ke', [['Ngày', 'Kho', 'BDMT', 'MT', 'Người kiểm kê', 'Diễn giải']].concat(S.kiemKe.map(k => [k.ngay, k.kho, k.bdmt, k.mt, k.nguoi, k.ghiChu])));
     const huy = S.phieu.filter(p => p.deleted);
     if (huy.length) add('Phieu da huy', [['Loại', 'Ngày', 'Đợt', 'Hình thức', 'Kho', 'MT / KL gỗ', 'BDMT', 'Lý do huỷ', 'Dòng Excel gốc']].concat(huy.map(p => [LOAI[p.loai], p.ngay, p.dot, p.hinhThuc, p.kho, p.loai === 'SX' ? p.klGo : p.mt, p.bdmt, p.deletedReason, p.src ? p.src.row : ''])));

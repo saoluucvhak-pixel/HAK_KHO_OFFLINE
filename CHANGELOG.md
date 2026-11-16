@@ -1,5 +1,24 @@
 # CHANGELOG
 
+## 3.1.64
+Rà kỹ tính năng đổi số phiếu cân (3.1.62 – 3.1.63), sửa các lỗi tìm được:
+- Sửa: **nhập lại file cân cũ sau khi đã đổi số** làm nhập đôi lượt cân đã đổi số (app chỉ nhận ra theo số phiếu hiện tại). Nay nhận ra theo số gốc + biển số + KL và tự bỏ qua, không hỏi lại; xe khác cùng số vẫn là phiếu mới.
+- Sửa: **nhập dữ liệu trao đổi** từ máy khác có thể thêm lại lượt cân đã đổi số ở máy này (cùng mã, khác số) → hai dòng trùng mã. Nay bỏ theo mã hoặc theo số gốc + xe + KL.
+- Sửa: hộp thoại "Đổi số phiếu" khi nhập: dòng **giống hệt** lượt đã nhập (cùng số, biển số, KL) không bị đổi số để nhập đôi, chỉ xe khác mới được đổi.
+- Sửa: đổi số phiếu của bản gốc thì các phiếu từng bị đánh dấu "trùng số" với nó hết cờ nếu không còn trùng ai.
+- Sửa: đổi số phiếu bị chặn khi đang xem tệp lưu trữ (chế độ chỉ xem).
+- Mới: Excel xuất dữ liệu có thêm cột **Số phiếu gốc**.
+- Đã kiểm tra thêm: lưu – đọc cơ sở dữ liệu giữ số gốc và cờ trùng; hoàn tác (Ctrl+Z) trả lại số cũ; kỳ khóa sổ bắt buộc ghi lý do và lý do vào Nhật ký.
+
+## 3.1.63
+- Mới: **Đổi số phiếu của phiếu cân đã nhập** – ở màn Phiếu cân, bấm **Đổi số** cạnh số phiếu: gợi ý sẵn hậu tố -B (trùng thì -B2, -B3…), sửa tùy ý. Không cho trùng số phiếu khác của cùng trạm; số gốc giữ lại (hiện "gốc …" trong danh sách, tìm theo số gốc được) và ghi trong Nhật ký; phiếu từng bị đánh dấu "trùng số" hết cảnh báo sau khi đổi. Chỉ đổi mã tra cứu, MT / BDMT các phiếu kho không đổi. Kỳ đã khóa sổ hoặc lô đã đóng: phải ghi lý do.
+
+## 3.1.62
+- Mới: **Nhập phiếu cân trùng số** – ngoài Thay phiếu cũ / Nhập thêm, có lựa chọn **Đổi số phiếu**: thêm hậu tố phía sau số phiếu mới (VD 12345 → 12345-B; trùng nữa thì -B2, -B3…). Phiếu mới nhập như phiếu cân bình thường (không đánh dấu trùng), số gốc lưu ở `soPhieuGoc` và ghi trong Nhật ký.
+
+## 3.1.61
+- Mới: **Gửi báo cáo tồn ngày** cảnh báo khi kho Tiên Sa / Dung Quất đã hết MT nhưng còn BDMT dư (bán theo độ khô chứng thư khác độ khô lô) – Web App sẽ báo tồn BDMT đó từ ngày sau; cảnh báo kèm gợi ý tất toán ở Cân đối kho định kỳ. Không chặn nút gửi.
+
 ## 3.1.60
 - Sửa: **mở khóa sổ** không cho lùi ngày khóa về trước ngày đóng của lô đã lưu trữ (phiếu của lô đã tách ra tệp, tổng theo tháng đã chốt) – phải Khôi phục lô trước.
 - Nhanh hơn: màn **Kiểm tra tồn kho** – bảng "Theo từng tháng" không còn tính lại toàn bộ độ khô cho mỗi tháng (đo với 8.000 phiếu / 24 tháng: 3,4 giây → 0,9 giây, kết quả bảng không đổi).
