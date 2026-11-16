@@ -86,3 +86,10 @@ test('Nhập phiếu cân: mỗi lần nhập có importId riêng dù cùng mộ
   assert.ok(E.applyCanImport.length >= 3);
   const src = require('fs').readFileSync(__dirname + '/../renderer-src/engine.js', 'utf8'); assert.match(src, /importId: opts\.importId/);
 });
+test('Nhập phiếu cân: số phiếu dùng lại cho xe / giờ khác KHÔNG bị bỏ qua như trùng; cùng lượt cân thì bị chặn', () => {
+  const a = { soPhieu: '100', bienSo: '92C-1', kl: 20000, ngay1: '2026-10-01', gio1: '07:15' };
+  assert.ok(E.cungLuotCan(a, Object.assign({}, a, { bienSo: '92c 1' })));
+  assert.ok(!E.cungLuotCan(a, Object.assign({}, a, { bienSo: '92C-2' })));
+  assert.ok(!E.cungLuotCan(a, Object.assign({}, a, { gio1: '09:00' })));
+  assert.ok(!E.cungLuotCan(a, Object.assign({}, a, { kl: 21000 })));
+});

@@ -961,7 +961,7 @@
   }
   function daNhapDuoiSoKhac(chiMuc, tram, r) {
     const ds = chiMuc.get(`${tram}|${r.soPhieu}`); if (!ds) return null;
-    return ds.find(t => String(t.bienSo || '') === String(r.bienSo || '') && Math.abs((t.kl || 0) - (r.kl || 0)) < 0.5) || null;
+    return ds.find(t => cungLuotCan(t, r)) || null;
   }
   // Nhập dữ liệu trao đổi từ máy khác: bỏ phiếu cân đã có theo mã HOẶC theo trạm + số phiếu (một bên có thể đã đổi số phiếu của cùng lượt cân)
   function canXeChuaCo(hienCo, den) {
@@ -1015,6 +1015,15 @@
     });
     return { rows: out, doi };
   }
+  // Cùng một lượt cân = cùng số phiếu + cùng khối lượng + (nếu cả hai có) cùng biển số và cùng thời điểm cân. Số phiếu bị dùng lại cho xe / giờ khác không bị coi là trùng.
+  const bsKey = v => String(v == null ? '' : v).replace(/[\s.\-]/g, '').toUpperCase();
+  function cungLuotCan(a, b) {
+    if (Math.abs((a.kl || 0) - (b.kl || 0)) >= 0.5) return false;
+    if (a.bienSo && b.bienSo && bsKey(a.bienSo) !== bsKey(b.bienSo)) return false;
+    const tg = t => (t.ngay1 || t.ngay || '') + ' ' + (t.gio1 || '');
+    if ((a.gio1 && b.gio1) && (tg(a) !== tg(b))) return false;
+    return true;
+  }
   function applyCanImport(st, rows, map, opts) {
     const tram = code(opts.tram), basis = opts.dateBasis === '2' ? '2' : '1';
     const have = new Map(st.canXe.map(t => [`${t.tram}|${t.soPhieu}`, t]));
@@ -1026,7 +1035,7 @@
       const daCo = chiMucGoc.size ? daNhapDuoiSoKhac(chiMucGoc, tram, r) : null; // đã nhập trước đó nhưng đã đổi số phiếu
       if (daCo) { res.dup.push({ old: daCo, now: r }); continue; }
       const force = ex && opts.forceAdd && opts.forceAdd.has(String(r.soPhieu));
-      if (ex && !force) { (Math.abs(ex.kl - r.kl) < 0.5 ? res.dup : res.changed).push({ old: ex, now: r }); continue; }
+      if (ex && !force) { (cungLuotCan(ex, r) ? res.dup : res.changed).push({ old: ex, now: r }); continue; }
       const ngay = opts.dateFixed || (basis === '2' ? (r.ngay2 || r.ngay1) : (r.ngay1 || r.ngay2)); // ngày ghi sổ: cân 1 / cân 2 / ngày tự chọn
       const t = Object.assign({}, r, { id: mk('CAN'), tram, ngay, phieuIds: [], importedAt: opts.at || '', importId: opts.importId || undefined });
       if (force) { t.trungVoi = ex.id; res.forced = (res.forced || 0) + 1; }
@@ -1399,7 +1408,7 @@
     return [...g.values()].sort((a, b) => b.ngay.localeCompare(a.ngay) || b.ma.localeCompare(a.ma));
   }
 
-  const api = { dcamTan, dcamKg, dcamMa, dcamIdN, dcamIdG, dcamIsVe, dcamCacVe, dcamTon, dcamKiemTra, dcamDaXuLy, dcamDungVe, dcamGhi, dcamHuy, dcamToanVen, dcamDanhSach, DCAM_HT, xuatBan, tauOf, parseChungThu, matchDoiTac, doiSoatLo, chotKhoLech, pairIndex, doiChieuCap, soSanhDoiTac, r2, r6, toNum, toISO, kyOf, fmt, DEFAULT_CFG, calc, thMap, effBdmt, isActive, thNxt, sumRows, pivot, bckk, nxtHT, runningBalance, validate, pairInternal, diff, parseWorkbook, toSheetsAOA, srcRow, resolve, canDoiXuatBan, canDoiTrungChuyen, capTrungChuyen, HINH_THUC, tonKho, dinhMucVanChuyen, parseCanWorkbook, canIssues, applyCanImport, recalcFromCan, guessTram, keHoachDoiSoHauTo, chiMucSoGoc, daNhapDuoiSoKhac, canXeChuaCo, goiYSoPhieuCan, doiSoPhieuCan, doiSoPhieuHauTo, amSauNgay, ssnGiaTri, ssnGom, ssnTinh, ssnTomTat, ssnThamKhao, SSN_TOMTAT, SSN_MUA };
+  const api = { cungLuotCan, dcamTan, dcamKg, dcamMa, dcamIdN, dcamIdG, dcamIsVe, dcamCacVe, dcamTon, dcamKiemTra, dcamDaXuLy, dcamDungVe, dcamGhi, dcamHuy, dcamToanVen, dcamDanhSach, DCAM_HT, xuatBan, tauOf, parseChungThu, matchDoiTac, doiSoatLo, chotKhoLech, pairIndex, doiChieuCap, soSanhDoiTac, r2, r6, toNum, toISO, kyOf, fmt, DEFAULT_CFG, calc, thMap, effBdmt, isActive, thNxt, sumRows, pivot, bckk, nxtHT, runningBalance, validate, pairInternal, diff, parseWorkbook, toSheetsAOA, srcRow, resolve, canDoiXuatBan, canDoiTrungChuyen, capTrungChuyen, HINH_THUC, tonKho, dinhMucVanChuyen, parseCanWorkbook, canIssues, applyCanImport, recalcFromCan, guessTram, keHoachDoiSoHauTo, chiMucSoGoc, daNhapDuoiSoKhac, canXeChuaCo, goiYSoPhieuCan, doiSoPhieuCan, doiSoPhieuHauTo, amSauNgay, ssnGiaTri, ssnGom, ssnTinh, ssnTomTat, ssnThamKhao, SSN_TOMTAT, SSN_MUA };
   // Định mức hao hụt vận chuyển: mỗi lần bốc xếp (chở rời kho) hao cfg.haoHutVanChuyen (% BDMT), tính trên BDMT phiếu.
   // Áp dụng cho phiếu xuất TC (trung chuyển), TTXB (trung chuyển xuất bán) và phiếu xuất cho mượn (MUON_*).
   const VC_HINH_THUC = ['TC', 'TTXB', 'MUON_DN', 'MUON_QS', 'MUON_QC', 'MUON_DH'];

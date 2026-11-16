@@ -6,6 +6,10 @@
 - Sửa: lỗi ghi file sau khi đã COMMIT trong bộ nhớ – nay nạp lại bộ nhớ từ file bền và báo lỗi, thử lại không nhân đôi nhật ký.
 - Sửa: hai lần nhập phiếu cân trong cùng một giây không còn bị gộp thành một "lần nhập" (mã lần nhập riêng).
 - Sửa: kiểm tra xuất vượt tồn tính theo kg (dung sai 0,5 kg thay vì 5 kg), hiện số ba chữ số thập phân; phiếu Nháp chuyển sang Ghi sổ vẫn được kiểm vượt tồn.
+- Sửa: nhập phiếu cân – số phiếu bị dùng lại cho xe / giờ cân khác không còn bị bỏ qua như "trùng"; chỉ cùng số + cùng KL + cùng biển số + cùng giờ mới là cùng một lượt cân.
+- Sửa: **Bảng kê tồn theo phiếu nhập** hiện cả BDMT xuất vượt tồn chờ bù, BDMT dư và dòng tồn theo sổ kho để đối chiếu; **Bảng tổng hợp phiếu cân** tách theo kho nhận và tính bằng kg (không làm tròn tấn).
+- Sửa: xóa phiếu cân thuộc kỳ đã khóa sổ bị chặn kể cả khi chưa ghi sang phiếu kho; sửa phiếu cặp mà phiếu đối ứng đã khóa / lô đã đóng bị chặn thay vì lệch ngầm; khôi phục phiếu kho từ phiếu cân phải còn đủ phiếu cân nguồn (nối lại liên kết) và không ở kỳ khóa / lô đóng.
+- Sửa: đóng lô chặn khi còn phiếu của lô có ngày sau ngày kiểm kê hoặc còn phiếu điều chỉnh âm kho nháp, nêu rõ kho / chứng từ.
 - Đồng bộ bộ lọc thông minh theo repo gốc (chống ghi đè kho bộ lọc đã lưu bị lỗi).
 
 ## 3.1.66
