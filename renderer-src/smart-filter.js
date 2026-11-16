@@ -1,4 +1,4 @@
-// Bản sao từ HAK_SMART_FILTER @5181681 (core/smart-filter.js). Sửa tại repo gốc rồi sao chép lại, không sửa tay tại đây.
+// Bản sao từ HAK_SMART_FILTER @555d29c (core/smart-filter.js). Sửa tại repo gốc rồi sao chép lại, không sửa tay tại đây.
 // ===== HAK SMART FILTER — lõi thuần dữ liệu (V10.3) =====
 // Một đặc tả cấu hình cho MỖI màn hình (screenId, fields, quickFields, advancedFields, dataSource, state, onApply, onReset, summary)
 // dùng chung cho thanh lọc nhanh · bộ lọc nâng cao · chip điều kiện · bộ lọc đã lưu · dòng kết quả.
@@ -173,11 +173,28 @@
       get: function (screenId, name) { var p = (load().screens[screenId] || {})[name]; return p ? p : null; },
       save: function (screenId, name, state, now) {
         name = str(name); if (!name) return { ok: false, msg: "Chưa đặt tên bộ lọc" };
-        var o = load(); (o.screens[screenId] = o.screens[screenId] || {})[name] = { state: normalize(state), savedAt: now || new Date().toISOString() };
+        var o = load();
+        if (o.corrupt) return { ok: false, corrupt: true, msg: "Kho bộ lọc đã lưu bị lỗi hoặc thuộc phiên bản khác — không ghi đè. Dùng discardCorrupt() để sao lưu bản cũ rồi tạo kho mới." }; (o.screens[screenId] = o.screens[screenId] || {})[name] = { state: normalize(state), savedAt: now || new Date().toISOString() };
         return save(o) ? { ok: true } : { ok: false, msg: "Không lưu được bộ lọc trên máy này" };
       },
-      remove: function (screenId, name) { var o = load(); if (!o.screens[screenId] || !o.screens[screenId][name]) return false; delete o.screens[screenId][name]; return save(o); },
+      remove: function (screenId, name) { var o = load(); if (o.corrupt) return false; if (!o.screens[screenId] || !o.screens[screenId][name]) return false; delete o.screens[screenId][name]; return save(o); },
       isCorrupt: function () { return !!load().corrupt; },
+      readCorrupt: function () {
+        if (!load().corrupt) return null;
+        try { return storage.getItem(PRESET_KEY); } catch (e) { return null; }
+      },
+      /** Chép nguyên văn sang một khóa sao lưu riêng trước khi tạo kho trống. */
+      discardCorrupt: function () {
+        if (!load().corrupt) return { ok: true, backedUp: false };
+        var raw; try { raw = storage.getItem(PRESET_KEY); } catch (e) { return { ok: false, msg: "Không đọc được kho bộ lọc" }; }
+        var prefix = PRESET_KEY + ".bak." + new Date().toISOString(), key = prefix, index = 0;
+        try {
+          while (storage.getItem(key) !== null) key = prefix + "." + (++index);
+          storage.setItem(key, raw);
+          storage.setItem(PRESET_KEY, JSON.stringify({ schema: SCHEMA, screens: {} }));
+        } catch (e) { return { ok: false, msg: "Không sao lưu được kho bộ lọc cũ" }; }
+        return { ok: true, backedUp: true, backupKey: key };
+      },
       legacyNames: function () { return Object.keys(legacy()).sort(); },
       legacyGet: function (name) { var o = legacy(); return Object.prototype.hasOwnProperty.call(o, name) ? { legacy: o[name] } : null; }
     };
