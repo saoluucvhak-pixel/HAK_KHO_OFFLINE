@@ -159,3 +159,25 @@ test('Sao lưu theo năm: kho-nam-YYYY được ghi đè bằng bản mới nh�
   assert.ok(!fs.readdirSync(dir + '/backups').some(f => f.endsWith('.tmp')));
   st.save(ST(2)); st.restoreBackup('kho-nam-2020.sqlite'); assert.equal(st.load().phieu.length, 8);
 });
+test('Lỗi ghi file sau COMMIT: bộ nhớ nạp lại từ đĩa; gửi lại cùng thay đổi cho đúng một kết quả, không nhân đôi nhật ký', async () => {
+  const { st } = await mk(); st.save({ phieu: [{ id: 'p0', loai: 'TT', ngay: '2026-10-01', kho: 'K', mt: 1 }], canXe: [], tieuHao: [], kiemKe: [], snapshots: [], log: [] });
+  const dl = { tables: { phieu: { upsert: [{ id: 'p1', loai: 'TT', ngay: '2026-10-02', kho: 'K', mt: 2 }], del: [] }, audit_log: { append: [{ at: 't', action: 'THEM', id: 'p1', detail: 'x' }] } }, meta: {} };
+  const real = st.flush; let fail = true; st.flush = function () { if (fail) { fail = false; throw new Error('đĩa đầy (giả lập)'); } return real.call(this); };
+  assert.throws(() => st.applyDelta(dl), /CHƯA được lưu bền/);
+  assert.equal(st.load().phieu.length, 1, 'bộ nhớ trở về đúng bản đã ghi bền');
+  st.applyDelta(dl);   // thử lại đúng một lần
+  const s = st.load(); assert.equal(s.phieu.length, 2); assert.equal(s.log.filter(l => l.id === 'p1' && l.action === 'THEM').length, 1, 'lần lỗi không để lại dòng nhật ký; thử lại chỉ ghi một dòng');
+});
+test('DCAM: hai vế, trường chứng từ và nhật ký còn nguyên sau khi lưu và mở lại; lỗi ghi file rồi thử lại cho đúng một chứng từ', async () => {
+  const E = require('../renderer-src/engine.js');
+  const { dir, st } = await mk(); st.save({ phieu: [], canXe: [], tieuHao: [], kiemKe: [], snapshots: [], log: [] });
+  const f = { ngay: '2026-10-10', khoNhan: 'A', khoGiam: 'B', loNhan: 'L1', loGiam: 'L1', kg: 5000, lyDo: 'mưa', chungTu: 'BB-1' }, ma = 'DCAMTEST1';
+  const ve = E.dcamGhi([], f, ma, 'THUC_TE', { by: 'u', at: 't' });
+  const dl = { tables: { phieu: { upsert: ve, del: [] }, audit_log: { append: [{ at: 't', action: 'DCAM_GHI', id: ve[0].id, detail: 'x' }, { at: 't', action: 'DCAM_GHI', id: ve[1].id, detail: 'x (vế đối ứng)' }] } }, meta: {} };
+  const real = st.flush; let fail = true; st.flush = function () { if (fail) { fail = false; throw new Error('đĩa đầy (giả lập)'); } return real.call(this); };
+  assert.throws(() => st.applyDelta(dl), /CHƯA được lưu bền/); assert.equal(st.load().phieu.length, 0);
+  st.applyDelta(dl);
+  const st2 = new Store(dir); await st2.open(); const s = st2.load(), v = s.phieu.filter(p => p.nguon === 'DCAM');
+  assert.equal(v.length, 2); assert.equal(v.filter(p => p.loai === 'TT').length, 1); assert.ok(v.every(p => p.dcamId === ma && p.dcamChungTu === 'BB-1' && p.dcamLyDo === 'mưa' && p.mt === 0 && Math.abs(p.bdmt - 5) < 1e-12));
+  assert.equal(s.log.filter(l => l.action === 'DCAM_GHI').length, 2); assert.deepEqual(E.dcamToanVen(s.phieu), []);
+});
