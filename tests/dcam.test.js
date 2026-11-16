@@ -32,7 +32,7 @@ test('Chỉ xác nhận 3.000 kg: ghi 3.000, A còn −2.000, B còn +2.000', ()
 });
 test('Vượt chênh đã xác nhận (5.000 > 3.000) bị chặn và nêu rõ; vượt số dư kho giảm bị chặn', () => {
   const k = kt(base(), F({ kg: 5000, chenhKg: 3000 })); assert.ok(!k.ok); assert.ok(k.errs.some(e => e.code === 'VUOT_CHENH'));
-  const k2 = kt(base(), F({ kg: 6000, chenhKg: 6000 })); assert.ok(k2.errs.some(e => e.code === 'GIAM_AM' && /kho B/.test(e.msg)));
+  const k2 = kt(base(), F({ kg: 6000, chenhKg: 6000 })); assert.ok(k2.errs.some(e => e.code === 'GIAM_LO_AM' && /kho B/.test(e.msg)));
 });
 test('Dữ liệu vào: cùng kho, kg không hợp lệ, thiếu lý do / chứng từ', () => {
   const L = base(); const has = (f, c) => kt(L, f).errs.some(e => e.code === c);
@@ -148,4 +148,50 @@ test('Xuất vượt tồn cộng dồn: từng dòng đủ tồn nhưng tổng 
 test('Hồi quy: kho tồn 0, xuất 13.000 kg tươi độ khô 50% → sổ −13 MT / −6,5 BDMT và đối soát lô cùng số', () => {
   const L = [P({ id: 'x', kho: 'A', ngay: '2026-01-05', loai: 'XK', hinhThuc: 'XB', mt: 13, doKhoTheo: 'TAY', doKho: 0.5 })]; assert.deepEqual(ton(L, 'A'), [-13, -6.5]);
   const d = E.doiSoatLo(R(L), [])[0]; assert.equal(d.debt, 13); assert.equal(d.debtBD, 6.5); assert.equal(d.soMT, -13); assert.equal(d.soBD, -6.5);
+});
+
+// ===== P1 (3.1.68): số dư DCAM theo kho + lô; tồn âm khi nhập / thay phiếu cân làm mất khoản nhập; lưu trữ lô giữ đủ hai vế =====
+const L2base = () => [   // A âm 5.000 kg khô ở L2; B +5.000 kg khô ở L2 và 0 ở L3
+  P({ id: 'a1', dot: 'L2', kho: 'A', ngay: '2026-01-01', loai: 'TT', hinhThuc: 'NK', mt: 100, doKho: 0.4 }), P({ id: 'a2', dot: 'L2', kho: 'A', ngay: '2026-01-02', loai: 'XK', hinhThuc: 'XB', mt: 100, doKhoTheo: 'TAY', doKho: 0.45 }),
+  P({ id: 'b1', dot: 'L2', kho: 'B', ngay: '2026-01-01', loai: 'TT', hinhThuc: 'NK', mt: 100, doKho: 0.5 }), P({ id: 'b2', dot: 'L2', kho: 'B', ngay: '2026-01-02', loai: 'XK', hinhThuc: 'XB', mt: 100, doKhoTheo: 'TAY', doKho: 0.45 })];
+test('DCAM P1-1: số dư kiểm theo kho + lô; ghi giảm B/L3 (0 kg) bị chặn, B/L2 ghi được; báo cáo từng lô khớp', () => {
+  const L = L2base(), f3 = F({ loNhan: 'L2', loGiam: 'L3' }), k = kt(L, f3, { loTonTai: () => true });
+  assert.ok(!k.ok); const e = k.errs.find(x => x.code === 'GIAM_LO_AM'); assert.ok(e && /kho B/.test(e.msg) && /L3/.test(e.msg) && /2026-01-10/.test(e.msg) && /0,000 kg/.test(e.msg) && /5\.000,000 kg/.test(e.msg), e && e.msg);
+  assert.equal(k.giam.truoc, 5, 'tổng toàn kho vẫn hiển thị ở dòng riêng'); assert.equal(k.giamLo.truoc, 0);
+  const r = E.dcamGhiAnToan(L, rs(L), [], f3, 'DCAMP1', 'THUC_TE', {}, { loTonTai: () => true }); assert.ok(!r.ok); assert.equal(r.list, L, 'dữ liệu giữ nguyên khi bị chặn'); assert.equal(L.filter(E.dcamIsVe).length, 0);
+  const f2 = F({ loNhan: 'L2', loGiam: 'L2' }), r2 = E.dcamGhiAnToan(L, rs(L), [], f2, 'DCAMP2', 'THUC_TE', {}, { loTonTai: () => true }); assert.ok(r2.ok, JSON.stringify(r2.errs));
+  const lo = (LL, kho, l) => { const t = E.tonKho(rs(LL).filter(p => p.dot === l), [], kho, '2099-01-01'); return [E.r6(t.mt), E.r6(t.bd)]; };
+  assert.deepEqual(lo(r2.list, 'A', 'L2'), [0, 0]); assert.deepEqual(lo(r2.list, 'B', 'L2'), [0, 0]); assert.deepEqual(lo(r2.list, 'B', 'L3'), [0, 0]);
+  const v = r2.list.filter(E.dcamIsVe); assert.equal(v.length, 2); assert.ok(v[0].ngay === v[1].ngay && v[0].bdmt === v[1].bdmt && v[0].loai !== v[1].loai && v.every(x => x.mt === 0));
+  assert.deepEqual(E.dcamToanVen(r2.list), []);
+});
+test('DCAM P1-1: sửa chứng từ tính số dư trên dữ liệu đã loại cả hai vế cũ; số dư đổi → bắt xác nhận lại', () => {
+  const L = L2base(), f = F({ loNhan: 'L2', loGiam: 'L2' }), ma = 'DCAMP3', g = E.dcamGhiAnToan(L, rs(L), [], f, ma, 'THUC_TE', {}, {}); assert.ok(g.ok);
+  const sua = E.dcamKiemTra(rs(g.list), [], Object.assign({}, f, { kg: 4000, chenhKg: 4000, ma }), { mode: 'GHI_SO' }); assert.ok(sua.ok, JSON.stringify(sua.errs));
+  assert.equal(sua.giamLo.truoc, 5); assert.equal(sua.nhanLo.truoc, -5);
+  const sig = sua.sig, L3 = g.list.concat([P({ id: 'z', dot: 'L2', kho: 'B', ngay: '2026-01-05', loai: 'XK', hinhThuc: 'XB', mt: 1, doKhoTheo: 'TAY', doKho: 0.5 })]);
+  const k2 = E.dcamKiemTra(rs(L3), [], Object.assign({}, f, { kg: 4000, chenhKg: 4000, ma }), { mode: 'GHI_SO', sigXem: sig }); assert.ok(k2.errs.some(e => e.code === 'SO_DU_DOI'));
+});
+const P1X = (id, kho, ngay, loai, mt, o) => P(Object.assign({ id, kho, ngay, loai, hinhThuc: loai === 'XK' ? 'XB' : 'NK', mt, doKho: 0.5, doKhoTheo: 'TAY' }, o));
+test('Phiếu cân P1-2: thay / giảm / xóa / dời ngày / chuyển kho khoản nhập làm kho cũ âm dù phiếu xuất giữ nguyên', () => {
+  const truoc = [P1X('n1', 'B', '2026-01-01', 'TT', 10), P1X('x1', 'B', '2026-01-05', 'XK', 8)];
+  const mt = (L, ch) => E.xuatVuotCongDon(truoc, L.map(p => (ch && p.id === ch.id ? Object.assign({}, p, ch) : p)), []);
+  let v = mt(truoc, { id: 'n1', kho: 'C' }); assert.equal(v.length, 1); assert.equal(v[0].kho, 'B'); assert.ok(Math.abs(v[0].vuot - 8) < 1e-9, 'chuyển sang C: B âm 8.000 kg');
+  v = mt(truoc, { id: 'n1', mt: 5 }); assert.equal(v.length, 1); assert.ok(Math.abs(v[0].vuot - 3) < 1e-9, 'giảm khối lượng nhập 10 → 5');
+  v = mt(truoc, { id: 'n1', deleted: true }); assert.equal(v.length, 1); assert.ok(Math.abs(v[0].vuot - 8) < 1e-9, 'xóa khoản nhập');
+  v = mt(truoc, { id: 'n1', ngay: '2026-01-10' }); assert.equal(v.length, 1); assert.equal(v[0].ngay, '2026-01-05'); assert.ok(Math.abs(v[0].vuot - 8) < 1e-9, 'dời ngày nhập ra sau ngày xuất');
+  assert.deepEqual(mt(truoc, { id: 'n1', mt: 12 }), [], 'tăng nhập: không vượt'); assert.deepEqual(mt(truoc, null), []);
+  // phiếu trung chuyển: thay cả cặp (kho đi A → kho đến B) bằng không gì → B mất khoản nhập; A lại có hàng
+  const t2 = [P1X('a0', 'A', '2026-01-01', 'TT', 20), P1X('tx', 'A', '2026-01-02', 'XK', 10, { hinhThuc: 'TT', pairId: 'tn' }), P1X('tn', 'B', '2026-01-02', 'TT', 10, { hinhThuc: 'TT', pairId: 'tx' }), P1X('bx', 'B', '2026-01-05', 'XK', 8)];
+  const s2 = t2.map(p => (p.id === 'tx' || p.id === 'tn' ? Object.assign({}, p, { deleted: true }) : p)); v = E.xuatVuotCongDon(t2, s2, []); assert.equal(v.length, 1); assert.equal(v[0].kho, 'B'); assert.ok(Math.abs(v[0].vuot - 8) < 1e-9);
+  const s3 = t2.map(p => (p.id === 'tn' ? Object.assign({}, p, { kho: 'C' }) : p)); v = E.xuatVuotCongDon(t2, s3, []); assert.ok(v.some(x => x.kho === 'B' && Math.abs(x.vuot - 8) < 1e-9), 'vế đến chuyển sang kho C');
+});
+test('Lưu trữ P1-3: hai vế DCAM ở hai lô khác nhau → chặn lưu trữ riêng từng lô; cặp trọn trong một lô thì qua', () => {
+  const L = L2base().concat(E.dcamGhi([], F({ loNhan: 'L1', loGiam: 'L2' }), 'DCAMLT', 'THUC_TE', {}));
+  const idL1 = new Set(L.filter(p => p.dot === 'L1').map(p => p.id)), idL2 = new Set(L.filter(p => p.dot === 'L2').map(p => p.id));
+  for (const idL of [idL1, idL2]) { const e = E.dcamKiemLuuTru(L, idL); assert.equal(e.length, 1); assert.ok(/DCAMLT/.test(e[0]) && /vế nhận kho A lô L1/.test(e[0]) && /vế giảm kho B lô L2/.test(e[0]), e[0]); }
+  assert.deepEqual(E.dcamKiemLuuTru(L, new Set([...idL1, ...idL2])), [], 'lưu trữ cả hai lô cùng lúc');
+  const M = L2base().concat(E.dcamGhi([], F({ loNhan: 'L2', loGiam: 'L2' }), 'DCAMLT2', 'THUC_TE', {})), idM = new Set(M.filter(p => p.dot === 'L2').map(p => p.id));
+  assert.deepEqual(E.dcamKiemLuuTru(M, idM), [], 'cặp cùng lô');
+  const thieu = L.filter(p => p.id !== 'DCAM-DCAMLT-G'); const e2 = E.dcamKiemLuuTru(thieu, idL1); assert.ok(e2.length === 1 && /đối soát/.test(e2[0]), 'thiếu vế → cần đối soát');
 });

@@ -1317,6 +1317,8 @@
   function dcamCacVe(list, ma, onlyActive) { return list.filter(p => dcamIsVe(p) && p.dcamId === ma && (!onlyActive || isActive(p))); }
   // BDMT / MT kho đến hết ngày, bỏ các vế của chứng từ `boMa` (khi sửa). list: danh sách ĐÃ resolve.
   function dcamTon(list, tieuHao, kho, den, boMa) { return tonKho(boMa ? list.filter(p => !(dcamIsVe(p) && p.dcamId === boMa)) : list, tieuHao, kho, den); }
+  // Số dư theo đúng KHO + LÔ + ngày (bỏ hai vế của chứng từ boMa khi sửa): vế điều chỉnh ghi vào một lô cụ thể nên số dư phải tính theo lô đó.
+  function dcamTonLo(list, tieuHao, kho, lo, den, boMa) { return tonKho(list.filter(p => p.dot === lo && !(boMa && dcamIsVe(p) && p.dcamId === boMa)), tieuHao, kho, den); }
   // Kiểm tra + xem trước. f: {ngay, khoNhan, khoGiam, loNhan, loGiam, kg, lyDo, chungTu, chenhKg (chênh đã xác nhận bằng chứng từ), ma}.
   // ctx: {daKhoa(ngay)->bool, loDong(lo)->bool, loTonTai(lo)->bool, mode:'NHAP'|'GHI_SO', sigXem (chữ ký bảng xem trước người dùng đã duyệt)}.
   // Trả {ok, errs[], warns[], review[], tan, kg, nhan:{truoc,dc,sau,mtTruoc,mtSau}, giam:{...}, sig, ma}.
@@ -1331,18 +1333,21 @@
     if ((ghiSo || f.kg !== '' && f.kg != null) && (!Number.isFinite(tan) || !(tan > 0))) bad('KG', 'Số kg khô phải là số hữu hạn lớn hơn 0.');
     if (ghiSo) { if (!String(f.lyDo || '').trim()) bad('LY_DO', 'Chưa nhập lý do điều chỉnh.'); if (!String(f.chungTu || '').trim()) bad('CHUNG_TU', 'Chưa nhập chứng từ tham chiếu (căn cứ chênh quy đổi).'); }
     const mk = kho => ({ kho, truoc: 0, dc: 0, sau: 0, mtTruoc: 0, mtSau: 0 });
-    const nhan = mk(f.khoNhan), giam = mk(f.khoGiam);
+    const nhan = mk(f.khoNhan), giam = mk(f.khoGiam), nhanLo = mk(f.khoNhan), giamLo = mk(f.khoGiam); // *Lo: số dư theo kho + lô của từng vế; nhan / giam: tổng toàn kho (dòng đối chiếu)
     const okKho = f.ngay && f.khoNhan && f.khoGiam && f.khoNhan !== f.khoGiam;
     if (okKho) {
       const a = dcamTon(list, tieuHao, f.khoNhan, f.ngay, ma), b = dcamTon(list, tieuHao, f.khoGiam, f.ngay, ma), t = Number.isFinite(tan) ? tan : 0;
       nhan.truoc = r6(a.bd); nhan.dc = r6(t); nhan.sau = r6(a.bd + t); nhan.mtTruoc = nhan.mtSau = r6(a.mt);
+      if (f.loNhan) { const x = dcamTonLo(list, tieuHao, f.khoNhan, f.loNhan, f.ngay, ma); Object.assign(nhanLo, { kho: f.khoNhan, lo: f.loNhan, truoc: r6(x.bd), dc: r6(t), sau: r6(x.bd + t), mtTruoc: r6(x.mt), mtSau: r6(x.mt) }); }
+      if (f.loGiam) { const x = dcamTonLo(list, tieuHao, f.khoGiam, f.loGiam, f.ngay, ma); Object.assign(giamLo, { kho: f.khoGiam, lo: f.loGiam, truoc: r6(x.bd), dc: r6(-t), sau: r6(x.bd - t), mtTruoc: r6(x.mt), mtSau: r6(x.mt) }); }
       giam.truoc = r6(b.bd); giam.dc = r6(-t); giam.sau = r6(b.bd - t); giam.mtTruoc = giam.mtSau = r6(b.mt);
       // chênh đã xác nhận: do người dùng khai theo chứng từ; mặc định không vượt phần âm của kho nhận / phần dương của kho giảm
       const tran = Math.min(Math.max(0, -nhan.truoc), Math.max(0, giam.truoc)), xn = f.chenhKg != null && f.chenhKg !== '' ? dcamTan(f.chenhKg) : null;
       if (xn != null && !Number.isFinite(xn)) bad('CHENH', 'Chênh đã xác nhận phải là số.');
       const gioiHan = xn != null && Number.isFinite(xn) ? xn : tran;
       if (Number.isFinite(tan) && tan > gioiHan + 1e-9) bad('VUOT_CHENH', `Số điều chỉnh ${E_fmtKg(tan)} kg vượt chênh đã xác nhận ${E_fmtKg(gioiHan)} kg – hạ số kg hoặc bổ sung chứng từ; phiếu chưa được ghi sổ.`);
-      if (Number.isFinite(tan) && giam.sau < -1e-9) bad('GIAM_AM', `Sau điều chỉnh kho ${f.khoGiam} sẽ âm BDMT ${E_fmtKg(-giam.sau)} kg (kho giảm chỉ có ${E_fmtKg(Math.max(0, giam.truoc))} kg) – phiếu chưa được ghi sổ.`);
+      if (Number.isFinite(tan) && f.loGiam && giamLo.sau < -1e-9) bad('GIAM_LO_AM', `Lô ${f.loGiam} của kho ${f.khoGiam} đến ngày ${f.ngay} chỉ có ${E_fmtKg(Math.max(0, giamLo.truoc))} kg khô BDMT, đang yêu cầu giảm ${E_fmtKg(tan)} kg – không lấy số dương của lô khác bù sang (tổng toàn kho còn ${E_fmtKg(giam.truoc)} kg). Phiếu chưa được ghi sổ.`);
+      else if (Number.isFinite(tan) && giam.sau < -1e-9) bad('GIAM_AM', `Sau điều chỉnh kho ${f.khoGiam} sẽ âm BDMT ${E_fmtKg(-giam.sau)} kg (kho giảm chỉ có ${E_fmtKg(Math.max(0, giam.truoc))} kg) – phiếu chưa được ghi sổ.`);
       if (nhan.truoc >= 0) warns.push(`Kho nhận ${f.khoNhan} không âm BDMT tại ${f.ngay} (${E_fmtKg(nhan.truoc)} kg) – BDMT âm chỉ là gợi ý, hãy kiểm tra lại chứng từ.`);
       if (nhan.sau < -1e-9) warns.push(`Kho ${f.khoNhan} vẫn còn âm BDMT ${E_fmtKg(-nhan.sau)} kg sau điều chỉnh (điều chỉnh một phần).`);
       if (a.mt < -1e-9) warns.push(`Kho ${f.khoNhan} còn âm MT ${E_fmtKg(-a.mt)} kg – điều chỉnh BDMT không sửa được MT âm.`);
@@ -1353,11 +1358,23 @@
       // đối chiếu chênh đã xử lý
       const dx = dcamDaXuLy(list, f, ma); dx.chan.forEach(m => bad('DA_XU_LY', m)); dx.xem.forEach(m => review.push(m));
     }
-    const sig = [f.ngay, f.khoNhan, f.khoGiam, nhan.truoc, giam.truoc, nhan.mtTruoc, giam.mtTruoc, Number.isFinite(tan) ? tan : ''].join('|');
+    const sig = [f.ngay, f.khoNhan, f.khoGiam, f.loNhan || '', f.loGiam || '', nhan.truoc, giam.truoc, nhanLo.truoc, giamLo.truoc, nhan.mtTruoc, giam.mtTruoc, Number.isFinite(tan) ? tan : ''].join('|');
     if (ghiSo && ctx.sigXem != null && ctx.sigXem !== sig) bad('SO_DU_DOI', 'Số dư hai kho đã thay đổi so với bảng xem trước – kiểm tra lại bảng rồi xác nhận lại trước khi ghi sổ.');
-    return { ok: !errs.length, errs, warns, review, tan, kg: dcamKg(tan), nhan, giam, sig, ma };
+    return { ok: !errs.length, errs, warns, review, tan, kg: dcamKg(tan), nhan, giam, nhanLo, giamLo, sig, ma };
   }
 
+  // Lưu trữ lô: hai vế của một chứng từ DCAM có thể nằm ở hai lô khác nhau (dùng chung mã chứng từ, không liên kết bằng id phiếu).
+  // idL: tập id phiếu thuộc phạm vi lưu trữ. Trả danh sách lỗi (rỗng nếu được): vế ngoài phạm vi, hoặc chứng từ thiếu vế / lệch trạng thái.
+  function dcamKiemLuuTru(list, idL) {
+    const out = [], g = new Map(); list.filter(dcamIsVe).forEach(p => { (g.get(p.dcamId) || g.set(p.dcamId, []).get(p.dcamId)).push(p); });
+    const mo = vs => ['TT', 'XK'].map(l => { const v = vs.find(p => p.loai === l); return `vế ${l === 'TT' ? 'nhận' : 'giảm'} ${v ? `kho ${v.kho} lô ${v.dot}` : '(thiếu)'}`; }).join(', ');
+    for (const [ma, vs] of g) {
+      if (!vs.some(p => idL.has(p.id))) continue;
+      const dc = dcamDoiSoatCap(list, ma); if (dc) { out.push(`Chứng từ điều chỉnh âm kho ${ma} (${mo(vs)}): ${dc}`); continue; }
+      if (vs.some(p => !idL.has(p.id))) out.push(`Chứng từ điều chỉnh âm kho ${ma} (${mo(vs)}) có một vế nằm ngoài phạm vi lưu trữ – không tách riêng được; lưu trữ cả hai lô cùng lúc hoặc hủy chứng từ trước.`);
+    }
+    return out;
+  }
   // Đối soát cặp vế theo mã chứng từ chung: trả thông báo nếu thiếu / thừa vế hoặc trạng thái hai vế không khớp, ngược lại null.
   function dcamDoiSoatCap(list, ma) {
     const vs = list.filter(p => dcamIsVe(p) && p.dcamId === ma); if (!vs.length) return null;
@@ -1402,19 +1419,24 @@
     if (errs.length) return { ok: false, errs, list: raw };
     return { ok: true, errs: [], list: dcamHuy(raw, ma, lyDo, meta) };
   }
-  // Xuất vượt tồn cộng dồn của MỘT lượt thay đổi (nhập phiếu cân…): so danh sách trước / sau, chỉ xét kho có phiếu xuất mới hoặc tăng.
-  // Trả các điểm tồn MT bị âm THÊM so với trước (kg chính xác): [{kho, ngay, ton (MT sau), truoc (MT trước), vuot (MT âm thêm)}].
+  // Xuất vượt tồn cộng dồn của MỘT lượt thay đổi (nhập phiếu cân, thay phiếu cũ…): so danh sách phiếu trước / sau.
+  // Kho và ngày bị ảnh hưởng lấy từ CẢ trạng thái cũ lẫn mới của MỌI phiếu thay đổi (thêm, bớt, đổi MT / ngày / kho / loại / trạng thái):
+  // phiếu nhập bị giảm, xóa, chuyển kho hoặc dời ngày cũng làm kho cũ âm dù phiếu xuất giữ nguyên. Chuỗi tồn MT theo ngày được so từ ngày sớm nhất bị tác động.
+  // Trả các điểm tồn MT bị âm THÊM so với trước (chính xác tới kg): [{kho, ngay, ton (MT sau), truoc (MT trước), vuot (MT âm thêm)}].
+  const KHOA_DOI = ['mt', 'klGo', 'bdmt', 'ngay', 'kho', 'loai', 'trangThai', 'deleted', 'dot', 'hinhThuc'];
   function xuatVuotCongDon(truoc, sau, tieuHao) {
-    const tm = new Map(truoc.map(p => [p.id, p])), minNgay = new Map();
-    sau.forEach(p => {
-      if (p.loai !== 'XK' || !isActive(p) || p.nguon === 'DAO' || !(p.mt > 0)) return; const o = tm.get(p.id);
-      if (o && isActive(o) && o.kho === p.kho && o.ngay === p.ngay && nz(p.mt) <= nz(o.mt) + 1e-9) return;
-      const m = o && isActive(o) && o.kho === p.kho && o.ngay < p.ngay ? o.ngay : p.ngay; if (!minNgay.has(p.kho) || m < minNgay.get(p.kho)) minNgay.set(p.kho, m);
-    });
-    const out = [], ser = (L, kho) => { const s = runningBalance(L.filter(p => p.kho === kho), tieuHao)[0]; return s ? s.series : []; };
+    const tm = new Map(truoc.map(p => [p.id, p])), sm = new Map(sau.map(p => [p.id, p])), minNgay = new Map();
+    const danh = (p, ng) => { if (!p || !isActive(p) || !p.ngay) return; if (!minNgay.has(p.kho) || p.ngay < minNgay.get(p.kho)) minNgay.set(p.kho, p.ngay); void ng; };
+    for (const id of new Set([...tm.keys(), ...sm.keys()])) {
+      const o = tm.get(id), n = sm.get(id);
+      if (o && n && KHOA_DOI.every(k => o[k] === n[k]) && Math.abs(nz(o.mt) - nz(n.mt)) < 1e-12) continue;
+      danh(o); danh(n);
+    }
+    const out = [], ser = (L, kho) => { const s0 = runningBalance(L.filter(p => p.kho === kho), tieuHao)[0]; return s0 ? s0.series : []; };
+    const at = (a, ng) => { let v = 0; for (const x of a) { if (x.ngay <= ng) v = x.mt; else break; } return v; };
     for (const [kho, d0] of minNgay) {
-      const a = ser(truoc, kho), b = ser(sau, kho), at = ng => { let v = 0; for (const x of a) { if (x.ngay <= ng) v = x.mt; else break; } return v; };
-      for (const x of b) { if (x.ngay < d0 || !(x.mt < -0.0005)) continue; const t = at(x.ngay), base = Math.min(t, 0), them = base - x.mt; if (them > 0.0005) { out.push({ kho, ngay: x.ngay, ton: x.mt, truoc: t, vuot: them }); break; } }
+      const a = ser(truoc, kho), b = ser(sau, kho), days = [...new Set([...a, ...b].map(x => x.ngay))].filter(d => d >= d0).sort();
+      for (const d of days) { const t = at(a, d), n = at(b, d); if (!(n < -0.0005)) continue; const them = Math.min(t, 0) - n; if (them > 0.0005) { out.push({ kho, ngay: d, ton: n, truoc: t, vuot: them }); break; } }
     }
     return out;
   }
@@ -1473,7 +1495,7 @@
     return [...g.values()].sort((a, b) => b.ngay.localeCompare(a.ngay) || b.ma.localeCompare(a.ma));
   }
 
-  const api = { dcamMaMoi, dcamDoiSoatCap, dcamChanKhoa, dcamGhiAnToan, dcamHuyAnToan, xuatVuotCongDon, cungLuotCan, dcamTan, dcamKg, dcamMa, dcamIdN, dcamIdG, dcamIsVe, dcamCacVe, dcamTon, dcamKiemTra, dcamDaXuLy, dcamDungVe, dcamGhi, dcamHuy, dcamToanVen, dcamDanhSach, DCAM_HT, xuatBan, tauOf, parseChungThu, matchDoiTac, doiSoatLo, chotKhoLech, pairIndex, doiChieuCap, soSanhDoiTac, r2, r6, toNum, toISO, kyOf, fmt, DEFAULT_CFG, calc, thMap, effBdmt, isActive, thNxt, sumRows, pivot, bckk, nxtHT, runningBalance, validate, pairInternal, diff, parseWorkbook, toSheetsAOA, srcRow, resolve, canDoiXuatBan, canDoiTrungChuyen, capTrungChuyen, HINH_THUC, tonKho, dinhMucVanChuyen, parseCanWorkbook, canIssues, applyCanImport, recalcFromCan, guessTram, keHoachDoiSoHauTo, chiMucSoGoc, daNhapDuoiSoKhac, canXeChuaCo, goiYSoPhieuCan, doiSoPhieuCan, doiSoPhieuHauTo, amSauNgay, ssnGiaTri, ssnGom, ssnTinh, ssnTomTat, ssnThamKhao, SSN_TOMTAT, SSN_MUA };
+  const api = { dcamTonLo, dcamKiemLuuTru, dcamMaMoi, dcamDoiSoatCap, dcamChanKhoa, dcamGhiAnToan, dcamHuyAnToan, xuatVuotCongDon, cungLuotCan, dcamTan, dcamKg, dcamMa, dcamIdN, dcamIdG, dcamIsVe, dcamCacVe, dcamTon, dcamKiemTra, dcamDaXuLy, dcamDungVe, dcamGhi, dcamHuy, dcamToanVen, dcamDanhSach, DCAM_HT, xuatBan, tauOf, parseChungThu, matchDoiTac, doiSoatLo, chotKhoLech, pairIndex, doiChieuCap, soSanhDoiTac, r2, r6, toNum, toISO, kyOf, fmt, DEFAULT_CFG, calc, thMap, effBdmt, isActive, thNxt, sumRows, pivot, bckk, nxtHT, runningBalance, validate, pairInternal, diff, parseWorkbook, toSheetsAOA, srcRow, resolve, canDoiXuatBan, canDoiTrungChuyen, capTrungChuyen, HINH_THUC, tonKho, dinhMucVanChuyen, parseCanWorkbook, canIssues, applyCanImport, recalcFromCan, guessTram, keHoachDoiSoHauTo, chiMucSoGoc, daNhapDuoiSoKhac, canXeChuaCo, goiYSoPhieuCan, doiSoPhieuCan, doiSoPhieuHauTo, amSauNgay, ssnGiaTri, ssnGom, ssnTinh, ssnTomTat, ssnThamKhao, SSN_TOMTAT, SSN_MUA };
   // Định mức hao hụt vận chuyển: mỗi lần bốc xếp (chở rời kho) hao cfg.haoHutVanChuyen (% BDMT), tính trên BDMT phiếu.
   // Áp dụng cho phiếu xuất TC (trung chuyển), TTXB (trung chuyển xuất bán) và phiếu xuất cho mượn (MUON_*).
   const VC_HINH_THUC = ['TC', 'TTXB', 'MUON_DN', 'MUON_QS', 'MUON_QC', 'MUON_DH'];

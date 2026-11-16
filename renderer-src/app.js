@@ -3070,8 +3070,8 @@ function lapPhieuDCAM(pre) {
   const get = () => ({ ma: f0.ma, ngay: $('#dc_ngay').value, khoNhan: $('#dc_kn').value, khoGiam: $('#dc_kg2').value, loNhan: $('#dc_ln').value, loGiam: $('#dc_lg').value, kg: $('#dc_kg').value.trim(), chenhKg: $('#dc_cx').value.trim(), lyDo: $('#dc_ly').value.trim(), chungTu: $('#dc_ct').value.trim() });
   const gk = n => f2(E.dcamKg(n)).replace(/\.00$/, '');
   const preview = (them) => { const f = get(), k = E.dcamKiemTra(RP(), S.tieuHao, f, dcamCtx('GHI_SO')); shown = k.sig;
-    const row = (t, x) => `<tr><td><b>${t}</b> ${esc(x.kho || '—')}</td><td class="num">${f4(E.dcamKg(x.truoc))}</td><td class="num ${x.dc < 0 ? 'neg' : ''}">${x.dc > 0 ? '+' : ''}${f4(E.dcamKg(x.dc))}</td><td class="num ${x.sau < -1e-9 ? 'neg' : ''}"><b>${f4(E.dcamKg(x.sau))}</b></td><td class="num">${f4(x.mtTruoc * 1000)}</td><td class="num">${f4(x.mtSau * 1000)}</td></tr>`;
-    $('#dc_pre').innerHTML = `<table class="g compact"><thead><tr><th>Kho</th><th class="num">BDMT trước (kg khô)</th><th class="num">Điều chỉnh</th><th class="num">BDMT sau</th><th class="num">MT trước (kg)</th><th class="num">MT sau (kg)</th></tr></thead><tbody>${row('Nhận', k.nhan)}${row('Giảm', k.giam)}</tbody><tfoot><tr><td>Tổng BDMT hai kho</td><td class="num">${f4(E.dcamKg(k.nhan.truoc + k.giam.truoc))}</td><td class="num">${f4(E.dcamKg(k.nhan.dc + k.giam.dc))}</td><td class="num">${f4(E.dcamKg(k.nhan.sau + k.giam.sau))}</td><td colspan="2" class="muted">MT không đổi</td></tr></tfoot></table>`
+    const row = (t, x, lo) => `<tr><td><b>${t}</b> ${esc(x.kho || '—')}${lo ? ' / lô ' + esc(lo) : ''}</td><td class="num">${f4(E.dcamKg(x.truoc))}</td><td class="num ${x.dc < 0 ? 'neg' : ''}">${x.dc > 0 ? '+' : ''}${f4(E.dcamKg(x.dc))}</td><td class="num ${x.sau < -1e-9 ? 'neg' : ''}"><b>${f4(E.dcamKg(x.sau))}</b></td><td class="num">${f4(x.mtTruoc * 1000)}</td><td class="num">${f4(x.mtSau * 1000)}</td></tr>`;
+    $('#dc_pre').innerHTML = `<table class="g compact"><thead><tr><th>Kho</th><th class="num">BDMT trước (kg khô)</th><th class="num">Điều chỉnh</th><th class="num">BDMT sau</th><th class="num">MT trước (kg)</th><th class="num">MT sau (kg)</th></tr></thead><tbody>${row('Nhận', k.nhanLo, f.loNhan)}${row('Giảm', k.giamLo, f.loGiam)}<tr><td colspan="6" class="muted">Tổng toàn kho (đối chiếu – số dư kiểm tra tính theo từng lô ở trên)</td></tr>${row('Tổng kho', k.nhan)}${row('Tổng kho', k.giam)}</tbody><tfoot><tr><td>Tổng BDMT hai kho</td><td class="num">${f4(E.dcamKg(k.nhan.truoc + k.giam.truoc))}</td><td class="num">${f4(E.dcamKg(k.nhan.dc + k.giam.dc))}</td><td class="num">${f4(E.dcamKg(k.nhan.sau + k.giam.sau))}</td><td colspan="2" class="muted">MT không đổi</td></tr></tfoot></table>`
       + k.errs.map(e => e.msg).concat((them || []).filter(m => !k.errs.some(e => e.msg === m))).map(m => `<div class="msg err" style="margin-top:6px">${esc(m)}</div>`).join('') + k.warns.map(w => `<div class="msg warn" style="margin-top:6px">${esc(w)}</div>`).join('') + k.review.map(w => `<div class="msg" style="margin-top:6px">Cần xem xét: ${esc(w)}</div>`).join('');
     return k; };
   const redo = () => { $('#dc_xnw').style.display = 'none'; $('#dc_xn').checked = false; preview(); };
@@ -5634,6 +5634,7 @@ function ltKiemTra(ma) {
   if (loi.length) return { loi, canhBao };
   const ngayDong = lo.kiemKe.ngay || lo.ngayDong;
   const L = S.phieu.filter(p => p.dot === ma), idL = new Set(L.map(p => p.id)), conLai = S.phieu.filter(p => !idL.has(p.id)), idR = new Set(conLai.map(p => p.id));
+  E.dcamKiemLuuTru(S.phieu, idL).forEach(m => loi.push(m)); // chứng từ điều chỉnh âm kho dùng chung mã chứng từ, hai vế có thể ở hai lô: không tách riêng
   const sau = L.filter(p => !p.deleted && p.ngay > ngayDong); if (sau.length) loi.push(`${sau.length} phiếu của lô có ngày sau ngày đóng lô ${dVN(ngayDong)} (VD ${sau[0].soCT || sau[0].id}).`);
   // liên kết chéo giữa lô và phần còn lại (trừ cặp chuyển tồn → tồn đầu lô sau)
   const refs = p => { const o = []; Object.entries(p).forEach(([k, v]) => { if (k === 'id') return; (Array.isArray(v) ? v : [v]).forEach(x => { if (typeof x === 'string') o.push([k, x]); }); }); return o; };
@@ -5700,7 +5701,7 @@ async function thucHienLuuTru(ma, quiet) { // quiet: dùng khi lưu trữ cả n
     S.luuTru = (S.luuTru || []).concat([Object.assign({}, info, { file: name, thang: k.thang, dongBang: k.dongBang, btIds, snapIds: [...snapIds] })]);
     log('LUU_TRU_LO', null, `Lưu trữ lô ${ma} → ${name}: ${k.L.length} phiếu, ${k.canXe.length} phiếu cân, ${k.snaps.length} bản chốt; cố định độ khô ${k.dongBang.length} phiếu; ${btIds.length} phiếu bù trừ tự lập; còn ${giu.size} phiếu`);
     save(); await saveNow();
-    const sau = kiemTraBaoToan(), ok = Math.abs(sau.so - truoc.so) < 0.01 && Math.abs(sau.lech - truoc.lech) < 0.01;
+    const tvSau = E.dcamToanVen(S.phieu), tvLt = E.dcamToanVen(st.phieu), sau = kiemTraBaoToan(), ok = !tvSau.length && !tvLt.length && Math.abs(sau.so - truoc.so) < 0.01 && Math.abs(sau.lech - truoc.lech) < 0.01; // + toàn vẹn chứng từ điều chỉnh âm kho ở dữ liệu đang dùng và tệp lưu trữ
     render();
     if (quiet) return { ok, msg: ok ? '' : 'Kiểm tra sau khi tách không khớp (tồn theo sổ ' + f2(truoc.so) + ' → ' + f2(sau.so) + ').' };
     modal('Đã lưu trữ lô ' + ma, `<div class="msg ${ok ? 'ok' : 'err'}">${ok ? '✓ Kiểm tra sau khi tách khớp' : '✗ Kiểm tra sau khi tách KHÔNG khớp – hãy Khôi phục lô và báo lại'}: tồn theo sổ ${f2(truoc.so)} → ${f2(sau.so)} BDMT; lệch bảo toàn ${f2(truoc.lech)} → ${f2(sau.lech)}.</div>
@@ -5737,6 +5738,7 @@ async function khoiPhucLo(ma) {
     const L = (st.phieu || []).filter(p => p.dot === ma).map(ltBoCoDinh), have = new Set(S.phieu.map(p => p.id));
     const trung = L.filter(p => have.has(p.id)); if (trung.length) throw new Error(`${trung.length} phiếu trùng mã với dữ liệu đang dùng.`);
     const idL = new Set(L.map(p => p.id)), canHave = new Set((S.canXe || []).map(t => t.id)), snapHave = new Set((S.snapshots || []).map(s => s.id)), snapIds = new Set(e.snapIds || []);
+    { const tv = E.dcamToanVen(S.phieu.concat(L)); if (tv.length) throw new Error('chứng từ điều chỉnh âm kho không toàn vẹn sau khôi phục (' + tv.slice(0, 2).map(x => x.msg).join('; ') + ') – chưa đổi dữ liệu.'); }
     snapshotUndo();
     S.phieu = S.phieu.map(p => ((e.dongBang || []).includes(p.id) && p._goc ? ltBoCoDinh(p) : p)).concat(L);
     S.canXe = (S.canXe || []).concat((st.canXe || []).filter(t => !canHave.has(t.id) && (t.phieuIds || []).some(i => idL.has(i))));
