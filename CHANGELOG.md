@@ -1,5 +1,9 @@
 # CHANGELOG
 
+## 3.1.66
+- Sửa: màn **Phiếu cân** – ô chọn đầu bảng ("chọn tất cả phiếu đang lọc") chỉ chọn phần đang hiện (tối đa 500 dòng) nên xóa hoặc thêm hậu tố theo bộ lọc bỏ sót phiếu. Nay chọn **toàn bộ phiếu đang lọc** (VD lọc trạm + kiểu cân ra 1.200 phiếu thì chọn đủ 1.200; tiêu đề ô ghi rõ số phiếu).
+- Sửa: đổi bộ lọc không còn để lại phiếu đã chọn mà đang bị ẩn – phần chọn luôn chỉ gồm phiếu nằm trong bộ lọc hiện tại, nút Xóa / Thêm hậu tố đếm đúng số phiếu thấy được, tránh xóa nhầm phiếu không nhìn thấy.
+
 ## 3.1.65
 - Mới: **Thêm hậu tố cho nhiều phiếu cân cùng lúc** – ở màn Phiếu cân tích chọn các phiếu rồi bấm **Thêm hậu tố cho X phiếu đã chọn**: nhập hậu tố (mặc định -B), xem trước số cũ → số mới (cập nhật ngay khi gõ), bấm Đổi số. Trùng số phiếu khác của cùng trạm thì tự thêm 2, 3… (12345-B2); hai phiếu cùng số trong một lần chọn ra hai số khác nhau. Giữ số gốc, một dòng Nhật ký cho cả lần đổi, hoàn tác (Ctrl+Z) được một lần; kỳ khóa sổ / lô đã đóng phải ghi lý do; chặn khi xem tệp lưu trữ. MT / BDMT không đổi.
 

@@ -4928,6 +4928,8 @@ VIEWS['phieu-can'] = {
     rows.sort((a, b) => (b.ngay + (b.gio1 || '')).localeCompare(a.ngay + (a.gio1 || '')));
     const tong = rows.reduce((s, t) => s + (t.kl || 0), 0);
     CF.lim = CF.lim || 500; const shown = rows.slice(0, CF.lim);
+    // chỉ giữ trong phần chọn những phiếu đang nằm trong bộ lọc hiện tại: đổi bộ lọc không để lại phiếu đã chọn mà không nhìn thấy (xóa / đổi số nhầm)
+    CF.ids = rows.map(t => t.id); { const ok = new Set(CF.ids); CF.sel = new Set([...CF.sel].filter(id => ok.has(id))); }
     return `${sfTopBar('phieu-can')}<div class="panel"><header><h2>Phiếu cân đã nhập</h2><span class="hint">Mỗi phiếu cân chỉ nhập một lần (theo trạm cân + số phiếu). Phiếu kho được gom theo ngày.</span><button class="btn pri" id="cImp">Nhập phiếu cân</button></header>
     <div class="bar-f"><input type="search" id="cq" placeholder="Số phiếu, biển số, khách hàng…" value="${esc(CF.q)}">
       ${sel('ctram', trams, CF.tram, 'Mọi trạm cân')}${sel('cnhom', nhoms, CF.nhom, 'Mọi kiểu cân')}
@@ -4935,7 +4937,7 @@ VIEWS['phieu-can'] = {
       <select id="conly"><option value="">Tất cả</option><option value="loi" ${CF.only === 'loi' ? 'selected' : ''}>Có cảnh báo (${ci.length})</option><option value="boqua" ${CF.only === 'boqua' ? 'selected' : ''}>Không ghi vào kho</option></select>
       <span style="flex:1"></span><span class="muted">${rows.length} phiếu · ${E.fmt(tong / 1000, 2)} tấn</span>
       <button class="btn sm" id="cSuf" ${CF.sel.size ? '' : 'disabled'} title="Thêm hậu tố phía sau số phiếu của các phiếu cân đã tích chọn">Thêm hậu tố cho ${CF.sel.size || ''} phiếu đã chọn</button><button class="btn sm danger" id="cDel" ${CF.sel.size ? '' : 'disabled'}>Xóa ${CF.sel.size || ''} phiếu cân đã chọn</button><button class="btn sm" id="cDelLan">Xóa theo lần nhập…</button></div>
-    <div class="tw"><table class="g"><thead><tr><th><input type="checkbox" id="cAll" title="Chọn tất cả phiếu đang lọc"></th><th></th><th>Trạm</th><th>Số phiếu</th><th>Ngày ghi sổ</th><th>Ngày cân 1</th><th>Ngày cân 2</th><th>Giờ cân</th><th>Biển số</th><th class="num">Cân lần 1</th><th class="num">Cân lần 2</th><th class="num">KL hàng (kg)</th><th>Kiểu cân</th><th>Loại hàng</th><th>Ghi vào kho</th></tr></thead><tbody>
+    <div class="tw"><table class="g"><thead><tr><th><input type="checkbox" id="cAll" title="Chọn tất cả ${rows.length.toLocaleString('vi-VN')} phiếu đang lọc (kể cả phiếu chưa hiện)" ${rows.length && CF.sel.size === rows.length ? 'checked' : ''}></th><th></th><th>Trạm</th><th>Số phiếu</th><th>Ngày ghi sổ</th><th>Ngày cân 1</th><th>Ngày cân 2</th><th>Giờ cân</th><th>Biển số</th><th class="num">Cân lần 1</th><th class="num">Cân lần 2</th><th class="num">KL hàng (kg)</th><th>Kiểu cân</th><th>Loại hàng</th><th>Ghi vào kho</th></tr></thead><tbody>
     ${shown.map(t => { const is = cim.get(t.id); const ps = (t.phieuIds || []).map(id => pm.get(id)).filter(Boolean);
       return `<tr class="${CF.sel.has(t.id) ? 'sel' : ''}"><td><input type="checkbox" class="cchk" data-cid="${t.id}" ${CF.sel.has(t.id) ? 'checked' : ''}></td><td>${is ? `<span class="dot ${is[0].level}" title="${esc(is.map(i => i.msg).join('\n'))}"></span>` : ''}</td><td>${esc(t.tram)}</td><td>${esc(t.soPhieu)}${t.soPhieuGoc ? ` <span class="muted" title="Số phiếu gốc">(gốc ${esc(t.soPhieuGoc)})</span>` : ''} <a href="#" class="muted" data-dsp="${t.id}" title="Đổi số phiếu cân (VD thêm hậu tố khi trùng số)">Đổi số</a></td><td>${t.ngay}</td><td>${t.ngay1 || ''}</td><td>${t.ngay2 || ''}</td><td>${esc(t.gio1)}${t.gio2 ? '–' + esc(t.gio2) : ''}</td><td title="${esc(t.khachHang)}">${esc(t.bienSo)}</td>
       <td class="num">${E.fmt(t.can1, 0)}</td><td class="num">${E.fmt(t.can2, 0)}</td><td class="num">${E.fmt(t.kl, 0)}</td><td>${esc(t.kieuCan)}</td><td>${esc(t.loaiHang)}</td>
@@ -4955,7 +4957,9 @@ VIEWS['phieu-can'] = {
     document.querySelectorAll('[data-open]').forEach(a => a.onclick = e => { e.preventDefault(); editPhieu(a.dataset.open); });
     document.querySelectorAll('[data-dsp]').forEach(a => a.onclick = e => { e.preventDefault(); doiSoPhieuCanUI(a.dataset.dsp); });
     document.querySelectorAll('.cchk').forEach(cb => cb.onchange = () => { cb.checked ? CF.sel.add(cb.dataset.cid) : CF.sel.delete(cb.dataset.cid); const b = $('#cDel'); b.disabled = !CF.sel.size; b.textContent = `Xóa ${CF.sel.size || ''} phiếu cân đã chọn`; capNhatNutChon(); });
-    $('#cAll').onchange = e => { document.querySelectorAll('.cchk').forEach(cb => { cb.checked = e.target.checked; e.target.checked ? CF.sel.add(cb.dataset.cid) : CF.sel.delete(cb.dataset.cid); }); const b = $('#cDel'); b.disabled = !CF.sel.size; b.textContent = `Xóa ${CF.sel.size || ''} phiếu cân đã chọn`; capNhatNutChon(); };
+    $('#cAll').onchange = e => { // chọn / bỏ chọn TẤT CẢ phiếu đang lọc, không chỉ phần đang hiện (tối đa 500 dòng)
+      (CF.ids || []).forEach(id => (e.target.checked ? CF.sel.add(id) : CF.sel.delete(id))); document.querySelectorAll('.cchk').forEach(cb => (cb.checked = e.target.checked));
+      const b = $('#cDel'); b.disabled = !CF.sel.size; b.textContent = `Xóa ${CF.sel.size || ''} phiếu cân đã chọn`; capNhatNutChon(); };
     $('#cDel').onclick = () => xoaPhieuCan([...CF.sel]);
     $('#cSuf').onclick = () => doiSoHangLoatUI([...CF.sel]);
     $('#cDelLan').onclick = xoaTheoLanNhap;
