@@ -1,5 +1,8 @@
 # CHANGELOG
 
+## 3.1.61
+- Mới: **Gửi báo cáo tồn ngày** cảnh báo khi kho Tiên Sa / Dung Quất đã hết MT nhưng còn BDMT dư (bán theo độ khô chứng thư khác độ khô lô) – Web App sẽ báo tồn BDMT đó từ ngày sau; cảnh báo kèm gợi ý tất toán ở Cân đối kho định kỳ. Không chặn nút gửi.
+
 ## 3.1.60
 - Sửa: **mở khóa sổ** không cho lùi ngày khóa về trước ngày đóng của lô đã lưu trữ (phiếu của lô đã tách ra tệp, tổng theo tháng đã chốt) – phải Khôi phục lô trước.
 - Nhanh hơn: màn **Kiểm tra tồn kho** – bảng "Theo từng tháng" không còn tính lại toàn bộ độ khô cho mỗi tháng (đo với 8.000 phiếu / 24 tháng: 3,4 giây → 0,9 giây, kết quả bảng không đổi).

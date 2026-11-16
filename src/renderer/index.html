@@ -5614,6 +5614,9 @@ function gbcTinh(ngay, map) {
       vb.mt += bd / x.dk; vb.bd += bd; vb.clMt += (bd - sbd) / x.dk; vb.clBd += bd - sbd; });
     if (co) vb.lo.push(l.ma);
   });
+  // Kho xuất hàng đã hết MT nhưng còn BDMT dư (bán theo độ khô chứng thư khác độ khô lô): Web App vẫn báo tồn BDMT đó từ ngày sau → cần tất toán
+  out.bdDu = ['tienSa', 'dungQuat'].filter(k => out.dung.has(k)).map(k => { const c = out.candoi && out.candoi.cot === k ? out.candoi.cuoiNgay : out.cot[k]; return { k, kho: k === 'tienSa' ? 'Kho Tiên Sa' : 'Kho Dung Quất', mt: c.mt, bd: c.bd }; })
+    .filter(x => Math.abs(x.mt) < 0.005 && Math.abs(x.bd) >= 0.05);
   if (vb.lo.length) out.vetBai = { ngay, lo: vb.lo, mt: r2(vb.mt), bd: r2(vb.bd), clMt: r2(vb.clMt), clBd: r2(vb.clBd) };
   return out;
 }
@@ -5677,6 +5680,7 @@ VIEWS['gui-bao-cao'] = {
       <div class="bar-f"><label>Ngày tồn kho <input type="date" id="gb_ngay" value="${esc(ngay)}"></label><span class="muted">Đơn vị: <b>${esc(cf.donVi)}</b> · ${v.soPhieu} phiếu trong ngày${lanTr.length ? ` · đã mở gửi ${lanTr.length} lần, gần nhất lúc ${esc(lanTr[lanTr.length - 1].luc)}` : ''}</span></div>
       ${khacTr ? (khacTr.length ? `<div class="msg warn"><b>Số liệu hiện tại khác lần mở gửi gần nhất (${esc(lanTr[lanTr.length - 1].luc)}):</b><br>${khacTr.map(d => `${esc(gbcNhan(d.k))}: ${gbcSoTxt(d.truoc)} → <b>${gbcSoTxt(d.nay)}</b>`).join('<br>')}<br>Gửi lại sẽ sửa báo cáo ngày này trên Web App.</div>` : `<div class="msg ok">Số liệu hiện tại giống hệt lần mở gửi gần nhất.</div>`) : ''}
       ${!v.soPhieu ? `<div class="msg warn">Ngày ${esc(ngay)} chưa có phiếu nào trong phần mềm – kiểm tra đã nhập đủ số liệu ngày này chưa trước khi gửi.</div>` : ''}
+      ${v.bdDu.map(x => `<div class="msg warn"><b>${esc(x.kho)} đã hết MT nhưng còn ${f2(x.bd)} BDMT dư</b> (chênh độ khô giữa hàng bán theo chứng thư và độ khô lô). Web App sẽ báo tồn ${f2(x.bd)} BDMT cho kho này từ ngày sau. Tất toán trước khi gửi: <a href="#danh-gia">Cân đối kho định kỳ</a> hoặc phiếu cân đối xuất bán / kết quả lô, rồi mở lại màn này.</div>`).join('')}
       ${am.length ? `<div class="msg err">Tồn đang âm ở ${esc(am.join(', '))} – Web App không nhận số âm. Kiểm tra lại phiếu trước khi gửi.</div>` : ''}
       <table class="tbl"><thead><tr><th>Mục trên Web App</th><th class="num">MT</th><th class="num">BDMT</th><th>Cách tính trong phần mềm</th></tr></thead><tbody>
       ${GBC_COT.filter(([k]) => k && v.dung.has(k)).map(([k, t]) => row(t, v.cot[k].mt, v.cot[k].bd, (v.candoi && v.candoi.cot === k ? `Tồn cuối ngày kho ${esc(Object.keys(cf.map).filter(m => cf.map[m] === k).join(', '))} (${f2(v.candoi.cuoiNgay.mt)} MT / ${f2(v.candoi.cuoiNgay.bd)} BDMT) + lượng xuất bán trong ngày – Web App lấy làm "MT kho", ngày sau trừ KL thực tế ra đúng tồn thật` : 'Tồn cuối ngày kho ' + esc(Object.keys(cf.map).filter(m => cf.map[m] === k).join(', '))))).join('')}
