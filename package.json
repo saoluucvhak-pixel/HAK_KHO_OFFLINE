@@ -1,6 +1,6 @@
 {
   "name": "kho-dam-keo-hak",
-  "version": "3.1.64",
+  "version": "3.1.66",
   "description": "Quản lý kho dăm keo HAK – chạy offline",
   "main": "src/main.js",
   "scripts": {

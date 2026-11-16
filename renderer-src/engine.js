@@ -973,6 +973,18 @@
     const dung = new Set(canXe.filter(x => x.tram === t.tram && x.id !== id).map(x => String(x.soPhieu))), ht = String(hauTo == null ? '-B' : hauTo).trim() || '-B';
     let moi = String(t.soPhieu) + ht, n = 2; while (dung.has(moi)) moi = String(t.soPhieu) + ht + (n++); return moi;
   }
+  // Kế hoạch thêm hậu tố cho nhiều lượt cân đã nhập (không sửa dữ liệu): số mới = số hiện tại + hậu tố, trùng thì thêm 2, 3… Trả { plan: [{id, tram, cu, moi}], loi }.
+  function keHoachDoiSoHauTo(canXe, ids, hauTo) {
+    const ht = String(hauTo == null ? '' : hauTo).trim(); if (!ht) return { plan: [], loi: 'Chưa nhập hậu tố.' };
+    const chon = new Set(ids), ds = canXe.filter(t => chon.has(t.id)); if (!ds.length) return { plan: [], loi: 'Chưa chọn phiếu cân nào.' };
+    const dung = new Set(canXe.map(t => `${t.tram}|${t.soPhieu}`)), plan = [];
+    for (const t of ds) {
+      let moi = String(t.soPhieu) + ht, n = 2; while (dung.has(`${t.tram}|${moi}`)) moi = String(t.soPhieu) + ht + (n++);
+      if (moi.length > 40) return { plan: [], loi: `Số phiếu ${t.soPhieu} thêm hậu tố sẽ dài hơn 40 ký tự.` };
+      dung.add(`${t.tram}|${moi}`); plan.push({ id: t.id, tram: t.tram, cu: String(t.soPhieu), moi });
+    }
+    return { plan, loi: '' };
+  }
   // Đổi số phiếu của một lượt cân đã nhập (số phiếu chỉ là mã tra cứu: MT / BDMT các phiếu kho không đổi). Số gốc giữ ở soPhieuGoc; hết cảnh báo "trùng số" (trungVoi).
   function doiSoPhieuCan(canXe, id, soMoi) {
     const t = canXe.find(x => x.id === id); if (!t) return { ok: false, loi: 'Không tìm thấy phiếu cân.' };
@@ -1274,7 +1286,7 @@
     const loai = (hao, o) => { const tl = o.vao > 0 ? hao(o) / o.vao * 100 : null, bq = P.vao > 0 ? hao(P) / P.vao * 100 : null, uoc = bq != null ? o.vao * bq / 100 : null; return { hao: hao(o), tl, bq, uoc, chenh: uoc != null ? hao(o) - uoc : null }; };
     return { chon: d.chon, du: L >= 2, rows: d.chon.map((nam, j) => { const o = d.tongO[j]; return { nam, vao: o.vao, bai: loai(x => -x.kql, o), vc: loai(x => -x.hhc, o) }; }) };
   }
-  const api = { xuatBan, tauOf, parseChungThu, matchDoiTac, doiSoatLo, chotKhoLech, pairIndex, doiChieuCap, soSanhDoiTac, r2, r6, toNum, toISO, kyOf, fmt, DEFAULT_CFG, calc, thMap, effBdmt, isActive, thNxt, sumRows, pivot, bckk, nxtHT, runningBalance, validate, pairInternal, diff, parseWorkbook, toSheetsAOA, srcRow, resolve, canDoiXuatBan, canDoiTrungChuyen, capTrungChuyen, HINH_THUC, tonKho, dinhMucVanChuyen, parseCanWorkbook, canIssues, applyCanImport, recalcFromCan, guessTram, chiMucSoGoc, daNhapDuoiSoKhac, canXeChuaCo, goiYSoPhieuCan, doiSoPhieuCan, doiSoPhieuHauTo, amSauNgay, ssnGiaTri, ssnGom, ssnTinh, ssnTomTat, ssnThamKhao, SSN_TOMTAT, SSN_MUA };
+  const api = { xuatBan, tauOf, parseChungThu, matchDoiTac, doiSoatLo, chotKhoLech, pairIndex, doiChieuCap, soSanhDoiTac, r2, r6, toNum, toISO, kyOf, fmt, DEFAULT_CFG, calc, thMap, effBdmt, isActive, thNxt, sumRows, pivot, bckk, nxtHT, runningBalance, validate, pairInternal, diff, parseWorkbook, toSheetsAOA, srcRow, resolve, canDoiXuatBan, canDoiTrungChuyen, capTrungChuyen, HINH_THUC, tonKho, dinhMucVanChuyen, parseCanWorkbook, canIssues, applyCanImport, recalcFromCan, guessTram, keHoachDoiSoHauTo, chiMucSoGoc, daNhapDuoiSoKhac, canXeChuaCo, goiYSoPhieuCan, doiSoPhieuCan, doiSoPhieuHauTo, amSauNgay, ssnGiaTri, ssnGom, ssnTinh, ssnTomTat, ssnThamKhao, SSN_TOMTAT, SSN_MUA };
   // Định mức hao hụt vận chuyển: mỗi lần bốc xếp (chở rời kho) hao cfg.haoHutVanChuyen (% BDMT), tính trên BDMT phiếu.
   // Áp dụng cho phiếu xuất TC (trung chuyển), TTXB (trung chuyển xuất bán) và phiếu xuất cho mượn (MUON_*).
   const VC_HINH_THUC = ['TC', 'TTXB', 'MUON_DN', 'MUON_QS', 'MUON_QC', 'MUON_DH'];
