@@ -1028,7 +1028,7 @@
       const force = ex && opts.forceAdd && opts.forceAdd.has(String(r.soPhieu));
       if (ex && !force) { (Math.abs(ex.kl - r.kl) < 0.5 ? res.dup : res.changed).push({ old: ex, now: r }); continue; }
       const ngay = opts.dateFixed || (basis === '2' ? (r.ngay2 || r.ngay1) : (r.ngay1 || r.ngay2)); // ngày ghi sổ: cân 1 / cân 2 / ngày tự chọn
-      const t = Object.assign({}, r, { id: mk('CAN'), tram, ngay, phieuIds: [], importedAt: opts.at || '' });
+      const t = Object.assign({}, r, { id: mk('CAN'), tram, ngay, phieuIds: [], importedAt: opts.at || '', importId: opts.importId || undefined });
       if (force) { t.trungVoi = ex.id; res.forced = (res.forced || 0) + 1; }
       delete t.nhom; t.nhom = r.nhom;
       st.canXe.push(t); have.set(key, t); res.added++;

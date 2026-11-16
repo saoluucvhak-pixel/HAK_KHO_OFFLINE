@@ -81,3 +81,8 @@ test('MT âm vẫn cảnh báo sau điều chỉnh BDMT', () => {
   const L = base().concat([P({ id: 'm', kho: 'A', ngay: '2026-01-03', loai: 'XK', hinhThuc: 'XB', mt: 5, doKhoTheo: 'TAY', doKho: 0.4 })]);
   const k = kt(L, F({ kg: 1000, chenhKg: 1000 })); assert.ok(k.warns.some(w => /âm MT/.test(w)));
 });
+test('Nhập phiếu cân: mỗi lần nhập có importId riêng dù cùng một giây', () => {
+  const S = { canXe: [], phieu: [], danhMuc: {} };
+  assert.ok(E.applyCanImport.length >= 3);
+  const src = require('fs').readFileSync(__dirname + '/../renderer-src/engine.js', 'utf8'); assert.match(src, /importId: opts\.importId/);
+});

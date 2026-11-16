@@ -1,5 +1,13 @@
 # CHANGELOG
 
+## 3.1.67
+- Mới: **Lập phiếu điều chỉnh âm kho** (Kiểm soát → Điều chỉnh âm kho; nút cũng có ở Dòng nghi vấn "Kho âm BDMT", Kiểm tra tồn kho, Gửi báo cáo tồn ngày). Chuyển BDMT giữa hai kho khi cùng một chênh quy đổi (mưa làm MT tăng, độ khô giảm): kho nhận +, kho giảm −, **MT hai kho và tổng BDMT không đổi**. Bảng xem trước tồn trước / điều chỉnh / sau; điều chỉnh một phần (VD chỉ 3.000 kg trong 5.000 kg); lưu nháp không ảnh hưởng tồn.
+- Ghi sổ luôn gồm đúng 2 vế (cùng mã chứng từ, cùng ngày, cùng độ lớn, ngược dấu, MT = 0), ghi / sửa / hủy cả hai vế cùng lúc, chỉ báo thành công sau khi lưu bền; lỗi lưu thì trả lại như cũ. Bấm Lưu hai lần không tạo cặp thứ hai. Chặn: cùng kho, kg không hợp lệ, thiếu lý do / chứng từ, vượt chênh đã xác nhận, kho giảm thành âm, khóa sổ, lô đã đóng, chứng từ đã được điều chỉnh; số dư đổi sau khi xem trước thì phải xác nhận lại. Nhật ký ghi người lập, chứng từ, lý do, số trước / sau. Kiểm tra tồn kho phân loại riêng "Điều chỉnh âm kho" (nội bộ, cộng = 0), không tính vào nhập / xuất thực tế.
+- Sửa: lỗi ghi file sau khi đã COMMIT trong bộ nhớ – nay nạp lại bộ nhớ từ file bền và báo lỗi, thử lại không nhân đôi nhật ký.
+- Sửa: hai lần nhập phiếu cân trong cùng một giây không còn bị gộp thành một "lần nhập" (mã lần nhập riêng).
+- Sửa: kiểm tra xuất vượt tồn tính theo kg (dung sai 0,5 kg thay vì 5 kg), hiện số ba chữ số thập phân; phiếu Nháp chuyển sang Ghi sổ vẫn được kiểm vượt tồn.
+- Đồng bộ bộ lọc thông minh theo repo gốc (chống ghi đè kho bộ lọc đã lưu bị lỗi).
+
 ## 3.1.66
 - Mới: màn **Phiếu cân** – bộ lọc **Lần nhập** (thời điểm nhập file): mỗi lần bấm Nhập phiếu cân là một mục, ghi giờ nhập, trạm, số phiếu và số tấn, mới nhất trước. Chọn một lần nhập rồi **chọn tất cả** để xóa hoặc thêm hậu tố cho đúng các phiếu của lần đó; lọc này lưu được trong "Bộ lọc đã lưu". Hộp "Xóa theo lần nhập" cũng xếp theo thời gian đúng.
 - Sửa: màn **Phiếu cân** – ô chọn đầu bảng ("chọn tất cả phiếu đang lọc") chỉ chọn phần đang hiện (tối đa 500 dòng) nên xóa hoặc thêm hậu tố theo bộ lọc bỏ sót phiếu. Nay chọn **toàn bộ phiếu đang lọc** (VD lọc trạm + kiểu cân ra 1.200 phiếu thì chọn đủ 1.200; tiêu đề ô ghi rõ số phiếu).
