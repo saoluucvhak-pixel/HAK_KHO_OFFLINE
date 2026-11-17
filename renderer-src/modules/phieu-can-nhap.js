@@ -1,4 +1,4 @@
-// Mô-đun giao diện: phieu-can-nhap. Build ghép vào app.js tại dấu /*__MODULE:phieu-can-nhap__*/ (cùng phạm vi toàn cục, đúng vị trí cũ nên thứ tự nạp không đổi).
+// Mô-đun giao diện: phieu-can-nhap. Build ghép vào app.js tại dấu «MODULE:phieu-can-nhap» (cùng phạm vi toàn cục, đúng vị trí cũ nên thứ tự nạp không đổi).
 // ---------- Phiếu cân ----------
 const CF = { q: '', tram: '', nhom: '', lan: '', from: '', to: '', only: '', sel: new Set() };
 // Thời điểm nhập file ("14:05:33 16/11/2026" – giờ phút giây ngày/tháng/năm theo vi-VN) → mili giây, để xếp lần nhập mới nhất lên đầu; không đọc được thì 0

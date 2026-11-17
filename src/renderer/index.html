@@ -2202,6 +2202,7 @@ const kyTxt = k => (k ? String(k).slice(0, -4) + '/' + String(k).slice(-4) : '�
 const LOAI = { TT: 'Nhập TT', SX: 'Nhập SX', XK: 'Xuất kho' };
 const LV = { CAO: 'Cao', TRUNG_BINH: 'Trung bình', THAP: 'Thấp' };
 
+// Mô-đun: core-state. Build ghép vào app.js tại dấu «MODULE:core-state» (cùng phạm vi IIFE của app.js, đúng vị trí cũ nên thứ tự nạp không đổi).
 // ================= STATE & LƯU TRỮ (IndexedDB) =================
 let S = { phieu: [], tieuHao: [], kiemKe: [], snapshots: [], log: [], reviewed: {}, cfg: {}, source: null, theme: 'light', canXe: [], canMap: {} };
 const undo = [];
@@ -2448,6 +2449,7 @@ function doUndo() {
 function log(action, id, detail, extra) { S.log.unshift(Object.assign({ at: nowStr(), action, id, detail }, extra || {}, { _n: ++logSeq })); while (S.log.length > 3000 && !(S.log[S.log.length - 1]._n > logSavedSeq)) S.log.pop(); } // CSDL giữ toàn bộ nhật ký; bộ nhớ chỉ 3.000 dòng mới nhất
 const cfg = () => Object.assign({}, E.DEFAULT_CFG, S.cfg, catalogCfg());
 
+// Mô-đun: core-danh-muc. Build ghép vào app.js tại dấu «MODULE:core-danh-muc» (cùng phạm vi IIFE của app.js, đúng vị trí cũ nên thứ tự nạp không đổi).
 // ================= DANH MỤC KHO / HÌNH THỨC =================
 const KHO_DK = { BQ_TT: 'Bình quân thời điểm – độ khô bình quân của tồn kho tại lúc xuất', THUC_TE: 'Thực tế – độ khô đo / giám định (xuất tự tính bình quân thời điểm khi không nhập tay)' };
 const numKeep = el => (!el ? null : el.dataset && el.dataset.raw != null && el.dataset.raw !== '' && el.value === el.dataset.goc ? +el.dataset.raw : E.toNum(el.value)); // ô không sửa thì giữ nguyên số gốc (không làm tròn)
@@ -2543,6 +2545,7 @@ function htOptions(cur, loai, opt) {
   return h;
 }
 
+// Mô-đun: core-tien-ich. Build ghép vào app.js tại dấu «MODULE:core-tien-ich» (cùng phạm vi IIFE của app.js, đúng vị trí cũ nên thứ tự nạp không đổi).
 // ================= TIỆN ÍCH GIAO DIỆN =================
 function toastLong(m, level) { const d = document.createElement('div'); d.textContent = (level === 'warn' ? '⚠ ' : '') + m; d.style.cssText = 'border-left:4px solid #b42318;max-width:520px'; d.title = 'Bấm để đóng'; d.onclick = () => d.remove(); $('#toast').appendChild(d); setTimeout(() => d.remove(), 20000); }
 function toast(m) { const d = document.createElement('div'); d.textContent = m; $('#toast').appendChild(d); setTimeout(() => d.remove(), 4200); }
@@ -2635,6 +2638,7 @@ function moLaiLo(ma, lyDo) {
   DL.lo = ma; save(); render();
   toast(`Đã mở lại lô ${ma}. Sửa phiếu xong vào Kiểm kê & đóng lô để đóng lại (số kiểm kê cũ đã điền sẵn).`);
 }
+// Mô-đun: chot-kho. Build ghép vào app.js tại dấu «MODULE:chot-kho» (cùng phạm vi IIFE của app.js, đúng vị trí cũ nên thứ tự nạp không đổi).
 // ===== CHỐT KHO (kiểm kê nhanh một kho, không đóng lô) – dùng sau mỗi tàu cho kho xuất bán =====
 // Đưa tồn sổ của kho về đúng số thực tế đếm được tại cuối ngày chốt; phần chênh ghi thành phiếu "kết quả chốt kho" (hao hụt / thừa thật).
 function tonKhoNgay(kho, ngay, boNhom) { const thm = E.thMap(S.tieuHao); let mt = 0, bd = 0; RP().filter(p => E.isActive(p) && p.kho === kho && p.ngay <= ngay && (!boNhom || p.chotKho !== boNhom)).forEach(p => { const c = E.calc(p, thm); mt += c.nMT + c.sMT - c.xMT; bd += c.nBD + c.sBD - c.xBD; }); return { mt, bd }; }
@@ -2759,6 +2763,7 @@ function tinhLaiKetQuaLo(ma, lyDo) {
   const kqSau = S.phieu.filter(p => !p.deleted && p.nguon === 'KQL' && p.kqlLo === ma).reduce((a, p) => a + (p.loai === 'TT' ? 1 : -1) * (p.bdmt || 0), 0);
   modal('Đã tính lại kết quả lô ' + ma, `<p>Kết quả lô (thực tế − sổ): <b>${f2(kqTruoc)}</b> → <b>${f2(kqSau)}</b> BDMT. Số thực tế kiểm kê và tồn đầu lô ${esc(kk.loSau)} giữ nguyên.</p>`, [{ label: 'Đóng', cls: 'pri' }]);
 }
+// Mô-đun: kiem-tra-ton-kho. Build ghép vào app.js tại dấu «MODULE:kiem-tra-ton-kho» (cùng phạm vi IIFE của app.js, đúng vị trí cũ nên thứ tự nạp không đổi).
 // ===== KIỂM TRA TÍNH ĐÚNG CỦA TỒN KHO (độc lập với phiếu tự động) =====
 // Nguyên lý: mọi phiếu nội bộ (trung chuyển, trao đổi, phiếu chênh lệch, cân đối tàu, cân bằng MT, chuyển tồn sang lô sau, đánh giá lại MT)
 // chỉ chuyển BDMT giữa các kho / giữa ghi sổ và thực tế nên TỔNG phải bằng 0. Vì vậy:
@@ -2851,6 +2856,7 @@ function sel(id, opts, cur, all) {
   return `<select id="${id}">${all ? `<option value="">${all}</option>` : ''}${opts.map(o => `<option ${o === cur ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select>`;
 }
 
+// Mô-đun: dieu-huong-xuat-man-hinh. Build ghép vào app.js tại dấu «MODULE:dieu-huong-xuat-man-hinh» (cùng phạm vi IIFE của app.js, đúng vị trí cũ nên thứ tự nạp không đổi).
 // ================= ĐIỀU HƯỚNG =================
 const NAV = [   // thứ tự theo quy trình: nhập liệu → cân đối / điều chỉnh → kiểm soát → kiểm kê & đóng lô → báo cáo → hệ thống
   ['Nhập liệu', [['tong-quan', 'Tổng quan'], ['tablet', 'Tại bãi (tablet)'], ['phieu-can', 'Phiếu cân'], ['khoi', 'Phiếu theo nghiệp vụ'], ['phieu', 'Tất cả phiếu']]],
@@ -2955,6 +2961,7 @@ function emptyState() {
 }
 function bindEmpty() { $('#eImport').onclick = () => $('#fImport').click(); $('#eRestore').onclick = () => $('#fRestore').click(); }
 
+// Mô-đun: view-tong-quan. Build ghép vào app.js tại dấu «MODULE:view-tong-quan» (cùng phạm vi IIFE của app.js, đúng vị trí cũ nên thứ tự nạp không đổi).
 // ================= VIEWS =================
 const VIEWS = {};
 
@@ -3046,6 +3053,7 @@ function latestKiemKe() {
   return { ngay, rows, total: rows.reduce((s, k) => s + (k.bdmt || 0), 0) };
 }
 
+// Mô-đun: view-phieu. Build ghép vào app.js tại dấu «MODULE:view-phieu» (cùng phạm vi IIFE của app.js, đúng vị trí cũ nên thứ tự nạp không đổi).
 // ---------- Phiếu ----------
 const PF = { loai: 'ALL', kieu: '', q: '', dot: '', kho: '', ht: '', lv: '', del: false, preset: '', sort: 'ngay', dir: 1, group: '', hidden: {}, sel: new Set(), cf: {}, collapsed: new Set(), last: null };
 const RH = 34; // chiều cao dòng lưới (px) – dùng cho cuộn ảo
@@ -3858,6 +3866,7 @@ function fifoHtml(m) {
 }
 // Xóa phiếu (xóa mềm: giữ lịch sử, khôi phục được); hỏi xóa luôn phiếu đi cặp
 
+// Mô-đun: view-in-phieu. Build ghép vào app.js tại dấu «MODULE:view-in-phieu» (cùng phạm vi IIFE của app.js, đúng vị trí cũ nên thứ tự nạp không đổi).
 // ---------- In phiếu nhập / xuất kho ----------
 function voucherHtml(ids) {
   const R = new Map(RP().map(p => [p.id, p])), cty = company(), thm = E.thMap(S.tieuHao);
@@ -3927,6 +3936,7 @@ function boSungCanBangMT() {
   });
   return n;
 }
+// Mô-đun: view-thong-ke-do-kho. Build ghép vào app.js tại dấu «MODULE:view-thong-ke-do-kho» (cùng phạm vi IIFE của app.js, đúng vị trí cũ nên thứ tự nạp không đổi).
 // ---------- Thống kê độ khô nhập – xuất bán theo tháng / quý / năm ----------
 const TKD = { ky: 'thang', nhom: 'SX', kho: '', from: '', to: '' };
 const TKD_NHOM = { SX: 'Nhập sản xuất (độ khô gốc)', TC: 'Nhập trung chuyển / trao đổi', MUON: 'Nhập mượn', ALL: 'Tất cả phiếu nhập' };
@@ -4010,7 +4020,7 @@ VIEWS['tk-do-kho'] = {
     $('#tk_in').onclick = async () => { const html = reportHtml(tkModel(tkDoKho())); if (NATIVE) { const p = await window.native.savePdf({ html, landscape: true, defaultName: 'Thong_ke_do_kho.pdf' }); if (p) toastAction('Đã lưu PDF', 'Mở thư mục', () => window.native.reveal(p)); } else { const w = window.open('', '_blank'); w.document.write(html); w.document.close(); w.print(); } };
   },
 };
-// Mô-đun giao diện: so-sanh-nam. Build ghép vào app.js tại dấu /*__MODULE:so-sanh-nam__*/ (cùng phạm vi toàn cục, đúng vị trí cũ nên thứ tự nạp không đổi).
+// Mô-đun giao diện: so-sanh-nam. Build ghép vào app.js tại dấu «MODULE:so-sanh-nam» (cùng phạm vi toàn cục, đúng vị trí cũ nên thứ tự nạp không đổi).
 // ---------- So sánh nhiều năm ----------
 // Mỗi tháng = dữ liệu đang dùng + tổng theo tháng của các lô đã lưu trữ (S.luuTru[].thang), nên không cần mở từng tệp lưu trữ
 const SSN = { chi: 'nBD', nam: [], kho: '', tu: 1, den: 12, chung: false, gop: 'thang' };
@@ -4127,7 +4137,7 @@ VIEWS['so-sanh-nam'] = {
   },
 };
 
-
+// Mô-đun: view-hao-hut. Build ghép vào app.js tại dấu «MODULE:view-hao-hut» (cùng phạm vi IIFE của app.js, đúng vị trí cũ nên thứ tự nạp không đổi).
 // ---------- Theo dõi hao hụt theo tháng trong lô ----------
 // Hao hụt thực BDMT chỉ biết khi kiểm kê lô (phiếu kết quả lô KQL); phân bổ về từng tháng theo tồn bình quân × số ngày tồn; so với định mức %/tháng
 const HH = { lo: '', kho: '' };
@@ -4263,6 +4273,7 @@ VIEWS['hao-hut'] = {
     $('#hh_kho').onchange = e => { HH.kho = e.target.value; render(); };
   },
 };
+// Mô-đun: view-ton-lo. Build ghép vào app.js tại dấu «MODULE:view-ton-lo» (cùng phạm vi IIFE của app.js, đúng vị trí cũ nên thứ tự nạp không đổi).
 // ---------- Tồn kho theo lô (đợt) & đối soát sổ – phiếu nhập còn tồn ----------
 const TL = { den: '', kho: '', lo: '' };
 VIEWS['ton-lo'] = {
@@ -4291,7 +4302,7 @@ VIEWS['ton-lo'] = {
   },
 };
 
-// Mô-đun giao diện: bao-cao-xuat-ban. Build ghép vào app.js tại dấu /*__MODULE:bao-cao-xuat-ban__*/ (cùng phạm vi toàn cục, đúng vị trí cũ nên thứ tự nạp không đổi).
+// Mô-đun giao diện: bao-cao-xuat-ban. Build ghép vào app.js tại dấu «MODULE:bao-cao-xuat-ban» (cùng phạm vi toàn cục, đúng vị trí cũ nên thứ tự nạp không đổi).
 // ---------- Báo cáo xuất bán ----------
 const XB = { from: '', to: '', kho: '', lo: '', kh: '', tau: '', tt: '', nhom: '1' };
 // Cơ cấu hàng tồn trong kho lúc xuất, gộp theo nguồn (đối tác / kho nguồn / hình thức): chỉ để truy nguồn, không dùng để tính độ khô
@@ -4385,7 +4396,7 @@ VIEWS['xuat-ban'] = {
   },
 };
 
-
+// Mô-đun: view-phieu-nghiep-vu. Build ghép vào app.js tại dấu «MODULE:view-phieu-nghiep-vu» (cùng phạm vi IIFE của app.js, đúng vị trí cũ nên thứ tự nạp không đổi).
 // ---------- Quy tắc nhập – xuất theo hình thức (chức năng → hình thức → độ khô) ----------
 // Mỗi hình thức thuộc một nhóm; nhóm quyết định phiếu nhập / xuất được lập thế nào và ghi sổ độ khô ra sao.
 const QT_NHOM = {
@@ -4634,6 +4645,7 @@ function khoiTrang(k) {
     ${ps.map(p => `<tr class="click" data-id="${p.id}">${C.map(c => `<td class="${c.num ? 'num' : ''}">${c.f(p) ?? ''}</td>`).join('')}</tr>`).join('') || `<tr><td colspan="${C.length}" class="empty">Chưa có phiếu. Bấm "+ Lập phiếu".</td></tr>`}
     </tbody><tfoot><tr>${C.map((c, i) => `<td class="${c.num ? 'num' : ''}">${i === 0 ? 'Cộng' : c.sum ? f2(ps.reduce((a, p) => a + (c.sum(p) || 0), 0)) : ''}</td>`).join('')}</tr></tfoot></table></div></div>`;
 }
+// Mô-đun: view-lap-phieu. Build ghép vào app.js tại dấu «MODULE:view-lap-phieu» (cùng phạm vi IIFE của app.js, đúng vị trí cũ nên thứ tự nạp không đổi).
 // ---------- Lập phiếu theo kiểu nghiệp vụ ----------
 const KIEU = {
   NHAP_MUON: { ten: 'Nhập mượn', loai: 'TT', nhom: ['MUON'], dkIn: 'Độ khô ghi sổ', rule: 'Nhập tay <b>độ khô ghi sổ</b> (thực tế bên đối tác giao). Sổ mượn tăng theo BDMT này.' },
@@ -4875,6 +4887,7 @@ function histHtml(id) {
   return `<details style="margin-top:12px"><summary>Lịch sử phiếu (${h.length})</summary><table class="g">${h.map(l => `<tr><td class="muted">${esc(l.at)}</td><td>${esc(l.action)}</td><td class="wrap">${esc(l.detail)}</td></tr>`).join('')}</table></details>`;
 }
 
+// Mô-đun: view-pivot. Build ghép vào app.js tại dấu «MODULE:view-pivot» (cùng phạm vi IIFE của app.js, đúng vị trí cũ nên thứ tự nạp không đổi).
 // ---------- Báo cáo pivot ----------
 function pivotTable(pv, l1, l2, withSX) {
   const c = withSX
@@ -4899,6 +4912,7 @@ VIEWS['th-nxt'] = {
 };
 function bindX() { document.querySelectorAll('[data-x]').forEach(b => b.onclick = () => exportExcel(b.dataset.x)); }
 
+// Mô-đun: view-tieu-hao. Build ghép vào app.js tại dấu «MODULE:view-tieu-hao» (cùng phạm vi IIFE của app.js, đúng vị trí cũ nên thứ tự nạp không đổi).
 // ---------- Tiêu hao ----------
 VIEWS['tieu-hao'] = {
   html() {
@@ -4966,6 +4980,7 @@ async function xoaTieuHao(i) {
 }
 
 
+// Mô-đun: view-kiem-ke. Build ghép vào app.js tại dấu «MODULE:view-kiem-ke» (cùng phạm vi IIFE của app.js, đúng vị trí cũ nên thứ tự nạp không đổi).
 // ---------- Kiểm kê ----------
 VIEWS['kiem-ke'] = {
   html() {
@@ -5006,6 +5021,7 @@ VIEWS['kiem-ke'] = {
   },
 };
 
+// Mô-đun: view-nghi-van. Build ghép vào app.js tại dấu «MODULE:view-nghi-van» (cùng phạm vi IIFE của app.js, đúng vị trí cũ nên thứ tự nạp không đổi).
 // ---------- Nghi vấn ----------
 const NV = { lv: '', show: false, rule: '' };
 const RULES = { DCAM_LECH: 'Điều chỉnh âm kho lệch', BAO_TOAN: 'Lệch bảo toàn tồn kho', CL_THUA: 'Phiếu chênh lệch thừa', CL_TRUNG: 'Phiếu chênh lệch trùng', CL_MO_COI: 'Phiếu chênh lệch mất phiếu gốc', CL_CHONG_CAN_DOI: 'Chênh lệch tính hai lần', CAP_TRUNG: 'Nhiều phiếu xuất ghép một phiếu nhập', CAP_MO_COI: 'Ghép với phiếu đã xóa', CAP_LECH: 'Ghép cặp lệch', CAP_CUNG_KHO: 'Cặp cùng kho', CAP_KHAC_HT: 'Cặp khác hình thức', CD_TRUNG: 'Phiếu nằm trong 2 cân đối', BT_TRUNG: 'Phiếu nằm trong 2 bù trừ', CAN_TRUNG: 'Xe cân dùng nhiều lần', PHIEU_TRUNG: 'Phiếu trùng hệt', SO_CT_TRUNG: 'Trùng số phiếu', CD_KIEU_CU: 'Phiếu cân đối kiểu cũ', CD_PHIEU_XOA: 'Cân đối gồm phiếu đã xóa', DO_KHO: 'Độ khô bất thường', THIEU_MT: 'Thiếu MT', THIEU_DK: 'Thiếu độ khô', BDMT_LECH: 'BDMT ≠ MT × độ khô', THIEU_TIEU_HAO: 'Thiếu tỷ lệ tiêu hao', TRUNG: 'Trùng dòng', XUAT_2_KHO: 'Xuất trùng 2 kho', NOI_BO_MO_COI: 'Nội bộ không có đối ứng', NOI_BO_LECH_DOT: 'Cặp nội bộ lệch đợt', NOI_BO_LECH_BDMT: 'Cặp nội bộ lệch BDMT', LECH_HINH_THUC: 'Lệch hình thức', DC_DIEN_GIAI: 'Điều chỉnh chưa diễn giải', NGAY_TUONG_LAI: 'Ngày trong tương lai', KHO_AM: 'Kho âm kéo dài', KHO_AM_MT: 'Kho âm MT kéo dài', XUAT_VUOT_TON: 'Xuất vượt tồn (độ khô nhập tay)', CHUA_DO_KHO: 'Chưa có độ khô', FIFO_KHONG_LO: 'Xuất khi kho không còn tồn', FIFO_VUOT_TON: 'Xuất vượt tồn', THEO_XUAT_THIEU: 'Thiếu phiếu xuất đối ứng', CDXB_CHUA: 'Chưa cân đối kho', CDXB_LECH: 'Phiếu CDXB cần cập nhật', NGOAI_DANH_MUC: 'Ngoài danh mục', SAI_CHIEU_HT: 'Sai chiều hình thức', DGL_CHUA: 'Chưa cân đối kho định kỳ', CDTC_CHUA: 'Chưa cân đối trung chuyển', DC_VUOT: 'DC vượt ngưỡng lô', DK_CHENH_LO: 'Chênh độ khô nhập – xuất theo lô' };
@@ -5045,6 +5061,7 @@ VIEWS['nghi-van'] = {
   },
 };
 
+// Mô-đun: view-doi-chieu. Build ghép vào app.js tại dấu «MODULE:view-doi-chieu» (cùng phạm vi IIFE của app.js, đúng vị trí cũ nên thứ tự nạp không đổi).
 // ---------- Đối chiếu liên kho & đối tác ----------
 const LK = { tab: 'cap', st: '', kho: '', dot: '', tu: '', den: '', dt: null, dtHt: '', dtTen: '' };
 const LK_ST = { KHOP: 'Khớp', DA_CL: 'Đã có phiếu CL', THIEU_CL: 'THIẾU phiếu CL', CL_LECH: 'CL sai số', CL_THUA: 'CL thừa', THIEU_NHAP: 'Thiếu phiếu nhập', THIEU_XUAT: 'Thiếu phiếu xuất', KHAC_DOT: 'Khác đợt', CHUA_CO_DK: 'Chưa có độ khô nhập', LECH: 'Lệch', THIEU_BEN_MINH: 'Thiếu bên mình', THIEU_BEN_DT: 'Thiếu bên đối tác' };
@@ -5227,7 +5244,7 @@ function addSnapshot(ten, source, data) {
 }
 
 // ---------- Nhật ký ----------
-// Mô-đun giao diện: Lập / sửa / hủy phiếu điều chỉnh âm kho (DCAM). Build ghép vào app.js tại dấu /*__MODULE:dcam-ui__*/ (dùng chung phạm vi toàn cục với app.js).
+// Mô-đun giao diện: Lập / sửa / hủy phiếu điều chỉnh âm kho (DCAM). Build ghép vào app.js tại dấu «MODULE:dcam-ui» (dùng chung phạm vi toàn cục với app.js).
 /* ===== Lập phiếu điều chỉnh âm kho (DCAM): chuyển BDMT giữa hai kho, MT không đổi ===== */
 // Kho đang âm / dương BDMT theo số dư hiện tại (gợi ý – BDMT âm chỉ là dấu hiệu, người lập phải có chứng từ chứng minh cùng chênh quy đổi).
 function dcamGoiY() {
@@ -5331,7 +5348,6 @@ VIEWS['dcam'] = {
   },
   bind: bindDcam,
 };
-
 VIEWS['nhat-ky'] = {
   html() {
     return `<div class="panel"><header><h2>Nhật ký thao tác</h2><span class="hint">${S.log.length} dòng · không sửa, không xoá được</span></header>
@@ -5341,6 +5357,7 @@ VIEWS['nhat-ky'] = {
   }, bind: bindRowOpen,
 };
 
+// Mô-đun: view-cai-dat. Build ghép vào app.js tại dấu «MODULE:view-cai-dat» (cùng phạm vi IIFE của app.js, đúng vị trí cũ nên thứ tự nạp không đổi).
 // ---------- Cài đặt ----------
 VIEWS['cai-dat'] = {
   html() {
@@ -5429,6 +5446,7 @@ VIEWS['cai-dat'] = {
 
 
 
+// Mô-đun: view-can-doi. Build ghép vào app.js tại dấu «MODULE:view-can-doi» (cùng phạm vi IIFE của app.js, đúng vị trí cũ nên thứ tự nạp không đổi).
 // ---------- Cân đối kho và trung chuyển ----------
 const CD_ST = { CHUA_XB: ['THAP', 'Chưa có XB'], KHOP: ['', 'Khớp'], CHUA_TAO: ['TRUNG_BINH', 'Còn lệch, chưa cân đối'], DA_TAO: ['', 'Đã cân đối'] };
 const CD = { tab: 'kho', kho: '', tu: '', den: '', showDone: false, selN: new Set(), selX: new Set(), dot: '', selT: new Set(), selD: new Set(), selM: new Set(), selG: new Set(), selR: new Set(), dt: '', openCd: '' };
@@ -5553,6 +5571,7 @@ VIEWS['can-doi'] = {
 const sel_ = (id, opts, cur, all) => sel(id, opts, cur, all);
 
 
+// Mô-đun: view-pivot-tuy-bien. Build ghép vào app.js tại dấu «MODULE:view-pivot-tuy-bien» (cùng phạm vi IIFE của app.js, đúng vị trí cũ nên thứ tự nạp không đổi).
 // ---------- Báo cáo pivot tùy biến ----------
 const PV_DIM = {
   kho: ['Kho', p => p.kho], dot: ['Lô', p => p.dot || '(trống)'], hinhThuc: ['Hình thức', p => p.hinhThuc],
@@ -5686,7 +5705,7 @@ VIEWS['pivot'] = {
   },
 };
 
-// Mô-đun giao diện: bao-cao-in. Build ghép vào app.js tại dấu /*__MODULE:bao-cao-in__*/ (cùng phạm vi toàn cục, đúng vị trí cũ nên thứ tự nạp không đổi).
+// Mô-đun giao diện: bao-cao-in. Build ghép vào app.js tại dấu «MODULE:bao-cao-in» (cùng phạm vi toàn cục, đúng vị trí cũ nên thứ tự nạp không đổi).
 // ---------- Báo cáo in ấn ----------
 const BC = { kind: 'nxt', from: '', to: '', kho: '', dot: '', den: '', ht: '', loai: '' };
 const BC_KINDS = { nkk: 'Sổ nhật ký kho (tất cả phiếu)', nxt: 'Báo cáo nhập – xuất – tồn kho', ct: 'Bảng kê chi tiết phiếu nhập / xuất', the: 'Thẻ kho', cancT: 'Bảng kê chi tiết phiếu cân (từng xe)', muonCT: 'Sổ chi tiết mượn / trả / trao đổi', dcCT: 'Bảng kê điều chỉnh (DC)', kql: 'Báo cáo kết quả lô', dgl: 'Báo cáo cân đối kho định kỳ', cdxb: 'Cân đối kho theo kho xuất bán', lo: 'Tồn kho theo lô', can: 'Tổng hợp phiếu cân' };
@@ -5992,8 +6011,7 @@ async function reportExcel(m) {
 // Sổ nhật ký kho – dạng bảng xem trên màn hình (bấm dòng mở phiếu); In / PDF / Excel dùng mẫu báo cáo
 const NKK = { from: '', to: '', kho: '', dot: '', ht: '', kieu: '', q: '', lim: 800 };
 
-
-// Mô-đun giao diện: gui-bao-cao. Build ghép vào app.js tại dấu /*__MODULE:gui-bao-cao__*/ (cùng phạm vi toàn cục, đúng vị trí cũ nên thứ tự nạp không đổi).
+// Mô-đun giao diện: gui-bao-cao. Build ghép vào app.js tại dấu «MODULE:gui-bao-cao» (cùng phạm vi toàn cục, đúng vị trí cũ nên thứ tự nạp không đổi).
 /* ===== Gửi báo cáo tồn kho ngày lên Web App "Quản lý tồn kho dăm" (Form Responses 1) =====
    App KHÔNG tự ghi vào Google Sheet: mở Web App trên trình duyệt kèm số liệu điền sẵn,
    người dùng đăng nhập Google, xem lại rồi bấm Lưu (Web App tự kiểm tra phân quyền,
@@ -6284,8 +6302,7 @@ VIEWS['bao-cao'] = {
   },
 };
 
-
-// Mô-đun giao diện: danh-muc. Build ghép vào app.js tại dấu /*__MODULE:danh-muc__*/ (cùng phạm vi toàn cục, đúng vị trí cũ nên thứ tự nạp không đổi).
+// Mô-đun giao diện: danh-muc. Build ghép vào app.js tại dấu «MODULE:danh-muc» (cùng phạm vi toàn cục, đúng vị trí cũ nên thứ tự nạp không đổi).
 // ---------- Danh mục ----------
 VIEWS['danh-muc'] = {
   html() {
@@ -6537,7 +6554,7 @@ function bulkHT(preset) {
   d.querySelectorAll('select,input').forEach(e => e.addEventListener('change', prev)); prev();
 }
 
-
+// Mô-đun: view-danh-gia-lai. Build ghép vào app.js tại dấu «MODULE:view-danh-gia-lai» (cùng phạm vi IIFE của app.js, đúng vị trí cũ nên thứ tự nạp không đổi).
 // ---------- Đánh giá lại độ khô tồn kho (DGL) cuối tháng ----------
 const DG = { thang: '' };
 const endOfMonth = ym => { const [y, m] = ym.split('-').map(Number); return new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10); };
@@ -6625,6 +6642,7 @@ VIEWS['danh-gia'] = {
   },
 };
 
+// Mô-đun: view-trao-doi-json. Build ghép vào app.js tại dấu «MODULE:view-trao-doi-json» (cùng phạm vi IIFE của app.js, đúng vị trí cũ nên thứ tự nạp không đổi).
 // ---------- Trao đổi dữ liệu JSON ----------
 function exportExchange() {
   modal('Xuất dữ liệu trao đổi (JSON)', `<div class="form"><label for="ex_tu">Từ ngày</label><input type="date" id="ex_tu"><label for="ex_den">Đến ngày</label><input type="date" id="ex_den">
@@ -6680,6 +6698,7 @@ async function importExchange(file) {
 }
 
 
+// Mô-đun: view-phieu-cho-duyet. Build ghép vào app.js tại dấu «MODULE:view-phieu-cho-duyet» (cùng phạm vi IIFE của app.js, đúng vị trí cũ nên thứ tự nạp không đổi).
 // ---------- Phiếu chờ duyệt ----------
 function finalizeLo(ma) {
   const lo = loOf(ma); if (!lo || !lo.kiemKe) return;
@@ -6737,6 +6756,7 @@ VIEWS['duyet'] = {
   },
 };
 
+// Mô-đun: view-so-muon. Build ghép vào app.js tại dấu «MODULE:view-so-muon» (cùng phạm vi IIFE của app.js, đúng vị trí cũ nên thứ tự nạp không đổi).
 // ---------- Sổ mượn / trả / trao đổi ----------
 // Theo dõi chung: phiếu nhập = NHẬN MƯỢN (đối tác giao), phiếu xuất = TRẢ MƯỢN (HAK giao). Định kỳ lập PHIẾU BÙ TRỪ:
 // số dư đầu (sau lần bù trừ trước) + nhận − trả = số dư cuối → dương: HAK còn mượn; âm: HAK cho mượn.
@@ -6825,7 +6845,7 @@ VIEWS['so-muon'] = {
   },
 };
 
-// Mô-đun giao diện: dong-lo. Build ghép vào app.js tại dấu /*__MODULE:dong-lo__*/ (cùng phạm vi toàn cục, đúng vị trí cũ nên thứ tự nạp không đổi).
+// Mô-đun giao diện: dong-lo. Build ghép vào app.js tại dấu «MODULE:dong-lo» (cùng phạm vi toàn cục, đúng vị trí cũ nên thứ tự nạp không đổi).
 // ---------- Kiểm kê & đóng lô ----------
 const DL = { lo: '' };
 // Tồn sổ của lô tính ĐẾN đúng ngày kiểm kê (dùng chung cho bảng xem trước, kiểm tra khi bấm Đóng lô và phiếu kết quả lô). Phiếu của lô sau ngày đó không được đưa vào số kiểm kê: trả riêng để người dùng xử lý.
@@ -6935,7 +6955,7 @@ VIEWS['dong-lo'] = {
   },
 };
 
-
+// Mô-đun: view-nxt-kho. Build ghép vào app.js tại dấu «MODULE:view-nxt-kho» (cùng phạm vi IIFE của app.js, đúng vị trí cũ nên thứ tự nạp không đổi).
 // ---------- Nhập – xuất theo kho ----------
 // Mặc định khoảng ngày là đầu tháng → cuối tháng hiện tại
 const thangHienTai = () => { const d = new Date(), y = d.getFullYear(), m = d.getMonth(), p = n => String(n).padStart(2, '0'); return { from: `${y}-${p(m + 1)}-01`, to: `${y}-${p(m + 1)}-${p(new Date(y, m + 1, 0).getDate())}` }; };
@@ -7001,6 +7021,7 @@ VIEWS['nxt-kho'] = {
   },
 };
 
+// Mô-đun: view-tra-cuu. Build ghép vào app.js tại dấu «MODULE:view-tra-cuu» (cùng phạm vi IIFE của app.js, đúng vị trí cũ nên thứ tự nạp không đổi).
 // ---------- Tra cứu theo kho – lô – hình thức (đào sâu) ----------
 const TC = { order: 'kho,dot,hinhThuc', from: '', to: '', open: new Set() };
 const TC_DIM = { kho: 'Kho', dot: 'Lô', hinhThuc: 'Hình thức' };
@@ -7069,6 +7090,7 @@ VIEWS['tra-cuu'] = {
 };
 
 
+// Mô-đun: view-tablet. Build ghép vào app.js tại dấu «MODULE:view-tablet» (cùng phạm vi IIFE của app.js, đúng vị trí cũ nên thứ tự nạp không đổi).
 // ---------- Màn hình tại bãi (tablet) ----------
 const TB = { kho: '' };
 VIEWS['tablet'] = {
@@ -7121,6 +7143,7 @@ VIEWS['tablet'] = {
 };
 
 
+// Mô-đun: view-huong-dan. Build ghép vào app.js tại dấu «MODULE:view-huong-dan» (cùng phạm vi IIFE của app.js, đúng vị trí cũ nên thứ tự nạp không đổi).
 // ---------- Hướng dẫn & quy trình ----------
 const HD = { tab: 'qt', q: '' };
 const QUY_TRINH = [
@@ -7185,7 +7208,7 @@ VIEWS['huong-dan'] = {
   },
 };
 
-// Mô-đun giao diện: phieu-can-nhap. Build ghép vào app.js tại dấu /*__MODULE:phieu-can-nhap__*/ (cùng phạm vi toàn cục, đúng vị trí cũ nên thứ tự nạp không đổi).
+// Mô-đun giao diện: phieu-can-nhap. Build ghép vào app.js tại dấu «MODULE:phieu-can-nhap» (cùng phạm vi toàn cục, đúng vị trí cũ nên thứ tự nạp không đổi).
 // ---------- Phiếu cân ----------
 const CF = { q: '', tram: '', nhom: '', lan: '', from: '', to: '', only: '', sel: new Set() };
 // Thời điểm nhập file ("14:05:33 16/11/2026" – giờ phút giây ngày/tháng/năm theo vi-VN) → mili giây, để xếp lần nhập mới nhất lên đầu; không đọc được thì 0
@@ -7578,7 +7601,7 @@ async function loadNativePanel() {
   };
 }
 
-
+// Mô-đun: import-kho-cu. Build ghép vào app.js tại dấu «MODULE:import-kho-cu» (cùng phạm vi IIFE của app.js, đúng vị trí cũ nên thứ tự nạp không đổi).
 // ================= IMPORT FILE KHO CŨ (một lần) =================
 let importMode = 'main';
 async function handleKhoImport(file) {
@@ -7615,6 +7638,7 @@ async function handleKhoImport(file) {
   importMode = 'main';
 }
 
+// Mô-đun: export-du-lieu. Build ghép vào app.js tại dấu «MODULE:export-du-lieu» (cùng phạm vi IIFE của app.js, đúng vị trí cũ nên thứ tự nạp không đổi).
 // ================= EXPORT =================
 function exportExcel(what) {
   const wb = XLSX.utils.book_new();
@@ -7707,6 +7731,7 @@ async function restore(file) {
   } catch (e) { toast('Không khôi phục được: ' + e.message); }
 }
 
+// Mô-đun: muon-giua-don-vi. Build ghép vào app.js tại dấu «MODULE:muon-giua-don-vi» (cùng phạm vi IIFE của app.js, đúng vị trí cũ nên thứ tự nạp không đổi).
 // ================= XUẤT / NHẬP PHIẾU MƯỢN GIỮA CÁC ĐƠN VỊ =================
 // Đơn vị A xuất phiếu mượn / trả / trao đổi với một đối tác ra file; đối tác nhập file vào app của mình:
 // A nhận (phiếu nhập) → đối tác xuất cho mượn; A trả / giao (phiếu xuất) → đối tác nhập. Số lượng và BDMT theo độ khô giao dịch của A.
@@ -7798,7 +7823,7 @@ function nhapPhieuMuonFile(j, fname) {
   ['#pn_ht', '#pn_kg', '#pn_bo'].concat(khoNguon.map((_, i) => '#pn_kn' + i)).forEach(i => { $('#dlg').querySelector(i).onchange = xem; }); xem();
 }
 
-// Mô-đun: Lưu trữ theo lô / năm (ltKiemTra, luuTruLo, thucHienLuuTru, luuTruNam, khoiPhucLo, xemLuuTru, gopNam, ltPanel, ltBind…). Build ghép vào app.js tại dấu /*__MODULE:luu-tru__*/, cùng phạm vi toàn cục.
+// Mô-đun: Lưu trữ theo lô / năm (ltKiemTra, luuTruLo, thucHienLuuTru, luuTruNam, khoiPhucLo, xemLuuTru, gopNam, ltPanel, ltBind…). Build ghép vào app.js tại dấu «MODULE:luu-tru», cùng phạm vi toàn cục.
 // ================= LƯU TRỮ THEO LÔ / NĂM =================
 // Lô đã đóng + kỳ đã khóa sổ → chuyển toàn bộ phiếu, phiếu cân, bản chốt cũ sang tệp LuuTru/…sqlite.
 // Dữ liệu đang dùng giữ: tồn đầu lô sau, tổng theo tháng của lô (để kiểm tra tồn kho / đối soát vẫn đủ), số dư mượn chốt bằng phiếu bù trừ.
@@ -8032,7 +8057,6 @@ function ltBind() {
   document.querySelectorAll('[data-ltgop]').forEach(b => b.onclick = () => gopNam(b.dataset.ltgop));
   document.querySelectorAll('[data-ltlo]').forEach(b => b.onclick = () => luuTruLo(b.dataset.ltlo));
 }
-
 
 // ================= KHỞI ĐỘNG =================
 // Nhãn theo đơn vị: tên viết tắt (thay "HAK" trong các câu sổ mượn) và tên mẫu độ khô (thay "ĐN" / "ĐH")

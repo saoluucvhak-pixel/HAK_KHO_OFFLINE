@@ -3,7 +3,7 @@
 // Lấy đoạn mã từ "let clBusy" đến "// Cân đối xuất bán theo tàu"; các phụ thuộc (S, cfg, RS…) được truyền vào.
 const fs = require('fs'), path = require('path');
 const E = require('../../renderer-src/engine.js');
-const SRC = fs.readFileSync(path.join(__dirname, '../../renderer-src/app.js'), 'utf8');
+const SRC = require('../../scripts/build-renderer.js').assembleApp(path.join(__dirname, '../../renderer-src')); // mã giao diện đã ghép các mô-đun
 const A = SRC.indexOf('let clBusy = false;'), B = SRC.indexOf('// Cân đối xuất bán theo tàu');
 if (A < 0 || B < 0 || B <= A) throw new Error('Không tìm thấy khối syncChenhLech trong app.js (đã đổi cấu trúc?)');
 const BLOCK = SRC.slice(A, B);

@@ -1,4 +1,4 @@
-// Mô-đun giao diện: danh-muc. Build ghép vào app.js tại dấu /*__MODULE:danh-muc__*/ (cùng phạm vi toàn cục, đúng vị trí cũ nên thứ tự nạp không đổi).
+// Mô-đun giao diện: danh-muc. Build ghép vào app.js tại dấu «MODULE:danh-muc» (cùng phạm vi toàn cục, đúng vị trí cũ nên thứ tự nạp không đổi).
 // ---------- Danh mục ----------
 VIEWS['danh-muc'] = {
   html() {
