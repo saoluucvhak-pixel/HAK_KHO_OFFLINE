@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## 3.1.75
+- Ba báo cáo **cân đối và tồn** chuyển sang **kg** và có **cột lô**:
+  - *Cân đối kho theo kho xuất bán* nay cân đối **riêng từng lô** (Lô – Kho): nhập kho, xuất bán, xuất khác, đã cân đối, còn lệch, quy đổi MT; có dòng cộng các lô và liệt kê phiếu CDXB kèm lô. Có thể lọc theo lô.
+  - *Cân đối kho định kỳ*: thêm cột lô ghi phiếu đánh giá, đơn vị kg.
+  - *Tồn kho theo phiếu nhập còn tồn*: đơn vị kg, cột "Lô", thêm dòng "Trong đó lô" cho từng kho.
+
 ## 3.1.74
 - **Báo cáo theo lô, đơn vị kg** (cùng mẫu in / PDF / Excel của mục Gửi báo cáo):
   - *Báo cáo đóng lô – kết quả lô*: từng lô và kho, gồm nhập, xuất, tồn sổ, thực tế, độ khô, kết quả lô (kg) và % so với nhập; cộng theo lô và cộng tất cả lô.
