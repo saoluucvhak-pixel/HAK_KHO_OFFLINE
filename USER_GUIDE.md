@@ -480,6 +480,19 @@ Nếu "Tồn sau hao hụt" khác "Tồn theo sổ", phần lệch nằm ở cá
 
 **3. Phiếu gây lệch.** Danh sách phiếu cụ thể làm sai các đẳng thức trên; bấm dòng để mở phiếu sửa.
 
+### Điều chỉnh âm kho giữa hai kho (bản 3.1.67)
+
+Menu **Cân đối & điều chỉnh → Điều chỉnh âm kho** (cũng có nút ở Dòng nghi vấn "Kho âm BDMT", Kiểm tra tồn kho và Gửi báo cáo tồn ngày).
+
+Dùng khi sau mưa MT tăng, độ khô giảm làm **một kho âm BDMT còn kho kia dương BDMT** và có chứng từ cho thấy hai số này cùng do một chênh quy đổi. Phiếu chỉ **chuyển BDMT** từ kho đang dương sang kho đang âm; **MT hai kho và tổng BDMT không đổi**. BDMT âm chỉ là gợi ý – chỉ ghi phần đã có chứng từ xác nhận (VD âm 5.000 kg khô nhưng chỉ xác nhận 3.000 kg thì ghi 3.000 kg, còn −2.000 / +2.000).
+
+1. Chọn ngày ghi sổ, kho nhận (đang âm), kho giảm (đang dương), **lô của từng vế**, số kg khô, chứng từ tham chiếu và lý do. Có thể nhập thêm "chênh đã xác nhận" bằng kg.
+2. Bảng xem trước hiện số dư **theo kho + lô + ngày** của từng vế (trước / điều chỉnh / sau) và dòng tổng toàn kho để đối chiếu. Lô của kho giảm không đủ BDMT thì bị chặn, không lấy số dương của lô khác bù sang.
+3. **Lưu nháp** (chưa ảnh hưởng tồn, được thiếu kho / lô) hoặc **Ghi sổ** (đủ hai vế, cùng mã chứng từ, cùng ngày, cùng độ lớn, ngược dấu). Chứng từ đã ghi sổ chỉ **Cập nhật** hoặc **Hủy cả cặp**, không đưa về nháp và không hủy / đảo riêng một vế.
+4. Chặn khi: kỳ đã khóa sổ, lô đã đóng (kể cả khi sửa từ lô đóng sang lô mở), vượt chênh đã xác nhận, kho giảm thành âm, chứng từ tham chiếu đã được điều chỉnh. Số dư đổi sau khi xem trước thì phải tick xác nhận lại.
+5. Chứng từ có hai vế ở hai lô khác nhau thì **không lưu trữ riêng từng lô** được – lưu trữ cả hai lô cùng lúc hoặc hủy chứng từ trước. Khi đóng lô, kết quả lô ghi chú phần đã điều chỉnh bằng DCAM; chênh kiểm kê trùng đúng khoản DCAM bị chặn (giải trình phải nêu rõ phần chênh khác DCAM).
+6. Báo cáo xếp phiếu này vào nhóm **Điều chỉnh âm kho (nội bộ)**: không tính vào nhập / xuất thực tế, phiếu cân hay sản lượng; Kiểm tra tồn kho kiểm tổng các vế bằng 0.
+
 ### Tồn kho theo lô
 
 Menu **Kiểm soát → Tồn kho theo lô**. Chọn **Đến ngày**, **Lô** (đợt vét bãi; "Mọi lô" để xem toàn bộ) và **Kho**. Mỗi kho hiện:

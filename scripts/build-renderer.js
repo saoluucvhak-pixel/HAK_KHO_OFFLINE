@@ -26,7 +26,9 @@ const HD = 'window.HUONG_DAN_HTML=' + JSON.stringify(hd).replace(/<\//g, '<\\/')
 let html = rd(path.join(R, 'shell.html'));
 const put = (tag, val) => { html = html.split(tag).join(val); };
 put('/*__HUONGDAN__*/', HD); put('/*__EXCELJS__*/', exceljs); put('/*__XLSX__*/', xlsx);
-put('/*__SMARTFILTER__*/', rd(path.join(R, 'smart-filter.js'))); put('/*__ENGINE__*/', rd(path.join(R, 'engine.js'))); put('/*__APP__*/', rd(path.join(R, 'app.js')));
+put('/*__SMARTFILTER__*/', rd(path.join(R, 'smart-filter.js'))); put('/*__ENGINE__*/', rd(path.join(R, 'engine.js'))); // app.js có thể chứa dấu /*__MODULE:ten__*/ – thay bằng renderer-src/modules/ten.js (ghép trước khi nhúng, cùng phạm vi toàn cục)
+const appSrc = rd(path.join(R, 'app.js')).replace(/\/\*__MODULE:([\w-]+)__\*\//g, (m, n) => { const f = path.join(R, 'modules', n + '.js'); if (!fs.existsSync(f)) throw new Error('Thiếu mô-đun ' + n); return rd(f); });
+put('/*__APP__*/', appSrc);
 fs.mkdirSync(path.join(ROOT, 'src', 'renderer'), { recursive: true });
 fs.writeFileSync(path.join(ROOT, 'src', 'renderer', 'index.html'), html);
 console.log('Đã tạo src/renderer/index.html (' + (html.length / 1e6).toFixed(2) + ' MB)');

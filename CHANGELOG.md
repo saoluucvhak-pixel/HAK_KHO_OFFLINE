@@ -1,5 +1,14 @@
 # CHANGELOG
 
+## 3.1.69
+- Mới: **thứ tự menu theo quy trình** – Nhập liệu → Cân đối & điều chỉnh (Tỷ lệ tiêu hao, Cân đối kho định kỳ, Điều chỉnh âm kho) → Kiểm soát & đóng lô (có Kiểm kê & đóng lô) → Báo cáo → Hệ thống. Các màn không đổi, chỉ đổi nhóm và thứ tự.
+- Sửa: hình thức **DCAM** không còn hiện trong danh sách chọn hình thức khi nhập tay hoặc nhập phiếu cân; không nhân bản, đổi kho hàng loạt hay xóa lẻ một vế điều chỉnh âm kho.
+- Sửa: phiếu điều chỉnh âm kho hiện đúng là **"Điều chỉnh âm kho (nội bộ)"** ở Tất cả phiếu và các bảng kê, không còn lẫn "Nhập khác / Xuất khác".
+- Mới: **một nguồn chung cho loại phiếu hệ thống** (`E.HE_THONG_NGUON`, `E.laHeThong`); các danh sách chép tay còn lại đã gồm DCAM và có test chặn việc thêm loại phiếu hệ thống mà thiếu DCAM.
+- Mới: **chặn ghi lại ở Chốt kho / Kết quả lô** cùng một chênh đã xử lý bằng DCAM (chênh trùng đúng khoản DCAM ròng của kho trong lô); chênh khác thì ghi "khác DCAM" trong giải trình.
+- Mới: hướng dẫn điều chỉnh âm kho (Hướng dẫn, USER_GUIDE, bước trong Quy trình – Cuối tháng).
+- Nội bộ: tách giao diện DCAM thành mô-đun `renderer-src/modules/dcam-ui.js` (build ghép vào `app.js`); thêm biến môi trường kiểm thử `KHO_FAULT_FLUSH` giả lập lỗi ghi tệp một lần (không đặt thì không có tác dụng); xóa `test.html` lạc trong repo ở 3.1.67.
+
 ## 3.1.68
 - Vá DCAM: số dư kiểm theo **kho + lô + ngày** của từng vế (không lấy số dương của lô này giảm ở lô khác); bảng xem trước hiện dòng từng lô và dòng tổng toàn kho; khi sửa, số dư tính trên dữ liệu đã loại cả hai vế cũ; chặn nêu rõ kho, lô, ngày, kg khô hiện có và kg yêu cầu.
 - Vá nhập / thay phiếu cân: kiểm tồn âm theo mọi kho và ngày bị tác động ở cả trạng thái cũ và mới (nhập giảm, xóa, chuyển kho, dời ngày, thay phiếu trung chuyển) kể cả khi phiếu xuất giữ nguyên; Chặn thì giữ nguyên toàn bộ dữ liệu và nhật ký.
