@@ -197,14 +197,22 @@ test('Lưu trữ P1-3: hai vế DCAM ở hai lô khác nhau → chặn lưu tr�
 });
 
 // ===== 3.1.69: danh sách phiếu hệ thống dùng chung, DCAM không ghi lại ở chốt kho / kết quả lô =====
-test('Chênh trùng khoản DCAM bị chặn ở chốt kho / kết quả lô (trừ khi là chênh khác)', () => {
-  const f = F({ loNhan: 'L1', loGiam: 'L1' }), L = ghi(base(), f);
-  assert.ok(/trùng đúng khoản đã điều chỉnh bằng DCAM/.test(E.dcamTrungChenh(rs(L), 'A', 'L1', 5, '2026-01-31')));
-  assert.ok(/DCAM/.test(E.dcamTrungChenh(rs(L), 'B', 'L1', -5, '2026-01-31')), 'kho giảm cũng được kiểm');
-  assert.equal(E.dcamTrungChenh(rs(L), 'A', 'L1', 1.2, '2026-01-31'), null, 'chênh khác');
-  assert.equal(E.dcamTrungChenh(rs(base()), 'A', 'L1', 5, '2026-01-31'), null, 'không có DCAM');
-  assert.equal(E.dcamTrungChenh(rs(L), 'A', 'L1', 5, '2026-01-05'), null, 'DCAM sau ngày chốt');
-  assert.equal(E.dcamTrungChenh(rs(L), 'A', 'L9', 5, '2026-01-31'), null, 'lô khác');
+test('Chênh đã xử lý bằng DCAM nhận diện theo liên kết chứng từ; cùng số kg chỉ là gợi ý (3.1.77)', () => {
+  const f = F({ loNhan: 'L1', loGiam: 'L1' }), L = ghi(base(), f), D = (kho, lo, diff, ngay, ref) => E.dcamDoiChieuChenh(rs(L), kho, lo, diff, ngay, ref);
+  // cùng nguồn chênh (chứng từ BB-001 đã điều chỉnh): chặn và nêu mã DCAM, kể cả khác hoa / thường, khoảng trắng và kho giảm
+  const c1 = D('A', 'L1', 5, '2026-01-31', ' bb-001 ');
+  assert.ok(c1.chan && /DCAM/.test(c1.chan) && c1.chan.includes(E.dcamMa(f)) && /BB-001/i.test(c1.chan), 'chặn, hiện mã DCAM liên quan');
+  assert.ok(D('B', 'L1', -5, '2026-01-31', 'BB-001').chan, 'kho giảm cũng được kiểm');
+  assert.ok(E.dcamTrungChenh(rs(L), 'A', 'L1', 5, '2026-01-31', 'BB-001'), 'hàm cũ vẫn trả thông báo chặn');
+  // DCAM +5.000 kg rồi chênh kiểm kê −5.000 kg của chứng từ KHÁC: không chặn, xử lý theo chứng từ kiểm kê; số kg bằng nhau chỉ gợi ý
+  const c2 = D('A', 'L1', -5, '2026-01-31', 'KK-02');
+  assert.equal(c2.chan, null); assert.ok(c2.goiY && c2.ma.length === 1, 'chỉ gợi ý kiểm tra');
+  const c3 = D('A', 'L1', 5, '2026-01-31', '');
+  assert.equal(c3.chan, null, 'không ghi nguồn → không chặn'); assert.ok(c3.goiY, 'nhưng có gợi ý');
+  assert.equal(D('A', 'L1', 1.2, '2026-01-31', 'KK-02').goiY, null, 'chênh khác kg → không gợi ý');
+  assert.equal(E.dcamDoiChieuChenh(rs(base()), 'A', 'L1', 5, '2026-01-31', 'BB-001').chan, null, 'không có DCAM');
+  assert.equal(D('A', 'L1', 5, '2026-01-05', 'BB-001').chan, null, 'DCAM sau ngày chốt');
+  assert.equal(D('A', 'L9', 5, '2026-01-31', 'BB-001').chan, null, 'lô khác');
 });
 test('Danh sách phiếu hệ thống: một nguồn chung; mọi danh sách chép tay trong mã phải gồm DCAM', () => {
   assert.ok(E.laHeThong({ nguon: 'DCAM' }) && E.laHeThong({ hinhThuc: 'DCAM' }) && E.laHeThong({ nguon: 'KQL' }) && !E.laHeThong({ nguon: 'CAN', hinhThuc: 'NK' }));

@@ -215,16 +215,7 @@ function reportModel() {
       note: 'MT là khối lượng ướt theo phiếu cân; BDMT ghi sổ = MT × độ khô ghi sổ; BDMT chứng thư = MT × độ khô chứng thư (chỉ phiếu đã có chứng thư). Chênh lệch kho = BDMT ghi sổ − BDMT theo độ khô trung bình kho lúc xuất (dương = giao nhiều hơn mức kho ghi).',
       cols: [{ h: 'Ngày', w: 10, a: 'c' }, { h: 'Số phiếu', w: 11, a: 'c' }, { h: 'Tàu / lô hàng', w: 14, a: 'l' }, { h: 'Khách / đối tác', w: 16, a: 'l' }, { h: 'Kho', w: 8, a: 'c' }, { h: 'Lô', w: 7, a: 'c' }, { h: 'MT (kg)', w: 12, a: 'r', f: 'n0' }, { h: 'Độ khô ghi sổ', w: 9, a: 'r', f: 'n4' }, { h: 'Độ khô chứng thư', w: 9, a: 'r', f: 'n4' }, { h: 'BDMT ghi sổ (kg)', w: 12, a: 'r', f: 'n0' }, { h: 'BDMT chứng thư (kg)', w: 12, a: 'r', f: 'n0' }, { h: 'BDMT theo kho (kg)', w: 12, a: 'r', f: 'n0' }, { h: 'Chênh kho (kg)', w: 11, a: 'r', f: 'n0' }, { h: 'Chứng thư', w: 16, a: 'l' }], rows });
   }
-  if (BC.kind === 'dgl') {
-    const ym = (BC.to || endOfMonth(prevMonth())).slice(0, 7), den = endOfMonth(ym);
-    const ps = S.phieu.filter(p => !p.deleted && p.nguon === 'DGL' && p.dglRole === 'MAIN' && p.dglThang === ym && (!BC.kho || p.dglKho === BC.kho));
-    const rows = ps.map((p, i) => { const s1 = (p.loai === 'XK' ? -1 : 1) * p.mt; const t = E.tonKho(list, S.tieuHao, p.kho, den); const bd = t.bd, mtDg = p.dglDk ? bd / p.dglDk : null; return { cells: [i + 1, p.dot || '', p.kho, K(mtDg != null ? mtDg - s1 : null), K(bd), mtDg != null && mtDg - s1 > 0 ? bd / (mtDg - s1) : null, p.dglDk, K(mtDg), K(s1), p.kho === c.khoNhaMay ? '' : c.khoNhaMay] }; });
-    const t = ps.reduce((s, p) => s + (p.loai === 'XK' ? -1 : 1) * p.mt, 0);
-    rows.push({ kind: 'total', cells: ['', '', 'Cộng chênh lệch', null, null, null, null, null, K(t), ''] });
-    return Object.assign(base, { title: 'BÁO CÁO CÂN ĐỐI KHO ĐỊNH KỲ', sub: [`Tháng ${ym.slice(5)}/${ym.slice(0, 4)} – ngày đánh giá ${dVN(den)}`], landscape: true, unit: 'Đơn vị tính: kg',
-      note: 'Tồn đánh giá theo cả kho tại ngày đánh giá; cột Lô là lô ghi phiếu đánh giá. BDMT tồn giữ nguyên; MT đánh giá = BDMT ÷ độ khô giám định; chênh lệch MT ghi ở kho được đánh giá, kho nhà máy nhận phần đối ứng (BDMT = 0).',
-      cols: [{ h: 'STT', w: 6, a: 'c' }, { h: 'Lô ghi phiếu', w: 10, a: 'c' }, { h: 'Kho', w: 10, a: 'c' }, { h: 'Tồn sổ MT (kg)', w: 14, a: 'r', f: 'n0' }, { h: 'Tồn BDMT (kg)', w: 14, a: 'r', f: 'n0' }, { h: 'Độ khô sổ', w: 10, a: 'r', f: 'n4' }, { h: 'Độ khô giám định', w: 12, a: 'r', f: 'n4' }, { h: 'MT đánh giá (kg)', w: 14, a: 'r', f: 'n0' }, { h: 'Chênh lệch MT (kg)', w: 14, a: 'r', f: 'n0' }, { h: 'Kho nhận đối ứng', w: 14, a: 'c' }], rows });
-  }
+  if (BC.kind === 'dgl') return dglMoHinh(base, (BC.to || endOfMonth(prevMonth())).slice(0, 7), BC.kho);
   if (BC.kind === 'lo') {
     const den = BC.den || todayISO();
     const R = E.resolve(S.phieu.filter(p => p.ngay <= den), S.tieuHao, c);
@@ -245,7 +236,7 @@ function reportModel() {
       const tm = d.loMT - d.debt, tb = d.loBD + d.resid - d.debtBD - d.tamBD;
       rows.push({ kind: 'total', cells: ['Cộng tồn theo bảng kê', `${kgTxt(tm, tb)}`, '', K(tm), dk(tm, tb), K(tb)] });
       rows.push({ cells: ['Tồn theo Sổ kho', `${kgTxt(d.soMT, d.soBD)}`, '', K(d.soMT), dk(d.soMT, d.soBD), K(d.soBD)] });
-      if (Math.abs(d.lechMT) > 0.0005 || Math.abs(d.lechBD) > 0.0005) rows.push({ cells: ['', 'Lệch Sổ kho − bảng kê (cần đối soát)', '', K(d.lechMT), null, K(d.lechBD)] });
+      if (Math.abs(d.lechMT) > 0.0005 || Math.abs(d.lechBD) > 0.0005) rows.push({ cells: ['', 'Lệch Sổ kho − bảng kê (cần đối soát)' + (S.phieu.some(p => !p.deleted && p.nguon === 'DGL' && p.dglRole === 'MAIN' && (p.dglKho || p.kho) === d.kho) ? ' – kho có phiếu DGL: bảng kê quy MT theo độ khô giám định (chưa ghi sổ), xem Báo cáo cân đối kho định kỳ' : ''), '', K(d.lechMT), null, K(d.lechBD)] });
     });
     return Object.assign(base, { title: 'BẢNG KÊ TỒN KHO THEO PHIẾU NHẬP CÒN TỒN', sub: [`Đến ngày ${dVN(den)}`], landscape: false, unit: 'Đơn vị tính: kg',
       note: 'Phần còn lại của từng phiếu nhập sau các lần xuất (mỗi lần xuất lấy đều theo tỷ lệ, độ khô bình quân thời điểm của kho). Cộng tồn có thể khác tồn sổ nếu có phiếu xuất ghi độ khô thực tế / chứng thư.',
@@ -259,6 +250,22 @@ function reportModel() {
   rows.push({ kind: 'total', cells: ['', 'Cộng', '', rs.reduce((s, r) => s + r.n, 0), rs.reduce((s, r) => s + r.kg, 0), ''] });
   return Object.assign(base, { title: 'BẢNG TỔNG HỢP PHIẾU CÂN', sub: [ky, BC.kho ? `Trạm cân: ${BC.kho}` : 'Tất cả trạm cân'], landscape: false,
     cols: [{ h: 'STT', w: 6, a: 'c' }, { h: 'Ngày', w: 12, a: 'c' }, { h: 'Kiểu cân', w: 20, a: 'l' }, { h: 'Số xe', w: 9, a: 'r', f: 'n0' }, { h: 'KL hàng (kg)', w: 15, a: 'r', f: 'n0' }, { h: 'Ghi vào kho (kho nhận)', w: 30, a: 'l' }], rows, unit: 'Đơn vị tính: kg' });
+}
+// Mô hình báo cáo cân đối kho định kỳ (kg): xem trước, Excel và PDF cùng dùng hàm này; số lấy từ dglBaoCao (cùng nguồn với màn Cân đối kho định kỳ)
+function dglMoHinh(base, ym, khoLoc) {
+    // Ba lớp số liệu tách bạch: (A) tại lần đánh giá = số đã ghi, giữ nguyên; (B) tồn theo sổ hiện tại đến ngày đánh giá; (C) tính lại theo độ khô giám định, CHƯA ghi sổ
+    const den = endOfMonth(ym), rs = dglBaoCao(ym, khoLoc), rows = [], K = v => (v == null || !isFinite(v) ? null : E.r6(v * 1000));
+    let tGhi = 0, nCan = 0;
+    rs.forEach((r, i) => {
+      tGhi += r.mtGhi; if (r.canDanhGiaLai) nCan++;
+      rows.push({ cells: [i + 1, r.dot, r.kho, r.dk, K(r.mtSau), K(r.bdSau), K(r.mtGhi), K(r.mtNow), K(r.bdNow), K(r.dMT), K(r.tinhLai), K(r.chenhTinhLai), r.d.pairId ? (S.phieu.find(x => x.id === r.d.pairId) || {}).kho || '' : '',
+        r.canDanhGiaLai ? `CẦN ĐÁNH GIÁ LẠI – sổ đổi ${r.dMT > 0 ? '+' : '−'}${E.fmt(Math.abs(K(r.dMT)), 0)} kg tươi / ${r.dBD > 0 ? '+' : '−'}${E.fmt(Math.abs(K(r.dBD)), 0)} kg khô sau khi ghi${r.lui.length ? ` (${r.lui.length} chứng từ lùi ngày)` : ''}` : r.suy ? 'Khớp (số lúc ghi dựng lại từ phiếu đã có)' : 'Khớp sổ'] });
+      r.lui.forEach(q => rows.push({ cells: ['', '', r.kho, null, null, null, null, null, null, null, null, null, '', `   ↳ chứng từ lùi ngày ${q.soCT || q.id} (${dVN(q.ngay)}): ${q.mt >= 0 ? '+' : '−'}${E.fmt(Math.abs(K(q.mt)), 0)} kg tươi / ${q.bd >= 0 ? '+' : '−'}${E.fmt(Math.abs(K(q.bd)), 0)} kg khô`] }));
+    });
+    if (rs.length) rows.push({ kind: 'total', cells: ['', '', 'Cộng', null, K(rs.reduce((a, r) => a + r.mtSau, 0)), K(rs.reduce((a, r) => a + r.bdSau, 0)), K(tGhi), K(rs.reduce((a, r) => a + r.mtNow, 0)), K(rs.reduce((a, r) => a + r.bdNow, 0)), K(rs.reduce((a, r) => a + r.dMT, 0)), null, null, '', nCan ? `${nCan} kho cần đánh giá lại` : ''] });
+    return Object.assign(base, { title: 'BÁO CÁO CÂN ĐỐI KHO ĐỊNH KỲ', sub: [`Tháng ${ym.slice(5)}/${ym.slice(0, 4)} – ngày đánh giá ${dVN(den)}`, khoLoc ? 'Kho ' + khoLoc : 'Mọi kho'], landscape: true, unit: 'Đơn vị tính: kg',
+      note: 'Tại lần đánh giá = tồn sau phiếu DGL đúng như số đã ghi (không đổi khi có chứng từ lùi ngày). Sổ hiện tại = tồn theo Sổ kho đến ngày đánh giá. Tính lại theo độ khô giám định = BDMT sổ hiện tại ÷ độ khô giám định: chỉ để tham khảo, CHƯA ghi sổ – muốn ghi phải đánh giá lại (Ghi phiếu DGL). Chứng từ lùi ngày = phát sinh sau khi ghi DGL nhưng ngày không sau ngày đánh giá.',
+      cols: [{ h: 'STT', w: 5, a: 'c' }, { h: 'Lô ghi phiếu', w: 9, a: 'c' }, { h: 'Kho', w: 9, a: 'c' }, { h: 'Độ khô giám định', w: 9, a: 'r', f: 'n4' }, { h: 'Tại lần đánh giá – MT (kg)', w: 13, a: 'r', f: 'n0' }, { h: 'Tại lần đánh giá – BDMT (kg)', w: 13, a: 'r', f: 'n0' }, { h: 'Chênh MT ghi bởi phiếu DGL (kg)', w: 13, a: 'r', f: 'n0' }, { h: 'Sổ hiện tại – MT (kg)', w: 13, a: 'r', f: 'n0' }, { h: 'Sổ hiện tại – BDMT (kg)', w: 13, a: 'r', f: 'n0' }, { h: 'Sổ hiện tại − lúc đánh giá – MT (kg)', w: 13, a: 'r', f: 'n0' }, { h: 'Tính lại theo độ khô GĐ – MT (kg), chưa ghi sổ', w: 14, a: 'r', f: 'n0' }, { h: 'Tính lại − sổ hiện tại (kg), chưa ghi sổ', w: 13, a: 'r', f: 'n0' }, { h: 'Kho đối ứng', w: 9, a: 'c' }, { h: 'Tình trạng', w: 36, a: 'l' }], rows });
 }
 function fmtCell(v, f) {
   if (v == null || v === '') return '';

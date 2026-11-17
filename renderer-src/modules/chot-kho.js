@@ -77,13 +77,18 @@ function chotKho() {
     <label for="ck_bd">Thực tế BDMT</label><input id="ck_bd" inputmode="decimal" value="0">
     <label for="ck_dich">Ghi kết quả vào kho</label><div><select id="ck_dich" style="width:100%">${khos.map(k => `<option value="${esc(k)}" ${k === (cfg().khoNhaMay || khos[0]) ? 'selected' : ''}>${esc(k)}${k === cfg().khoNhaMay ? ' – chuyển về kho nhà máy' : ''}</option>`).join('')}</select><div class="muted" id="ck_dichm" style="font-size:12px;margin-top:3px"></div></div>
     <label for="ck_ld">Ghi chú</label><input id="ck_ld" placeholder="VD: chốt sau tàu ... ngày ...">
+    <label for="ck_ng">Chứng từ / biên bản nguồn chênh</label><div><input id="ck_ng" style="width:100%" placeholder="Số chứng từ hoặc biên bản đối chiếu của khoản chênh (nếu có) – dùng để chặn ghi lại chênh đã điều chỉnh bằng DCAM"></div>
+    <label></label><div class="muted" style="font-size:12.5px"><label style="display:inline-flex;gap:6px;align-items:center"><input type="checkbox" id="ck_khac"> Đây là khoản chênh khác, không phải khoản đã điều chỉnh bằng DCAM</label> – chỉ cần khi hệ thống báo trùng. <input id="ck_khac_ld" placeholder="Lý do xác nhận (bắt buộc khi tick)" style="width:100%;margin-top:4px"></div>
     <div class="full" id="ck_kq"></div><div class="full" id="ck_err"></div></div>`,
     [{ label: 'Huỷ' }, { label: 'Ghi phiếu chốt kho', cls: 'pri', fn: d => {
       const g = id => d.querySelector(id), kho = g('#ck_kho').value, dich = g('#ck_dich').value, ngay = g('#ck_ngay').value, dot = g('#ck_dot').value, tmt = E.toNum(g('#ck_mt').value), tbd = E.toNum(g('#ck_bd').value), gc = g('#ck_ld').value.trim();
       const err = []; if (!ngay) err.push('Chưa chọn ngày.'); if (!dot) err.push('Chưa có lô đang mở.'); if (tmt == null || tbd == null) err.push('Nhập số thực tế MT và BDMT (0 nếu kho trống).'); if (daKhoa(ngay)) err.push(`Đã khóa sổ đến ${dVN(khoaDen())}.`);
-      { const so0 = tonKhoNgay(kho, ngay), t = tbd == null ? null : E.dcamTrungChenh(RP(), kho, dot, tbd - so0.bd, ngay); if (t && !/khác\s*DCAM/i.test(gc || '')) err.push(t); } // không ghi lại chênh đã xử lý bằng DCAM
+      let dcamGoiY = null, dcamKhac = null; // chênh đã xử lý bằng DCAM nhận diện theo liên kết chứng từ; cùng số kg chỉ là gợi ý
+      { const so0 = tonKhoNgay(kho, ngay), t = tbd == null ? null : E.dcamDoiChieuChenh(RP(), kho, dot, tbd - so0.bd, ngay, g('#ck_ng').value);
+        if (t && t.chan) { const ld = g('#ck_khac_ld').value.trim(); if (!g('#ck_khac').checked) err.push(t.chan); else if (ld.length < 5) err.push('Đã tick "chênh khác DCAM": ghi lý do xác nhận (ít nhất 5 ký tự).'); else dcamKhac = { ma: t.ma, ld }; }
+        if (t && t.goiY) dcamGoiY = t.goiY; }
       if (err.length) { g('#ck_err').innerHTML = `<div class="msg err">${err.map(esc).join('<br>')}</div>`; return false; }
-      const pre = chotKhoCanhBao(kho, dot, ngay);
+      const pre = chotKhoCanhBao(kho, dot, ngay).concat(dcamGoiY ? [esc(dcamGoiY)] : []);
       if (pre.length && !ckAck) { ckAck = true; g('#ck_err').innerHTML = pre.map(m => `<div class="msg warn">${m}</div>`).join('') + '<div class="muted" style="font-size:12.5px">Bấm "Ghi phiếu chốt kho" lần nữa để chốt tiếp.</div>'; return false; }
       ckAck = false;
       (S.chotDa = S.chotDa || []).push({ kho, lo: dot, ngay, at: nowStr() }); // ghi nhận đã chốt kho trong lô (kể cả khi không có chênh)
@@ -93,7 +98,9 @@ function chotKho() {
       // phiếu giữ số thực tế; syncChotKho dựng / cập nhật các phiếu B (kho chốt), H (kho đích), M (MT)
       S.phieu.push({ id: id0 + 'M', loai: 'TT', ngay, ky: E.kyOf(ngay), dot, kho, mt: 0, bdmt: 0, doKho: null, canBang: true, cbBD: 0, hinhThuc: 'KQL', nguon: 'KQK', chotKho: id0, ckMT: tmt, ckBD: tbd, ckKho: kho, ckDich: dich, ckGc: gc, trangThai: 'THUC_TE', deleted: true, deletedReason: 'Chốt kho: hết chênh', bdmtTay: true, doKhoTheo: 'TAY', createdAt: nowStr(), createdBy: curUser(), version: 1 });
       const mo = `Chốt kho ${kho} ${dVN(ngay)}: thực tế ${f2(tmt)} MT / ${f2(tbd)} BDMT − sổ ${f2(so.mt)} MT / ${f2(so.bd)} BDMT${dich !== kho ? ' – chênh BDMT chuyển về ' + dich : ''}${gc ? ' – ' + gc : ''}`;
-      log('CHOT_KHO', id0, mo + ` → chênh ${f2(dMT)} MT / ${f2(dBD)} BDMT`); save(); render();
+      log('CHOT_KHO', id0, mo + ` → chênh ${f2(dMT)} MT / ${f2(dBD)} BDMT`);
+      if (dcamKhac) log('CHENH_KHAC_DCAM', id0, `Xác nhận chênh khác khoản đã điều chỉnh bằng DCAM ${dcamKhac.ma.join(', ')} (nguồn "${g('#ck_ng').value.trim()}"): ${dcamKhac.ld}`);
+      save(); render();
       toast(`Đã chốt kho ${kho}: chênh ${f2(dMT)} MT / ${f2(dBD)} BDMT.`);
     } }]);
   const d = document.querySelector('dialog[open]'); d.style.width = 'min(820px,96vw)';
