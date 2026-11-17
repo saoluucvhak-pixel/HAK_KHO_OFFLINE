@@ -70,7 +70,7 @@ main{overflow:auto;padding:20px 24px 60px}
 /* Panels */
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:8px;margin-bottom:16px;box-shadow:var(--shadow);overflow:hidden}
 .panel > header{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 16px;border-bottom:1px solid var(--line2)}
-.panel > header h2{margin:0;font:600 14.5px var(--f-body);flex:1;letter-spacing:-.1px}
+.panel > header h2{margin:0;font:600 14.5px var(--f-body);flex:1 1 auto;letter-spacing:-.1px}
 .panel > header .hint{font-size:12.5px;color:var(--ink2)}
 .pad{padding:14px 16px}
 .muted{color:var(--ink2)}
@@ -4010,6 +4010,7 @@ VIEWS['tk-do-kho'] = {
     $('#tk_in').onclick = async () => { const html = reportHtml(tkModel(tkDoKho())); if (NATIVE) { const p = await window.native.savePdf({ html, landscape: true, defaultName: 'Thong_ke_do_kho.pdf' }); if (p) toastAction('Đã lưu PDF', 'Mở thư mục', () => window.native.reveal(p)); } else { const w = window.open('', '_blank'); w.document.write(html); w.document.close(); w.print(); } };
   },
 };
+// Mô-đun giao diện: so-sanh-nam. Build ghép vào app.js tại dấu /*__MODULE:so-sanh-nam__*/ (cùng phạm vi toàn cục, đúng vị trí cũ nên thứ tự nạp không đổi).
 // ---------- So sánh nhiều năm ----------
 // Mỗi tháng = dữ liệu đang dùng + tổng theo tháng của các lô đã lưu trữ (S.luuTru[].thang), nên không cần mở từng tệp lưu trữ
 const SSN = { chi: 'nBD', nam: [], kho: '', tu: 1, den: 12, chung: false, gop: 'thang' };
@@ -4125,6 +4126,8 @@ VIEWS['so-sanh-nam'] = {
     $('#ss_in') && ($('#ss_in').onclick = async () => { const html = reportHtml(ssnModel(ssNam())); if (NATIVE) { const p = await window.native.savePdf({ html, landscape: true, defaultName: 'So_sanh_nhieu_nam.pdf' }); if (p) toastAction('Đã lưu PDF', 'Mở thư mục', () => window.native.reveal(p)); } else { const w = window.open('', '_blank'); w.document.write(html); w.document.close(); w.print(); } });
   },
 };
+
+
 // ---------- Theo dõi hao hụt theo tháng trong lô ----------
 // Hao hụt thực BDMT chỉ biết khi kiểm kê lô (phiếu kết quả lô KQL); phân bổ về từng tháng theo tồn bình quân × số ngày tồn; so với định mức %/tháng
 const HH = { lo: '', kho: '' };
@@ -4288,6 +4291,7 @@ VIEWS['ton-lo'] = {
   },
 };
 
+// Mô-đun giao diện: bao-cao-xuat-ban. Build ghép vào app.js tại dấu /*__MODULE:bao-cao-xuat-ban__*/ (cùng phạm vi toàn cục, đúng vị trí cũ nên thứ tự nạp không đổi).
 // ---------- Báo cáo xuất bán ----------
 const XB = { from: '', to: '', kho: '', lo: '', kh: '', tau: '', tt: '', nhom: '1' };
 // Cơ cấu hàng tồn trong kho lúc xuất, gộp theo nguồn (đối tác / kho nguồn / hình thức): chỉ để truy nguồn, không dùng để tính độ khô
@@ -4380,6 +4384,8 @@ VIEWS['xuat-ban'] = {
     document.querySelectorAll('tr.click[data-id]').forEach(tr => tr.onclick = () => { const o = m.get(tr.dataset.id); if (o) xbChiTiet(o); });
   },
 };
+
+
 // ---------- Quy tắc nhập – xuất theo hình thức (chức năng → hình thức → độ khô) ----------
 // Mỗi hình thức thuộc một nhóm; nhóm quyết định phiếu nhập / xuất được lập thế nào và ghi sổ độ khô ra sao.
 const QT_NHOM = {
@@ -5680,6 +5686,7 @@ VIEWS['pivot'] = {
   },
 };
 
+// Mô-đun giao diện: bao-cao-in. Build ghép vào app.js tại dấu /*__MODULE:bao-cao-in__*/ (cùng phạm vi toàn cục, đúng vị trí cũ nên thứ tự nạp không đổi).
 // ---------- Báo cáo in ấn ----------
 const BC = { kind: 'nxt', from: '', to: '', kho: '', dot: '', den: '', ht: '', loai: '' };
 const BC_KINDS = { nkk: 'Sổ nhật ký kho (tất cả phiếu)', nxt: 'Báo cáo nhập – xuất – tồn kho', ct: 'Bảng kê chi tiết phiếu nhập / xuất', the: 'Thẻ kho', cancT: 'Bảng kê chi tiết phiếu cân (từng xe)', muonCT: 'Sổ chi tiết mượn / trả / trao đổi', dcCT: 'Bảng kê điều chỉnh (DC)', kql: 'Báo cáo kết quả lô', dgl: 'Báo cáo cân đối kho định kỳ', cdxb: 'Cân đối kho theo kho xuất bán', lo: 'Tồn kho theo lô', can: 'Tổng hợp phiếu cân' };
@@ -5984,6 +5991,9 @@ async function reportExcel(m) {
 }
 // Sổ nhật ký kho – dạng bảng xem trên màn hình (bấm dòng mở phiếu); In / PDF / Excel dùng mẫu báo cáo
 const NKK = { from: '', to: '', kho: '', dot: '', ht: '', kieu: '', q: '', lim: 800 };
+
+
+// Mô-đun giao diện: gui-bao-cao. Build ghép vào app.js tại dấu /*__MODULE:gui-bao-cao__*/ (cùng phạm vi toàn cục, đúng vị trí cũ nên thứ tự nạp không đổi).
 /* ===== Gửi báo cáo tồn kho ngày lên Web App "Quản lý tồn kho dăm" (Form Responses 1) =====
    App KHÔNG tự ghi vào Google Sheet: mở Web App trên trình duyệt kèm số liệu điền sẵn,
    người dùng đăng nhập Google, xem lại rồi bấm Lưu (Web App tự kiểm tra phân quyền,
@@ -6275,6 +6285,7 @@ VIEWS['bao-cao'] = {
 };
 
 
+// Mô-đun giao diện: danh-muc. Build ghép vào app.js tại dấu /*__MODULE:danh-muc__*/ (cùng phạm vi toàn cục, đúng vị trí cũ nên thứ tự nạp không đổi).
 // ---------- Danh mục ----------
 VIEWS['danh-muc'] = {
   html() {
@@ -6814,6 +6825,7 @@ VIEWS['so-muon'] = {
   },
 };
 
+// Mô-đun giao diện: dong-lo. Build ghép vào app.js tại dấu /*__MODULE:dong-lo__*/ (cùng phạm vi toàn cục, đúng vị trí cũ nên thứ tự nạp không đổi).
 // ---------- Kiểm kê & đóng lô ----------
 const DL = { lo: '' };
 // Tồn sổ của lô tính ĐẾN đúng ngày kiểm kê (dùng chung cho bảng xem trước, kiểm tra khi bấm Đóng lô và phiếu kết quả lô). Phiếu của lô sau ngày đó không được đưa vào số kiểm kê: trả riêng để người dùng xử lý.
@@ -6922,7 +6934,6 @@ VIEWS['dong-lo'] = {
     };
   },
 };
-
 
 
 // ---------- Nhập – xuất theo kho ----------
@@ -7174,6 +7185,7 @@ VIEWS['huong-dan'] = {
   },
 };
 
+// Mô-đun giao diện: phieu-can-nhap. Build ghép vào app.js tại dấu /*__MODULE:phieu-can-nhap__*/ (cùng phạm vi toàn cục, đúng vị trí cũ nên thứ tự nạp không đổi).
 // ---------- Phiếu cân ----------
 const CF = { q: '', tram: '', nhom: '', lan: '', from: '', to: '', only: '', sel: new Set() };
 // Thời điểm nhập file ("14:05:33 16/11/2026" – giờ phút giây ngày/tháng/năm theo vi-VN) → mili giây, để xếp lần nhập mới nhất lên đầu; không đọc được thì 0
@@ -7565,6 +7577,7 @@ async function loadNativePanel() {
     log('KHOI_PHUC_SAO_LUU', null, `${ten} — ${r}`); save(); applyTheme(); render(); toast('Đã khôi phục.');
   };
 }
+
 
 // ================= IMPORT FILE KHO CŨ (một lần) =================
 let importMode = 'main';
