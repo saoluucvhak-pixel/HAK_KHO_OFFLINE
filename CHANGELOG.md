@@ -1,5 +1,12 @@
 # CHANGELOG
 
+## 3.1.73
+- Sửa độ vênh khi **gửi báo cáo tồn ngày lên Web App**:
+  - **Tồn kho đầu ngày** gửi sang nay gồm cả MT Kho Tiên Sa / Dung Quất còn hàng (đúng cơ sở "Đầu kỳ dự kiến" của Web App); trước đó chỉ cộng kho nhà máy nên lệch đúng bằng MT kho xuất hàng còn tồn trong các ngày chưa bán hết (thử với 600 MT: lệch 600 MT mỗi ngày).
+  - **Độ ẩm cân đối và MT thực tế** gửi sang đủ độ chính xác (6 chữ số); trước đó làm tròn 2 số nên Web App tính lại BDMT thực tế lệch (3.000 MT độ khô 0,46543: −90 kg khô).
+- Mới: cảnh báo **"Độ vênh khi gửi"** trên màn Gửi báo cáo tồn ngày khi Web App (chưa cập nhật bản vá) làm tròn độ ẩm làm BDMT thực tế lệch từ 5 kg khô; tick "Web App đã vá làm tròn" ở Cài đặt gửi báo cáo khi Web App đã cập nhật để tắt cảnh báo.
+- Mới: `docs/WEBAPP_DONG_BO.md` – nguyên tắc đồng bộ phần mềm kho ↔ Web App và cách cập nhật Web App; bản vá Web App nằm ở repo `TH_NHAPKHO_HAK`, nhánh `go-thu-nghiem-dong-bo-app` (kèm gỡ hệ thống Nghiệp vụ kho thử nghiệm không còn dùng).
+
 ## 3.1.72
 - Nội bộ: **tách phần lõi giao diện thành 42 mô-đun** trong `renderer-src/modules/` (STATE & lưu trữ, danh mục, tiện ích, chốt kho, kiểm tra tồn kho, điều hướng, từng màn hình, nhập / xuất…); `app.js` chỉ còn khung (khoảng 290 dòng: khai báo chung, thứ tự các mô-đun, khởi động). Mỗi khối được ghép **đúng vị trí cũ** nên thứ tự nạp không đổi.
 - Kiểm chứng không đổi hành vi: bản build giống hệt bản 3.1.71 từng dòng (chỉ khác 9 dòng trống ở ranh giới mô-đun); mỗi mô-đun đều phân tích cú pháp được độc lập; `npm test` giữ nguyên 166 test; 29 màn và các luồng DCAM / lưu trữ / đóng lô / chốt kho / lỗi ghi tệp đã chạy lại trên Electron thật.
