@@ -1,4 +1,4 @@
-// Mô-đun: Lưu trữ theo lô / năm (ltKiemTra, luuTruLo, thucHienLuuTru, luuTruNam, khoiPhucLo, xemLuuTru, gopNam, ltPanel, ltBind…). Build ghép vào app.js tại dấu /*__MODULE:luu-tru__*/, cùng phạm vi toàn cục.
+// Mô-đun: Lưu trữ theo lô / năm (ltKiemTra, luuTruLo, thucHienLuuTru, luuTruNam, khoiPhucLo, xemLuuTru, gopNam, ltPanel, ltBind…). Build ghép vào app.js tại dấu «MODULE:luu-tru», cùng phạm vi toàn cục.
 // ================= LƯU TRỮ THEO LÔ / NĂM =================
 // Lô đã đóng + kỳ đã khóa sổ → chuyển toàn bộ phiếu, phiếu cân, bản chốt cũ sang tệp LuuTru/…sqlite.
 // Dữ liệu đang dùng giữ: tồn đầu lô sau, tổng theo tháng của lô (để kiểm tra tồn kho / đối soát vẫn đủ), số dư mượn chốt bằng phiếu bù trừ.

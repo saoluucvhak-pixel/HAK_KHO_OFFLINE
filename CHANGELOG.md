@@ -1,5 +1,10 @@
 # CHANGELOG
 
+## 3.1.72
+- Nội bộ: **tách phần lõi giao diện thành 42 mô-đun** trong `renderer-src/modules/` (STATE & lưu trữ, danh mục, tiện ích, chốt kho, kiểm tra tồn kho, điều hướng, từng màn hình, nhập / xuất…); `app.js` chỉ còn khung (khoảng 290 dòng: khai báo chung, thứ tự các mô-đun, khởi động). Mỗi khối được ghép **đúng vị trí cũ** nên thứ tự nạp không đổi.
+- Kiểm chứng không đổi hành vi: bản build giống hệt bản 3.1.71 từng dòng (chỉ khác 9 dòng trống ở ranh giới mô-đun); mỗi mô-đun đều phân tích cú pháp được độc lập; `npm test` giữ nguyên 166 test; 29 màn và các luồng DCAM / lưu trữ / đóng lô / chốt kho / lỗi ghi tệp đã chạy lại trên Electron thật.
+- Test đọc mã giao diện qua `assembleApp()` (build ghép mô-đun) thay vì đọc `app.js` rời; hàm này nằm ở `scripts/build-renderer.js`.
+
 ## 3.1.71
 - Sửa bố cục: tiêu đề khối (panel) không còn bị bóp thành cột chữ hẹp khi có phần mô tả dài (thấy rõ ở màn Gửi báo cáo tồn ngày) – tiêu đề lấy đủ độ rộng, mô tả xuống dòng.
 - Nội bộ: tách thêm 7 khối giao diện ra `renderer-src/modules/` (So sánh nhiều năm, Báo cáo xuất bán, Báo cáo in ấn, Gửi báo cáo tồn ngày, Danh mục, Kiểm kê & đóng lô, Phiếu cân + Nhập phiếu cân); `app.js` còn khoảng 4.100 dòng. Khối được ghép đúng vị trí cũ nên bản build **giống hệt** bản trước (đã so sánh từng dòng, chỉ khác dòng CSS tiêu đề ở trên); test đảm bảo mọi mô-đun cũng được quét danh sách phiếu hệ thống.

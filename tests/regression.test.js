@@ -153,7 +153,7 @@ test('Hao hụt vận chuyển: phiếu xuất đã hủy bằng phiếu đảo 
   const r = E.dinhMucVanChuyen(ps, { haoHutVanChuyen: 1 }); assert.deepEqual(r.rows.map(x => x.id), ['a']); near(r.tong, 0.5, 1e-9);
 });
 test('Màn Hướng dẫn → Quy trình làm việc: mỗi nhóm có [tiêu đề, mô tả, danh sách bước], mỗi bước có 3 phần và đích mở là màn hình có thật', () => {
-  const src = require('fs').readFileSync(require('path').join(__dirname, '../renderer-src/app.js'), 'utf8');
+  const src = require('../scripts/build-renderer.js').assembleApp(require('path').join(__dirname, '../renderer-src')); // mã giao diện đã ghép các mô-đun
   const a = src.indexOf('const QUY_TRINH = ['), b = src.indexOf('\n];', a);
   const QT = new Function(src.slice(a, b + 3).replace('const QUY_TRINH =', 'return') + '')();
   const views = new Set([...src.matchAll(/VIEWS\['([\w-]+)'\]\s*=/g)].map(m => m[1]).concat([...src.matchAll(/^\s*'?([\w-]+)'?\s*:\s*\{\s*(?:html|title)/gm)].map(m => m[1])));

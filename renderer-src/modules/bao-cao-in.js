@@ -1,4 +1,4 @@
-// Mô-đun giao diện: bao-cao-in. Build ghép vào app.js tại dấu /*__MODULE:bao-cao-in__*/ (cùng phạm vi toàn cục, đúng vị trí cũ nên thứ tự nạp không đổi).
+// Mô-đun giao diện: bao-cao-in. Build ghép vào app.js tại dấu «MODULE:bao-cao-in» (cùng phạm vi toàn cục, đúng vị trí cũ nên thứ tự nạp không đổi).
 // ---------- Báo cáo in ấn ----------
 const BC = { kind: 'nxt', from: '', to: '', kho: '', dot: '', den: '', ht: '', loai: '' };
 const BC_KINDS = { nkk: 'Sổ nhật ký kho (tất cả phiếu)', nxt: 'Báo cáo nhập – xuất – tồn kho', ct: 'Bảng kê chi tiết phiếu nhập / xuất', the: 'Thẻ kho', cancT: 'Bảng kê chi tiết phiếu cân (từng xe)', muonCT: 'Sổ chi tiết mượn / trả / trao đổi', dcCT: 'Bảng kê điều chỉnh (DC)', kql: 'Báo cáo kết quả lô', dgl: 'Báo cáo cân đối kho định kỳ', cdxb: 'Cân đối kho theo kho xuất bán', lo: 'Tồn kho theo lô', can: 'Tổng hợp phiếu cân' };

@@ -1,4 +1,4 @@
-// Mô-đun giao diện: gui-bao-cao. Build ghép vào app.js tại dấu /*__MODULE:gui-bao-cao__*/ (cùng phạm vi toàn cục, đúng vị trí cũ nên thứ tự nạp không đổi).
+// Mô-đun giao diện: gui-bao-cao. Build ghép vào app.js tại dấu «MODULE:gui-bao-cao» (cùng phạm vi toàn cục, đúng vị trí cũ nên thứ tự nạp không đổi).
 /* ===== Gửi báo cáo tồn kho ngày lên Web App "Quản lý tồn kho dăm" (Form Responses 1) =====
    App KHÔNG tự ghi vào Google Sheet: mở Web App trên trình duyệt kèm số liệu điền sẵn,
    người dùng đăng nhập Google, xem lại rồi bấm Lưu (Web App tự kiểm tra phân quyền,

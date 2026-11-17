@@ -1,4 +1,4 @@
-// Mô-đun giao diện: dong-lo. Build ghép vào app.js tại dấu /*__MODULE:dong-lo__*/ (cùng phạm vi toàn cục, đúng vị trí cũ nên thứ tự nạp không đổi).
+// Mô-đun giao diện: dong-lo. Build ghép vào app.js tại dấu «MODULE:dong-lo» (cùng phạm vi toàn cục, đúng vị trí cũ nên thứ tự nạp không đổi).
 // ---------- Kiểm kê & đóng lô ----------
 const DL = { lo: '' };
 // Tồn sổ của lô tính ĐẾN đúng ngày kiểm kê (dùng chung cho bảng xem trước, kiểm tra khi bấm Đóng lô và phiếu kết quả lô). Phiếu của lô sau ngày đó không được đưa vào số kiểm kê: trả riêng để người dùng xử lý.

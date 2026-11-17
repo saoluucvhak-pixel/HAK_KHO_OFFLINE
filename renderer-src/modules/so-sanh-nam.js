@@ -1,4 +1,4 @@
-// Mô-đun giao diện: so-sanh-nam. Build ghép vào app.js tại dấu /*__MODULE:so-sanh-nam__*/ (cùng phạm vi toàn cục, đúng vị trí cũ nên thứ tự nạp không đổi).
+// Mô-đun giao diện: so-sanh-nam. Build ghép vào app.js tại dấu «MODULE:so-sanh-nam» (cùng phạm vi toàn cục, đúng vị trí cũ nên thứ tự nạp không đổi).
 // ---------- So sánh nhiều năm ----------
 // Mỗi tháng = dữ liệu đang dùng + tổng theo tháng của các lô đã lưu trữ (S.luuTru[].thang), nên không cần mở từng tệp lưu trữ
 const SSN = { chi: 'nBD', nam: [], kho: '', tu: 1, den: 12, chung: false, gop: 'thang' };

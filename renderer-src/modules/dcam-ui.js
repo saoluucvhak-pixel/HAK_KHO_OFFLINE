@@ -1,4 +1,4 @@
-// Mô-đun giao diện: Lập / sửa / hủy phiếu điều chỉnh âm kho (DCAM). Build ghép vào app.js tại dấu /*__MODULE:dcam-ui__*/ (dùng chung phạm vi toàn cục với app.js).
+// Mô-đun giao diện: Lập / sửa / hủy phiếu điều chỉnh âm kho (DCAM). Build ghép vào app.js tại dấu «MODULE:dcam-ui» (dùng chung phạm vi toàn cục với app.js).
 /* ===== Lập phiếu điều chỉnh âm kho (DCAM): chuyển BDMT giữa hai kho, MT không đổi ===== */
 // Kho đang âm / dương BDMT theo số dư hiện tại (gợi ý – BDMT âm chỉ là dấu hiệu, người lập phải có chứng từ chứng minh cùng chênh quy đổi).
 function dcamGoiY() {

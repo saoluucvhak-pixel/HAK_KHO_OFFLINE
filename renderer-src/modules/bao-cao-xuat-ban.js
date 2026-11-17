@@ -1,4 +1,4 @@
-// Mô-đun giao diện: bao-cao-xuat-ban. Build ghép vào app.js tại dấu /*__MODULE:bao-cao-xuat-ban__*/ (cùng phạm vi toàn cục, đúng vị trí cũ nên thứ tự nạp không đổi).
+// Mô-đun giao diện: bao-cao-xuat-ban. Build ghép vào app.js tại dấu «MODULE:bao-cao-xuat-ban» (cùng phạm vi toàn cục, đúng vị trí cũ nên thứ tự nạp không đổi).
 // ---------- Báo cáo xuất bán ----------
 const XB = { from: '', to: '', kho: '', lo: '', kh: '', tau: '', tt: '', nhom: '1' };
 // Cơ cấu hàng tồn trong kho lúc xuất, gộp theo nguồn (đối tác / kho nguồn / hình thức): chỉ để truy nguồn, không dùng để tính độ khô
