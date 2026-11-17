@@ -254,6 +254,8 @@ class Store {
     }
   }
   flush() {
+    // Chỉ dùng khi kiểm thử lỗi ghi tệp: nếu đặt biến môi trường KHO_FAULT_FLUSH = đường dẫn một tệp cờ đang tồn tại thì lần ghi kế tiếp báo lỗi một lần (xóa tệp cờ). Không đặt biến thì không có tác dụng.
+    const cờ = process.env.KHO_FAULT_FLUSH; if (cờ && fs.existsSync(cờ)) { try { fs.unlinkSync(cờ); } catch (x) { /* bỏ qua */ } throw new Error('Lỗi ghi tệp (giả lập KHO_FAULT_FLUSH)'); }
     const data = Buffer.from(this.db.export());
     const tmp = this.file + '.tmp';
     fs.writeFileSync(tmp, data);

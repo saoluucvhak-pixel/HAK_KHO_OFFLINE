@@ -195,3 +195,22 @@ test('Lưu trữ P1-3: hai vế DCAM ở hai lô khác nhau → chặn lưu tr�
   assert.deepEqual(E.dcamKiemLuuTru(M, idM), [], 'cặp cùng lô');
   const thieu = L.filter(p => p.id !== 'DCAM-DCAMLT-G'); const e2 = E.dcamKiemLuuTru(thieu, idL1); assert.ok(e2.length === 1 && /đối soát/.test(e2[0]), 'thiếu vế → cần đối soát');
 });
+
+// ===== 3.1.69: danh sách phiếu hệ thống dùng chung, DCAM không ghi lại ở chốt kho / kết quả lô =====
+test('Chênh trùng khoản DCAM bị chặn ở chốt kho / kết quả lô (trừ khi là chênh khác)', () => {
+  const f = F({ loNhan: 'L1', loGiam: 'L1' }), L = ghi(base(), f);
+  assert.ok(/trùng đúng khoản đã điều chỉnh bằng DCAM/.test(E.dcamTrungChenh(rs(L), 'A', 'L1', 5, '2026-01-31')));
+  assert.ok(/DCAM/.test(E.dcamTrungChenh(rs(L), 'B', 'L1', -5, '2026-01-31')), 'kho giảm cũng được kiểm');
+  assert.equal(E.dcamTrungChenh(rs(L), 'A', 'L1', 1.2, '2026-01-31'), null, 'chênh khác');
+  assert.equal(E.dcamTrungChenh(rs(base()), 'A', 'L1', 5, '2026-01-31'), null, 'không có DCAM');
+  assert.equal(E.dcamTrungChenh(rs(L), 'A', 'L1', 5, '2026-01-05'), null, 'DCAM sau ngày chốt');
+  assert.equal(E.dcamTrungChenh(rs(L), 'A', 'L9', 5, '2026-01-31'), null, 'lô khác');
+});
+test('Danh sách phiếu hệ thống: một nguồn chung; mọi danh sách chép tay trong mã phải gồm DCAM', () => {
+  assert.ok(E.laHeThong({ nguon: 'DCAM' }) && E.laHeThong({ hinhThuc: 'DCAM' }) && E.laHeThong({ nguon: 'KQL' }) && !E.laHeThong({ nguon: 'CAN', hinhThuc: 'NK' }));
+  const fs = require('fs'); const bad = [];
+  for (const f of ['app.js', 'engine.js', 'modules/dcam-ui.js']) fs.readFileSync(__dirname + '/../renderer-src/' + f, 'utf8').split('\n').forEach((ln, i) => {
+    for (const m of ln.matchAll(/\[[^\]\[]*\]/g)) { const a = m[0]; if (/'KQL'/.test(a) && /'TON_DAU'/.test(a) && /'CDXB'/.test(a) && !/'DCAM'/.test(a) && !/ngoai-le-he-thong/.test(ln)) bad.push(f + ':' + (i + 1)); }
+  });
+  assert.deepEqual(bad, [], 'danh sách phiếu hệ thống thiếu DCAM (thêm DCAM hoặc dùng E.laHeThong / E.HE_THONG_NGUON): ' + bad.join(', '));
+});
