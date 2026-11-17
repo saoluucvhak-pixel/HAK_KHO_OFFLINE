@@ -209,7 +209,7 @@ test('Chênh trùng khoản DCAM bị chặn ở chốt kho / kết quả lô (t
 test('Danh sách phiếu hệ thống: một nguồn chung; mọi danh sách chép tay trong mã phải gồm DCAM', () => {
   assert.ok(E.laHeThong({ nguon: 'DCAM' }) && E.laHeThong({ hinhThuc: 'DCAM' }) && E.laHeThong({ nguon: 'KQL' }) && !E.laHeThong({ nguon: 'CAN', hinhThuc: 'NK' }));
   const fs = require('fs'); const bad = [];
-  for (const f of ['app.js', 'engine.js', 'modules/dcam-ui.js', 'modules/luu-tru.js']) fs.readFileSync(__dirname + '/../renderer-src/' + f, 'utf8').split('\n').forEach((ln, i) => {
+  for (const f of ['app.js', 'engine.js'].concat(fs.readdirSync(__dirname + '/../renderer-src/modules').map(m => 'modules/' + m))) fs.readFileSync(__dirname + '/../renderer-src/' + f, 'utf8').split('\n').forEach((ln, i) => {
     for (const m of ln.matchAll(/\[[^\]\[]*\]/g)) { const a = m[0]; if (/'KQL'/.test(a) && /'TON_DAU'/.test(a) && /'CDXB'/.test(a) && !/'DCAM'/.test(a) && !/ngoai-le-he-thong/.test(ln)) bad.push(f + ':' + (i + 1)); }
   });
   assert.deepEqual(bad, [], 'danh sách phiếu hệ thống thiếu DCAM (thêm DCAM hoặc dùng E.laHeThong / E.HE_THONG_NGUON): ' + bad.join(', '));

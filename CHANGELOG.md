@@ -1,5 +1,10 @@
 # CHANGELOG
 
+## 3.1.71
+- Sửa bố cục: tiêu đề khối (panel) không còn bị bóp thành cột chữ hẹp khi có phần mô tả dài (thấy rõ ở màn Gửi báo cáo tồn ngày) – tiêu đề lấy đủ độ rộng, mô tả xuống dòng.
+- Nội bộ: tách thêm 7 khối giao diện ra `renderer-src/modules/` (So sánh nhiều năm, Báo cáo xuất bán, Báo cáo in ấn, Gửi báo cáo tồn ngày, Danh mục, Kiểm kê & đóng lô, Phiếu cân + Nhập phiếu cân); `app.js` còn khoảng 4.100 dòng. Khối được ghép đúng vị trí cũ nên bản build **giống hệt** bản trước (đã so sánh từng dòng, chỉ khác dòng CSS tiêu đề ở trên); test đảm bảo mọi mô-đun cũng được quét danh sách phiếu hệ thống.
+- Đã duyệt trực quan 29 màn trên Electron thật.
+
 ## 3.1.70
 - Sửa bố cục màn **Điều chỉnh âm kho**: tiêu đề không còn bị bóp thành 4 dòng, bảng chứng từ gọn lại (không cuộn ngang), số kg hiện 3 chữ số thập phân (đến gam), có biểu tượng ở menu.
 - Nội bộ: tách khối **Lưu trữ theo lô / năm** (234 dòng) ra `renderer-src/modules/luu-tru.js` (build ghép vào `app.js`; `app.js` còn khoảng 5.700 dòng). Hành vi không đổi: lưu trữ, khôi phục và gộp năm đã chạy lại trên Electron.
