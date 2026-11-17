@@ -2731,7 +2731,7 @@ function chotKho() {
       const g = id => d.querySelector(id), kho = g('#ck_kho').value, dich = g('#ck_dich').value, ngay = g('#ck_ngay').value, dot = g('#ck_dot').value, tmt = E.toNum(g('#ck_mt').value), tbd = E.toNum(g('#ck_bd').value), gc = g('#ck_ld').value.trim();
       const err = []; if (!ngay) err.push('Chưa chọn ngày.'); if (!dot) err.push('Chưa có lô đang mở.'); if (tmt == null || tbd == null) err.push('Nhập số thực tế MT và BDMT (0 nếu kho trống).'); if (daKhoa(ngay)) err.push(`Đã khóa sổ đến ${dVN(khoaDen())}.`);
       { const so0 = tonKhoNgay(kho, ngay), t = tbd == null ? null : E.dcamTrungChenh(RP(), kho, dot, tbd - so0.bd, ngay); if (t && !/khác\s*DCAM/i.test(gc || '')) err.push(t); } // không ghi lại chênh đã xử lý bằng DCAM
-      if (err.length) { g('#ck_err').innerHTML = `<div class="msg err">${err.join('<br>')}</div>`; return false; }
+      if (err.length) { g('#ck_err').innerHTML = `<div class="msg err">${err.map(esc).join('<br>')}</div>`; return false; }
       const pre = chotKhoCanhBao(kho, dot, ngay);
       if (pre.length && !ckAck) { ckAck = true; g('#ck_err').innerHTML = pre.map(m => `<div class="msg warn">${m}</div>`).join('') + '<div class="muted" style="font-size:12.5px">Bấm "Ghi phiếu chốt kho" lần nữa để chốt tiếp.</div>'; return false; }
       ckAck = false;
@@ -3752,7 +3752,7 @@ function editPhieu(id, loaiNew, tpl, preset) {
     [q.mauDN, q.mauDH].forEach(v => { if (v != null && (v <= 0 || v >= 1)) err.push('Mẫu độ khô phải trong khoảng 0–1.'); });
     
     if (q.doKho != null && (q.doKho <= 0 || q.doKho >= 1)) err.push('Độ khô phải nằm trong khoảng 0–1 (VD 0,4773). Nếu số liệu gốc ghi khác, kiểm tra lại cột MT/BDMT.');
-    if (err.length) { d.querySelector('#e_err').innerHTML = err.map(e => `<div class="msg err">${e}</div>`).join(''); return false; }
+    if (err.length) { d.querySelector('#e_err').innerHTML = err.map(e => `<div class="msg err">${esc(e)}</div>`).join(''); return false; }
     snapshotUndo();
     if (old) {
       const before = JSON.parse(JSON.stringify(old)); Object.assign(old, q); bump(old);
@@ -4768,7 +4768,7 @@ function lapPhieu(kieu, pre) {
     if (K0.sx && v.dn == null && v.dh == null) err.push('Nhập sản xuất cần mẫu ĐN hoặc ĐH.');
     if (dot && loDong(dot)) err.push(`Lô ${dot} đã đóng.`); if (daKhoa(v.ngay)) err.push(`Đã khóa sổ đến ${dVN(khoaDen())}.`);
     if (!err.length && xk) { const xv = kiemXuatVuot({ loai: 'XK', kho: v.kho, ngay: v.ngay, mt: v.mt, trangThai: 'THUC_TE' }, null); if (xv && (xv.chan || xvKey !== v.kho + v.ngay + v.mt)) { err.push(xv.msg); if (!xv.chan) xvKey = v.kho + v.ngay + v.mt; } }
-    if (err.length) { g('#lp_err').innerHTML = `<div class="msg err">${err.join('<br>')}</div>`; return false; }
+    if (err.length) { g('#lp_err').innerHTML = `<div class="msg err">${err.map(esc).join('<br>')}</div>`; return false; }
     const base = { ngay: v.ngay, ky: E.kyOf(v.ngay), dot, hinhThuc: ht, trangThai: 'THUC_TE', deleted: false, ghiChu: gc, doiTac: dt || undefined, createdAt: nowStr(), createdBy: curUser(), version: 1 };
     let p;
     if (K0.sx) p = Object.assign({ id: uid('SX'), loai: 'SX', kho: v.kho, klGo: v.kl, mauDN: v.dn, mauDH: v.dh, doKho: null }, base);
@@ -4971,7 +4971,7 @@ function editTieuHao(i) {
       const ym = d.querySelector('#th_m').value, dot = d.querySelector('#th_lo').value, v = E.toNum(d.querySelector('#th_tl').value), box = d.querySelector('#th_msg');
       const thang = ym ? E.kyOf(ym + '-01') : '';
       const err = !thang ? 'Chưa chọn tháng.' : !dot ? 'Chưa chọn lô.' : v == null || v < 0 || v >= 100 ? 'Tỷ lệ phải từ 0 đến dưới 100%.' : S.tieuHao.some((x, j) => j !== i && x.thang === thang && x.dot === dot) ? 'Tháng – lô này đã có tỷ lệ.' : null;
-      if (err) { box.innerHTML = `<div class="msg err">${err}</div>`; return false; }
+      if (err) { box.innerHTML = `<div class="msg err">${esc(err)}</div>`; return false; }
       const nt = { thang, dot, tyLe: v / 100 }, newList = S.tieuHao.slice(); if (i >= 0) newList[i] = nt; else newList.push(nt);
       const keys = [...new Set([`${thang}|${dot}`].concat(i >= 0 ? [`${t0.thang}|${t0.dot}`] : []))];
       const a = anhHuongTH(S.tieuHao, newList, keys);
@@ -6446,7 +6446,7 @@ function editLo(i) {
       const ma = khoaMa ? l0.ma : d.querySelector('#el_ma').value.trim(), ten = d.querySelector('#el_ten').value.trim() || 'Lô ' + ma;
       const ngay = (dong || kiemKe) ? l0.ngayMo : (d.querySelector('#el_ngay').value || l0.ngayMo);
       const err = !ma ? 'Chưa nhập mã lô.' : (S.danhMuc.lo || []).some((x, j) => j !== i && x.ma === ma) ? `Mã lô ${ma} đã có.` : null;
-      if (err) { d.querySelector('#el_err').innerHTML = `<div class="msg err">${err}</div>`; return false; }
+      if (err) { d.querySelector('#el_err').innerHTML = `<div class="msg err">${esc(err)}</div>`; return false; }
       snapshotUndo();
       let n = 0;
       if (ma !== l0.ma) {
@@ -6477,7 +6477,7 @@ function editTram(i) {
     { label: 'Huỷ' }, { label: 'Lưu', cls: 'pri', fn: d => {
       const ma = d.querySelector('#tc_ma').value.trim().toUpperCase(), ten = d.querySelector('#tc_ten').value.trim() || 'Trạm cân ' + ma;
       const err = !ma ? 'Chưa nhập mã trạm.' : S.danhMuc.tramCan.some((x, j) => j !== i && x.ma === ma) ? `Mã ${ma} đã có.` : null;
-      if (err) { d.querySelector('#tc_err').innerHTML = `<div class="msg err">${err}</div>`; return false; }
+      if (err) { d.querySelector('#tc_err').innerHTML = `<div class="msg err">${esc(err)}</div>`; return false; }
       snapshotUndo();
       const nt = { ma, ten, kho: d.querySelector('#tc_kho').value, ghiChu: d.querySelector('#tc_gc').value.trim(), active: d.querySelector('#tc_act').checked };
       if (i >= 0 && t0.ma !== ma) S.canXe.forEach(x => { if (x.tram === t0.ma) x.tram = ma; });
@@ -6498,7 +6498,7 @@ function editDT(i) {
     [{ label: 'Huỷ' }, { label: 'Lưu', cls: 'pri', fn: d => {
       const ma = d.querySelector('#dt_ma').value.trim().toUpperCase(), ten = d.querySelector('#dt_ten').value.trim();
       const err = !ma ? 'Chưa nhập mã.' : S.danhMuc.doiTac.some((x, j) => j !== i && x.ma === ma) ? `Mã ${ma} đã có.` : !ten ? 'Chưa nhập tên.' : null;
-      if (err) { d.querySelector('#dt_err').innerHTML = `<div class="msg err">${err}</div>`; return false; }
+      if (err) { d.querySelector('#dt_err').innerHTML = `<div class="msg err">${esc(err)}</div>`; return false; }
       snapshotUndo();
       const nd = { ma, ten, loai: d.querySelector('#dt_lo').value, htMuon: d.querySelector('#dt_ht').value, ghiChu: d.querySelector('#dt_gc').value.trim(), active: d.querySelector('#dt_act').checked };
       if (i >= 0 && d0.ma !== ma) S.phieu.forEach(p => { if (p.doiTac === d0.ma) p.doiTac = ma; });
@@ -6526,7 +6526,7 @@ function editKho(i) {
     { label: 'Huỷ' }, { label: 'Lưu', cls: 'pri', fn: d => {
       const ma = d.querySelector('#k_ma').value.trim().toUpperCase(), ten = d.querySelector('#k_ten').value.trim(), vt = d.querySelector('#k_vt').value;
       const err = !ma ? 'Chưa nhập mã kho.' : S.danhMuc.kho.some((x, j) => j !== i && x.ma === ma) ? `Mã ${ma} đã có.` : !ten ? 'Chưa nhập tên kho.' : null;
-      if (err) { d.querySelector('#k_err').innerHTML = `<div class="msg err">${err}</div>`; return false; }
+      if (err) { d.querySelector('#k_err').innerHTML = `<div class="msg err">${esc(err)}</div>`; return false; }
       snapshotUndo();
       if (vt === 'NHA_MAY') S.danhMuc.kho.forEach((x, j) => { if (j !== i && x.vaiTro === vt) x.vaiTro = 'KHAC'; });
       const nk = { ma, ten, vaiTro: vt, dkMethod: d.querySelector('#k_dk').value, doiTac: vt === 'DOI_TAC' ? d.querySelector('#k_dt').value : '', canBangXB: d.querySelector('#k_cb').value || undefined, ghiChu: d.querySelector('#k_gc').value.trim(), active: d.querySelector('#k_act').checked };
@@ -6553,7 +6553,7 @@ function editHT(i) {
     { label: 'Huỷ' }, { label: 'Lưu', cls: 'pri', fn: d => {
       const ma = d.querySelector('#h_ma').value.trim().toUpperCase(), ten = d.querySelector('#h_ten').value.trim();
       const err = !ma ? 'Chưa nhập mã.' : S.danhMuc.hinhThuc.some((x, j) => j !== i && x.ma === ma) ? `Mã ${ma} đã có.` : !ten ? 'Chưa nhập tên.' : null;
-      if (err) { d.querySelector('#h_err').innerHTML = `<div class="msg err">${err}</div>`; return false; }
+      if (err) { d.querySelector('#h_err').innerHTML = `<div class="msg err">${esc(err)}</div>`; return false; }
       snapshotUndo();
       const nh = { ma, ten, huong: d.querySelector('#h_hg').value, nhom: d.querySelector('#h_nh').value, doiUng: d.querySelector('#h_du').checked, active: d.querySelector('#h_act').checked };
       let n = 0; if (i >= 0 && h.ma !== ma) n = renameCode('hinhThuc', h.ma, ma);

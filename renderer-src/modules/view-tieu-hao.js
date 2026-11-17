@@ -46,7 +46,7 @@ function editTieuHao(i) {
       const ym = d.querySelector('#th_m').value, dot = d.querySelector('#th_lo').value, v = E.toNum(d.querySelector('#th_tl').value), box = d.querySelector('#th_msg');
       const thang = ym ? E.kyOf(ym + '-01') : '';
       const err = !thang ? 'Chưa chọn tháng.' : !dot ? 'Chưa chọn lô.' : v == null || v < 0 || v >= 100 ? 'Tỷ lệ phải từ 0 đến dưới 100%.' : S.tieuHao.some((x, j) => j !== i && x.thang === thang && x.dot === dot) ? 'Tháng – lô này đã có tỷ lệ.' : null;
-      if (err) { box.innerHTML = `<div class="msg err">${err}</div>`; return false; }
+      if (err) { box.innerHTML = `<div class="msg err">${esc(err)}</div>`; return false; }
       const nt = { thang, dot, tyLe: v / 100 }, newList = S.tieuHao.slice(); if (i >= 0) newList[i] = nt; else newList.push(nt);
       const keys = [...new Set([`${thang}|${dot}`].concat(i >= 0 ? [`${t0.thang}|${t0.dot}`] : []))];
       const a = anhHuongTH(S.tieuHao, newList, keys);
