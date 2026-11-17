@@ -688,7 +688,7 @@ function editPhieu(id, loaiNew, tpl, preset) {
     [q.mauDN, q.mauDH].forEach(v => { if (v != null && (v <= 0 || v >= 1)) err.push('Mẫu độ khô phải trong khoảng 0–1.'); });
     
     if (q.doKho != null && (q.doKho <= 0 || q.doKho >= 1)) err.push('Độ khô phải nằm trong khoảng 0–1 (VD 0,4773). Nếu số liệu gốc ghi khác, kiểm tra lại cột MT/BDMT.');
-    if (err.length) { d.querySelector('#e_err').innerHTML = err.map(e => `<div class="msg err">${e}</div>`).join(''); return false; }
+    if (err.length) { d.querySelector('#e_err').innerHTML = err.map(e => `<div class="msg err">${esc(e)}</div>`).join(''); return false; }
     snapshotUndo();
     if (old) {
       const before = JSON.parse(JSON.stringify(old)); Object.assign(old, q); bump(old);

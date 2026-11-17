@@ -1,5 +1,8 @@
 # CHANGELOG
 
+## 3.1.76
+- Vá an toàn hiển thị: thông báo lỗi trong các hộp thoại Lô, Trạm cân, Đối tác, Kho, Hình thức, Tỷ lệ tiêu hao, Lập phiếu, Sửa phiếu và Chốt kho nay **escape** mã / số người dùng gõ trước khi đưa vào trang (trước đây mã chứa ký tự HTML có thể làm vỡ khung thông báo hoặc chạy mã). Thêm test bảo vệ.
+
 ## 3.1.75
 - Ba báo cáo **cân đối và tồn** chuyển sang **kg** và có **cột lô**:
   - *Cân đối kho theo kho xuất bán* nay cân đối **riêng từng lô** (Lô – Kho): nhập kho, xuất bán, xuất khác, đã cân đối, còn lệch, quy đổi MT; có dòng cộng các lô và liệt kê phiếu CDXB kèm lô. Có thể lọc theo lô.

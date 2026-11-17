@@ -82,7 +82,7 @@ function chotKho() {
       const g = id => d.querySelector(id), kho = g('#ck_kho').value, dich = g('#ck_dich').value, ngay = g('#ck_ngay').value, dot = g('#ck_dot').value, tmt = E.toNum(g('#ck_mt').value), tbd = E.toNum(g('#ck_bd').value), gc = g('#ck_ld').value.trim();
       const err = []; if (!ngay) err.push('Chưa chọn ngày.'); if (!dot) err.push('Chưa có lô đang mở.'); if (tmt == null || tbd == null) err.push('Nhập số thực tế MT và BDMT (0 nếu kho trống).'); if (daKhoa(ngay)) err.push(`Đã khóa sổ đến ${dVN(khoaDen())}.`);
       { const so0 = tonKhoNgay(kho, ngay), t = tbd == null ? null : E.dcamTrungChenh(RP(), kho, dot, tbd - so0.bd, ngay); if (t && !/khác\s*DCAM/i.test(gc || '')) err.push(t); } // không ghi lại chênh đã xử lý bằng DCAM
-      if (err.length) { g('#ck_err').innerHTML = `<div class="msg err">${err.join('<br>')}</div>`; return false; }
+      if (err.length) { g('#ck_err').innerHTML = `<div class="msg err">${err.map(esc).join('<br>')}</div>`; return false; }
       const pre = chotKhoCanhBao(kho, dot, ngay);
       if (pre.length && !ckAck) { ckAck = true; g('#ck_err').innerHTML = pre.map(m => `<div class="msg warn">${m}</div>`).join('') + '<div class="muted" style="font-size:12.5px">Bấm "Ghi phiếu chốt kho" lần nữa để chốt tiếp.</div>'; return false; }
       ckAck = false;

@@ -110,7 +110,7 @@ function lapPhieu(kieu, pre) {
     if (K0.sx && v.dn == null && v.dh == null) err.push('Nhập sản xuất cần mẫu ĐN hoặc ĐH.');
     if (dot && loDong(dot)) err.push(`Lô ${dot} đã đóng.`); if (daKhoa(v.ngay)) err.push(`Đã khóa sổ đến ${dVN(khoaDen())}.`);
     if (!err.length && xk) { const xv = kiemXuatVuot({ loai: 'XK', kho: v.kho, ngay: v.ngay, mt: v.mt, trangThai: 'THUC_TE' }, null); if (xv && (xv.chan || xvKey !== v.kho + v.ngay + v.mt)) { err.push(xv.msg); if (!xv.chan) xvKey = v.kho + v.ngay + v.mt; } }
-    if (err.length) { g('#lp_err').innerHTML = `<div class="msg err">${err.join('<br>')}</div>`; return false; }
+    if (err.length) { g('#lp_err').innerHTML = `<div class="msg err">${err.map(esc).join('<br>')}</div>`; return false; }
     const base = { ngay: v.ngay, ky: E.kyOf(v.ngay), dot, hinhThuc: ht, trangThai: 'THUC_TE', deleted: false, ghiChu: gc, doiTac: dt || undefined, createdAt: nowStr(), createdBy: curUser(), version: 1 };
     let p;
     if (K0.sx) p = Object.assign({ id: uid('SX'), loai: 'SX', kho: v.kho, klGo: v.kl, mauDN: v.dn, mauDH: v.dh, doKho: null }, base);
