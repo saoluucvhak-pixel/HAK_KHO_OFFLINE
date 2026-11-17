@@ -45,7 +45,9 @@ function gbcTinh(ngay, map) {
   const out = { soPhieu: r.soPhieu, nhapGo: r2(r.nhapGo), muonTra: r2(r.muonRa - r.muonVao), muonRa: r2(r.muonRa), muonVao: r2(r.muonVao), cot: {}, dung: new Set(Object.values(map).filter(Boolean)) };
   GBC_COT.forEach(([k]) => { if (k) out.cot[k] = { mt: r2(cot[k].mt), bd: r2(cot[k].bd) }; });
   out.dieuChinh = r2(-dc.mt); out.dieuChinhDs = dc.ds;
-  out.tonDauNgay = r2(GBC_NHA_MAY.reduce((a, k) => a + (out.dung.has(k) ? (tonDau[k] || 0) : 0), 0));
+  // Tồn kho đầu ngày = tồn MT cuối ngày hôm trước của MỌI cột gửi (gồm Kho Tiên Sa / Dung Quất đang còn hàng): đúng cơ sở của "Đầu kỳ dự kiến" Web App
+  // (= Tồn CK hôm trước gồm Cộng MT nhà máy + MT Tiên Sa + MT Dung Quất − MT thực tế đã bán). Trước 3.1.73 chỉ cộng kho nhà máy nên lệch đúng bằng MT kho xuất hàng còn tồn.
+  out.tonDauNgay = r2(Object.keys(tonDau).reduce((a, k) => a + (out.dung.has(k) ? (tonDau[k] || 0) : 0), 0));
   // Cân đối BDMT xuất hàng: ngày có xuất bán tại Tiên Sa/Dung Quất -> KL thực tế MT = MT xuất bán,
   // Độ ẩm cân đối = 100% − độ khô xuất bán; ô tồn kho xuất hàng = tồn TRƯỚC xuất bán và tất toán
   // (Web App lấy làm "MT kho/BDMT kho"). Mỗi lần chỉ cân đối 1 kho -> chọn kho xuất nhiều nhất.
@@ -57,6 +59,7 @@ function gbcTinh(ngay, map) {
     // Ô kho xuất hàng = tồn cuối ngày + lượng xuất bán (để Tồn CK − KL thực tế = tồn thật đầu ngày sau).
     const tt = tatToan[k].list, ghiChu = tt.length ? tt.map(p => (p.soCT || p.hinhThuc) + (p.ghiChu ? ': ' + p.ghiChu : '')).join('; ') : 'không có chênh lệch cần tất toán';
     out.candoi = { cot: k, kho: k === 'tienSa' ? 'Kho Tiên Sa' : 'Kho Dung Quất', mtThucTe: r2(xb[k].mt), bdThucTe: r2(xb[k].bd), doAm: r2((1 - xb[k].bd / xb[k].mt) * 100), n: xb[k].n,
+      doAmGui: E.r6((1 - xb[k].bd / xb[k].mt) * 100), mtThucTeGui: E.r6(xb[k].mt), venh: E.gbcVenhWeb(xb[k].mt, xb[k].bd, 2), // gửi đủ độ chính xác; venh = Web App (làm tròn 2 số) tính lại BDMT thực tế lệch bao nhiêu
       cuoiNgay: out.cot[k], tatToan: tt, ghiChu: ghiChu.slice(0, 300) };
     out.cot[k] = { mt: r2(cot[k].mt + xb[k].mt), bd: r2(cot[k].bd + xb[k].bd) };
   }
@@ -80,7 +83,7 @@ function gbcLink(cf, ngay, v) {
   GBC_COT.forEach(([k]) => { if (k && v.dung.has(k)) { q.set(k + 'MT', v.cot[k].mt); q.set(k + 'BDMT', v.cot[k].bd); } });
   q.set('nhapGo', v.nhapGo); q.set('muonTra', v.muonTra); q.set('dieuChinh', v.dieuChinh); q.set('tonDauNgayApp', v.tonDauNgay); q.set('soPhieuApp', v.soPhieu);
   if (v.vetBai) { q.set('kiemKeVetBai', '1'); q.set('thoiDiemVetBai', v.vetBai.ngay); q.set('klUocTinhConLai', v.vetBai.mt); q.set('chenhLechVetBai', v.vetBai.clMt); }
-  if (v.candoi) { q.set('candoiCo', '1'); q.set('candoiKho', v.candoi.kho); q.set('candoiDoAm', v.candoi.doAm); q.set('candoiMTThucTe', v.candoi.mtThucTe); q.set('candoiGhiChuApp', v.candoi.ghiChu); }
+  if (v.candoi) { q.set('candoiCo', '1'); q.set('candoiKho', v.candoi.kho); q.set('candoiDoAm', v.candoi.doAmGui); q.set('candoiMTThucTe', v.candoi.mtThucTeGui); q.set('candoiGhiChuApp', v.candoi.ghiChu); }
   if (appInfo && appInfo.version) q.set('phienBanApp', appInfo.version);
   return cf.url.replace(/[?#].*$/, '') + '?' + q.toString();
 }
@@ -100,6 +103,13 @@ function gbcXemLan(r) {
   const rows = Object.entries(r.thamSo).map(([k, v]) => `<tr><td>${esc(gbcNhan(k))}</td><td class="num">${gbcSoTxt(v)}</td></tr>`).join('');
   modal(`Số liệu đã điền sang Web App – ngày ${dVN(r.ngay)} · lần ${r.lan}`, `<p class="muted">${esc(r.donVi)} · mở lúc ${esc(r.luc)}${r.phienBan ? ' · phần mềm bản ' + esc(r.phienBan) : ''}${r.daLuu ? ' · <b>đã xác nhận lưu trên Web App lúc ' + esc(r.daLuu) + '</b>' : ' · chưa xác nhận đã bấm Lưu trên Web App'}</p><table class="g compact"><thead><tr><th>Mục</th><th class="num">Giá trị đã điền</th></tr></thead><tbody>${rows}</tbody></table>`, [{ label: 'Đóng', cls: 'pri' }]);
 }
+// Cảnh báo độ vênh khi gửi: Web App làm tròn độ ẩm / MT thực tế 2 chữ số rồi tự tính lại BDMT thực tế → lệch so với phần mềm.
+// Tắt khi Web App đã cập nhật bản vá (Cài đặt gửi báo cáo → "Web App đã vá làm tròn"). Xem docs/WEBAPP_DONG_BO.md.
+function gbcVenhHtml(v, cf) {
+  const c = v.candoi; if (!c || !c.venh || (S.company && S.company.dongBo && S.company.dongBo.webChinhXac)) return '';
+  const kg = Math.round(c.venh.venh * 1000); if (Math.abs(kg) < 5) return '';
+  return `<div class="msg warn"><b>Độ vênh khi gửi (${esc(c.kho)}):</b> Web App làm tròn độ ẩm cân đối (${f4(c.doAmGui)}% → ${f2(c.doAm)}%) rồi tự tính lại BDMT thực tế = <b>${f2(c.venh.bdWeb)}</b> thay vì <b>${f2(c.bdThucTe)}</b> của phần mềm → <b>${kg > 0 ? '+' : '−'}${Math.abs(kg).toLocaleString('vi-VN')} kg khô</b>. Số cân đối trong sheet CanDoiBDMT sẽ không khớp báo cáo xuất bán của phần mềm cho tới khi Web App được cập nhật bản vá làm tròn (xem <code>docs/WEBAPP_DONG_BO.md</code>); cập nhật xong thì bật "Web App đã vá làm tròn" ở Cài đặt gửi báo cáo để tắt cảnh báo này.</div>`;
+}
 function gbcCaiDatHtml() {
   const cf = gbcCfg();
   return `<div class="panel"><details><summary style="cursor:pointer;padding:14px 16px;font-weight:700">Cài đặt gửi báo cáo tồn ngày lên Web App <span class="muted" style="font-weight:400">${cf.url ? '· đã có địa chỉ' : '· chưa có địa chỉ'}</span></summary>
@@ -108,6 +118,7 @@ function gbcCaiDatHtml() {
         <div class="full muted">Lấy trong Apps Script: Triển khai → Quản lý triển khai → sao chép URL ứng dụng web (kết thúc bằng /exec).</div>
         <label for="gb_dv">Đơn vị báo cáo</label><select id="gb_dv">${GBC_DONVI.map(d => `<option ${d === cf.donVi ? 'selected' : ''}>${esc(d)}</option>`).join('')}</select>
         ${(S.danhMuc.kho || []).map(k => `<label>Kho ${esc(k.ma)}</label><select data-gbk="${esc(k.ma)}">${GBC_COT.map(([c, t]) => `<option value="${c}" ${cf.map[k.ma] === c ? 'selected' : ''}>${t}</option>`).join('')}</select>`).join('')}
+        <label for="gb_cx">Web App đã vá làm tròn</label><div><label><input type="checkbox" id="gb_cx" ${(S.company && S.company.dongBo && S.company.dongBo.webChinhXac) ? 'checked' : ''}> Web App nhận độ ẩm / MT thực tế đủ độ chính xác (tắt cảnh báo độ vênh BDMT khi gửi)</label></div>
         <div class="full"><button class="btn sm" id="gb_luu">Lưu cài đặt</button></div>
       </div></details></div>`;
 }
@@ -118,7 +129,7 @@ function gbcCaiDatBind() {
       document.querySelectorAll('[data-gbk]').forEach(s => { map[s.dataset.gbk] = s.value; });
       if (url && !/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/(exec|dev)$/.test(url.replace(/[?#].*$/, ''))) return toast('Địa chỉ Web App phải có dạng https://script.google.com/macros/s/…/exec');
       const dupe = GBC_NHA_MAY.concat(['tienSa', 'dungQuat']).filter(c => Object.values(map).filter(x => x === c).length > 1);
-      S.company = Object.assign({}, S.company, { dongBo: Object.assign({}, (S.company || {}).dongBo, { url, donVi: $('#gb_dv').value, map }) });
+      S.company = Object.assign({}, S.company, { dongBo: Object.assign({}, (S.company || {}).dongBo, { url, donVi: $('#gb_dv').value, map, webChinhXac: !!$('#gb_cx').checked }) });
       log('CAI_DAT', null, 'Cài đặt gửi báo cáo tồn ngày: ' + $('#gb_dv').value);
       save(); render(); toast(dupe.length ? 'Đã lưu. Lưu ý: nhiều kho cùng gửi vào một cột – số sẽ được cộng dồn.' : 'Đã lưu cài đặt gửi báo cáo.');
     };
@@ -136,12 +147,13 @@ VIEWS['gui-bao-cao'] = {
       ${khacTr ? (khacTr.length ? `<div class="msg warn"><b>Số liệu hiện tại khác lần mở gửi gần nhất (${esc(lanTr[lanTr.length - 1].luc)}):</b><br>${khacTr.map(d => `${esc(gbcNhan(d.k))}: ${gbcSoTxt(d.truoc)} → <b>${gbcSoTxt(d.nay)}</b>`).join('<br>')}<br>Gửi lại sẽ sửa báo cáo ngày này trên Web App.</div>` : `<div class="msg ok">Số liệu hiện tại giống hệt lần mở gửi gần nhất.</div>`) : ''}
       ${!v.soPhieu ? `<div class="msg warn">Ngày ${esc(ngay)} chưa có phiếu nào trong phần mềm – kiểm tra đã nhập đủ số liệu ngày này chưa trước khi gửi.</div>` : ''}
       ${v.bdDu.map(x => `<div class="msg warn"><b>${esc(x.kho)} đã hết MT nhưng còn ${f2(x.bd)} BDMT dư</b> (chênh độ khô giữa hàng bán theo chứng thư và độ khô lô). Web App sẽ báo tồn ${f2(x.bd)} BDMT cho kho này từ ngày sau. Tất toán trước khi gửi: <a href="#danh-gia">Cân đối kho định kỳ</a> hoặc phiếu cân đối xuất bán / kết quả lô, rồi mở lại màn này.</div>`).join('')}
+      ${gbcVenhHtml(v, cf)}
       ${am.length ? `<div class="msg err">Tồn đang âm ở ${esc(am.join(', '))} – Web App không nhận số âm. Kiểm tra lại phiếu trước khi gửi. ${dcamNutLap('')}</div>` : ''}
       <table class="tbl"><thead><tr><th>Mục trên Web App</th><th class="num">MT</th><th class="num">BDMT</th><th>Cách tính trong phần mềm</th></tr></thead><tbody>
       ${GBC_COT.filter(([k]) => k && v.dung.has(k)).map(([k, t]) => row(t, v.cot[k].mt, v.cot[k].bd, (v.candoi && v.candoi.cot === k ? `Tồn cuối ngày kho ${esc(Object.keys(cf.map).filter(m => cf.map[m] === k).join(', '))} (${f2(v.candoi.cuoiNgay.mt)} MT / ${f2(v.candoi.cuoiNgay.bd)} BDMT) + lượng xuất bán trong ngày – Web App lấy làm "MT kho", ngày sau trừ KL thực tế ra đúng tồn thật` : 'Tồn cuối ngày kho ' + esc(Object.keys(cf.map).filter(m => cf.map[m] === k).join(', '))))).join('')}
       ${row('Nhập gỗ keo trong ngày', v.nhapGo, null, 'Tổng KL gỗ keo của phiếu NTP trong ngày')}
       ${row('Mượn / trả', v.muonTra, null, `Cho mượn/trả đi ${f2(v.muonRa)} − nhận mượn/được trả ${f2(v.muonVao)} (dương = hàng ra, âm = hàng vào)`)}
-      ${row('Tồn kho đầu ngày (đối chiếu)', v.tonDauNgay, null, 'Tồn kho nhà máy cuối ngày hôm trước – Web App giữ số Đầu kỳ dự kiến của nó, số này chỉ để so')}
+      ${row('Tồn kho đầu ngày (đối chiếu)', v.tonDauNgay, null, 'Tổng tồn MT cuối ngày hôm trước của MỌI kho gửi (kể cả Tiên Sa / Dung Quất còn hàng) = Đầu kỳ dự kiến của Web App; Web App giữ số của nó, số này chỉ để so')}
       ${row('Điều chỉnh KL (chênh lệch độ ẩm)', v.dieuChinh, null, v.dieuChinhDs.length ? `= −(MT thay đổi do ${v.dieuChinhDs.length} phiếu điều chỉnh / cân đối / kiểm kê: ${esc([...new Set(v.dieuChinhDs.map(p => p.hinhThuc))].join(', '))}) – để "Nhập trong kỳ" trên Web App ra đúng sản lượng, định mức không bị lệch` : 'Không có phiếu điều chỉnh / cân đối / kiểm kê trong ngày')}
       </tbody></table>
       <h3 style="margin:16px 0 6px">Cân đối BDMT xuất hàng</h3>
