@@ -1,5 +1,10 @@
 # CHANGELOG
 
+## 3.1.70
+- Sửa bố cục màn **Điều chỉnh âm kho**: tiêu đề không còn bị bóp thành 4 dòng, bảng chứng từ gọn lại (không cuộn ngang), số kg hiện 3 chữ số thập phân (đến gam), có biểu tượng ở menu.
+- Nội bộ: tách khối **Lưu trữ theo lô / năm** (234 dòng) ra `renderer-src/modules/luu-tru.js` (build ghép vào `app.js`; `app.js` còn khoảng 5.700 dòng). Hành vi không đổi: lưu trữ, khôi phục và gộp năm đã chạy lại trên Electron.
+- Kiểm tra đã làm: số liệu nhất quán giữa engine, Tồn kho theo lô, Nhập–xuất theo kho và Kiểm tra tồn kho; chốt kho chặn ghi lại chênh đã xử lý bằng DCAM (đã thử trên Electron).
+
 ## 3.1.69
 - Mới: **thứ tự menu theo quy trình** – Nhập liệu → Cân đối & điều chỉnh (Tỷ lệ tiêu hao, Cân đối kho định kỳ, Điều chỉnh âm kho) → Kiểm soát & đóng lô (có Kiểm kê & đóng lô) → Báo cáo → Hệ thống. Các màn không đổi, chỉ đổi nhóm và thứ tự.
 - Sửa: hình thức **DCAM** không còn hiện trong danh sách chọn hình thức khi nhập tay hoặc nhập phiếu cân; không nhân bản, đổi kho hàng loạt hay xóa lẻ một vế điều chỉnh âm kho.
