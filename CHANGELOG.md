@@ -1,5 +1,12 @@
 # CHANGELOG
 
+## 3.1.74
+- **Báo cáo theo lô, đơn vị kg** (cùng mẫu in / PDF / Excel của mục Gửi báo cáo):
+  - *Báo cáo đóng lô – kết quả lô*: từng lô và kho, gồm nhập, xuất, tồn sổ, thực tế, độ khô, kết quả lô (kg) và % so với nhập; cộng theo lô và cộng tất cả lô.
+  - *Báo cáo hao hụt theo lô*: từng tháng của mỗi lô và kho (tồn đầu, nhập, xuất, tồn cuối, tồn bình quân, định mức, hao hụt thực, chênh), kèm kết quả sau kiểm kê.
+  - *Thực hiện đơn hàng xuất bán theo lô*: từng phiếu xuất bán gom theo lô, có MT, độ khô ghi sổ / chứng thư, BDMT ghi sổ / chứng thư / theo kho, chênh kho, tình trạng chứng thư; cộng theo lô.
+  - Các màn Hao hụt, Báo cáo xuất bán, Kiểm kê và đóng lô có nút **Xuất Excel (kg)** dùng đúng bộ lọc đang chọn.
+
 ## 3.1.73
 - Sửa độ vênh khi **gửi báo cáo tồn ngày lên Web App**:
   - **Tồn kho đầu ngày** gửi sang nay gồm cả MT Kho Tiên Sa / Dung Quất còn hàng (đúng cơ sở "Đầu kỳ dự kiến" của Web App); trước đó chỉ cộng kho nhà máy nên lệch đúng bằng MT kho xuất hàng còn tồn trong các ngày chưa bán hết (thử với 600 MT: lệch 600 MT mỗi ngày).

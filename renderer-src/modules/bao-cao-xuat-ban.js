@@ -70,7 +70,7 @@ VIEWS['xuat-ban'] = {
     return `${sfTopBar('xuat-ban')}<div class="panel"><div class="bar-f"><label>Từ <input type="date" id="xb_from" value="${XB.from}"></label><label>đến <input type="date" id="xb_to" value="${XB.to}"></label>
       ${opt('xb_kho', lists().kho, XB.kho, 'Mọi kho')}${opt('xb_lo', loChoices(), XB.lo, 'Mọi lô')}${opt('xb_tau', tauL, XB.tau, 'Mọi tàu')}${opt('xb_kh', khL, XB.kh, 'Mọi khách')}
       <select id="xb_tt"><option value="">Mọi trạng thái</option><option value="CHUA_CT" ${XB.tt === 'CHUA_CT' ? 'selected' : ''}>Chưa có độ khô chứng thư</option><option value="CHUA_FILE" ${XB.tt === 'CHUA_FILE' ? 'selected' : ''}>Chưa đính kèm file chứng thư</option><option value="CANH" ${XB.tt === 'CANH' ? 'selected' : ''}>Có cảnh báo</option><option value="CHENH" ${XB.tt === 'CHENH' ? 'selected' : ''}>Có chênh lệch BDMT</option></select>
-      <label><input type="checkbox" id="xb_nhom" ${XB.nhom === '1' ? 'checked' : ''}> Nhóm theo tàu</label></div></div>
+      <label><input type="checkbox" id="xb_nhom" ${XB.nhom === '1' ? 'checked' : ''}> Nhóm theo tàu</label><button class="btn" id="xb_x" title="Xuất Excel theo lô, đơn vị kg (mẫu báo cáo)">Xuất Excel (kg, theo lô)</button></div></div>
     <div class="ledger" style="grid-template-columns:repeat(5,minmax(0,1fr));margin:12px 0">
       <div><small>Số phiếu xuất bán</small><strong>${t.n}</strong><em>${t.chuaCT ? t.chuaCT + ' chưa có độ khô chứng thư' : 'đều có độ khô chứng thư'}</em></div>
       <div><small>MT xuất bán</small><strong>${f2(t.mt)}</strong><em>MT ướt theo phiếu cân</em></div>
@@ -86,6 +86,7 @@ VIEWS['xuat-ban'] = {
     sfBind('xuat-ban');
     const set = (id, k, ev = 'onchange') => { const el = $('#' + id); if (el) el[ev] = e => { XB[k] = e.target.value; render(); }; };
     set('xb_from', 'from'); set('xb_to', 'to'); set('xb_kho', 'kho'); set('xb_lo', 'lo'); set('xb_tau', 'tau'); set('xb_kh', 'kh'); set('xb_tt', 'tt');
+    $('#xb_x').onclick = () => xuatBaoCaoLo('dh', { from: XB.from, to: XB.to, kho: XB.kho, dot: XB.lo });
     $('#xb_nhom').onchange = e => { XB.nhom = e.target.checked ? '1' : ''; render(); };
     const m = new Map(xbRows().map(o => [o.id, o]));
     document.querySelectorAll('tr.click[data-id]').forEach(tr => tr.onclick = () => { const o = m.get(tr.dataset.id); if (o) xbChiTiet(o); });

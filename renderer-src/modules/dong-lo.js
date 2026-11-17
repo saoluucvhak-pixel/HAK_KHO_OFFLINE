@@ -30,7 +30,7 @@ VIEWS['dong-lo'] = {
     const cdtc = E.canDoiTrungChuyen(list, cfg()).filter(r => r.dot === lo.ma && r.st === 'CHUA_TAO');
     const dcs = list.filter(p => E.isActive(p) && p.dot === lo.ma && (cfg().dcCodes || []).includes(p.hinhThuc));
     const others = (S.danhMuc.lo || []).filter(l => l.ma !== lo.ma && l.trangThai !== 'DONG').map(l => l.ma);
-    return `<div class="panel"><header><h2>Kiểm kê và đóng lô</h2>${sel('dl_lo', los.map(l => l.ma), DL.lo)}<span class="hint">Trạng thái: <b>${lo.trangThai === 'KIEM_KE' ? 'Đang chờ duyệt đóng lô' : 'Đang mở'}</b> · mở từ ${dVN(lo.ngayMo)}</span></header>
+    return `<div class="panel"><header><h2>Kiểm kê và đóng lô</h2>${sel('dl_lo', los.map(l => l.ma), DL.lo)}<button class="btn sm" id="dl_x" title="Xuất Excel báo cáo đóng lô, đơn vị kg (mẫu báo cáo)">Xuất Excel (kg)</button><span class="hint">Trạng thái: <b>${lo.trangThai === 'KIEM_KE' ? 'Đang chờ duyệt đóng lô' : 'Đang mở'}</b> · mở từ ${dVN(lo.ngayMo)}</span></header>
     ${kk && lo.trangThai === 'KIEM_KE' ? `<div class="pad"><div class="msg warn">Lô đang ở trạng thái kiểm kê dở (ngày ${dVN(kk.ngay)}, lô sau ${esc(kk.loSau)}). <button class="btn sm pri" id="dl_fin">Hoàn tất đóng lô</button></div></div>` : `
     <div class="pad"><div class="form"><label for="dl_ngay">Ngày kiểm kê</label><input type="date" id="dl_ngay" value="${ngayKK}">
       <label for="dl_sau">Lô kế tiếp (nhận tồn đầu)</label><div><input id="dl_sau" list="dl_saul" placeholder="VD 32026" value="${esc((lo.kiemKeCu && lo.kiemKeCu.loSau) || others[0] || '')}"><datalist id="dl_saul">${others.map(o => `<option value="${esc(o)}">`).join('')}</datalist></div></div></div>
@@ -63,6 +63,7 @@ VIEWS['dong-lo'] = {
     ltBind();
     document.querySelectorAll('[data-tlkq]').forEach(b => b.onclick = async () => { const r = await confirmReason('Tính lại kết quả lô ' + b.dataset.tlkq, 'Phần mềm mở lại lô, dọn phiếu cân đối kiểu cũ, tính lại phiếu chênh lệch, rồi đóng lô lại với đúng số thực tế đã kiểm kê. Lý do:'); if (r) tinhLaiKetQuaLo(b.dataset.tlkq, r); });
     bindRowOpen();
+    const dlx = $('#dl_x'); if (dlx) dlx.onclick = () => xuatBaoCaoLo('kql', { dot: DL.lo });
     document.querySelectorAll('tr[data-k]').forEach(tr => {
       const sbd = +tr.dataset.bd;
       const up = () => { const v = E.toNum(tr.querySelector('.dl_bd').value); tr.querySelector('.dl_kq').innerHTML = v == null ? '—' : `<b class="${sgn(v - sbd)}">${f2(v - sbd)}</b>`; };
