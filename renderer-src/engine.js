@@ -1379,14 +1379,21 @@
     }
     return out;
   }
-  // Chốt kho / kết quả lô không ghi lại một chênh đã xử lý bằng DCAM: sổ đã gồm khoản điều chỉnh, nên nếu chênh (thực tế − sổ) trùng đúng độ lớn
-  // khoản DCAM ròng của kho trong lô thì rất có thể người lập đang ghi lần hai. diffTan: chênh BDMT (tấn). Trả thông báo hoặc null.
-  function dcamTrungChenh(list, kho, lo, diffTan, ngayDen) {
+  // Chốt kho / kết quả lô không ghi lại một chênh đã xử lý bằng DCAM. Nhận diện theo LIÊN KẾT chứng từ: ô "chứng từ / biên bản nguồn chênh" của chênh đang ghi
+  // trùng chứng từ tham chiếu (dcamChungTu) của một DCAM còn hiệu lực trong kho / lô → chặn và nêu mã DCAM. Số kg bằng nhau CHỈ là gợi ý kiểm tra, không chặn:
+  // chênh kiểm kê của chứng từ khác vẫn xử lý theo chứng từ kiểm kê. diffTan: chênh BDMT (tấn). Trả { chan, goiY, ma }.
+  function dcamDoiChieuChenh(list, kho, lo, diffTan, ngayDen, nguonRef) {
     const ve = list.filter(p => dcamIsVe(p) && isActive(p) && p.kho === kho && (!lo || p.dot === lo) && (!ngayDen || p.ngay <= ngayDen));
-    if (!ve.length) return null; const net = ve.reduce((a, p) => a + (p.loai === 'TT' ? 1 : -1) * nz(p.bdmt), 0);
-    if (Math.abs(net) < 0.0005 || Math.abs(Math.abs(diffTan) - Math.abs(net)) > 0.0005) return null;
-    return `Chênh BDMT ${fmt(dcamKg(Math.abs(diffTan)), 3)} kg của kho ${kho} trùng đúng khoản đã điều chỉnh bằng DCAM (${[...new Set(ve.map(p => p.dcamId))].join(', ')}: ${net > 0 ? '+' : '−'}${fmt(dcamKg(Math.abs(net)), 3)} kg) – sổ đã gồm khoản này, không ghi lại. Nếu đây là phần chênh KHÁC, ghi rõ "khác DCAM" trong giải trình.`;
+    if (!ve.length) return { chan: null, goiY: null, ma: [] };
+    const sum = a => a.reduce((x, p) => x + (p.loai === 'TT' ? 1 : -1) * nz(p.bdmt), 0), ma = a => [...new Set(a.map(p => p.dcamId))].join(', '), sg = t => `${t > 0 ? '+' : '−'}${fmt(dcamKg(Math.abs(t)), 3)} kg`;
+    const ref = dcamNorm(nguonRef), lk = ref ? ve.filter(p => dcamNorm(p.dcamChungTu) === ref) : [];
+    if (lk.length) return { chan: `Chênh của kho ${kho} có nguồn "${String(nguonRef).trim()}" đã được điều chỉnh bằng DCAM ${ma(lk)} (${sg(sum(lk))}) – sổ đã gồm khoản này, không ghi lại. Nếu đây là khoản chênh KHÁC, tick xác nhận "chênh khác DCAM" và ghi lý do.`, goiY: null, ma: [...new Set(lk.map(p => p.dcamId))] };
+    const net = sum(ve);
+    const goiY = Math.abs(net) >= 0.0005 && Math.abs(Math.abs(diffTan) - Math.abs(net)) <= 0.0005
+      ? `Chênh BDMT ${fmt(dcamKg(Math.abs(diffTan)), 3)} kg của kho ${kho} bằng đúng khoản DCAM ${ma(ve)} (${sg(net)}). Đây chỉ là gợi ý kiểm tra: nếu cùng nguồn chênh, ghi chứng từ nguồn vào ô "Chứng từ / biên bản nguồn chênh" để hệ thống chặn; nếu là chênh kiểm kê của chứng từ khác thì xử lý theo chứng từ kiểm kê.` : null;
+    return { chan: null, goiY, ma: [...new Set(ve.map(p => p.dcamId))] };
   }
+  const dcamTrungChenh = (list, kho, lo, diffTan, ngayDen, nguonRef) => dcamDoiChieuChenh(list, kho, lo, diffTan, ngayDen, nguonRef).chan;
   // ===== Gửi báo cáo tồn ngày lên Web App: độ vênh do làm tròn =====
   // Web App nhận độ ẩm cân đối và MT thực tế (làm tròn soChuSo chữ số, hiện là 2) rồi TỰ tính lại BDMT thực tế = MT × (100 − độ ẩm) / 100.
   // Trả {doAm, bdWeb, venh}: venh = BDMT Web App tính lại − BDMT chính xác của phần mềm (tấn, âm = Web App ít hơn).
@@ -1516,7 +1523,7 @@
     return [...g.values()].sort((a, b) => b.ngay.localeCompare(a.ngay) || b.ma.localeCompare(a.ma));
   }
 
-  const api = { gbcVenhWeb, dcamTrungChenh, HE_THONG_NGUON, HE_THONG_HT, laHeThong, dcamTonLo, dcamKiemLuuTru, dcamMaMoi, dcamDoiSoatCap, dcamChanKhoa, dcamGhiAnToan, dcamHuyAnToan, xuatVuotCongDon, cungLuotCan, dcamTan, dcamKg, dcamMa, dcamIdN, dcamIdG, dcamIsVe, dcamCacVe, dcamTon, dcamKiemTra, dcamDaXuLy, dcamDungVe, dcamGhi, dcamHuy, dcamToanVen, dcamDanhSach, DCAM_HT, xuatBan, tauOf, parseChungThu, matchDoiTac, doiSoatLo, chotKhoLech, pairIndex, doiChieuCap, soSanhDoiTac, r2, r6, toNum, toISO, kyOf, fmt, DEFAULT_CFG, calc, thMap, effBdmt, isActive, thNxt, sumRows, pivot, bckk, nxtHT, runningBalance, validate, pairInternal, diff, parseWorkbook, toSheetsAOA, srcRow, resolve, canDoiXuatBan, canDoiTrungChuyen, capTrungChuyen, HINH_THUC, tonKho, dinhMucVanChuyen, parseCanWorkbook, canIssues, applyCanImport, recalcFromCan, guessTram, keHoachDoiSoHauTo, chiMucSoGoc, daNhapDuoiSoKhac, canXeChuaCo, goiYSoPhieuCan, doiSoPhieuCan, doiSoPhieuHauTo, amSauNgay, ssnGiaTri, ssnGom, ssnTinh, ssnTomTat, ssnThamKhao, SSN_TOMTAT, SSN_MUA };
+  const api = { gbcVenhWeb, dcamTrungChenh, dcamDoiChieuChenh, HE_THONG_NGUON, HE_THONG_HT, laHeThong, dcamTonLo, dcamKiemLuuTru, dcamMaMoi, dcamDoiSoatCap, dcamChanKhoa, dcamGhiAnToan, dcamHuyAnToan, xuatVuotCongDon, cungLuotCan, dcamTan, dcamKg, dcamMa, dcamIdN, dcamIdG, dcamIsVe, dcamCacVe, dcamTon, dcamKiemTra, dcamDaXuLy, dcamDungVe, dcamGhi, dcamHuy, dcamToanVen, dcamDanhSach, DCAM_HT, xuatBan, tauOf, parseChungThu, matchDoiTac, doiSoatLo, chotKhoLech, pairIndex, doiChieuCap, soSanhDoiTac, r2, r6, toNum, toISO, kyOf, fmt, DEFAULT_CFG, calc, thMap, effBdmt, isActive, thNxt, sumRows, pivot, bckk, nxtHT, runningBalance, validate, pairInternal, diff, parseWorkbook, toSheetsAOA, srcRow, resolve, canDoiXuatBan, canDoiTrungChuyen, capTrungChuyen, HINH_THUC, tonKho, dinhMucVanChuyen, parseCanWorkbook, canIssues, applyCanImport, recalcFromCan, guessTram, keHoachDoiSoHauTo, chiMucSoGoc, daNhapDuoiSoKhac, canXeChuaCo, goiYSoPhieuCan, doiSoPhieuCan, doiSoPhieuHauTo, amSauNgay, ssnGiaTri, ssnGom, ssnTinh, ssnTomTat, ssnThamKhao, SSN_TOMTAT, SSN_MUA };
   // Định mức hao hụt vận chuyển: mỗi lần bốc xếp (chở rời kho) hao cfg.haoHutVanChuyen (% BDMT), tính trên BDMT phiếu.
   // Áp dụng cho phiếu xuất TC (trung chuyển), TTXB (trung chuyển xuất bán) và phiếu xuất cho mượn (MUON_*).
   const VC_HINH_THUC = ['TC', 'TTXB', 'MUON_DN', 'MUON_QS', 'MUON_QC', 'MUON_DH'];

@@ -36,7 +36,7 @@ VIEWS['dong-lo'] = {
       <label for="dl_sau">Lô kế tiếp (nhận tồn đầu)</label><div><input id="dl_sau" list="dl_saul" placeholder="VD 32026" value="${esc((lo.kiemKeCu && lo.kiemKeCu.loSau) || others[0] || '')}"><datalist id="dl_saul">${others.map(o => `<option value="${esc(o)}">`).join('')}</datalist></div></div></div>
     <div id="dl_canh" class="pad">${dlCanhSau(tlKK, ngayKK)}</div>
     <table class="g compact"><thead><tr><th>Kho</th><th class="num">Tồn sổ MT (đến ngày kiểm kê)</th><th class="num">Tồn sổ BDMT (đến ngày kiểm kê)</th><th class="num">Thực tế BDMT</th><th class="num">Độ khô thực tế</th><th class="num">Kết quả lô BDMT</th><th>Giải trình</th></tr></thead><tbody>
-    ${rows.map(r => `<tr data-k="${esc(r.kho)}" data-mt="${r.mt}" data-bd="${r.bd}"><td><b>${esc(r.kho)}</b></td><td class="num">${f2(r.mt)}</td><td class="num">${f2(r.bd)}</td><td class="num"><input type="text" inputmode="decimal" autocomplete="off" step="0.01" class="dl_bd" style="width:110px" value="${(() => { const o = lo.kiemKeCu && (lo.kiemKeCu.rows || []).find(x => x.kho === r.kho); return o ? vnIn(o.bd, 4) : ''; })()}"></td><td class="num"><input type="text" inputmode="decimal" autocomplete="off" step="0.0001" class="dl_dk" style="width:90px" placeholder="0,xxxx" value="${(() => { const o = lo.kiemKeCu && (lo.kiemKeCu.rows || []).find(x => x.kho === r.kho); return o ? vnIn(o.dk) : ''; })()}"></td><td class="num dl_kq">—</td><td><textarea class="dl_gt" rows="2" style="width:100%;min-width:220px" placeholder="Giải trình chênh lệch">${(() => { const o = lo.kiemKeCu && (lo.kiemKeCu.rows || []).find(x => x.kho === r.kho); return o ? esc(o.gt || '') : ''; })()}</textarea></td></tr>`).join('')}
+    ${rows.map(r => `<tr data-k="${esc(r.kho)}" data-mt="${r.mt}" data-bd="${r.bd}"><td><b>${esc(r.kho)}</b></td><td class="num">${f2(r.mt)}</td><td class="num">${f2(r.bd)}</td><td class="num"><input type="text" inputmode="decimal" autocomplete="off" step="0.01" class="dl_bd" style="width:110px" value="${(() => { const o = lo.kiemKeCu && (lo.kiemKeCu.rows || []).find(x => x.kho === r.kho); return o ? vnIn(o.bd, 4) : ''; })()}"></td><td class="num"><input type="text" inputmode="decimal" autocomplete="off" step="0.0001" class="dl_dk" style="width:90px" placeholder="0,xxxx" value="${(() => { const o = lo.kiemKeCu && (lo.kiemKeCu.rows || []).find(x => x.kho === r.kho); return o ? vnIn(o.dk) : ''; })()}"></td><td class="num dl_kq">—</td><td><textarea class="dl_gt" rows="2" style="width:100%;min-width:220px" placeholder="Giải trình chênh lệch">${(() => { const o = lo.kiemKeCu && (lo.kiemKeCu.rows || []).find(x => x.kho === r.kho); return o ? esc(o.gt || '') : ''; })()}</textarea><input class="dl_ng" style="width:100%;margin-top:4px" placeholder="Chứng từ / biên bản nguồn chênh (nếu có)"><label style="display:block;font-size:12px;margin-top:3px"><input type="checkbox" class="dl_kh"> Chênh khác khoản DCAM (lý do = giải trình)</label></td></tr>`).join('')}
     </tbody></table>
     <div class="pad"><button class="btn pri" id="dl_go">Đóng lô</button> <span class="muted">Ghi phiếu kết quả lô cho từng kho (thực tế − sổ), chuyển tồn thực tế sang lô kế tiếp và khóa mọi phiếu của lô.</span></div>`}
     </div>
@@ -80,15 +80,18 @@ VIEWS['dong-lo'] = {
       if (!ngay || !loSau) return toast('Nhập ngày kiểm kê và lô kế tiếp.');
       if (loSau === lo.ma) return toast('Lô kế tiếp phải khác lô đang đóng.');
       if (S.phieu.some(p => !p.deleted && p.dot === lo.ma && p.trangThai === 'CHO_DUYET')) return toast('Còn phiếu của lô đang chờ duyệt.');
-      const rows = [], err = [], tlGo = tonLoDen(lo, ngay);
+      const rows = [], err = [], goiY = [], tlGo = tonLoDen(lo, ngay);
       document.querySelectorAll('tr[data-k]').forEach(tr => {
         const kho = tr.dataset.k, bd = E.toNum(tr.querySelector('.dl_bd').value), dk = E.toNum(tr.querySelector('.dl_dk').value), gt = tr.querySelector('.dl_gt').value.trim();
         const sk = tlGo.m.get(kho) || { mt: 0, bd: 0 }, sbd = sk.bd, smt = sk.mt, gtDcam = dlGhiChuDcam(tlGo, kho); // tính lại ngay khi bấm, không tin số hiển thị cũ
         if (bd == null) { if (Math.abs(sbd) > 0.005) err.push(`Kho ${kho}: chưa nhập tồn thực tế.`); return; }
         if (bd > 0.005 && (dk == null || dk <= 0 || dk >= 1)) err.push(`Kho ${kho}: cần độ khô thực tế (0–1).`);
         if (Math.abs(bd - sbd) >= 0.005 && !gt) err.push(`Kho ${kho}: có chênh lệch, cần giải trình.`);
-        { const t = E.dcamTrungChenh(RP(), kho, lo.ma, bd - sbd, ngay); if (t && !/khác\s*DCAM/i.test(gt || '')) err.push(t); } // cùng một chênh đã xử lý bằng DCAM không ghi thêm ở kết quả lô
-        rows.push({ kho, bd, dk, gt, sbd, smt, gtDcam });
+        let khacDcam = null;
+        { const ng = (tr.querySelector('.dl_ng') || {}).value || '', t = E.dcamDoiChieuChenh(RP(), kho, lo.ma, bd - sbd, ngay, ng); // cùng nguồn chênh đã xử lý bằng DCAM không ghi thêm ở kết quả lô; cùng số kg chỉ gợi ý
+          if (t.chan) { if (!(tr.querySelector('.dl_kh') || {}).checked) err.push(t.chan); else if (gt.length < 5) err.push(`Kho ${kho}: đã tick "chênh khác DCAM" – ghi lý do trong giải trình (ít nhất 5 ký tự).`); else khacDcam = { ma: t.ma, ng: ng.trim(), ld: gt }; }
+          if (t.goiY) goiY.push(t.goiY); }
+        rows.push({ kho, bd, dk, gt, sbd, smt, gtDcam, khacDcam });
       });
       if (daKhoa(ngay)) err.push(`Đã khóa sổ đến ${dVN(khoaDen())}: ngày kiểm kê phải sau ngày khóa sổ.`);
       { // phiếu của lô nằm SAU ngày kiểm kê sẽ không được tồn kiểm kê tính tới → chặn và nêu rõ kho / chứng từ
@@ -98,13 +101,16 @@ VIEWS['dong-lo'] = {
         if (nhap.length) err.push(`Lô ${lo.ma} còn phiếu điều chỉnh âm kho ở trạng thái nháp (${[...new Set(nhap.map(p => p.dcamId))].join(', ')}) – ghi sổ hoặc hủy trước khi đóng lô.`);
       }
       if (err.length) return modal('Chưa gửi được', err.map(e => `<div class="msg err">${esc(e)}</div>`).join(''));
+      { const key = lo.ma + '|' + ngay + '|' + goiY.join('|'); // gợi ý kiểm tra (cùng số kg): hiện một lần, bấm Đóng lô lần nữa để tiếp tục
+        if (goiY.length && DL.goiYAck !== key) { DL.goiYAck = key; return modal('Cần kiểm tra trước khi đóng lô', goiY.map(e => `<div class="msg warn">${esc(e)}</div>`).join('') + '<p class="muted">Bấm "Đóng lô" lần nữa để tiếp tục nếu đây không phải chênh đã xử lý bằng DCAM.</p>'); } }
       snapshotUndo();
       for (const r of rows) {
         const diff = r.bd - r.sbd, dk = r.dk || (r.smt > 0 ? r.sbd / r.smt : null) || 0.47;
         S.phieu.push({ id: uid('KQL'), loai: diff >= 0 ? 'TT' : 'XK', ngay, ky: E.kyOf(ngay), dot: lo.ma, hinhThuc: 'KQL', kho: r.kho, mt: Math.abs(diff) / dk, doKho: dk, bdmt: Math.abs(diff), bdmtTay: true, doKhoTheo: 'TAY', nguon: 'KQL', kqlLo: lo.ma, trangThai: 'THUC_TE', deleted: false, ghiChu: `Kết quả lô ${lo.ma} kho ${r.kho}: thực tế ${f2(r.bd)} − sổ ${f2(r.sbd)} = ${f2(diff)} BDMT. ${r.gtDcam || ''}${r.gt}`, createdAt: nowStr(), createdBy: curUser(), version: 1 });
       }
       delete lo.kiemKeCu; lo.trangThai = 'KIEM_KE'; lo.kiemKe = { ngay, loSau, rows: rows.map(r => ({ kho: r.kho, bd: r.bd, dk: r.dk, gt: r.gt, sbd: r.sbd })) };
-      log('KIEM_KE_LO', null, `Lô ${lo.ma}: kiểm kê ${rows.length} kho`); finalizeLo(lo.ma); save(); render();
+      log('KIEM_KE_LO', null, `Lô ${lo.ma}: kiểm kê ${rows.length} kho`);
+      rows.filter(r => r.khacDcam).forEach(r => log('CHENH_KHAC_DCAM', null, `Lô ${lo.ma} kho ${r.kho}: xác nhận chênh khác khoản đã điều chỉnh bằng DCAM ${r.khacDcam.ma.join(', ')} (nguồn "${r.khacDcam.ng}"): ${r.khacDcam.ld}`)); finalizeLo(lo.ma); save(); render();
     };
   },
 };

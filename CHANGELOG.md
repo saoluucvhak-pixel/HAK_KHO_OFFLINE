@@ -1,5 +1,14 @@
 # CHANGELOG
 
+## 3.1.77
+- **Báo cáo cân đối kho định kỳ (DGL)** tách rõ ba lớp số liệu, đơn vị kg, cùng một nguồn cho xem trước / Excel / PDF và màn Cân đối kho định kỳ:
+  - *Tại lần đánh giá*: tồn sau phiếu DGL đúng như số đã ghi (lưu cùng phiếu, không đổi khi có chứng từ lùi ngày).
+  - *Sổ hiện tại*: tồn theo Sổ kho đến ngày đánh giá, kèm mức đổi so với lúc ghi.
+  - *Tính lại theo độ khô giám định*: ghi rõ **chưa ghi sổ**.
+  - Có chứng từ lùi ngày sau khi ghi DGL: hiện tác động (kg tươi / kg khô), liệt kê chứng từ và báo **cần đánh giá lại**; phiếu DGL cũ chưa có số lúc ghi được dựng lại theo thời điểm ghi.
+  - Bảng kê tồn theo phiếu nhập còn tồn: dòng lệch Sổ kho − bảng kê nêu rõ kho có phiếu DGL (số quy MT theo độ khô giám định chưa ghi sổ).
+- **Chốt kho / Đóng lô**: nhận diện chênh đã điều chỉnh bằng DCAM theo **liên kết chứng từ** (ô "Chứng từ / biên bản nguồn chênh" trùng chứng từ tham chiếu của DCAM) → chặn và nêu mã DCAM. Số kg bằng nhau chỉ còn là **gợi ý kiểm tra**, không chặn (chênh kiểm kê của chứng từ khác xử lý theo chứng từ kiểm kê). Bỏ cách vượt chặn bằng cụm "khác DCAM" trong giải trình; thay bằng ô xác nhận "chênh khác khoản DCAM" kèm lý do bắt buộc, ghi nhật ký `CHENH_KHAC_DCAM`.
+
 ## 3.1.76
 - Vá an toàn hiển thị: thông báo lỗi trong các hộp thoại Lô, Trạm cân, Đối tác, Kho, Hình thức, Tỷ lệ tiêu hao, Lập phiếu, Sửa phiếu và Chốt kho nay **escape** mã / số người dùng gõ trước khi đưa vào trang (trước đây mã chứa ký tự HTML có thể làm vỡ khung thông báo hoặc chạy mã). Thêm test bảo vệ.
 
