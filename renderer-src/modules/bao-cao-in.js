@@ -1,7 +1,7 @@
 // Mô-đun giao diện: bao-cao-in. Build ghép vào app.js tại dấu «MODULE:bao-cao-in» (cùng phạm vi toàn cục, đúng vị trí cũ nên thứ tự nạp không đổi).
 // ---------- Báo cáo in ấn ----------
 const BC = { kind: 'nxt', from: '', to: '', kho: '', dot: '', den: '', ht: '', loai: '' };
-const BC_KINDS = { nkk: 'Sổ nhật ký kho (tất cả phiếu)', nxt: 'Báo cáo nhập – xuất – tồn kho', ct: 'Bảng kê chi tiết phiếu nhập / xuất', the: 'Thẻ kho', cancT: 'Bảng kê chi tiết phiếu cân (từng xe)', muonCT: 'Sổ chi tiết mượn / trả / trao đổi', dcCT: 'Bảng kê điều chỉnh (DC)', kql: 'Báo cáo kết quả lô', dgl: 'Báo cáo cân đối kho định kỳ', cdxb: 'Cân đối kho theo kho xuất bán', lo: 'Tồn kho theo lô', can: 'Tổng hợp phiếu cân' };
+const BC_KINDS = { nkk: 'Sổ nhật ký kho (tất cả phiếu)', nxt: 'Báo cáo nhập – xuất – tồn kho', ct: 'Bảng kê chi tiết phiếu nhập / xuất', the: 'Thẻ kho', cancT: 'Bảng kê chi tiết phiếu cân (từng xe)', muonCT: 'Sổ chi tiết mượn / trả / trao đổi', dcCT: 'Bảng kê điều chỉnh (DC)', kql: 'Báo cáo đóng lô – kết quả lô (kg)', hh: 'Báo cáo hao hụt theo lô (kg)', dh: 'Thực hiện đơn hàng xuất bán theo lô (kg)', dgl: 'Báo cáo cân đối kho định kỳ', cdxb: 'Cân đối kho theo kho xuất bán', lo: 'Tồn kho theo lô', can: 'Tổng hợp phiếu cân' };
 const CO_FIELDS = [['ten', 'Tên đơn vị'], ['diaChi', 'Địa chỉ'], ['mst', 'Mã số thuế'], ['noiLap', 'Nơi lập (ngày tháng)'], ['nguoiLap', 'Người lập biểu'], ['keToan', 'Kế toán trưởng'], ['giamDoc', 'Giám đốc'],
   ['tat', 'Tên viết tắt (dùng trong sổ mượn: "… còn mượn")'], ['mau1', 'Tên mẫu độ khô ưu tiên 1 (nhập sản xuất)'], ['mau2', 'Tên mẫu độ khô ưu tiên 2']];
 function company() { return Object.assign({ tat: 'HAK', mau1: 'ĐN', mau2: 'ĐH', ten: 'CÔNG TY TNHH HOÀNG ANH KHÔI', diaChi: 'Thửa đất số 1182, tờ bản đồ số 38, Thôn Thạch Nham Tây, Xã Bà Nà, TP. Đà Nẵng', mst: '0401447476', noiLap: 'Đà Nẵng', nguoiLap: '', keToan: '', giamDoc: 'Võ Văn Phụng' }, S.company || {}); }
@@ -159,17 +159,58 @@ function reportModel() {
     return Object.assign(base, { title: 'BẢNG KÊ PHIẾU ĐIỀU CHỈNH KHỐI LƯỢNG (DC)', sub: [ky, [BC.kho ? 'Kho ' + BC.kho : '', BC.dot ? 'Lô ' + BC.dot : ''].filter(Boolean).join(' · ')].filter(Boolean), landscape: true,
       cols: [{ h: 'STT', w: 5, a: 'c' }, { h: 'Ngày', w: 10, a: 'c' }, { h: 'Kho', w: 8, a: 'c' }, { h: 'Lô', w: 8, a: 'c' }, { h: 'Chiều', w: 7, a: 'c' }, { h: 'MT', w: 11, a: 'r', f: 'n2' }, { h: 'Độ khô', w: 8, a: 'r', f: 'n4' }, { h: 'BDMT', w: 11, a: 'r', f: 'n2' }, { h: 'Lý do', w: 16, a: 'l' }, { h: 'Tham chiếu', w: 14, a: 'l' }, { h: 'Người tạo', w: 12, a: 'l' }, { h: 'Người duyệt', w: 12, a: 'l' }, { h: 'Trạng thái', w: 10, a: 'c' }], rows });
   }
+  // Ba báo cáo theo lô, đơn vị kg (BDMT / MT lưu bằng tấn, nhân 1000 khi kết xuất): đóng lô, hao hụt, thực hiện đơn hàng
+  const K = v => (v == null || !isFinite(v) ? null : E.r6(v * 1000));
+  const loDs = () => (S.danhMuc.lo || []).map(l => l.ma).filter(m => !BC.dot || m === BC.dot);
   if (BC.kind === 'kql') {
     const los = (S.danhMuc.lo || []).filter(l => l.kiemKe && (!BC.dot || l.ma === BC.dot));
-    const rows = [];
+    const rows = [], T = [0, 0, 0, 0, 0];
     los.forEach(l => {
       rows.push({ kind: 'group', label: `Lô ${l.ma} – kiểm kê ${dVN(l.kiemKe.ngay)} · ${l.trangThai === 'DONG' ? 'đã đóng' : 'chờ duyệt'} · lô sau ${l.kiemKe.loSau}`, cells: [] });
-      l.kiemKe.rows.forEach(r => rows.push({ cells: [r.kho, '', r.sbd, r.bd, r.dk, r.bd - r.sbd, r.gt || ''] }));
-      const s1 = l.kiemKe.rows.reduce((s, r) => [s[0] + r.sbd, s[1] + r.bd], [0, 0]);
-      rows.push({ kind: 'total', cells: ['Cộng', '', s1[0], s1[1], null, s1[1] - s1[0], ''] });
+      const s = [0, 0, 0, 0, 0];
+      l.kiemKe.rows.filter(r => !BC.kho || r.kho === BC.kho).forEach(r => {
+        const h = haoHutLo(l.ma, r.kho), kq = r.bd - r.sbd, n = h ? h.tN : 0, x = h ? h.tX : 0;
+        [n, x, r.sbd, r.bd, kq].forEach((v, i) => { s[i] += v; T[i] += v; });
+        rows.push({ cells: [l.ma, r.kho, K(n), K(x), K(r.sbd), K(r.bd), r.dk, K(kq), n > 0 ? { v: kq / n * 100, f: 'n2' } : null, r.gt || ''] });
+      });
+      rows.push({ kind: 'sub', cells: [l.ma, 'Cộng lô', K(s[0]), K(s[1]), K(s[2]), K(s[3]), null, K(s[4]), s[0] > 0 ? { v: s[4] / s[0] * 100, f: 'n2' } : null, ''] });
     });
-    return Object.assign(base, { title: 'BÁO CÁO KẾT QUẢ LÔ (KIỂM KÊ ĐÓNG LÔ)', sub: [BC.dot ? 'Lô ' + BC.dot : 'Các lô đã kiểm kê'], landscape: true, note: 'Kết quả lô = tồn thực tế − tồn sổ (BDMT). Tồn thực tế chuyển thành tồn đầu lô kế tiếp khi đóng lô.',
-      cols: [{ h: 'Kho', w: 10, a: 'c' }, { h: '', w: 34, a: 'l' }, { h: 'Tồn sổ BDMT', w: 14, a: 'r', f: 'n2' }, { h: 'Thực tế BDMT', w: 14, a: 'r', f: 'n2' }, { h: 'Độ khô thực tế', w: 12, a: 'r', f: 'n4' }, { h: 'Kết quả lô BDMT', w: 14, a: 'r', f: 'n2' }, { h: 'Giải trình', w: 40, a: 'l' }], rows });
+    if (los.length > 1) rows.push({ kind: 'total', cells: ['', 'Cộng tất cả lô', K(T[0]), K(T[1]), K(T[2]), K(T[3]), null, K(T[4]), T[0] > 0 ? { v: T[4] / T[0] * 100, f: 'n2' } : null, ''] });
+    return Object.assign(base, { title: 'BÁO CÁO ĐÓNG LÔ – KẾT QUẢ LÔ', sub: [BC.dot ? 'Lô ' + BC.dot : 'Các lô đã kiểm kê', BC.kho ? 'Kho ' + BC.kho : ''].filter(Boolean), landscape: true, unit: 'Đơn vị tính: kg (khối lượng khô BDMT)',
+      note: 'Kết quả lô = tồn thực tế − tồn sổ (âm là hao hụt, dương là thừa). % = kết quả lô ÷ tổng nhập BDMT của lô tại kho đó. Tồn thực tế chuyển thành tồn đầu lô kế tiếp khi đóng lô.',
+      cols: [{ h: 'Lô', w: 8, a: 'c' }, { h: 'Kho', w: 9, a: 'c' }, { h: 'Nhập BDMT (kg)', w: 14, a: 'r', f: 'n0' }, { h: 'Xuất BDMT (kg)', w: 14, a: 'r', f: 'n0' }, { h: 'Tồn sổ BDMT (kg)', w: 14, a: 'r', f: 'n0' }, { h: 'Thực tế BDMT (kg)', w: 14, a: 'r', f: 'n0' }, { h: 'Độ khô thực tế', w: 10, a: 'r', f: 'n4' }, { h: 'Kết quả lô (kg)', w: 14, a: 'r', f: 'n0' }, { h: '% / nhập', w: 8, a: 'r', f: 'n2' }, { h: 'Giải trình', w: 34, a: 'l' }], rows });
+  }
+  if (BC.kind === 'hh') {
+    const rows = [], T = [0, 0, 0, 0];
+    loDs().forEach(lo => lists().kho.filter(k => !BC.kho || k === BC.kho).forEach(k => {
+      const h = haoHutLo(lo, k); if (!h) return;
+      rows.push({ kind: 'group', label: `Lô ${lo} · kho ${k} · ${h.kiemKe ? `kiểm kê ${dVN(h.kqNgay)}` : 'chưa kiểm kê – chỉ có định mức dự kiến'} · định mức ${E.fmt(h.dm, 2)}% BDMT tồn / tháng`, cells: [] });
+      h.months.forEach(m => rows.push({ cells: [lo, k, m.ym.slice(5) + '/' + m.ym.slice(0, 4), K(m.dau), K(m.nBD), K(m.xBD), K(m.cuoi), K(m.tbq), m.ngay, K(m.dinhMuc), m.haoHut == null ? null : K(m.haoHut), m.haoHut == null ? null : K(m.haoHut - m.dinhMuc)] }));
+      rows.push({ kind: 'sub', cells: [lo, k, 'Cộng lô', null, K(h.tN), K(h.tX), K(h.tonSo), null, null, K(h.tDM), h.kiemKe ? K(h.hh) : null, h.kiemKe ? K(h.hh - h.tDM) : null] });
+      rows.push({ cells: [lo, k, h.kiemKe ? `Thực tế sau kiểm kê: ${E.fmt(K(h.thucTe), 0)} kg · hao hụt ${E.fmt(h.pct, 2)}% tổng nhập` : 'Chưa kiểm kê', null, null, null, null, null, null, null, null, null] });
+      T[0] += h.tN; T[1] += h.tX; T[2] += h.tDM; if (h.kiemKe) T[3] += h.hh;
+    }));
+    if (rows.length) rows.push({ kind: 'total', cells: ['', '', 'Cộng các lô', null, K(T[0]), K(T[1]), null, null, null, K(T[2]), K(T[3]), K(T[3] - T[2])] });
+    return Object.assign(base, { title: 'BÁO CÁO HAO HỤT THEO LÔ', sub: [BC.dot ? 'Lô ' + BC.dot : 'Tất cả các lô', BC.kho ? 'Kho ' + BC.kho : 'Mọi kho'], landscape: true, unit: 'Đơn vị tính: kg (khối lượng khô BDMT)',
+      note: 'Hao hụt thực chỉ có sau kiểm kê lô (phiếu kết quả lô), phân bổ về từng tháng theo tồn bình quân × số ngày tồn; định mức theo % BDMT tồn / tháng (Cài đặt). Dương = hao hụt, chênh dương = vượt định mức.',
+      cols: [{ h: 'Lô', w: 7, a: 'c' }, { h: 'Kho', w: 8, a: 'c' }, { h: 'Tháng', w: 11, a: 'c' }, { h: 'Tồn đầu (kg)', w: 13, a: 'r', f: 'n0' }, { h: 'Nhập (kg)', w: 13, a: 'r', f: 'n0' }, { h: 'Xuất (kg)', w: 13, a: 'r', f: 'n0' }, { h: 'Tồn cuối sổ (kg)', w: 13, a: 'r', f: 'n0' }, { h: 'Tồn bình quân (kg)', w: 13, a: 'r', f: 'n0' }, { h: 'Số ngày', w: 7, a: 'r', f: 'n0' }, { h: 'Định mức (kg)', w: 12, a: 'r', f: 'n0' }, { h: 'Hao hụt thực (kg)', w: 13, a: 'r', f: 'n0' }, { h: 'Chênh (kg)', w: 12, a: 'r', f: 'n0' }], rows });
+  }
+  if (BC.kind === 'dh') {
+    const a = xbRows().filter(o => inKy(o.ngay) && (!BC.kho || o.kho === BC.kho) && (!BC.dot || o.dot === BC.dot)).sort((x, y) => String(x.dot).localeCompare(String(y.dot)) || x.ngay.localeCompare(y.ngay) || String(x.soCT || '').localeCompare(String(y.soCT || '')));
+    const rows = [], z = () => [0, 0, 0, 0, 0, 0, 0];
+    const add = (s, o) => { s[0]++; s[1] += o.mt || 0; s[2] += o.bdGhi || 0; s[3] += o.dkCT != null ? o.bdCT || 0 : 0; s[4] += o.bdKho || 0; s[5] += o.chenh || 0; if (o.dkCT == null) s[6]++; };
+    const sub = (s, nhan, kind) => rows.push({ kind, cells: ['', nhan, `${s[0]} đơn`, '', '', '', K(s[1]), null, null, K(s[2]), K(s[3]), K(s[4]), K(s[5]), s[6] ? `${s[6]} chưa có chứng thư` : ''] });
+    let cur = null, sl = z(); const T = z();
+    a.forEach(o => {
+      if (o.dot !== cur) { if (cur != null) sub(sl, 'Cộng lô ' + cur, 'sub'); cur = o.dot; sl = z(); rows.push({ kind: 'group', label: `Lô ${o.dot}`, cells: [] }); }
+      add(sl, o); add(T, o);
+      rows.push({ cells: [dVN(o.ngay), o.soCT || '', o.tau || '', o.doiTac || '', o.kho, o.dot, K(o.mt), o.dkGhi, o.dkCT, K(o.bdGhi), o.dkCT != null ? K(o.bdCT) : null, K(o.bdKho), o.chenh == null ? null : K(o.chenh), o.file ? 'Có file chứng thư' : o.dkCT != null ? 'Chưa có file' : 'Chưa có chứng thư'] });
+    });
+    if (cur != null) sub(sl, 'Cộng lô ' + cur, 'sub');
+    if (a.length) sub(T, 'Cộng tất cả', 'total');
+    return Object.assign(base, { title: 'BÁO CÁO THỰC HIỆN ĐƠN HÀNG XUẤT BÁN THEO LÔ', sub: [ky, [BC.dot ? 'Lô ' + BC.dot : 'Mọi lô', BC.kho ? 'Kho ' + BC.kho : 'Mọi kho'].join(' · ')], landscape: true, unit: 'Đơn vị tính: kg',
+      note: 'MT là khối lượng ướt theo phiếu cân; BDMT ghi sổ = MT × độ khô ghi sổ; BDMT chứng thư = MT × độ khô chứng thư (chỉ phiếu đã có chứng thư). Chênh lệch kho = BDMT ghi sổ − BDMT theo độ khô trung bình kho lúc xuất (dương = giao nhiều hơn mức kho ghi).',
+      cols: [{ h: 'Ngày', w: 10, a: 'c' }, { h: 'Số phiếu', w: 11, a: 'c' }, { h: 'Tàu / lô hàng', w: 14, a: 'l' }, { h: 'Khách / đối tác', w: 16, a: 'l' }, { h: 'Kho', w: 8, a: 'c' }, { h: 'Lô', w: 7, a: 'c' }, { h: 'MT (kg)', w: 12, a: 'r', f: 'n0' }, { h: 'Độ khô ghi sổ', w: 9, a: 'r', f: 'n4' }, { h: 'Độ khô chứng thư', w: 9, a: 'r', f: 'n4' }, { h: 'BDMT ghi sổ (kg)', w: 12, a: 'r', f: 'n0' }, { h: 'BDMT chứng thư (kg)', w: 12, a: 'r', f: 'n0' }, { h: 'BDMT theo kho (kg)', w: 12, a: 'r', f: 'n0' }, { h: 'Chênh kho (kg)', w: 11, a: 'r', f: 'n0' }, { h: 'Chứng thư', w: 16, a: 'l' }], rows });
   }
   if (BC.kind === 'dgl') {
     const ym = (BC.to || endOfMonth(prevMonth())).slice(0, 7), den = endOfMonth(ym);
@@ -301,5 +342,7 @@ async function reportExcel(m) {
   else { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([buf])); a.download = name; a.click(); }
   log('XUAT_BAO_CAO', null, `${m.title} (Excel)`); save();
 }
+// Xuất nhanh Excel (kg, theo lô) từ các màn Hao hụt / Xuất bán / Đóng lô, dùng đúng mẫu của mục Gửi báo cáo
+function xuatBaoCaoLo(kind, o) { Object.assign(BC, { kind, from: '', to: '', kho: '', dot: '', ht: '', loai: '' }, o); return reportExcel(reportModel()); }
 // Sổ nhật ký kho – dạng bảng xem trên màn hình (bấm dòng mở phiếu); In / PDF / Excel dùng mẫu báo cáo
 const NKK = { from: '', to: '', kho: '', dot: '', ht: '', kieu: '', q: '', lim: 800 };
