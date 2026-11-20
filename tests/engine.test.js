@@ -10,6 +10,12 @@ test('toNum: dấu phẩy thập phân, nghìn kiểu VN, kiểu EN đầy đủ
   assert.equal(E.toNum('0,4773'), 0.4773); assert.equal(E.toNum('0.4773'), 0.4773);
   assert.equal(E.toNum('1.807,29'), 1807.29); assert.equal(E.toNum('1,807.29'), 1807.29);
   assert.equal(E.toNum('1,234'), 1.234); assert.equal(E.toNum(''), null);
+  // Cờ isKg = true nhận diện định dạng 1-3 chữ số + dấu + 3 chữ số là số nguyên kg
+  assert.equal(E.toNum('25,450', true), 25450);
+  assert.equal(E.toNum('25.450', true), 25450);
+  assert.equal(E.toNum('5,120', true), 5120);
+  assert.equal(E.toNum('25,450', false), 25.45);
+  assert.equal(E.toNum('25.450'), 25.45);
 });
 test('fmt: định dạng Việt Nam, số rất nhỏ về 0', () => {
   assert.equal(E.fmt(1234567.891), '1.234.567,89'); assert.equal(E.fmt(0.47734, 4), '0,4773');

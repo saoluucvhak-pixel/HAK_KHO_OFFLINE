@@ -6,7 +6,7 @@ const ROOT = path.join(__dirname, '..'), R = path.join(ROOT, 'renderer-src');
 const rd = f => fs.readFileSync(f, 'utf8');
 const esc = s => s.replace(/<\/script/gi, '<\\/script');
 
-const xlsx = esc(rd(require.resolve('xlsx/dist/xlsx.full.min.js')));
+// const xlsx = esc(rd(require.resolve('xlsx/dist/xlsx.full.min.js'))); // xlsx support removed
 const exceljs = esc(rd(require.resolve('exceljs/dist/exceljs.min.js')));
 
 // Hướng dẫn sử dụng (Markdown → HTML, nhúng hình)
@@ -25,8 +25,8 @@ const HD = 'window.HUONG_DAN_HTML=' + JSON.stringify(hd).replace(/<\//g, '<\\/')
 
 let html = rd(path.join(R, 'shell.html'));
 const put = (tag, val) => { html = html.split(tag).join(val); };
-put('/*__HUONGDAN__*/', HD); put('/*__EXCELJS__*/', exceljs); put('/*__XLSX__*/', xlsx);
-put('/*__SMARTFILTER__*/', rd(path.join(R, 'smart-filter.js'))); put('/*__ENGINE__*/', rd(path.join(R, 'engine.js'))); put('/*__APP__*/', rd(path.join(R, 'app.js')));
+put('/*__HUONGDAN__*/', HD); put('/*__EXCELJS__*/', exceljs); // put('/*__XLSX__*/', xlsx); // xlsx support removed
+put('/*__SMARTFILTER__*/', rd(path.join(R, 'smart-filter.js'))); put('/*__ENGINE__*/', rd(path.join(R, 'engine.js'))); put('/*__SYNC__*/', rd(path.join(R, 'sync.js'))); put('/*__APP__*/', rd(path.join(R, 'app.js')));
 fs.mkdirSync(path.join(ROOT, 'src', 'renderer'), { recursive: true });
 fs.writeFileSync(path.join(ROOT, 'src', 'renderer', 'index.html'), html);
 console.log('Đã tạo src/renderer/index.html (' + (html.length / 1e6).toFixed(2) + ' MB)');

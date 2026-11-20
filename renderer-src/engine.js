@@ -8,11 +8,13 @@
   const r6 = x => Math.round((x + Number.EPSILON) * 1e6) / 1e6;
   const nz = x => (x == null || isNaN(x) ? 0 : x);
 
-  function toNum(v) {
+  function toNum(v, isKg = false) {
     if (v == null || v === '') return null;
     if (typeof v === 'number') return isFinite(v) ? v : null;
     let s = String(v).trim().replace(/\s/g, '');
     if (!s) return null;
+    // Trường cân xe (kg): "25,450" / "25.450" (1–3 chữ số + dấu + đúng 3 chữ số) là số nguyên kg 25450, không phải 25.45
+    if (isKg && /^\d{1,3}[,.]\d{3}$/.test(s)) return Number(s.replace(/[,.]/, ''));
     // Quy tắc rõ ràng, không đoán: có cả "." và "," → dấu đứng sau là thập phân (1.807,29 / 1,807.29);
     // chỉ một dấu "," hoặc một dấu "." → thập phân (0,4773 = 0.4773; 78,861 = 78.861);
     // nhiều dấu cùng loại → phân cách hàng nghìn (1.234.567 / 1,234,567).
@@ -135,14 +137,21 @@
     let adjBu = new Map(), force = null;
     const run = bqKy => {
     kho = new Map(); stat = new Map(); adjBu = new Map();
-    const K = k => { let L = kho.get(k); if (!L) kho.set(k, L = { kho: k, q: [], debt: 0, debtBD: 0, resid: 0, tamBD: 0, lastDk: null, ym: null, debts: [] }); return L; };
-    const knownDk = L => { let m = 0, b = 0; L.q.forEach(l => { if (!l.tam && l.bd != null) { m += l.mt; b += l.bd; } }); return m > 1e-9 ? b / m : L.lastDk; };
-    const foldResid = L => { const m = L.q.reduce((s, l) => s + l.mt, 0); if (Math.abs(L.resid) > 1e-12 && m > 1e-9) { L.q.forEach(l => { if (l.bd != null) l.bd += L.resid * l.mt / m; }); L.resid = 0; } };
-    const sums = L => L.q.reduce((s, l) => { s.mt += l.mt; s.bd += (l.bd || 0); return s; }, { mt: 0, bd: 0 });
+    const K = k => { let L = kho.get(k); if (!L) kho.set(k, L = { kho: k, q: [], head: 0, debt: 0, debtBD: 0, resid: 0, tamBD: 0, lastDk: null, ym: null, debts: [] }); return L; };
+    // dọn phần đầu hàng đợi đã rút (con trỏ head) – gọi trước các thao tác cần mảng lô liền mạch
+    const norm = L => { if (L.head > 0) { L.q = L.q.slice(L.head); L.head = 0; } L.agg = null; lastSlow = L; };
+    // tổng gộp (MT, BDMT, và phần đã biết độ khô) giữ gia tăng khi nhập / rút lô FIFO; các thao tác khác hủy và tính lại từ đầu, định kỳ tính lại để không tích lũy sai số
+    let lastSlow = null;
+    const aggOf = L => { let a = L.agg; if (!a || a.ops > 2048) { a = L.agg = { mt: 0, bd: 0, km: 0, kb: 0, ops: 0 }; for (let i = L.head; i < L.q.length; i++) { const l = L.q[i]; a.mt += l.mt; a.bd += (l.bd || 0); if (!l.tam && l.bd != null) { a.km += l.mt; a.kb += l.bd; } } } return a; };
+    const knownDk = L => { const a = aggOf(L); return a.km > 1e-9 ? a.kb / a.km : L.lastDk; };
+    const foldResid = L => { let m = 0; for (let i = L.head; i < L.q.length; i++) m += L.q[i].mt; if (Math.abs(L.resid) > 1e-12 && m > 1e-9) { for (let i = L.head; i < L.q.length; i++) { const l = L.q[i]; if (l.bd != null) l.bd += L.resid * l.mt / m; } L.resid = 0; } L.agg = null; };
+    const sums = L => { const a = aggOf(L); return { mt: a.mt, bd: a.bd }; };
     for (const p of act) {
+      if (lastSlow) { lastSlow.agg = null; lastSlow = null; }
       const L = K(p.kho), ym = p.ngay.slice(0, 7), sk = p.kho + '|' + ym;
       if (L.ym !== ym) { L.ym = ym; if (!stat.has(sk)) { const s0 = sums(L); stat.set(sk, { oMT: s0.mt - L.debt, oBD: s0.bd + L.resid - L.debtBD - L.tamBD, iMT: 0, iBD: 0 }); } }
       if (p.hinhThuc === 'DGL') {
+        norm(L);
         // Đánh giá lại: kho được đánh giá → mọi lô giữ BDMT, MT = BDMT ÷ độ khô đánh giá; kho nhà máy nhận chênh lệch → rải MT theo tỷ lệ các lô
         if (p.dglRole === 'MAIN' && p.dglDk > 0) { foldResid(L); L.q.forEach(l => { if (l.bd != null) l.mt = l.bd / p.dglDk; }); L.lastDk = p.dglDk; }
         else if (p.dglRole === 'OFFSET') {
@@ -153,6 +162,7 @@
         continue;
       }
       if (p.canBang) {
+        norm(L);
         const tot = L.q.reduce((s, l) => s + l.mt, 0), dM = (p.loai === 'XK' ? -1 : 1) * nz(p.mt), dB = nz(p.cbBD);
         if (tot > 1e-9 && dM < 0 && -dM > tot + 1e-9) { // giảm MT lớn hơn MT các lô còn lại: lấy hết lô, phần thiếu thành xuất vượt chờ bù
           L.resid += L.q.reduce((x, l) => x + (l.bd || 0), 0); L.debt += -dM - tot; L.q = [];
@@ -182,6 +192,7 @@
           mt = nz(p.mt); bd = effBdmt(p);
         } else { const c = calc(p, thm); mt = c.sMT; bd = p.doKho != null ? c.sBD : null; }
         if (p.nguon === 'DAO' && mt < 0) {
+          norm(L);
           // phiếu đảo của phiếu nhập: rút đúng lô gốc; lô đã xuất hết thì ghi thành phần xuất vượt
           const bAbs = -nz(bd); let rest = -mt, removed = 0; const lot = L.q.find(l => l.id === p.daoCua);
           if (lot) { const take = Math.min(rest, lot.mt), rb = lot.bd != null ? lot.bd * take / lot.mt : 0; removed += rb; if (lot.bd != null) lot.bd -= rb; lot.mt -= take; rest -= take; if (lot.mt <= 1e-9) L.q.splice(L.q.indexOf(lot), 1); }
@@ -200,20 +211,21 @@
           L.resid += inBD - dBD; if (bd != null) bd -= inBD; mt -= pay; L.debt -= pay; L.debtBD -= dBD;
           if (L.debt <= 1e-9) { L.debt = 0; L.debtBD = 0; }
         }
-        if (mt > 1e-9) { L.q.push({ id: p.id, ngay: p.ngay, hinhThuc: p.hinhThuc, dot: p.dot, mt, bd, tam }); if (bd != null && !tam) L.lastDk = bd / mt; const st0 = stat.get(sk); if (st0 && bd != null) { st0.iMT += mt; st0.iBD += tam ? 0 : bd; } }
+        if (mt > 1e-9) { L.q.push({ id: p.id, ngay: p.ngay, hinhThuc: p.hinhThuc, dot: p.dot, mt, bd, tam }); if (L.agg) { const a = L.agg; a.mt += mt; a.bd += (bd || 0); if (!tam && bd != null) { a.km += mt; a.kb += bd; } a.ops++; } if (bd != null && !tam) L.lastDk = bd / mt; const st0 = stat.get(sk); if (st0 && bd != null) { st0.iMT += mt; st0.iBD += tam ? 0 : bd; } }
         continue;
       }
       // phiếu xuất
       const need = nz(p.mt);
-      if (p.nguon === 'DAO' && need < 0) { const b = -nz(effBdmt(p)); if (-need > 1e-9) L.q.unshift({ id: p.id, ngay: p.ngay, hinhThuc: p.hinhThuc, dot: p.dot, mt: -need, bd: b }); else L.resid += b; continue; }
+      if (p.nguon === 'DAO' && need < 0) { norm(L); const b = -nz(effBdmt(p)); if (-need > 1e-9) L.q.unshift({ id: p.id, ngay: p.ngay, hinhThuc: p.hinhThuc, dot: p.dot, mt: -need, bd: b }); else L.resid += b; continue; }
       if (!(need > 0)) { const b0 = nz(effBdmt(p)); if (b0) L.resid -= b0; continue; }
       if (force && force.has(p.id)) { p.bdmt = force.get(p.id); p.doKho = p.bdmt / need; p.bdmtTay = false; p.__buLai = true; }
       { const sT = sums(L), okT = v => v != null && v > 0.05 && v < 0.95, dA = sT.mt > 1e-9 ? (sT.bd + L.resid) / sT.mt : null, dL = sT.mt > 1e-9 ? sT.bd / sT.mt : null;
         const snap = cfg.snapHinhThuc && cfg.snapHinhThuc.includes(p.hinhThuc);
-        tb.set(p.id, { mt: sT.mt, bd: sT.bd, resid: L.resid, dk: okT(dA) ? dA : okT(dL) ? dL : L.lastDk, lots: snap ? L.q.map(l => ({ id: l.id, ngay: l.ngay, hinhThuc: l.hinhThuc, mt: l.mt, bd: l.bd, tam: !!l.tam })) : null }); }
+        tb.set(p.id, { mt: sT.mt, bd: sT.bd, resid: L.resid, dk: okT(dA) ? dA : okT(dL) ? dL : L.lastDk, lots: snap ? L.q.slice(L.head).map(l => ({ id: l.id, ngay: l.ngay, hinhThuc: l.hinhThuc, mt: l.mt, bd: l.bd, tam: !!l.tam })) : null }); }
       let rem = need, bdSum = 0; const lots = [];
       const bqMode = !p.__buLai && (p.doKhoTheo === 'BQ_TT' || p.doKhoTheo === 'BQ_KY');
       if (bqMode) {
+        norm(L);
         // bình quân: lấy đều theo tỷ lệ từ mọi lô còn tồn
         // bình quân = (BDMT lô + BDMT dư) ÷ MT; nếu phần dư làm độ khô vô lý (≤ 0 hoặc ≥ 1) thì chỉ lấy bình quân các lô, giữ phần dư riêng
         const sL = sums(L), okDk = v => v != null && v > 0.05 && v < 0.95;
@@ -241,13 +253,14 @@
         continue;
       }
       let unk = false, tamIds = [];
-      while (rem > 1e-9 && L.q.length) {
-        const lot = L.q[0], take = Math.min(rem, lot.mt), dk = lot.bd != null ? lot.bd / lot.mt : null;
+      while (rem > 1e-9 && L.head < L.q.length) {
+        const lot = L.q[L.head], take = Math.min(rem, lot.mt), dk = lot.bd != null ? lot.bd / lot.mt : null, ag = L.agg, mt0 = lot.mt, bd0 = lot.bd || 0;
         if (dk == null) unk = true; if (lot.tam) tamIds.push(lot.id);
         lots.push({ id: lot.id, ngay: lot.ngay, hinhThuc: lot.hinhThuc, mt: take, dk, tam: !!lot.tam });
         if (dk != null) { bdSum += take * dk; lot.bd -= take * dk; }
         lot.mt -= take; rem -= take;
-        if (lot.mt <= 1e-9) L.q.shift();
+        if (ag) { const dM = lot.mt - mt0, dB = (lot.bd || 0) - bd0, kn = !lot.tam && lot.bd != null; ag.mt += dM; ag.bd += dB; if (kn) { ag.km += dM; ag.kb += dB; } ag.ops++; if (lot.mt <= 1e-9) { ag.mt -= lot.mt; ag.bd -= (lot.bd || 0); if (kn) { ag.km -= lot.mt; ag.kb -= lot.bd; } } }
+        if (lot.mt <= 1e-9) L.head++;
       }
       let fallback = null;
       if (rem > 1e-9) fallback = lots.length && lots[lots.length - 1].dk != null ? lots[lots.length - 1].dk : L.lastDk;
@@ -266,6 +279,7 @@
         meta.set(p.id, { mode: p.__buLai ? p.doKhoTheo : 'TAY', buLai: !!p.__buLai, dk: p.doKho, lots, thieu: rem > 1e-9 ? rem : 0, fallback, tam: tamIds, chenhLo: B - dAdd - bdSum, dResid: bdSum + dAdd - B, dkLo: knownDk(L) });
       }
     }
+    kho.forEach(L => { if (L.head > 0) { L.q = L.q.slice(L.head); L.head = 0; } });
     };
     run(null);
     let bqM = null;
@@ -866,12 +880,12 @@
         const r = rows[i], g = f => (map[f] == null ? null : r[map[f]]);
         const first = norm(r.find(v => v != null && v !== '') || '');
         if (/^tổng cộng|^tổng số|^cộng$/.test(first)) break;
-        const so = g('soPhieu'), kl = toNum(g('kl'));
+        const so = g('soPhieu'), kl = toNum(g('kl'), true);
         if ((so == null || so === '') && kl == null) continue;
         const d1 = parseDT(g('ngay1'), g('gio1')), d2 = parseDT(g('ngay2'), g('gio2'));
         const t = {
           soPhieu: String(so == null ? '' : so).trim(), ngay1: d1.iso, gio1: d1.time, ngay2: d2.iso, gio2: d2.time,
-          bienSo: g('bienSo') == null ? '' : String(g('bienSo')).trim(), can1: toNum(g('can1')), can2: toNum(g('can2')), kl,
+          bienSo: g('bienSo') == null ? '' : String(g('bienSo')).trim(), can1: toNum(g('can1'), true), can2: toNum(g('can2'), true), kl,
           kieuCan: g('kieuCan') == null ? '' : String(g('kieuCan')).trim(), loaiHang: g('loaiHang') == null ? '' : String(g('loaiHang')).trim(),
           khachHang: g('khachHang') == null ? '' : String(g('khachHang')).trim(), nguonGoc: g('nguonGoc') == null ? '' : String(g('nguonGoc')).trim(),
           khoHang: g('khoHang') == null ? '' : String(g('khoHang')).trim(), ghiChu: g('ghiChu') == null ? '' : String(g('ghiChu')).trim(),
@@ -909,14 +923,15 @@
   // map[nhom] = { loai: 'TT'|'SX'|'XK'|'CHUYEN'|'', hinhThuc, kho, khoDen, dot, doKho }
   function applyCanImport(st, rows, map, opts) {
     const tram = code(opts.tram), basis = opts.dateBasis === '2' ? '2' : '1';
-    const have = new Map(st.canXe.map(t => [`${t.tram}|${t.soPhieu}`, t]));
+    const soK = v => String(v == null ? '' : v).trim(); // bỏ khoảng trắng thừa của số phiếu cân trong khóa trùng
+    const have = new Map(st.canXe.map(t => [`${t.tram}|${soK(t.soPhieu)}`, t]));
     const res = { added: 0, dup: [], changed: [], ignored: 0, phieuNew: [], phieuUpd: new Set() };
     const touched = new Set();
     let seq = 0;
     const mk = p => `${p}-${Date.now().toString(36)}-${(seq++).toString(36)}${Math.random().toString(36).slice(2, 5)}`;
     for (const r of rows) {
-      const key = `${tram}|${r.soPhieu}`, ex = have.get(key);
-      const force = ex && opts.forceAdd && opts.forceAdd.has(String(r.soPhieu));
+      const key = `${tram}|${soK(r.soPhieu)}`, ex = have.get(key);
+      const force = ex && opts.forceAdd && opts.forceAdd.has(soK(r.soPhieu));
       if (ex && !force) { (Math.abs(ex.kl - r.kl) < 0.5 ? res.dup : res.changed).push({ old: ex, now: r }); continue; }
       const ngay = opts.dateFixed || (basis === '2' ? (r.ngay2 || r.ngay1) : (r.ngay1 || r.ngay2)); // ngày ghi sổ: cân 1 / cân 2 / ngày tự chọn
       const t = Object.assign({}, r, { id: mk('CAN'), tram, ngay, phieuIds: [], importedAt: opts.at || '' });
