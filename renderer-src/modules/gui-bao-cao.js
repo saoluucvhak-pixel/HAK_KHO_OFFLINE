@@ -20,7 +20,8 @@ function gbcCfg() {
     if (c.map && Object.prototype.hasOwnProperty.call(c.map, k.ma)) { map[k.ma] = c.map[k.ma]; return; }
     map[k.ma] = k.vaiTro === 'NHA_MAY' ? nhaMay : /^TS$|TIEN.?SA/i.test(k.ma) ? 'tienSa' : /^CANG_DQ$/i.test(k.ma) ? 'dungQuat' : '';
   });
-  return { url: c.url || '', donVi, map };
+  const webChinhXac = c.webChinhXac !== undefined ? !!c.webChinhXac : true; // Mặc định true: Web App đã nâng cấp tiếp nhận candoiBDMTThucTe khớp 100%
+  return { url: c.url || '', donVi, map, webChinhXac };
 }
 function gbcTinh(ngay, map) {
   const thm = E.thMap(S.tieuHao), cot = {}, tonDau = {}, r = { nhapGo: 0, muonRa: 0, muonVao: 0, soPhieu: 0 };
@@ -83,14 +84,14 @@ function gbcLink(cf, ngay, v) {
   GBC_COT.forEach(([k]) => { if (k && v.dung.has(k)) { q.set(k + 'MT', v.cot[k].mt); q.set(k + 'BDMT', v.cot[k].bd); } });
   q.set('nhapGo', v.nhapGo); q.set('muonTra', v.muonTra); q.set('dieuChinh', v.dieuChinh); q.set('tonDauNgayApp', v.tonDauNgay); q.set('soPhieuApp', v.soPhieu);
   if (v.vetBai) { q.set('kiemKeVetBai', '1'); q.set('thoiDiemVetBai', v.vetBai.ngay); q.set('klUocTinhConLai', v.vetBai.mt); q.set('chenhLechVetBai', v.vetBai.clMt); if (v.vetBai.lo && v.vetBai.lo.length) q.set('loVetBaiApp', v.vetBai.lo.join(', ')); }
-  if (v.candoi) { q.set('candoiCo', '1'); q.set('candoiKho', v.candoi.kho); q.set('candoiDoAm', v.candoi.doAmGui); q.set('candoiMTThucTe', v.candoi.mtThucTeGui); q.set('candoiGhiChuApp', v.candoi.ghiChu); }
+  if (v.candoi) { q.set('candoiCo', '1'); q.set('candoiKho', v.candoi.kho); q.set('candoiDoAm', v.candoi.doAmGui); q.set('candoiMTThucTe', v.candoi.mtThucTeGui); q.set('candoiBDMTThucTe', v.candoi.bdThucTe); q.set('candoiGhiChuApp', v.candoi.ghiChu); }
   if (appInfo && appInfo.version) q.set('phienBanApp', appInfo.version);
   return cf.url.replace(/[?#].*$/, '') + '?' + q.toString();
 }
 // ---- Lưu lại từng lần mở gửi: đúng số liệu đã điền sang Web App, để đối chiếu / tra cứu sau này ----
-const GBC_NHAN = { nhapGo: 'Nhập gỗ keo', muonTra: 'Mượn / trả', dieuChinh: 'Điều chỉnh KL', tonDauNgayApp: 'Tồn đầu ngày (phần mềm)', soPhieuApp: 'Số phiếu trong ngày', kiemKeVetBai: 'Kiểm kê vét bãi', thoiDiemVetBai: 'Thời điểm vét bãi', klUocTinhConLai: 'KL ước tính còn lại', chenhLechVetBai: 'Chênh lệch vét bãi', candoiCo: 'Cân đối BDMT xuất hàng', candoiKho: 'Kho cân đối', candoiDoAm: 'Độ ẩm cân đối (%)', candoiMTThucTe: 'KL thực tế xuất', candoiGhiChuApp: 'Ghi chú cân đối' };
+const GBC_NHAN = { nhapGo: 'Nhập gỗ keo', muonTra: 'Mượn / trả', dieuChinh: 'Điều chỉnh KL', tonDauNgayApp: 'Tồn đầu ngày (phần mềm)', soPhieuApp: 'Số phiếu trong ngày', kiemKeVetBai: 'Kiểm kê vét bãi', thoiDiemVetBai: 'Thời điểm vét bãi', klUocTinhConLai: 'KL ước tính còn lại', chenhLechVetBai: 'Chênh lệch vét bãi', loVetBaiApp: 'Lô vét bãi', candoiCo: 'Cân đối BDMT xuất hàng', candoiKho: 'Kho cân đối', candoiDoAm: 'Độ ẩm cân đối (%)', candoiMTThucTe: 'KL thực tế xuất MT', candoiBDMTThucTe: 'KL thực tế xuất BDMT', candoiGhiChuApp: 'Ghi chú cân đối', phienBanApp: 'Phiên bản App' };
 const gbcNhan = k => { const m = k.match(/^(\w+?)(MT|BDMT)$/); if (m) { const c = GBC_COT.find(x => x[0] === m[1]); return (c ? c[1] : m[1]) + ' – ' + m[2]; } return GBC_NHAN[k] || k; };
-function gbcThamSo(cf, ngay, v) { const o = {}; new URL(gbcLink(cf, ngay, v)).searchParams.forEach((val, k) => { if (!['nguon', 'phienBanApp', 'donVi', 'ngayTonKho'].includes(k)) o[k] = val; }); return o; }
+function gbcThamSo(cf, ngay, v) { const o = {}; new URL(gbcLink(cf, ngay, v), 'https://script.google.com').searchParams.forEach((val, k) => { if (!['nguon', 'phienBanApp', 'donVi', 'ngayTonKho'].includes(k)) o[k] = val; }); return o; }
 const gbcLichSu = () => ((S.company && S.company.dongBo && S.company.dongBo.lichSuGui) || []);
 const gbcLanTruoc = (ngay, donVi) => gbcLichSu().filter(x => x.ngay === ngay && x.donVi === donVi);
 function gbcKhac(a, b) { // các mục khác nhau giữa 2 bộ số liệu đã / sẽ gửi
@@ -104,11 +105,13 @@ function gbcXemLan(r) {
   modal(`Số liệu đã điền sang Web App – ngày ${dVN(r.ngay)} · lần ${r.lan}`, `<p class="muted">${esc(r.donVi)} · mở lúc ${esc(r.luc)}${r.phienBan ? ' · phần mềm bản ' + esc(r.phienBan) : ''}${r.daLuu ? ' · <b>đã xác nhận lưu trên Web App lúc ' + esc(r.daLuu) + '</b>' : ' · chưa xác nhận đã bấm Lưu trên Web App'}</p><table class="g compact"><thead><tr><th>Mục</th><th class="num">Giá trị đã điền</th></tr></thead><tbody>${rows}</tbody></table>`, [{ label: 'Đóng', cls: 'pri' }]);
 }
 // Cảnh báo độ vênh khi gửi: Web App làm tròn độ ẩm / MT thực tế 2 chữ số rồi tự tính lại BDMT thực tế → lệch so với phần mềm.
-// Tắt khi Web App đã cập nhật bản vá (Cài đặt gửi báo cáo → "Web App đã vá làm tròn"). Xem docs/WEBAPP_DONG_BO.md.
+// Tắt khi Web App đã cập nhật bản vá (Cài đặt gửi báo cáo → "Web App đã vá làm tròn", mặc định bật). Xem docs/WEBAPP_DONG_BO.md.
 function gbcVenhHtml(v, cf) {
-  const c = v.candoi; if (!c || !c.venh || (S.company && S.company.dongBo && S.company.dongBo.webChinhXac)) return '';
+  const c = v.candoi;
+  const cx = cf && cf.webChinhXac !== undefined ? cf.webChinhXac : ((S.company && S.company.dongBo && S.company.dongBo.webChinhXac !== undefined) ? S.company.dongBo.webChinhXac : true);
+  if (!c || !c.venh || cx) return '';
   const kg = Math.round(c.venh.venh * 1000); if (Math.abs(kg) < 5) return '';
-  return `<div class="msg warn"><b>Độ vênh khi gửi (${esc(c.kho)}):</b> Web App làm tròn độ ẩm cân đối (${f4(c.doAmGui)}% → ${f2(c.doAm)}%) rồi tự tính lại BDMT thực tế = <b>${f2(c.venh.bdWeb)}</b> thay vì <b>${f2(c.bdThucTe)}</b> của phần mềm → <b>${kg > 0 ? '+' : '−'}${Math.abs(kg).toLocaleString('vi-VN')} kg khô</b>. Số cân đối trong sheet CanDoiBDMT sẽ không khớp báo cáo xuất bán của phần mềm cho tới khi Web App được cập nhật bản vá làm tròn (xem <code>docs/WEBAPP_DONG_BO.md</code>); cập nhật xong thì bật "Web App đã vá làm tròn" ở Cài đặt gửi báo cáo để tắt cảnh báo này.</div>`;
+  return `<div class="msg warn"><b>Độ vênh khi gửi (${esc(c.kho)}):</b> Web App cũ làm tròn độ ẩm cân đối (${f4(c.doAmGui)}% → ${f2(c.doAm)}%) rồi tự tính lại BDMT thực tế = <b>${f2(c.venh.bdWeb)}</b> thay vì <b>${f2(c.bdThucTe)}</b> của phần mềm → <b>${kg > 0 ? '+' : '−'}${Math.abs(kg).toLocaleString('vi-VN')} kg khô</b>. Với Web App đã nâng cấp nhận trực tiếp candoiBDMTThucTe, số liệu sẽ khớp 100% từng kg khô; hãy bật "Web App đã vá làm tròn" ở Cài đặt gửi báo cáo để tắt cảnh báo này.</div>`;
 }
 function gbcCaiDatHtml() {
   const cf = gbcCfg();
@@ -118,7 +121,7 @@ function gbcCaiDatHtml() {
         <div class="full muted">Lấy trong Apps Script: Triển khai → Quản lý triển khai → sao chép URL ứng dụng web (kết thúc bằng /exec).</div>
         <label for="gb_dv">Đơn vị báo cáo</label><select id="gb_dv">${GBC_DONVI.map(d => `<option ${d === cf.donVi ? 'selected' : ''}>${esc(d)}</option>`).join('')}</select>
         ${(S.danhMuc.kho || []).map(k => `<label>Kho ${esc(k.ma)}</label><select data-gbk="${esc(k.ma)}">${GBC_COT.map(([c, t]) => `<option value="${c}" ${cf.map[k.ma] === c ? 'selected' : ''}>${t}</option>`).join('')}</select>`).join('')}
-        <label for="gb_cx">Web App đã vá làm tròn</label><div><label><input type="checkbox" id="gb_cx" ${(S.company && S.company.dongBo && S.company.dongBo.webChinhXac) ? 'checked' : ''}> Web App nhận độ ẩm / MT thực tế đủ độ chính xác (tắt cảnh báo độ vênh BDMT khi gửi)</label></div>
+        <label for="gb_cx">Web App đã vá làm tròn</label><div><label><input type="checkbox" id="gb_cx" ${cf.webChinhXac ? 'checked' : ''}> Web App nhận trực tiếp BDMT thực tế và độ ẩm đủ độ chính xác (mặc định bật khớp 100%; tắt nếu Web App chưa nâng cấp để theo dõi cảnh báo vênh)</label></div>
         <div class="full"><button class="btn sm" id="gb_luu">Lưu cài đặt</button></div>
       </div></details></div>`;
 }
@@ -159,7 +162,7 @@ VIEWS['gui-bao-cao'] = {
       <h3 style="margin:16px 0 6px">Cân đối BDMT xuất hàng</h3>
       ${v.candoi ? `<table class="tbl"><tbody>
         ${row('Kho xuất hàng cần cân đối', null, null, esc(v.candoi.kho) + ` – ${v.candoi.n} phiếu xuất bán trong ngày`)}
-        ${row('Khối lượng thực tế', v.candoi.mtThucTe, v.candoi.bdThucTe, 'Tổng phiếu xuất bán (XB) trong ngày')}
+        ${row('Khối lượng thực tế', v.candoi.mtThucTe, v.candoi.bdThucTe, 'Tổng phiếu xuất bán (XB) trong ngày – Web App nhận trực tiếp candoiBDMTThucTe khớp 100%')}
         <tr><td>Độ ẩm cân đối (%)</td><td class="num">${f2(v.candoi.doAm)}</td><td></td><td class="muted" style="font-size:12.5px">= 100% − độ khô xuất bán (${f4(v.candoi.bdThucTe / v.candoi.mtThucTe)})</td></tr>
         <tr><td>Điều chỉnh MT / BDMT</td><td class="num">0,00</td><td class="num">0,00</td><td class="muted" style="font-size:12.5px">Đã tất toán trong phần mềm – Web App không tính lại. ${v.candoi.tatToan.length ? 'Phiếu tất toán: ' + esc(v.candoi.tatToan.map(p => p.soCT || p.hinhThuc).join(', ')) : 'Ngày này không có phiếu CDXB/KQL tại kho xuất hàng.'}</td></tr>
         </tbody></table>${v.xbKhoKhac.length ? `<div class="msg warn">Ngày này còn xuất bán ở ${esc(v.xbKhoKhac.map(k => k === 'tienSa' ? 'Kho Tiên Sa' : 'Kho Dung Quất').join(', '))} – Web App mỗi lần chỉ cân đối 1 kho, kho còn lại nhập tay trên Web App.</div>` : ''}`

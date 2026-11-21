@@ -31,3 +31,61 @@ test('gbcVenhWeb: không vênh khi số tròn; vênh tỉ lệ với MT', () => 
   const a = E.gbcVenhWeb(1000, 465.43, 2), b = E.gbcVenhWeb(3000, 1396.29, 2); assert.ok(Math.abs(b.venh) > Math.abs(a.venh));
   assert.equal(Math.round(E.gbcVenhWeb(3000, 1396.29, 2).venh * 1000), -90); assert.ok(Math.abs(E.gbcVenhWeb(3000, 1396.29, 6).venh) < 1e-6, 'làm tròn 6 số thì hết vênh');
 });
+
+const mkFull = (ph, S_company) => {
+  const S = {
+    company: S_company || { tat: 'HAK', dongBo: { url: 'https://script.google.com/macros/s/xyz/exec', donVi: 'HAK (Bà Nà)' } },
+    tieuHao: [{ thang: '112026', dot: 'L1', tyLe: 0.02 }],
+    danhMuc: {
+      kho: [{ ma: 'HAKDN', vaiTro: 'NHA_MAY' }, { ma: 'TS', vaiTro: 'XUAT_HANG' }],
+      lo: [{ ma: 'L-VET', kiemKe: { ngay: '2026-11-15', rows: [{ kho: 'HAKDN', dk: 0.47, bd: 47, sbd: 40 }] } }]
+    }
+  };
+  const list = E.resolve(ph, S.tieuHao, {}).list;
+  const appInfo = { version: '3.2.0' };
+  const company = () => S.company;
+  const esc = s => String(s);
+  const f2 = v => String(v);
+  const f4 = v => String(v);
+  const fn = new Function('E', 'S', 'RP', 'nhomHT', 'appInfo', 'company', 'esc', 'f2', 'f4',
+    src.slice(A, src.indexOf('function gbcCaiDatBind')) + '; return { gbcTinh, GBC_COT, gbcCfg, gbcLink, gbcVenhHtml };');
+  return fn(E, S, () => list, ma => nhom[ma], appInfo, company, esc, f2, f4);
+};
+
+test('gbcLink gửi đầy đủ tham số: candoiBDMTThucTe, candoiDoAm, candoiMTThucTe, loVetBaiApp, tonDauNgayApp, soPhieuApp, phienBanApp', () => {
+  const env = mkFull(base(3000, 0.46543));
+  const cf = env.gbcCfg();
+  const v = env.gbcTinh('2026-11-15', cf.map);
+  const link = env.gbcLink(cf, '2026-11-15', v);
+  const u = new URL(link);
+  assert.equal(u.searchParams.get('nguon'), 'app_kho');
+  assert.equal(u.searchParams.get('donVi'), 'HAK (Bà Nà)');
+  assert.equal(u.searchParams.get('ngayTonKho'), '2026-11-15');
+  assert.equal(u.searchParams.get('candoiCo'), '1');
+  assert.equal(u.searchParams.get('candoiKho'), 'Kho Tiên Sa');
+  assert.equal(u.searchParams.get('candoiBDMTThucTe'), String(v.candoi.bdThucTe));
+  assert.equal(u.searchParams.get('candoiDoAm'), String(v.candoi.doAmGui));
+  assert.equal(u.searchParams.get('candoiMTThucTe'), String(v.candoi.mtThucTeGui));
+  assert.equal(u.searchParams.get('tonDauNgayApp'), String(v.tonDauNgay));
+  assert.equal(u.searchParams.get('soPhieuApp'), String(v.soPhieu));
+  assert.equal(u.searchParams.get('phienBanApp'), '3.2.0');
+  assert.equal(u.searchParams.get('kiemKeVetBai'), '1');
+  assert.equal(u.searchParams.get('loVetBaiApp'), 'L-VET');
+});
+
+test('webChinhXac: mặc định true không cảnh báo vênh giả; tắt đi (false) mới hiện cảnh báo vênh', () => {
+  // Mặc định: webChinhXac = true
+  const envDefault = mkFull(base(3000, 0.46543));
+  const cfDef = envDefault.gbcCfg();
+  assert.equal(cfDef.webChinhXac, true, 'mặc định webChinhXac phải là true');
+  const v = envDefault.gbcTinh('2026-11-15', cfDef.map);
+  assert.equal(envDefault.gbcVenhHtml(v, cfDef), '', 'mặc định không hiện cảnh báo vênh');
+
+  // Khi người dùng tắt webChinhXac (Web App cũ)
+  const envOld = mkFull(base(3000, 0.46543), { tat: 'HAK', dongBo: { url: 'https://script.google.com/macros/s/xyz/exec', donVi: 'HAK (Bà Nà)', webChinhXac: false } });
+  const cfOld = envOld.gbcCfg();
+  assert.equal(cfOld.webChinhXac, false);
+  const warn = envOld.gbcVenhHtml(v, cfOld);
+  assert.ok(warn.includes('Độ vênh khi gửi'), 'phải có cảnh báo khi webChinhXac = false');
+  assert.ok(warn.includes('kg khô'), 'cảnh báo phải nêu rõ số kg khô');
+});

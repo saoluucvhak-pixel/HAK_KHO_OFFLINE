@@ -12,6 +12,10 @@
 - **Chuẩn hóa phân tích số (`E.toNum(v, isKg)`)**: nhận diện số nguyên kg có dấu chấm/phẩy phân cách hàng nghìn (`25,450` / `25.450` → `25450`) khi đọc phiếu cân xe.
 - **Tách mô-đun đồng bộ (`renderer-src/sync.js`)**: đóng gói `syncChenhLech`, `syncCanDoiXB`, `syncDieuChinh`, `tonMTNgay`, `kiemXuatVuot` theo chuẩn Universal Module kèm bộ kiểm thử độc lập `tests/sync.test.js`.
 - **Kiểm soát trạm cân khi nhập phiếu cân**: bắt buộc chọn trạm cân trước khi bấm "Nhập vào kho" và chuẩn hóa `trim()` mã số phiếu cân.
+- **Đồng bộ và gửi báo cáo tồn ngày lên Web App**:
+  - Gửi kèm tham số `candoiBDMTThucTe` (khối lượng BDMT thực tế xuất bán) sang Web App, giúp Web App nhận trực tiếp số BDMT không phải tính lại qua độ ẩm làm tròn, đảm bảo khớp 100% từng kg khô.
+  - Đảm bảo `gbcLink` gửi đầy đủ: `candoiBDMTThucTe`, `candoiDoAm`, `candoiMTThucTe`, `loVetBaiApp`, `tonDauNgayApp`, `soPhieuApp`, `phienBanApp`.
+  - Mặc định bật `webChinhXac` (Web App đã nâng cấp tiếp nhận BDMT thực tế và độ ẩm chính xác cao), triệt tiêu cảnh báo vênh giả khi gửi báo cáo; hỗ trợ tùy chọn trong Cài đặt gửi báo cáo nếu Web App chưa nâng cấp.
 
 ## 3.1.79
 - Thêm đối chiếu nghiệm thu theo kho, lô, ngày và xuất Excel cùng danh sách chứng từ.
