@@ -11,4 +11,5 @@ jobs:
       - run: npm test
       - run: npm run dist
       - uses: actions/upload-artifact@v4
-        with: { name: ban-cai, path: dist/*.exe }
+        continue-on-error: true
+        with: { name: ban-cai, path: dist/*.exe, retention-days: 2 }
