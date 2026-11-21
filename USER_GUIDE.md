@@ -9,7 +9,7 @@ Phần mềm Kho dăm keo HAK chạy offline trên Windows 10/11 64-bit. Phần 
 | Cài lần đầu / nâng cấp | Chạy file Setup → chọn thư mục → Install. Nếu Windows báo "Windows protected your PC", bấm **More info → Run anyway**. Cài đè lên bản cũ thì **dữ liệu giữ nguyên** |
 | Nơi lưu dữ liệu | `%APPDATA%\kho-dam-keo-hak\DuLieu\kho.sqlite`. Mở nhanh ở **Cài đặt & sao lưu → Mở thư mục dữ liệu** |
 | Lưu | Phần mềm tự lưu sau mỗi thao tác. Chân menu trái hiện "Đã lưu lúc …" và ngày khóa sổ (nếu có) |
-| Sao lưu tự động | Mỗi ngày một bản (theo giờ máy), giữ 60 bản; ngoài ra giữ riêng một **bản chốt cho từng năm** (`kho-nam-YYYY`, ghi đè bằng bản mới nhất của năm, không bao giờ tự xóa). Mỗi bản vừa tạo được mở thử để chắc chắn đọc được. Khôi phục ở **Cài đặt & sao lưu → Bản sao lưu tự động** |
+| Sao lưu tự động | Mỗi ngày một bản (theo giờ máy), giữ 60 bản. Mỗi bản vừa tạo được mở thử để chắc chắn đọc được. Khôi phục ở **Cài đặt & sao lưu → Bản sao lưu tự động** |
 | Sao lưu thủ công | **Ctrl+B**, hoặc **Cài đặt & sao lưu → Sao lưu ra file (.json)**. Nên làm trước mỗi lần nâng cấp, mở lại lô hay dọn dữ liệu |
 | Chuyển sang máy khác | Máy cũ: **Sao lưu ra file (.json)**. Máy mới: **Khôi phục từ file** |
 
@@ -99,8 +99,6 @@ Mỗi ngày, xuất file **báo cáo xe đã cân** từ phần mềm của 2 tr
    - **Ghi vào**: nhập kho, nhập sản xuất (gỗ keo), xuất kho, trung chuyển (xuất → nhập), hoặc không ghi.
    - **Hình thức**, **Kho**, **kho đến** (nếu trung chuyển), **Lô**.
 6. Bấm **Nhập vào kho**. Lựa chọn được nhớ cho lần sau.
-
-**Số phiếu cân trùng:** nếu trạm cân dùng lại số phiếu (VD phiếu xuất), hộp thoại báo trùng cho chọn **Thay phiếu cũ**, **Nhập thêm** (đánh dấu cảnh báo) hoặc **Đổi số phiếu** – thêm hậu tố phía sau (VD 12345 → 12345-B, trùng nữa thì -B2…). Tích các dòng cần đổi, nhập hậu tố rồi bấm Nhập; số gốc được ghi trong Nhật ký. Phiếu cân **đã nhập** cũng đổi số được: ở màn **Phiếu cân** bấm **Đổi số** cạnh số phiếu, sửa số (gợi ý sẵn hậu tố -B) rồi bấm Đổi số phiếu; không được trùng số phiếu khác của cùng trạm, và chỉ đổi mã tra cứu chứ không đổi số lượng. Kỳ đã khóa sổ hoặc lô đã đóng thì phải ghi lý do. Danh sách lọc được theo trạm, kiểu cân, ngày, cảnh báo và **lần nhập** (thời điểm nhập file; mới nhất trước) – chọn một lần nhập rồi tích chọn tất cả để xóa hoặc đổi số đúng các phiếu của lần đó. Muốn đổi nhiều phiếu một lần: tích chọn các phiếu trong danh sách rồi bấm **Thêm hậu tố cho … phiếu đã chọn**, nhập hậu tố (xem trước số mới ngay khi gõ). Nhập lại file cân cũ sau khi đã đổi số thì phần mềm nhận ra các dòng đã nhập (theo số gốc, biển số, KL) và bỏ qua, không nhập đôi.
 
 | Tình huống | Cách xử lý |
 | --- | --- |
@@ -327,8 +325,6 @@ Kho đang tồn BDMT âm thì không làm được; xử lý tồn âm trước.
 
 Sau khi kiểm tra tồn kho, bù trừ mượn và in báo cáo: **Cân đối kho định kỳ → Khóa sổ đến hết tháng …**. Từ đó, phiếu có ngày ≤ ngày khóa chỉ xem được: không thêm / sửa / xóa phiếu, không nhập phiếu cân, không chốt kho, không bù trừ, không kiểm kê vào kỳ đã khóa. Cần sửa thì bấm **Mở khóa…**, ghi lý do (bắt buộc) và chọn ngày khóa mới. Mọi lần khóa / mở đều ghi nhật ký.
 
-Khi khóa, phần mềm **cố định độ khô** của các phiếu tự tính trong kỳ (xuất FIFO / bình quân, nhập lấy theo độ khô xuất, nhập sản xuất lấy bình quân tháng) theo số đang tính, nên phiếu lùi ngày hay hàng về bù sau này không làm đổi số liệu kỳ đã khóa. Mở khóa thì các phiếu sau ngày khóa mới trở lại tự tính.
-
 ### Kiểm kê và đóng lô
 
 1. **Kiểm kê & đóng lô**, chọn lô.
@@ -379,12 +375,11 @@ Khi dữ liệu nhiều lên, chuyển các lô đã đóng ra **tệp lưu tr�
 4. **Cài đặt & sao lưu → Lưu trữ theo lô / năm**:
    - **Xem**: mở tệp lưu trữ ở chế độ chỉ xem (dải vàng trên cùng), dùng mọi màn hình, báo cáo, xuất Excel; bấm **Thoát xem lưu trữ** để quay lại.
    - **Khôi phục lô**: đưa phiếu của lô trở lại dữ liệu đang dùng (lô vẫn đã đóng; muốn sửa thì Mở lại lô). Tệp cũ được giữ một bản trong `LuuTru\da_khoi_phuc`.
-   - **Lưu trữ cả năm …**: lần lượt lưu trữ mọi lô đã đóng trong năm chưa lưu trữ rồi tự gộp thành tệp năm; gặp lô không tách được thì dừng và báo lý do, các lô đã tách vẫn giữ.
    - **Gộp các tệp lô năm …**: gộp các tệp lô cùng năm (theo ngày đóng lô) thành `LuuTru_<tên tắt>_<năm>.sqlite`; tệp lô gốc chuyển vào `LuuTru\da_gop`.
 
 Ví dụ thử trên dữ liệu HAK: lưu trữ lô 12026 chuyển 1.046 phiếu sang tệp lưu trữ, dữ liệu đang dùng còn 89 phiếu; tồn theo sổ 574,00 BDMT, Đối soát nhanh và sổ mượn (QS 20.510,52, QC −293,64, ĐH 280,79) giữ nguyên.
 
-> Riêng **Báo cáo → So sánh nhiều năm** gồm cả số theo tháng của lô đã lưu trữ (xem mục dưới). Màn hình báo cáo theo kỳ (Nhập – xuất theo kho, Sổ nhật ký, Báo cáo in…) chỉ có số liệu đang dùng; kỳ thuộc lô đã lưu trữ xem bằng **Xem** tệp lưu trữ. **Sao lưu ra file (.json) không gồm tệp lưu trữ** – khi chuyển máy, chép cả thư mục `LuuTru` trong thư mục dữ liệu.
+> Màn hình báo cáo theo kỳ (Nhập – xuất theo kho, Sổ nhật ký, Báo cáo in…) chỉ có số liệu đang dùng; kỳ thuộc lô đã lưu trữ xem bằng **Xem** tệp lưu trữ. **Sao lưu ra file (.json) không gồm tệp lưu trữ** – khi chuyển máy, chép cả thư mục `LuuTru` trong thư mục dữ liệu.
 
 ## 11. Tra cứu và báo cáo
 
@@ -396,7 +391,6 @@ Ví dụ thử trên dữ liệu HAK: lưu trữ lô 12026 chuyển 1.046 phiế
 | Tra cứu nhiều cấp | Chọn thứ tự (Kho → Lô → Hình thức…), bấm dòng để đào sâu đến từng phiếu. Dùng để tìm nguồn gốc tồn âm, chênh lệch |
 | Sổ nhật ký kho | Mọi phiếu đã ghi sổ theo thứ tự ngày với **tồn BDMT lũy kế**; lọc kỳ, kho, lô, hình thức; bấm dòng mở phiếu |
 | Thống kê độ khô | So sánh độ khô nhập và xuất bán (chứng thư) theo tháng / quý / năm: bình quân gia quyền, thấp – cao nhất, chênh, diễn giải tự động, biểu đồ |
-| So sánh nhiều năm | So sánh các năm với nhau. **Chỉ số chính theo năm**: nhập, xuất, **độ khô nhập / xuất bình quân**, chênh độ khô, **hao hụt bãi** (kết quả kiểm kê lô) và **hao hụt vận chuyển** (phiếu HH), kèm tỷ lệ hao hụt % so với nhập từ ngoài. Bảng và biểu đồ theo từng chỉ tiêu, chia **theo tháng hoặc theo 4 mùa** (xuân T1–3, hạ T4–6, thu T7–9, đông T10–12); bảng **So sánh theo mùa** cho thấy độ khô nhập / xuất và tỷ lệ hao hụt từng mùa giữa các năm. Lọc theo kho, khoảng tháng, chọn năm; ô **Chỉ tháng có số ở mọi năm** để so cùng kỳ. Hao hụt bãi tính vào tháng kiểm kê lô nên theo mùa chỉ để tham khảo. Các bảng có cột **Bình quân các năm** (gia quyền), và bảng **Hao hụt so với mức bình quân các năm** tự ước tính hao hụt từng năm theo tỷ lệ bình quân để thấy năm nào hao nhiều hơn mức thường – **chỉ để tham khảo, không tạo phiếu và không đổi số liệu đang quản lý**. Có biểu đồ, In / PDF, Xuất Excel (gồm cả ba phần). Số liệu gồm dữ liệu đang dùng và tổng theo tháng của lô đã lưu trữ. Lô lưu trữ cũ chưa có số theo kho / hao hụt theo kho: bấm **Tự bổ sung số theo kho** khi lọc kho (chỉ ghi khi số tính lại khớp số đã lưu) |
 | Báo cáo pivot tùy biến | Thay 3 pivot BCKK, NXT\_HTNX, TH\_NXT của file Excel cũ (xem dưới) |
 | Báo cáo in ấn | Mẫu in A4 có chỗ ký (xem dưới) |
 
@@ -479,19 +473,6 @@ Nếu "Tồn sau hao hụt" khác "Tồn theo sổ", phần lệch nằm ở cá
 - tồn sổ từng kho khớp tổng phần còn lại của các phiếu nhập; có bảng **theo từng tháng** cho biết tháng bắt đầu lệch.
 
 **3. Phiếu gây lệch.** Danh sách phiếu cụ thể làm sai các đẳng thức trên; bấm dòng để mở phiếu sửa.
-
-### Điều chỉnh âm kho giữa hai kho (bản 3.1.67)
-
-Menu **Cân đối & điều chỉnh → Điều chỉnh âm kho** (cũng có nút ở Dòng nghi vấn "Kho âm BDMT", Kiểm tra tồn kho và Gửi báo cáo tồn ngày).
-
-Dùng khi sau mưa MT tăng, độ khô giảm làm **một kho âm BDMT còn kho kia dương BDMT** và có chứng từ cho thấy hai số này cùng do một chênh quy đổi. Phiếu chỉ **chuyển BDMT** từ kho đang dương sang kho đang âm; **MT hai kho và tổng BDMT không đổi**. BDMT âm chỉ là gợi ý – chỉ ghi phần đã có chứng từ xác nhận (VD âm 5.000 kg khô nhưng chỉ xác nhận 3.000 kg thì ghi 3.000 kg, còn −2.000 / +2.000).
-
-1. Chọn ngày ghi sổ, kho nhận (đang âm), kho giảm (đang dương), **lô của từng vế**, số kg khô, chứng từ tham chiếu và lý do. Có thể nhập thêm "chênh đã xác nhận" bằng kg.
-2. Bảng xem trước hiện số dư **theo kho + lô + ngày** của từng vế (trước / điều chỉnh / sau) và dòng tổng toàn kho để đối chiếu. Lô của kho giảm không đủ BDMT thì bị chặn, không lấy số dương của lô khác bù sang.
-3. **Lưu nháp** (chưa ảnh hưởng tồn, được thiếu kho / lô) hoặc **Ghi sổ** (đủ hai vế, cùng mã chứng từ, cùng ngày, cùng độ lớn, ngược dấu). Chứng từ đã ghi sổ chỉ **Cập nhật** hoặc **Hủy cả cặp**, không đưa về nháp và không hủy / đảo riêng một vế.
-4. Chặn khi: kỳ đã khóa sổ, lô đã đóng (kể cả khi sửa từ lô đóng sang lô mở), vượt chênh đã xác nhận, kho giảm thành âm, chứng từ tham chiếu đã được điều chỉnh. Số dư đổi sau khi xem trước thì phải tick xác nhận lại.
-5. Chứng từ có hai vế ở hai lô khác nhau thì **không lưu trữ riêng từng lô** được – lưu trữ cả hai lô cùng lúc hoặc hủy chứng từ trước. Khi đóng lô, kết quả lô ghi chú phần đã điều chỉnh bằng DCAM; chênh kiểm kê trùng đúng khoản DCAM bị chặn (giải trình phải nêu rõ phần chênh khác DCAM).
-6. Báo cáo xếp phiếu này vào nhóm **Điều chỉnh âm kho (nội bộ)**: không tính vào nhập / xuất thực tế, phiếu cân hay sản lượng; Kiểm tra tồn kho kiểm tổng các vế bằng 0.
 
 ### Tồn kho theo lô
 

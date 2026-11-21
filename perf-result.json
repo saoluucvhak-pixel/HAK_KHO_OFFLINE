@@ -1,63 +1,63 @@
 {
  "may": {
-  "cpu": "Intel(R) Xeon(R) Processor @ 2.80GHz",
-  "luong": 2,
-  "ramGB": 8,
-  "node": "v22.22.0",
-  "os": "linux 6.18.44-fc-v114"
+  "cpu": "13th Gen Intel(R) Core(TM) i5-1340P",
+  "luong": 16,
+  "ramGB": 32,
+  "node": "v24.21.0",
+  "os": "win32 10.0.26200"
  },
  "ketqua": [
   {
    "n": 1000,
-   "resolve": 23.263099,
-   "validate": 22.359624,
-   "tonKho": 1.695455,
-   "loc": 0.15344,
-   "ghiToanBo": 63.937904,
-   "ghiThayDoi100": 19.874725,
+   "resolve": 16.9906,
+   "validate": 19.9428,
+   "tonKho": 0.6411,
+   "loc": 0.0773,
+   "ghiToanBo": 35.8203,
+   "ghiThayDoi100": 54.1511,
    "file": 0.3,
-   "docLai": 53.234113,
-   "moFile": 11.163906,
-   "ram": 102
+   "docLai": 15.55,
+   "moFile": 8.1607,
+   "ram": 70
   },
   {
    "n": 10000,
-   "resolve": 130.500552,
-   "validate": 69.48239,
-   "tonKho": 5.078836,
-   "loc": 0.493479,
-   "ghiToanBo": 203.477125,
-   "ghiThayDoi100": 63.835261,
+   "resolve": 32.3076,
+   "validate": 41.6609,
+   "tonKho": 0.9032,
+   "loc": 0.2804,
+   "ghiToanBo": 109.5548,
+   "ghiThayDoi100": 47.4038,
    "file": 2.3,
-   "docLai": 109.666127,
-   "moFile": 55.659949,
-   "ram": 133
+   "docLai": 71.5497,
+   "moFile": 35.2635,
+   "ram": 149
   },
   {
    "n": 50000,
-   "resolve": 752.731688,
-   "validate": 265.599068,
-   "tonKho": 8.803025,
-   "loc": 2.946311,
-   "ghiToanBo": 802.879687,
-   "ghiThayDoi100": 361.053423,
+   "resolve": 94.1112,
+   "validate": 174.9729,
+   "tonKho": 4.5361,
+   "loc": 1.5202,
+   "ghiToanBo": 626.1159,
+   "ghiThayDoi100": 210.8888,
    "file": 11.4,
-   "docLai": 482.823729,
-   "moFile": 296.904399,
-   "ram": 263
+   "docLai": 291.5994,
+   "moFile": 168.9123,
+   "ram": 324
   },
   {
    "n": 100000,
-   "resolve": 3042.287519,
-   "validate": 426.722984,
-   "tonKho": 17.335642,
-   "loc": 4.590711,
-   "ghiToanBo": 1633.319478,
-   "ghiThayDoi100": 769.470516,
+   "resolve": 271.3734,
+   "validate": 224.1284,
+   "tonKho": 9.5134,
+   "loc": 2.7732,
+   "ghiToanBo": 1126.2828,
+   "ghiThayDoi100": 485.39,
    "file": 23,
-   "docLai": 982.79367,
-   "moFile": 614.958674,
-   "ram": 388
+   "docLai": 620.6187,
+   "moFile": 438.5692,
+   "ram": 461
   }
  ]
 }

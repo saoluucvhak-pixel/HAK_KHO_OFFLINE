@@ -209,7 +209,7 @@ class Store {
       }
       d.exec('COMMIT');
     } catch (e) { d.exec('ROLLBACK'); throw e; }
-    this.flushOrReload();
+    this.flush();
     this.lastSaved = new Date();
     this.dailyBackup();
     return this.lastSaved.toISOString();
@@ -240,22 +240,12 @@ class Store {
       }
       d.exec('COMMIT');
     } catch (e) { d.exec('ROLLBACK'); throw e; }
-    this.flushOrReload();
+    this.flush();
     this.lastSaved = new Date();
     if (!(opt && opt.noBackup)) this.dailyBackup();
     return this.lastSaved.toISOString();
   }
-  // Ghi file sau COMMIT trong bộ nhớ. Nếu ghi file lỗi thì bộ nhớ đã chạy trước đĩa: nạp lại từ file bền (bản đã ghi thành công gần nhất)
-  // để bộ nhớ = đĩa, rồi báo lỗi. Giao diện gửi lại cùng thay đổi sẽ cho đúng một kết quả, không nhân đôi dòng nhật ký.
-  flushOrReload() {
-    try { this.flush(); } catch (e) {
-      try { this.db = new this.SQL.Database(fs.readFileSync(this.file)); } catch (x) { /* file đĩa không đọc được: giữ bộ nhớ, lần ghi sau sẽ thử lại */ }
-      throw new Error('Không ghi được file dữ liệu (' + e.message + '). Thay đổi CHƯA được lưu bền – hãy thử lại.');
-    }
-  }
   flush() {
-    // Chỉ dùng khi kiểm thử lỗi ghi tệp: nếu đặt biến môi trường KHO_FAULT_FLUSH = đường dẫn một tệp cờ đang tồn tại thì lần ghi kế tiếp báo lỗi một lần (xóa tệp cờ). Không đặt biến thì không có tác dụng.
-    const cờ = process.env.KHO_FAULT_FLUSH; if (cờ && fs.existsSync(cờ)) { try { fs.unlinkSync(cờ); } catch (x) { /* bỏ qua */ } throw new Error('Lỗi ghi tệp (giả lập KHO_FAULT_FLUSH)'); }
     const data = Buffer.from(this.db.export());
     const tmp = this.file + '.tmp';
     fs.writeFileSync(tmp, data);
@@ -274,8 +264,6 @@ class Store {
       fs.copyFileSync(this.file, target);
       const v = this.inspect(fs.readFileSync(target));
       if (!v.ok) { try { fs.unlinkSync(target); } catch (e) { /* bỏ qua */ } throw new Error('Bản sao lưu vừa tạo không đọc được: ' + v.reason); }
-      // Bản chốt theo năm: mỗi lần sao lưu ghi đè kho-nam-YYYY.sqlite nên cuối năm giữ lại bản cuối cùng của năm; không bao giờ bị xoay vòng xóa
-      try { const yf = path.join(this.backupDir, `kho-nam-${day.slice(0, 4)}.sqlite`), tmp = yf + '.tmp'; fs.copyFileSync(target, tmp); fs.renameSync(tmp, yf); } catch (x) { /* bản theo ngày đã có; lỗi ở đây không làm hỏng sao lưu */ }
       this.rotateBackups();
       // File chứng thư PDF: sao chép bổ sung vào backups/ChungThu (không xóa bản cũ); lỗi ở đây không làm hỏng bản sao lưu
       let pdf = null, pdfError = null;

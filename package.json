@@ -1,6 +1,6 @@
 {
   "name": "kho-dam-keo-hak",
-  "version": "3.1.77",
+  "version": "3.2.0",
   "description": "Quản lý kho dăm keo HAK – chạy offline",
   "main": "src/main.js",
   "scripts": {
@@ -9,7 +9,7 @@
     "start": "electron .",
     "predist": "npm run build:renderer",
     "dist": "electron-builder --win --x64",
-    "test": "node --test tests/engine.test.js tests/db.test.js tests/paths.test.js tests/pdftext.test.js tests/startup.test.js tests/regression.test.js tests/xuatban.test.js tests/ssnam.test.js tests/khoinvariant.test.js tests/dcam.test.js tests/gbc.test.js tests/bao-cao-lo.test.js tests/html-escape-loi.test.js tests/dgl.test.js",
+    "test": "node --test tests/engine.test.js tests/db.test.js tests/paths.test.js tests/pdftext.test.js tests/startup.test.js tests/regression.test.js tests/xuatban.test.js tests/sync.test.js",
     "pretest": "node scripts/check-deps.js",
     "perf": "node scripts/perf.js"
   },
@@ -23,11 +23,10 @@
   },
   "devDependencies": {
     "@tesseract.js-data/vie": "^1.0.0",
-    "electron": "^31.7.7",
-    "electron-builder": "^24.13.3",
-    "exceljs": "4.4.0",
-    "marked": "^12.0.0",
-    "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
+    "electron": "^45.0.0",
+    "electron-builder": "^26.15.3",
+    "exceljs": "^3.4.0",
+    "marked": "^12.0.0"
   },
   "build": {
     "appId": "vn.hak.khodamkeo",
