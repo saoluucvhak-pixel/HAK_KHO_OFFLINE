@@ -244,7 +244,7 @@ process.on('uncaughtException', err => {
 app.whenReady().then(async () => {
   const settings = PATHS.readSettings(app.getPath('userData'));
   const r = await openWithRecovery({
-    Store, dir: dataDir(), defaultDir: defaultDir(), custom: !!(settings.duLieuDir && String(settings.duLieuDir).trim()),
+    Store, version: app.getVersion(), dir: dataDir(), defaultDir: defaultDir(), custom: !!(settings.duLieuDir && String(settings.duLieuDir).trim()),
     ui: { choose: async o => dialog.showMessageBoxSync({ type: 'warning', title: o.title || APP_NAME, message: o.message, detail: o.detail, buttons: o.buttons, defaultId: 0, cancelId: o.buttons.length - 1, noLink: true }) },
     openFolder: d => shell.openPath(d),
   });

@@ -9,9 +9,10 @@
     "start": "electron .",
     "predist": "npm run build:renderer",
     "dist": "electron-builder --win --x64",
-    "test": "node --test tests/engine.test.js tests/db.test.js tests/paths.test.js tests/pdftext.test.js tests/startup.test.js tests/regression.test.js tests/xuatban.test.js tests/sync.test.js",
+    "test": "node --test tests/engine.test.js tests/db.test.js tests/paths.test.js tests/pdftext.test.js tests/startup.test.js tests/regression.test.js tests/xuatban.test.js tests/ssnam.test.js tests/khoinvariant.test.js tests/dcam.test.js tests/gbc.test.js tests/bao-cao-lo.test.js tests/html-escape-loi.test.js tests/dgl.test.js tests/release-acceptance.test.js tests/sync.test.js",
     "pretest": "node scripts/check-deps.js",
-    "perf": "node scripts/perf.js"
+    "perf": "node scripts/perf.js",
+    "acceptance": "node scripts/acceptance-report.cjs"
   },
   "keywords": [],
   "author": "Hoàng Anh Khôi",
@@ -39,6 +40,7 @@
     "files": [
       "src/**/*",
       "renderer-src/engine.js",
+      "renderer-src/sync.js",
       "build/icon.png",
       "package.json",
       "!node_modules/@napi-rs/**",

@@ -19,10 +19,19 @@
   function kiemXuatVuot(q, old) {
     const md = cfg().xuatVuot || (cfg().chanXuatAm === false ? 'KHONG' : 'CANH_BAO');
     if (md === 'KHONG' || q.loai !== 'XK' || (q.trangThai || 'THUC_TE') !== 'THUC_TE' || q.nguon === 'DAO' || !(q.mt > 0)) return null;
-    if (old && old.kho === q.kho && old.ngay === q.ngay && (q.mt || 0) <= (old.mt || 0) + 1e-9) return null; // không tăng lượng xuất
+    if (old && E.isActive(old) && old.kho === q.kho && old.ngay === q.ngay && (q.mt || 0) <= (old.mt || 0) + 1e-9) return null; // không tăng lượng xuất
     const ton = tonMTNgay(q.kho, q.ngay, old && old.id);
-    if (!(q.mt > ton + 0.005)) return null;
-    const msg = `Kho ${q.kho} đến ngày ${dVN(q.ngay)} chỉ còn ${f2(Math.max(ton, 0))} MT${ton < 0 ? ` (đang âm ${f2(ton)} MT)` : ''}, phiếu xuất ${f2(q.mt)} MT sẽ vượt tồn.`;
+    if (!(q.mt > ton + 0.0005)) {
+      if (E.amSauNgay) {
+        const sim = S().phieu.filter(p => !old || p.id !== old.id).concat([Object.assign({}, q, { id: '__xv__', deleted: false })]);
+        const a1 = E.amSauNgay(sim, S().tieuHao, q.kho, q.ngay), a0 = E.amSauNgay(S().phieu, S().tieuHao, q.kho, q.ngay);
+        if (!a1 || (a0 && a0.ngay <= a1.ngay && a1.mt >= a0.mt - 0.0005)) return null;
+        const m2 = `Kho ${q.kho} đủ hàng ngày ${dVN(q.ngay)}, nhưng phiếu xuất lùi ngày này làm tồn âm ${E.fmt(a1.mt, 3)} MT từ ngày ${dVN(a1.ngay)} (các phiếu xuất sau đó thiếu hàng).`;
+        return md === 'CHAN' ? { chan: true, msg: m2 + ' Không ghi được (Cài đặt → Xuất vượt tồn: Chặn).' } : { chan: false, msg: m2 + ' Bấm Lưu lần nữa nếu vẫn ghi.' };
+      }
+      return null;
+    }
+    const msg = `Kho ${q.kho} đến ngày ${dVN(q.ngay)} chỉ còn ${E.fmt(Math.max(ton, 0), 3)} MT${ton < 0 ? ` (đang âm ${E.fmt(ton, 3)} MT)` : ''}, phiếu xuất ${E.fmt(q.mt, 3)} MT sẽ vượt tồn (vượt ${E.fmt(q.mt - Math.max(ton, 0), 3)} MT).`;
     return md === 'CHAN' ? { chan: true, msg: msg + ' Không ghi được (Cài đặt → Xuất vượt tồn: Chặn).' } : { chan: false, msg: msg + ' Bấm Lưu lần nữa nếu vẫn ghi (phần vượt tạm dùng độ khô lô gần nhất, chờ hàng về bù).' };
   }
 
@@ -49,14 +58,16 @@
           } else if (!co && pn.dkTuXuat != null) { pn.doKhoTheo = 'THEO_XUAT'; pn.doKho = null; pn.bdmt = null; delete pn.dkTuXuat; bump(pn); n0++; log('TU_DONG', pn.id, `Phiếu xuất ${x.soCT || ''} không còn độ khô thực tế: phiếu nhập lấy lại theo độ khô xuất`); }
         }
         if (n0) { doi += n0; inval(); continue; }
-        const con =S().phieu.filter(p => p.chenhCua && !p.deleted), conLai = new Set(con.map(p => p.id)), conOf = new Map(con.map(p => [p.chenhCua, p]));
+        const daDao = new Set(R.filter(p => p.nguon === 'DAO' && p.daoCua && E.isActive(p)).map(p => p.daoCua)); // phiếu xuất đã hủy bằng phiếu đảo: không còn chênh lệch
+        const con = S().phieu.filter(p => p.chenhCua && !p.deleted), conLai = new Set(con.map(p => p.id)), conOf = new Map(con.map(p => [p.chenhCua, p]));
         for (const x of R) {
           if (x.loai !== 'XK' || !E.isActive(x) || x.tuDong || x.chenhCua || x.nguon === 'DAO' || x.canDoiId || x.canDoiTcId) continue;
           const nh = nhomHT(x.hinhThuc); let thuc = null, n = null;
           if (chuyen.includes(x.hinhThuc)) { n = capN(x); if (n && n.doKho != null && !n.canDoiTcId) thuc = E.effBdmt(n); }
           else if (nh === 'MUON' && x.dkThucTe != null && !x.dkTraTheoXuat) thuc = (x.mt || 0) * x.dkThucTe; // xuất bán: ghi sổ theo chứng thư, không có phiếu chênh lệch
           const cur = conOf.get(x.id); if (cur) conLai.delete(cur.id);
-          if (thuc == null) { if (cur && !daKhoa(cur.ngay) && !loDong(cur.dot)) { cur.deleted = true; cur.deletedReason = 'Không còn độ khô thực tế riêng (lấy theo độ khô xuất) – hết chênh lệch'; bump(cur); n0++; } continue; }
+          const dao = daDao.has(x.id); if (dao) thuc = null;
+          if (thuc == null) { if (cur && !daKhoa(cur.ngay) && !loDong(cur.dot)) { cur.deleted = true; cur.deletedReason = dao ? 'Phiếu xuất đã hủy bằng phiếu đảo – hết chênh lệch' : 'Không còn độ khô thực tế riêng (lấy theo độ khô xuất) – hết chênh lệch'; bump(cur); n0++; } continue; }
           if (daKhoa(x.ngay) || loDong(x.dot) || (cur && (daKhoa(cur.ngay) || loDong(cur.dot)))) continue;
           const bx = E.effBdmt(x); if (bx == null || !(x.mt > 0)) continue;
           const ch = bx - thuc, dk = bx / x.mt;

@@ -3,13 +3,13 @@
 // không bao giờ âm thầm mở dữ liệu trống. ui.choose({title, message, detail, buttons}) trả về chỉ số nút (async hoặc sync).
 const fmt = b => `• ${b.name} — ${new Date(b.mtime).toLocaleString('vi-VN')}${b.phieu != null ? ' — ' + b.phieu + ' phiếu' : ''}`;
 
-async function openWithRecovery({ Store, dir, defaultDir, custom, ui, openFolder }) {
+async function openWithRecovery({ Store, dir, defaultDir, custom, ui, openFolder, version }) {
   let cur = dir;
   for (;;) {
     let store = null;
     try {
       store = new Store(cur);
-      await store.open();
+      await store.open(version);
       return { store, dir: cur, tamThoi: cur !== dir };
     } catch (e) {
       if (e && e.code === 'DB_HONG') {

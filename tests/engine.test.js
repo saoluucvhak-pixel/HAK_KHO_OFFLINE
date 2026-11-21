@@ -10,12 +10,6 @@ test('toNum: dấu phẩy thập phân, nghìn kiểu VN, kiểu EN đầy đủ
   assert.equal(E.toNum('0,4773'), 0.4773); assert.equal(E.toNum('0.4773'), 0.4773);
   assert.equal(E.toNum('1.807,29'), 1807.29); assert.equal(E.toNum('1,807.29'), 1807.29);
   assert.equal(E.toNum('1,234'), 1.234); assert.equal(E.toNum(''), null);
-  // Cờ isKg = true nhận diện định dạng 1-3 chữ số + dấu + 3 chữ số là số nguyên kg
-  assert.equal(E.toNum('25,450', true), 25450);
-  assert.equal(E.toNum('25.450', true), 25450);
-  assert.equal(E.toNum('5,120', true), 5120);
-  assert.equal(E.toNum('25,450', false), 25.45);
-  assert.equal(E.toNum('25.450'), 25.45);
 });
 test('fmt: định dạng Việt Nam, số rất nhỏ về 0', () => {
   assert.equal(E.fmt(1234567.891), '1.234.567,89'); assert.equal(E.fmt(0.47734, 4), '0,4773');
@@ -304,3 +298,162 @@ test('tìm phiếu không dấu: "chot kho" khớp ghi chú "Chốt kho TS"', ()
   assert.ok(hay.includes(SF.fold('chot kho')));
   assert.ok(!hay.includes(SF.fold('chốt xyz')));
 });
+
+test('Đổi số phiếu cân trùng bằng hậu tố: số mới không trùng, nhập được như phiếu mới, số gốc giữ ở soPhieuGoc', () => {
+  const map = { 'Xuất bán': { loai: 'XK', hinhThuc: 'XB', kho: 'TS', dot: 'L1' } }, mkRow = (so, kl) => ({ soPhieu: so, ngay1: '2026-10-01', kl, kieuCan: 'Xuất bán', nhom: 'Xuất bán', bienSo: '92C-' + so });
+  const st = { phieu: [], canXe: [] }, opts = { tram: 'TS', dateBasis: 1, at: 'x' };
+  E.applyCanImport(st, [mkRow('100', 20000), mkRow('101', 21000)], map, opts);
+  const file = [mkRow('100', 22000), mkRow('100', 23000), mkRow('101', 21000), mkRow('102', 24000)];
+  const r0 = E.applyCanImport({ phieu: [], canXe: st.canXe.map(t => Object.assign({}, t)) }, file, map, opts); assert.equal(r0.added, 1); assert.equal(r0.dup.length + r0.changed.length, 3); // trước khi đổi: 3 dòng bị bỏ
+  const kq = E.doiSoPhieuHauTo(file, st.canXe.map(t => t.soPhieu), new Set(['100', '101']), ' -B ');
+  assert.deepEqual(kq.doi, [{ cu: '100', moi: '100-B' }, { cu: '100', moi: '100-B2' }, { cu: '101', moi: '101-B' }]);
+  assert.equal(file[0].soPhieu, '100'); assert.equal(kq.rows[0].soPhieuGoc, '100'); assert.equal(kq.rows[3].soPhieu, '102'); assert.equal(kq.rows[3].soPhieuGoc, undefined);
+  const r = E.applyCanImport(st, kq.rows, map, opts);
+  assert.equal(r.added, 4); assert.equal(r.dup.length + r.changed.length, 0); assert.equal(st.canXe.length, 6);
+  assert.equal(new Set(st.canXe.map(t => t.soPhieu)).size, 6); assert.equal(st.canXe.find(t => t.soPhieu === '100-B').soPhieuGoc, '100');
+  assert.ok(Math.abs(st.phieu.filter(p => !p.deleted).reduce((a, p) => a + p.mt, 0) - (20000 + 21000 + 22000 + 23000 + 21000 + 24000) / 1000) < 1e-9);
+  // hậu tố đã có sẵn: tiếp tục tăng; hậu tố rỗng báo lỗi
+  assert.equal(E.doiSoPhieuHauTo([mkRow('100', 1)], ['100', '100-B'], new Set(['100']), '-B').rows[0].soPhieu, '100-B2');
+  assert.throws(() => E.doiSoPhieuHauTo([mkRow('100', 1)], ['100'], new Set(['100']), '  '), /hậu tố/);
+});
+
+test('Đổi số phiếu của lượt cân đã nhập: kiểm tra trùng trong cùng trạm, giữ số gốc, hết cờ trùng số, không đổi KL', () => {
+  const T = (id, tram, so, extra) => Object.assign({ id, tram, soPhieu: so, kl: 25000, ngay: '2026-10-01', bienSo: '92C-' + id }, extra || {});
+  const ds = [T('a', 'TS', '100'), T('b', 'TS', '100-B'), T('c', 'HAKDN', '100'), T('d', 'TS', '100', { trungVoi: 'a' })];
+  assert.equal(E.goiYSoPhieuCan(ds, 'd', '-B'), '100-B2'); assert.equal(E.goiYSoPhieuCan(ds, 'c', '-B'), '100-B'); assert.equal(E.goiYSoPhieuCan(ds, 'zzz'), '');
+  assert.match(E.doiSoPhieuCan(ds, 'd', '100-B').loi, /đã có phiếu cân số 100-B/); assert.match(E.doiSoPhieuCan(ds, 'd', '  ').loi, /Chưa nhập/);
+  assert.match(E.doiSoPhieuCan(ds, 'd', '100').loi, /giống/); assert.match(E.doiSoPhieuCan(ds, 'd', 'x'.repeat(41)).loi, /40 ký tự/); assert.match(E.doiSoPhieuCan(ds, 'khong', '1').loi, /Không tìm thấy/);
+  assert.equal(ds[3].soPhieu, '100'); assert.equal(ds[3].trungVoi, 'a'); // lỗi thì không đổi gì
+  assert.ok(E.canIssues(ds).some(i => i.id === 'd' && i.rule === 'CAN_TRUNG_SO'));
+  const r = E.doiSoPhieuCan(ds, 'd', ' 100-B2 '); assert.deepEqual(r, { ok: true, cu: '100', moi: '100-B2' });
+  assert.equal(ds[3].soPhieu, '100-B2'); assert.equal(ds[3].soPhieuGoc, '100'); assert.equal(ds[3].trungVoi, undefined); assert.equal(ds[3].kl, 25000);
+  assert.ok(!E.canIssues(ds).some(i => i.id === 'd' && i.rule === 'CAN_TRUNG_SO'));
+  E.doiSoPhieuCan(ds, 'd', '100-C'); assert.equal(ds[3].soPhieuGoc, '100'); // đổi tiếp vẫn giữ số gốc đầu tiên
+  assert.equal(E.doiSoPhieuCan(ds, 'c', '100-B').ok, true); // trạm khác nhau thì 100-B của HAKDN không trùng TS
+});
+
+test('Đổi số phiếu rồi nhập lại file cũ: không nhập đôi lượt đã đổi số; hai xe cùng số nhưng khác biển số / KL vẫn phân biệt được', () => {
+  const map = { 'Xuất bán': { loai: 'XK', hinhThuc: 'XB', kho: 'TS', dot: 'L1' } }, mkRow = (so, kl, bien) => ({ soPhieu: so, ngay1: '2026-10-01', kl, kieuCan: 'Xuất bán', nhom: 'Xuất bán', bienSo: bien }), opts = { tram: 'TS', dateBasis: 1, at: 'x' };
+  const file = [mkRow('100', 20000, '92C-1'), mkRow('100', 23000, '92C-2'), mkRow('101', 21000, '92C-3')];
+  const st = { phieu: [], canXe: [] }; E.applyCanImport(st, [file[0], file[2]], map, opts);
+  // xe thứ hai cùng số 100 nhập bằng hậu tố, rồi đổi số bản gốc sang 100-A
+  E.applyCanImport(st, E.doiSoPhieuHauTo([file[1]], ['100', '101'], new Set(['100']), '-B').rows, map, opts);
+  assert.equal(E.doiSoPhieuCan(st.canXe, st.canXe.find(t => t.bienSo === '92C-1').id, '100-A').ok, true);
+  const mt = () => st.phieu.filter(p => !p.deleted).reduce((a, p) => a + p.mt, 0);
+  assert.deepEqual(st.canXe.map(t => t.soPhieu).sort(), ['100-A', '100-B', '101']); const mt0 = mt(); assert.ok(Math.abs(mt0 - 64) < 1e-9);
+  const r = E.applyCanImport(st, file.map(x => Object.assign({}, x)), map, opts); // nhập lại đúng file ban đầu
+  assert.equal(r.added, 0); assert.equal(r.dup.length, 3); assert.equal(st.canXe.length, 3); assert.ok(Math.abs(mt() - mt0) < 1e-9);
+  // dòng mới cùng số 100 nhưng xe khác thì vẫn là phiếu mới (không bị nuốt)
+  const r2 = E.applyCanImport(st, [mkRow('100', 19000, '92C-9')], map, opts); assert.equal(r2.added, 1); assert.equal(st.canXe.length, 4);
+});
+test('Nhập dữ liệu trao đổi: lượt cân đã đổi số ở một máy không bị thêm lần nữa ở máy kia (khớp theo mã, hoặc số gốc + xe + KL)', () => {
+  const T = (id, so, extra) => Object.assign({ id, tram: 'TS', soPhieu: so, kl: 25000, bienSo: '92C-' + id, ngay: '2026-10-01' }, extra || {});
+  const maySau = [T('a', '100-A', { soPhieuGoc: '100' }), T('b', '101')]; // máy này đã đổi số 100 → 100-A
+  const mayKia = [T('a', '100'), T('b', '101'), T('c', '102'), T('c', '102')]; // máy kia còn số 100, có thêm 102 (lặp 2 lần trong file)
+  assert.deepEqual(E.canXeChuaCo(maySau, mayKia).map(t => t.id), ['c']);
+  const ngược = E.canXeChuaCo(mayKia.slice(0, 2), [T('a', '100-A', { soPhieuGoc: '100' }), T('x', '103')]); assert.deepEqual(ngược.map(t => t.id), ['x']); // cùng mã a → bỏ dù số khác
+  assert.deepEqual(E.canXeChuaCo([T('a', '100')], [T('z', '100', { soPhieuGoc: '100' }), T('y', '100-B', { soPhieuGoc: '100', bienSo: 'khác' })]).map(t => t.id), ['y']); // z trùng số 100 với phiếu đang có → bỏ (như trước); y khác mã, khác số, không khớp gì → là phiếu mới
+});
+test('Đổi số phiếu: phiếu khác bị đánh dấu trùng với phiếu này hết cờ khi phiếu này đổi sang số khác', () => {
+  const T = (id, so, extra) => Object.assign({ id, tram: 'TS', soPhieu: so, kl: 1000, bienSo: id, ngay: '2026-10-01' }, extra || {});
+  const ds = [T('a', '100'), T('d', '100', { trungVoi: 'a' }), T('e', '100', { trungVoi: 'a' })];
+  E.doiSoPhieuCan(ds, 'a', '100-A'); assert.equal(ds[1].trungVoi, 'a'); assert.equal(ds[2].trungVoi, 'a'); // d và e vẫn trùng nhau
+  E.doiSoPhieuCan(ds, 'd', '100-D'); assert.equal(ds[1].trungVoi, undefined); assert.equal(ds[2].trungVoi, undefined); // e không còn trùng ai
+});
+
+test('Đổi số khi nhập: dòng giống hệt lượt đã nhập (cùng số, biển số, KL) không bị đổi số để nhập đôi, chỉ xe khác mới được đổi', () => {
+  const map = { 'Xuất bán': { loai: 'XK', hinhThuc: 'XB', kho: 'TS', dot: 'L1' } }, mkRow = (so, kl, bien) => ({ soPhieu: so, ngay1: '2026-10-01', kl, kieuCan: 'Xuất bán', nhom: 'Xuất bán', bienSo: bien }), opts = { tram: 'TS', dateBasis: 1, at: 'x' };
+  const st = { phieu: [], canXe: [] }; E.applyCanImport(st, [mkRow('100', 20000, '92C-1'), mkRow('101', 21000, '92C-3')], map, opts);
+  const file = [mkRow('100', 20000, '92C-1'), mkRow('100', 23000, '92C-2'), mkRow('101', 21000, '92C-3')];
+  const kq = E.doiSoPhieuHauTo(file, st.canXe.map(t => t.soPhieu), new Set(['100', '101']), '-B', st.canXe);
+  assert.deepEqual(kq.doi, [{ cu: '100', moi: '100-B' }]); assert.equal(kq.rows[0].soPhieu, '100'); assert.equal(kq.rows[2].soPhieu, '101');
+  const r = E.applyCanImport(st, kq.rows, map, opts); assert.equal(r.added, 1); assert.equal(r.dup.length, 2); assert.equal(st.canXe.length, 3);
+  assert.ok(Math.abs(st.phieu.filter(p => !p.deleted).reduce((a, p) => a + p.mt, 0) - 64) < 1e-9);
+});
+
+test('Thêm hậu tố hàng loạt cho phiếu cân đã nhập: kế hoạch không trùng, không sửa dữ liệu, áp dụng giữ số gốc', () => {
+  const T = (id, tram, so) => ({ id, tram, soPhieu: so, kl: 1000, bienSo: id, ngay: '2026-10-01' });
+  const ds = [T('a', 'TS', '100'), T('b', 'TS', '101'), T('c', 'TS', '100-B'), T('d', 'HAKDN', '100'), T('e', 'TS', 'x'.repeat(39))];
+  const snap = JSON.stringify(ds), kh = E.keHoachDoiSoHauTo(ds, ['a', 'b', 'd'], ' -B ');
+  assert.equal(JSON.stringify(ds), snap); assert.equal(kh.loi, '');
+  assert.deepEqual(kh.plan.map(x => x.moi), ['100-B2', '101-B', '100-B']); // a: 100-B đã có (phiếu c) → 100-B2; d ở trạm khác nên dùng được 100-B
+  kh.plan.forEach(x => assert.equal(E.doiSoPhieuCan(ds, x.id, x.moi).ok, true));
+  assert.deepEqual(ds.map(t => t.soPhieu), ['100-B2', '101-B', '100-B', '100-B', 'x'.repeat(39)]); assert.equal(ds[0].soPhieuGoc, '100');
+  assert.equal(new Set(ds.filter(t => t.tram === 'TS').map(t => t.soPhieu)).size, 4);
+  assert.match(E.keHoachDoiSoHauTo(ds, ['a'], '').loi, /hậu tố/); assert.match(E.keHoachDoiSoHauTo(ds, [], '-B').loi, /Chưa chọn/); assert.match(E.keHoachDoiSoHauTo(ds, ['e'], '-BB').loi, /40 ký tự/);
+  // hai phiếu cùng số trong một lần chọn → hai số mới khác nhau
+  const trung = [T('p', 'TS', '7'), T('q', 'TS', '7')]; assert.deepEqual(E.keHoachDoiSoHauTo(trung, ['p', 'q'], '-A').plan.map(x => x.moi), ['7-A', '7-A2']);
+});
+
+test('toNum(v, isKg = true): nhận diện số nguyên kg có dấu phẩy hoặc chấm phân cách hàng nghìn', () => {
+  assert.equal(E.toNum('25,450', true), 25450);
+  assert.equal(E.toNum('25.450', true), 25450);
+  assert.equal(E.toNum('8,000', true), 8000);
+  assert.equal(E.toNum('25,450', false), 25.45);
+  assert.equal(E.toNum('25,45', true), 25.45);
+});
+
+test('Đối chiếu trung chuyển & xử lý chênh lệch khi nhập phiếu nhập – xuất trước sau (n.ngay < x.ngay, lệch MT/BDMT)', () => {
+  // 1. Kho A có hàng tồn độ khô 0.50; phiếu nhập trung chuyển vào kho B ghi ngày 2026-05-10 (trước), phiếu xuất kho A ghi ngày 2026-05-12 (sau)
+  const phieu = [
+    { id: 'n0', loai: 'TT', ngay: '2026-05-01', ky: '52026', dot: '1.2026', hinhThuc: 'NK', kho: 'HAKDN', mt: 100, doKho: 0.5, bdmt: 50, doKhoTheo: 'TAY', trangThai: 'THUC_TE', deleted: false },
+    { id: 'x1', loai: 'XK', ngay: '2026-05-12', ky: '52026', dot: '1.2026', hinhThuc: 'TTXB', kho: 'HAKDN', mt: 50, doKhoTheo: 'FIFO', trangThai: 'THUC_TE', deleted: false },
+    { id: 'n1', loai: 'TT', ngay: '2026-05-10', ky: '52026', dot: '2.2026', hinhThuc: 'TTXB', kho: 'TS', mt: 49, doKhoTheo: 'THEO_XUAT', trangThai: 'THUC_TE', deleted: false },
+  ];
+  // Khi chưa ghép cặp: goiYGhepCap tự động tìm ra cặp (x1, n1) với lechNgay = -2 (nhập trước 2 ngày) và lechMT = 1
+  const gy = E.goiYGhepCap(E.resolve(phieu, []).list);
+  assert.equal(gy.length, 1);
+  assert.equal(gy[0].x.id, 'x1');
+  assert.equal(gy[0].n.id, 'n1');
+  assert.equal(gy[0].lechNgay, -2);
+  assert.equal(gy[0].lechMT, 1);
+  assert.equal(gy[0].khacDot, true);
+
+  // 2. Ghép cặp (x1, n1): dù n1.ngay < x1.ngay, resolve() vẫn lấy được độ khô 0.50 của x1 cho n1!
+  assert.equal(E.xuLyChenhLechCap(phieu, 'GHEP_CAP', { idX: 'x1', idN: 'n1', dongBoDot: true }).ok, true);
+  assert.equal(phieu[2].dot, '1.2026');
+  const R1 = E.resolve(phieu, []);
+  const rn1 = R1.list.find(p => p.id === 'n1');
+  assert.equal(rn1.doKho, 0.5, 'Phiếu nhập có ngày trước phiếu xuất vẫn lấy đúng độ khô FIFO của phiếu xuất');
+  assert.equal(rn1.bdmt, 24.5);
+
+  // 3. doiChieuCap phát hiện nhapTruocXuat (-2 ngày), coLechMT (+1 MT), chenh (+0.5 BDMT), THIEU_CL
+  const dc1 = E.doiChieuCap(R1.list)[0];
+  assert.equal(dc1.nhapTruocXuat, true);
+  assert.equal(dc1.lechNgay, -2);
+  assert.equal(dc1.coLechMT, true);
+  assert.equal(dc1.lechMT, 1);
+  assert.equal(dc1.chenh, 0.5);
+  assert.equal(dc1.status, 'THIEU_CL');
+
+  // 4. Xử lý chênh lệch bằng GHI_CL: lập phiếu CL-x1 cho khoảng lệch 0.5 BDMT (1 MT) tại kho xuất HAKDN
+  const kqCl = E.xuLyChenhLechCap(phieu, 'GHI_CL', { idX: 'x1', idN: 'n1', dkX: 0.5, dkNhap: 0.5 });
+  assert.equal(kqCl.ok, true);
+  assert.ok(kqCl.cl);
+  assert.equal(kqCl.cl.id, 'CL-x1');
+  assert.equal(kqCl.cl.bdmt, 0.5);
+  assert.equal(kqCl.cl.mt, 1);
+  const dc2 = E.doiChieuCap(E.resolve(phieu, []).list)[0];
+  assert.equal(dc2.status, 'DA_CL');
+
+  // 5. Xử lý chênh lệch bằng THEO_XUAT: chuẩn hóa phiếu nhập theo phiếu xuất (50 MT, cùng ngày) → xóa chênh lệch, hủy phiếu CL
+  assert.equal(E.xuLyChenhLechCap(phieu, 'THEO_XUAT', { idX: 'x1', idN: 'n1', dongBoNgay: true }).ok, true);
+  const dc3 = E.doiChieuCap(E.resolve(phieu, []).list)[0];
+  assert.equal(dc3.status, 'KHOP');
+  assert.equal(dc3.lechMT, 0);
+  assert.equal(dc3.lechNgay, 0);
+  assert.equal(dc3.chenh, 0);
+
+  // 6. Nhập phiếu nhập trước (chưa có phiếu xuất): TAO_DOI_UNG tạo phiếu xuất đối ứng ở kho đi và ghép cặp
+  phieu.push({ id: 'n2', loai: 'TT', ngay: '2026-05-15', ky: '52026', dot: '1.2026', hinhThuc: 'TTXB', kho: 'TS', mt: 20, doKhoTheo: 'THEO_XUAT', trangThai: 'THUC_TE', deleted: false });
+  const kqTao = E.xuLyChenhLechCap(phieu, 'TAO_DOI_UNG', { idN: 'n2', khoDoiUng: 'HAKDN', newId: 'x2' });
+  assert.equal(kqTao.ok, true);
+  assert.equal(kqTao.x.id, 'x2');
+  assert.equal(kqTao.x.loai, 'XK');
+  assert.equal(kqTao.x.kho, 'HAKDN');
+  assert.equal(kqTao.n.pairId, 'x2');
+  const dc4 = E.doiChieuCap(E.resolve(phieu, []).list).find(r => r.x && r.x.id === 'x2');
+  assert.equal(dc4.status, 'KHOP');
+  assert.equal(dc4.bdN, 10);
+});
+

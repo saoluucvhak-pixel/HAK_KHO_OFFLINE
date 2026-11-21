@@ -126,8 +126,34 @@ test('Độ khô nhập tự lấy từ phiếu xuất: người dùng sửa tay
   near(n.doKho, 0.44, 1e-9); assert.equal(n.dkTuXuat, undefined); near(dsCL(S)[0].bdmt, 6, 1e-9);
 });
 
+test('Hủy cặp trao đổi bằng phiếu đảo: phiếu chênh lệch bị hủy theo, tồn kho trở về như trước khi xuất', () => {
+  const S = traoDoi(), api = load(S); api.syncChenhLech(); assert.equal(dsCL(S).length, 1);
+  const R = new Map(E.resolve(S.phieu, [], {}).list.map(p => [p.id, p]));
+  for (const id of ['x', 'n']) { const o = S.phieu.find(p => p.id === id), r = R.get(id);
+    S.phieu.push(P({ id: 'DAO' + id, loai: o.loai, ngay: '2026-10-06', hinhThuc: o.hinhThuc, kho: o.kho, doKho: r.doKho, bdmtTay: true, doKhoTheo: 'TAY', nguon: 'DAO', daoCua: o.id, mt: -o.mt, bdmt: -E.effBdmt(r) })); o.daHuy = true; }
+  assert.ok(api.syncChenhLech() >= 1); assert.equal(dsCL(S).length, 0); assert.match(S.phieu.find(p => p.id === 'CL-x').deletedReason, /phiếu đảo/);
+  const L = E.resolve(S.phieu, [], {}).list, a = E.tonKho(L, [], 'A', '2026-12-31'), b = E.tonKho(L, [], 'B', '2026-12-31');
+  near(a.mt, 1000, 1e-9); near(a.bd, 500, 1e-9); near(b.mt, 0, 1e-9); near(b.bd, 0, 1e-9);
+  assert.equal(api.syncChenhLech(), 0); // không tạo lại
+});
+test('Đối chiếu liên kho và cảnh báo cặp nội bộ: cặp đã hủy bằng phiếu đảo không còn bị báo thiếu chênh lệch / thiếu đối ứng', () => {
+  const S = traoDoi(), api = load(S); api.syncChenhLech();
+  const R = new Map(E.resolve(S.phieu, [], {}).list.map(p => [p.id, p]));
+  for (const id of ['x', 'n']) { const o = S.phieu.find(p => p.id === id), r = R.get(id);
+    S.phieu.push(P({ id: 'DAO' + id, loai: o.loai, ngay: '2026-10-06', hinhThuc: o.hinhThuc, kho: o.kho, doKho: r.doKho, bdmtTay: true, doKhoTheo: 'TAY', nguon: 'DAO', daoCua: o.id, mt: -o.mt, bdmt: -E.effBdmt(r) })); o.daHuy = true; }
+  api.syncChenhLech();
+  const RR = E.resolve(S.phieu, [], {});
+  assert.deepEqual(E.doiChieuCap(RR.list, { chuyenCodes: ['TĐ'] }), []);
+  const rules = E.validate(RR.list, [], { _meta: RR.meta, noiBo: ['TĐ'] }, '2026-12-31').map(i => i.rule);
+  assert.ok(!rules.includes('NOI_BO_MO_COI'), rules.join());
+});
+test('Hao hụt vận chuyển: phiếu xuất đã hủy bằng phiếu đảo và chính phiếu đảo không tính định mức', () => {
+  const ps = [P({ id: 'a', loai: 'XK', ngay: '2026-10-05', hinhThuc: 'TC', kho: 'A', mt: 100, doKho: 0.5, bdmt: 50, bdmtTay: true }), P({ id: 'b', loai: 'XK', ngay: '2026-10-05', hinhThuc: 'TC', kho: 'A', mt: 200, doKho: 0.5, bdmt: 100, bdmtTay: true }),
+    P({ id: 'db', loai: 'XK', ngay: '2026-10-06', hinhThuc: 'TC', kho: 'A', mt: -200, bdmt: -100, bdmtTay: true, nguon: 'DAO', daoCua: 'b' })];
+  const r = E.dinhMucVanChuyen(ps, { haoHutVanChuyen: 1 }); assert.deepEqual(r.rows.map(x => x.id), ['a']); near(r.tong, 0.5, 1e-9);
+});
 test('Màn Hướng dẫn → Quy trình làm việc: mỗi nhóm có [tiêu đề, mô tả, danh sách bước], mỗi bước có 3 phần và đích mở là màn hình có thật', () => {
-  const src = require('fs').readFileSync(require('path').join(__dirname, '../renderer-src/app.js'), 'utf8');
+  const src = require('../scripts/build-renderer.js').assembleApp(require('path').join(__dirname, '../renderer-src')); // mã giao diện đã ghép các mô-đun
   const a = src.indexOf('const QUY_TRINH = ['), b = src.indexOf('\n];', a);
   const QT = new Function(src.slice(a, b + 3).replace('const QUY_TRINH =', 'return') + '')();
   const views = new Set([...src.matchAll(/VIEWS\['([\w-]+)'\]\s*=/g)].map(m => m[1]).concat([...src.matchAll(/^\s*'?([\w-]+)'?\s*:\s*\{\s*(?:html|title)/gm)].map(m => m[1])));
