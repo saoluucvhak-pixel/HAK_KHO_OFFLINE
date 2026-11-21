@@ -82,7 +82,7 @@ function gbcLink(cf, ngay, v) {
   const q = new URLSearchParams({ nguon: 'app_kho', donVi: cf.donVi, ngayTonKho: ngay });
   GBC_COT.forEach(([k]) => { if (k && v.dung.has(k)) { q.set(k + 'MT', v.cot[k].mt); q.set(k + 'BDMT', v.cot[k].bd); } });
   q.set('nhapGo', v.nhapGo); q.set('muonTra', v.muonTra); q.set('dieuChinh', v.dieuChinh); q.set('tonDauNgayApp', v.tonDauNgay); q.set('soPhieuApp', v.soPhieu);
-  if (v.vetBai) { q.set('kiemKeVetBai', '1'); q.set('thoiDiemVetBai', v.vetBai.ngay); q.set('klUocTinhConLai', v.vetBai.mt); q.set('chenhLechVetBai', v.vetBai.clMt); }
+  if (v.vetBai) { q.set('kiemKeVetBai', '1'); q.set('thoiDiemVetBai', v.vetBai.ngay); q.set('klUocTinhConLai', v.vetBai.mt); q.set('chenhLechVetBai', v.vetBai.clMt); if (v.vetBai.lo && v.vetBai.lo.length) q.set('loVetBaiApp', v.vetBai.lo.join(', ')); }
   if (v.candoi) { q.set('candoiCo', '1'); q.set('candoiKho', v.candoi.kho); q.set('candoiDoAm', v.candoi.doAmGui); q.set('candoiMTThucTe', v.candoi.mtThucTeGui); q.set('candoiGhiChuApp', v.candoi.ghiChu); }
   if (appInfo && appInfo.version) q.set('phienBanApp', appInfo.version);
   return cf.url.replace(/[?#].*$/, '') + '?' + q.toString();
