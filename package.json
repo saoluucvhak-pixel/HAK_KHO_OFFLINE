@@ -1,6 +1,6 @@
 {
   "name": "kho-dam-keo-hak",
-  "version": "3.2.0",
+  "version": "3.2.1",
   "description": "Quản lý kho dăm keo HAK – chạy offline",
   "main": "src/main.js",
   "scripts": {
@@ -9,7 +9,7 @@
     "start": "electron .",
     "predist": "npm run build:renderer",
     "dist": "electron-builder --win --x64",
-    "test": "node --test tests/engine.test.js tests/db.test.js tests/paths.test.js tests/pdftext.test.js tests/startup.test.js tests/regression.test.js tests/xuatban.test.js tests/ssnam.test.js tests/khoinvariant.test.js tests/dcam.test.js tests/gbc.test.js tests/bao-cao-lo.test.js tests/html-escape-loi.test.js tests/dgl.test.js tests/release-acceptance.test.js tests/sync.test.js",
+    "test": "node --test tests/engine.test.js tests/db.test.js tests/paths.test.js tests/pdftext.test.js tests/startup.test.js tests/regression.test.js tests/xuatban.test.js tests/ssnam.test.js tests/khoinvariant.test.js tests/dcam.test.js tests/gbc.test.js tests/bao-cao-lo.test.js tests/nhap-lieu.test.js tests/html-escape-loi.test.js tests/dgl.test.js tests/release-acceptance.test.js tests/sync.test.js tests/saoluu.test.js",
     "pretest": "node scripts/check-deps.js",
     "perf": "node scripts/perf.js",
     "acceptance": "node scripts/acceptance-report.cjs"
@@ -41,6 +41,7 @@
       "src/**/*",
       "renderer-src/engine.js",
       "renderer-src/sync.js",
+      "renderer-src/saoluu-kiem.js",
       "build/icon.png",
       "package.json",
       "!node_modules/@napi-rs/**",

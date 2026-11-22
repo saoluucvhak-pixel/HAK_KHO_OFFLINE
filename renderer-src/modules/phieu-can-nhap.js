@@ -305,7 +305,7 @@ async function handleCanImport(files) {
   d.querySelector('#w_tnew').style.display = 'none';
   d.querySelector('#w_tok').onclick = () => {
     const ma = d.querySelector('#w_tma').value.trim().toUpperCase(), ten = d.querySelector('#w_tten').value.trim() || 'Trạm cân ' + ma, kho = d.querySelector('#w_tkho').value;
-    if (!ma) return toast('Nhập mã trạm.'); if (S.danhMuc.tramCan.some(t => t.ma === ma)) return toast('Mã trạm đã có.');
+    if (!ma) return toast('Nhập mã trạm.'); if (trungMa(S.danhMuc.tramCan, ma, -1)) return toast('Mã trạm đã có.');
     S.danhMuc.tramCan.push({ ma, ten, kho, ghiChu: '', active: true }); log('DANH_MUC', null, `Thêm trạm cân ${ma} – ${ten}`); save();
     const sl = d.querySelector('#w_tram'); sl.innerHTML = tramOptions(ma, { blank: '— Chọn trạm cân —' }); sl.dispatchEvent(new Event('change'));
     d.querySelector('#w_tnew').hidden = true; d.querySelector('#w_tnew').style.display = 'none'; toast(`Đã thêm trạm cân ${ma}.`);
@@ -370,6 +370,8 @@ async function loadNativePanel() {
   $('#n_cnt').textContent = sorted.length ? `${sorted.length} bản` : '';
   $('#n_rb').disabled = !sorted.length;
   $('#n_open').onclick = () => window.native.openDataDir();
+  $('#n_chk').disabled = !sorted.length; $('#n_chk').onclick = () => kiemTraBanTuDong($('#n_sel').value);
+  { const lb = info.backup && info.backup.last, lt = lb && lb.luuTru; if (lt || (lb && lb.luuTruError)) $('#n_info').insertAdjacentHTML('beforeend', `<span>Tệp lưu trữ sao lưu</span><span>${lt ? `${lt.verified}/${lt.total} tệp phản chiếu, đã kiểm SHA-256` : ''}${lb.luuTruError ? ` <b class="neg">${esc(lb.luuTruError)}</b>` : ''}</span>`); }
   const di = await window.native.dirGet(); if ($('#d_cur')) $('#d_cur').textContent = di.current + (di.custom ? ' (đã chọn)' : ' (mặc định)');
   // Khởi động lại ngay, không cho hủy: nếu tiếp tục làm việc ở thư mục cũ thì dữ liệu mới nhập sẽ không có ở thư mục mới
   const restartNote = () => { toast('Đã đổi thư mục dữ liệu. Phần mềm đang khởi động lại…'); setTimeout(() => window.native.dirRestart(), 900); };

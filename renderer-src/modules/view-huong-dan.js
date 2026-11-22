@@ -39,7 +39,7 @@ VIEWS['huong-dan'] = {
   html() {
     const tabs = `<div class="tabs"><a href="#huong-dan" data-hd="qt" class="${HD.tab === 'qt' ? 'on' : ''}">Quy trình làm việc</a><a href="#huong-dan" data-hd="hd" class="${HD.tab === 'hd' ? 'on' : ''}">Hướng dẫn sử dụng</a></div>`;
     if (HD.tab === 'qt') return tabs + QUY_TRINH.map(([t, sub, steps]) => `<div class="panel"><header><h2>${esc(t)}</h2><span class="hint">${esc(sub)}</span></header>
-      <div class="qt">${steps.map(([n, d, go], i) => `${i ? '<div class="qt-ar">→</div>' : ''}<div class="qt-st"><div class="qt-n">${i + 1}</div><b>${esc(n)}</b><p>${esc(d)}</p><a href="#${go}" class="btn sm">Mở màn hình</a></div>`).join('')}</div></div>`).join('');
+      <div class="qt">${steps.map(([n, d, go], i) => `${i ? '<div class="qt-ar">→</div>' : ''}<div class="qt-st"><div class="qt-n">${i + 1}</div><b>${esc(n)}</b><p>${esc(d)}</p><a href="#${go === 'cai-dat' ? 'cai-dat?tab=saoluu' : go}" class="btn sm">Mở màn hình</a></div>`).join('')}</div></div>`).join('');
     const html = window.HUONG_DAN_HTML || '<p>Chưa có nội dung hướng dẫn.</p>';
     return tabs + `<div class="hd-wrap"><aside class="panel hd-toc"><div class="pad"><input type="search" id="hd_q" placeholder="Tìm trong hướng dẫn…" value="${esc(HD.q)}" style="width:100%"></div><nav id="hd_nav"></nav></aside><article class="panel hd-body" id="hd_body">${html}</article></div>`;
   },

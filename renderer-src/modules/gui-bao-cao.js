@@ -115,7 +115,7 @@ function gbcVenhHtml(v, cf) {
 }
 function gbcCaiDatHtml() {
   const cf = gbcCfg();
-  return `<div class="panel"><details><summary style="cursor:pointer;padding:14px 16px;font-weight:700">Cài đặt gửi báo cáo tồn ngày lên Web App <span class="muted" style="font-weight:400">${cf.url ? '· đã có địa chỉ' : '· chưa có địa chỉ'}</span></summary>
+  return `<div class="panel"><details open><summary style="cursor:pointer;padding:14px 16px;font-weight:700">Cài đặt gửi báo cáo tồn ngày lên Web App <span class="muted" style="font-weight:400">${cf.url ? '· đã có địa chỉ' : '· chưa có địa chỉ'}</span></summary>
       <div class="form">
         <label for="gb_url">Địa chỉ Web App</label><input id="gb_url" value="${esc(cf.url)}" placeholder="https://script.google.com/macros/s/…/exec">
         <div class="full muted">Lấy trong Apps Script: Triển khai → Quản lý triển khai → sao chép URL ứng dụng web (kết thúc bằng /exec).</div>
@@ -173,7 +173,7 @@ VIEWS['gui-bao-cao'] = {
         ${row('KL ước tính còn lại ở kho', v.vetBai.mt, v.vetBai.bd, 'Tồn thực tế theo biên bản (MT = BDMT ÷ độ khô kiểm kê) – Web App nhận cột MT')}
         ${row('Chênh lệch sau vét bãi', v.vetBai.clMt, v.vetBai.clBd, 'Thực tế − sổ sách lúc kiểm kê – Web App nhận cột MT')}
         </tbody></table>` : '<p class="muted">Không có biên bản kiểm kê lô đúng ngày này – không gửi vét bãi.</p>'}
-      <div class="bar-f" style="margin-top:12px"><button class="btn pri" id="gb_gui" ${urlOk && !am.length ? '' : 'disabled'}>Mở Web App để gửi</button>${urlOk ? '' : '<span class="muted">Chưa có địa chỉ Web App – nhập ở <a href="#cai-dat">Cài đặt &amp; sao lưu → Cài đặt gửi báo cáo</a>.</span>'}</div>
+      <div class="bar-f" style="margin-top:12px"><button class="btn pri" id="gb_gui" ${urlOk && !am.length ? '' : 'disabled'}>Mở Web App để gửi</button>${urlOk ? '' : '<span class="muted">Chưa có địa chỉ Web App – nhập ở <a href="#cai-dat?tab=dongbo">Cài đặt &amp; sao lưu → Cài đặt gửi báo cáo</a>.</span>'}</div>
     </div>
     <div class="panel"><header><h2>Lịch sử đã mở gửi</h2></header><div class="muted" style="font-size:12.5px;padding:8px 16px 0">Mỗi lần bấm "Mở Web App để gửi", phần mềm lưu lại đúng số liệu đã điền sang Web App. Phần mềm không biết bạn có bấm Lưu trên Web App hay không – bấm "Đã lưu" sau khi lưu xong để đánh dấu.</div>
       ${gbcLichSu().length ? `<div class="tw"><table class="g compact"><thead><tr><th>Ngày tồn kho</th><th>Lần</th><th>Đơn vị</th><th>Mở lúc</th><th class="num">Nhập gỗ</th><th class="num">Mượn / trả</th><th class="num">Điều chỉnh</th><th class="num">Số phiếu</th><th>Đã lưu trên Web App</th><th></th></tr></thead><tbody>

@@ -61,6 +61,9 @@ function catalogCfg() {
   o.noiBo = by(h => h.doiUng && h.nhom !== 'TTXB');
   return o;
 }
+// Chống trùng mã danh mục: bỏ khoảng trắng đầu/cuối, không phân biệt hoa/thường (L1 = l1 = « L1 »). boQua = chỉ số dòng đang sửa.
+const maKey = s => String(s == null ? '' : s).normalize('NFC').trim().toUpperCase();
+const trungMa = (ds, ma, boQua) => (ds || []).some((x, j) => j !== boQua && maKey(x.ma) === maKey(ma));
 const loOf = ma => (S.danhMuc && S.danhMuc.lo || []).find(l => l.ma === ma);
 const loDong = ma => { const l = loOf(ma); return !!l && l.trangThai === 'DONG'; };
 const loChoices = () => [...new Set([...(S.danhMuc.lo || []).map(l => l.ma), ...S.phieu.filter(p => !p.deleted).map(p => p.dot).filter(Boolean)])];

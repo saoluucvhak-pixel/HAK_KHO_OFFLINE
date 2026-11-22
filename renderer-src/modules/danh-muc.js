@@ -28,14 +28,14 @@ VIEWS['danh-muc'] = {
   bind() {
     $('#dk_add').onclick = () => editKho(-1);
     $('#dt_add').onclick = () => editDT(-1);
-    document.querySelectorAll('[data-tkdt]').forEach(b => b.onclick = () => { const d0 = S.danhMuc.doiTac.find(x => x.ma === b.dataset.tkdt); if (!d0) return; let ma = 'KTD-' + d0.ma; if (S.danhMuc.kho.some(k => k.ma === ma)) ma += '-2';
+    document.querySelectorAll('[data-tkdt]').forEach(b => b.onclick = () => { const d0 = S.danhMuc.doiTac.find(x => x.ma === b.dataset.tkdt); if (!d0) return; let ma = 'KTD-' + d0.ma; while (trungMa(S.danhMuc.kho, ma, -1)) ma += '-2';
       snapshotUndo(); S.danhMuc.kho.push({ ma, ten: 'Kho trao đổi / mượn ' + d0.ten, vaiTro: 'DOI_TAC', dkMethod: 'THUC_TE', doiTac: d0.ma, ghiChu: 'Nhập độ khô thực tế; xuất bán độ khô chứng thư', active: true });
       log('DANH_MUC', null, `Tạo kho đối tác ${ma} cho ${d0.ma}`); save(); render(); toast(`Đã tạo kho ${ma}.`); });
     $('#tc_add').onclick = () => editTram(-1);
     document.querySelectorAll('[data-etc]').forEach(b => b.onclick = () => editTram(+b.dataset.etc));
     document.querySelectorAll('[data-edt]').forEach(b => b.onclick = () => editDT(+b.dataset.edt));
     $('#dl_add').onclick = () => modal('Thêm lô', `<div class="form"><label for="nl_ma">Mã lô</label><input id="nl_ma" placeholder="VD 32026"><label for="nl_ten">Tên</label><input id="nl_ten" placeholder="VD Lô 3 năm 2026"><label for="nl_ngay">Ngày mở</label><input type="date" id="nl_ngay" value="${todayISO()}"></div>`, [{ label: 'Huỷ' }, { label: 'Thêm', cls: 'pri', fn: d => {
-      const ma = d.querySelector('#nl_ma').value.trim(); if (!ma || loOf(ma)) { toast(ma ? 'Mã lô đã có.' : 'Nhập mã lô.'); return false; }
+      const ma = d.querySelector('#nl_ma').value.trim(); if (!ma || trungMa(S.danhMuc.lo, ma, -1)) { toast(ma ? 'Mã lô đã có.' : 'Nhập mã lô.'); return false; }
       S.danhMuc.lo.push({ ma, ten: d.querySelector('#nl_ten').value.trim() || 'Lô ' + ma, ngayMo: d.querySelector('#nl_ngay').value || todayISO(), trangThai: 'MO' }); log('DANH_MUC', null, 'Thêm lô ' + ma); save(); render();
     } }]);
     document.querySelectorAll('[data-elo]').forEach(b => b.onclick = () => editLo(+b.dataset.elo));
@@ -70,7 +70,7 @@ function editLo(i) {
     { label: 'Huỷ' }, { label: 'Lưu', cls: 'pri', fn: d => {
       const ma = khoaMa ? l0.ma : d.querySelector('#el_ma').value.trim(), ten = d.querySelector('#el_ten').value.trim() || 'Lô ' + ma;
       const ngay = (dong || kiemKe) ? l0.ngayMo : (d.querySelector('#el_ngay').value || l0.ngayMo);
-      const err = !ma ? 'Chưa nhập mã lô.' : (S.danhMuc.lo || []).some((x, j) => j !== i && x.ma === ma) ? `Mã lô ${ma} đã có.` : null;
+      const err = !ma ? 'Chưa nhập mã lô.' : trungMa(S.danhMuc.lo, ma, i) ? `Mã lô ${ma} đã có.` : null;
       if (err) { d.querySelector('#el_err').innerHTML = `<div class="msg err">${esc(err)}</div>`; return false; }
       snapshotUndo();
       let n = 0;
@@ -101,7 +101,7 @@ function editTram(i) {
     [...(i >= 0 && !used ? [{ label: 'Xoá', cls: 'danger', fn: () => { snapshotUndo(); S.danhMuc.tramCan.splice(i, 1); log('DANH_MUC', null, 'Xoá trạm cân ' + t0.ma); save(); render(); } }] : []),
     { label: 'Huỷ' }, { label: 'Lưu', cls: 'pri', fn: d => {
       const ma = d.querySelector('#tc_ma').value.trim().toUpperCase(), ten = d.querySelector('#tc_ten').value.trim() || 'Trạm cân ' + ma;
-      const err = !ma ? 'Chưa nhập mã trạm.' : S.danhMuc.tramCan.some((x, j) => j !== i && x.ma === ma) ? `Mã ${ma} đã có.` : null;
+      const err = !ma ? 'Chưa nhập mã trạm.' : trungMa(S.danhMuc.tramCan, ma, i) ? `Mã ${ma} đã có.` : null;
       if (err) { d.querySelector('#tc_err').innerHTML = `<div class="msg err">${esc(err)}</div>`; return false; }
       snapshotUndo();
       const nt = { ma, ten, kho: d.querySelector('#tc_kho').value, ghiChu: d.querySelector('#tc_gc').value.trim(), active: d.querySelector('#tc_act').checked };
@@ -122,7 +122,7 @@ function editDT(i) {
     <label>Trạng thái</label><label><input type="checkbox" id="dt_act" ${d0.active ? 'checked' : ''}> Đang dùng</label><div class="full" id="dt_err"></div></div>`,
     [{ label: 'Huỷ' }, { label: 'Lưu', cls: 'pri', fn: d => {
       const ma = d.querySelector('#dt_ma').value.trim().toUpperCase(), ten = d.querySelector('#dt_ten').value.trim();
-      const err = !ma ? 'Chưa nhập mã.' : S.danhMuc.doiTac.some((x, j) => j !== i && x.ma === ma) ? `Mã ${ma} đã có.` : !ten ? 'Chưa nhập tên.' : null;
+      const err = !ma ? 'Chưa nhập mã.' : trungMa(S.danhMuc.doiTac, ma, i) ? `Mã ${ma} đã có.` : !ten ? 'Chưa nhập tên.' : null;
       if (err) { d.querySelector('#dt_err').innerHTML = `<div class="msg err">${esc(err)}</div>`; return false; }
       snapshotUndo();
       const nd = { ma, ten, loai: d.querySelector('#dt_lo').value, htMuon: d.querySelector('#dt_ht').value, ghiChu: d.querySelector('#dt_gc').value.trim(), active: d.querySelector('#dt_act').checked };
@@ -150,13 +150,13 @@ function editKho(i) {
     [...(i >= 0 && !used ? [{ label: 'Xoá', cls: 'danger', fn: () => { snapshotUndo(); S.danhMuc.kho.splice(i, 1); log('DANH_MUC', null, `Xoá kho ${k.ma}`); save(); render(); } }] : []),
     { label: 'Huỷ' }, { label: 'Lưu', cls: 'pri', fn: d => {
       const ma = d.querySelector('#k_ma').value.trim().toUpperCase(), ten = d.querySelector('#k_ten').value.trim(), vt = d.querySelector('#k_vt').value;
-      const err = !ma ? 'Chưa nhập mã kho.' : S.danhMuc.kho.some((x, j) => j !== i && x.ma === ma) ? `Mã ${ma} đã có.` : !ten ? 'Chưa nhập tên kho.' : null;
+      const err = !ma ? 'Chưa nhập mã kho.' : trungMa(S.danhMuc.kho, ma, i) ? `Mã ${ma} đã có.` : !ten ? 'Chưa nhập tên kho.' : null;
       if (err) { d.querySelector('#k_err').innerHTML = `<div class="msg err">${esc(err)}</div>`; return false; }
       snapshotUndo();
       if (vt === 'NHA_MAY') S.danhMuc.kho.forEach((x, j) => { if (j !== i && x.vaiTro === vt) x.vaiTro = 'KHAC'; });
       const nk = { ma, ten, vaiTro: vt, dkMethod: d.querySelector('#k_dk').value, doiTac: vt === 'DOI_TAC' ? d.querySelector('#k_dt').value : '', canBangXB: d.querySelector('#k_cb').value || undefined, ghiChu: d.querySelector('#k_gc').value.trim(), active: d.querySelector('#k_act').checked };
       if (vt === 'DOI_TAC' && !nk.doiTac) { d.querySelector('#k_err').innerHTML = '<div class="msg err">Kho đối tác phải chọn đối tác.</div>'; return false; }
-      if (i >= 0 && (k.dkMethod || 'BQ_TT') !== nk.dkMethod) setTimeout(() => toast('Phiếu mới của kho sẽ theo cách tính mới. Phiếu đã có: Cài đặt → "Áp dụng cách tính độ khô cho phiếu đã có".'), 400);
+      if (i >= 0 && (k.dkMethod || 'BQ_TT') !== nk.dkMethod) setTimeout(() => toastAction('Phiếu mới của kho sẽ theo cách tính mới. Phiếu đã có: Cài đặt → "Áp dụng cách tính độ khô cho phiếu đã có".', 'Mở Cài đặt', () => moCaiDat('quytac')), 400);
       let n = 0; if (i >= 0 && k.ma !== ma) n = renameCode('kho', k.ma, ma);
       if (i >= 0) S.danhMuc.kho[i] = nk; else S.danhMuc.kho.push(nk);
       log('DANH_MUC', null, `${i >= 0 ? 'Sửa' : 'Thêm'} kho ${ma} – ${ten}${n ? ` (đổi mã từ ${k.ma}, cập nhật ${n} phiếu)` : ''}`); save(); render(); toast('Đã lưu danh mục kho.');
@@ -177,7 +177,7 @@ function editHT(i) {
     [...(i >= 0 && !used ? [{ label: 'Xoá', cls: 'danger', fn: () => { snapshotUndo(); S.danhMuc.hinhThuc.splice(i, 1); log('DANH_MUC', null, `Xoá hình thức ${h.ma}`); save(); render(); } }] : []),
     { label: 'Huỷ' }, { label: 'Lưu', cls: 'pri', fn: d => {
       const ma = d.querySelector('#h_ma').value.trim().toUpperCase(), ten = d.querySelector('#h_ten').value.trim();
-      const err = !ma ? 'Chưa nhập mã.' : S.danhMuc.hinhThuc.some((x, j) => j !== i && x.ma === ma) ? `Mã ${ma} đã có.` : !ten ? 'Chưa nhập tên.' : null;
+      const err = !ma ? 'Chưa nhập mã.' : trungMa(S.danhMuc.hinhThuc, ma, i) ? `Mã ${ma} đã có.` : !ten ? 'Chưa nhập tên.' : null;
       if (err) { d.querySelector('#h_err').innerHTML = `<div class="msg err">${esc(err)}</div>`; return false; }
       snapshotUndo();
       const nh = { ma, ten, huong: d.querySelector('#h_hg').value, nhom: d.querySelector('#h_nh').value, doiUng: d.querySelector('#h_du').checked, active: d.querySelector('#h_act').checked };

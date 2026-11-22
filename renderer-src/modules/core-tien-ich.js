@@ -9,7 +9,20 @@ function modal(title, body, buttons) {
   const ft = d.querySelector('footer');
   (buttons || [{ label: 'Đóng' }]).forEach(b => {
     const el = document.createElement('button'); el.className = 'btn ' + (b.cls || ''); el.textContent = b.label;
-    el.onclick = async () => { if (b.fn) { const r = await b.fn(d); if (r === false) return; } if (d.dataset.tok === tok) d.close(); };
+    // D-1: chống bấm đúp dùng chung. Hàm xử lý trả Promise -> khóa nút (disabled + «Đang xử lý…») đến khi xong; trả false hoặc lỗi -> mở lại, hộp thoại giữ nguyên.
+    el.onclick = async () => {
+      if (el.dataset.busy) return;
+      el.dataset.busy = '1';
+      const nhan = el.textContent; let khoa = false;
+      try {
+        if (b.fn) {
+          const p0 = b.fn(d);
+          if (p0 && typeof p0.then === 'function') { khoa = true; el.disabled = true; el.textContent = 'Đang xử lý…'; }
+          const r = await p0; if (r === false) return;
+        }
+        if (d.dataset.tok === tok) d.close();
+      } finally { delete el.dataset.busy; if (khoa) { el.disabled = false; el.textContent = nhan; } }
+    };
     ft.appendChild(el);
   });
   d.showModal();
@@ -80,7 +93,7 @@ function donCanDoiCu() { // phiếu cân đối kiểu cũ (trung chuyển / tra
 }
 // Mở lại lô đã đóng: bỏ phiếu kết quả lô, phiếu chuyển tồn sang lô sau; giữ số kiểm kê cũ để điền sẵn khi kiểm kê lại
 function moLaiLo(ma, lyDo) {
-  { const l0 = loOf(ma); if (l0 && l0.luuTru) return toast(`Lô ${ma} đã lưu trữ – Khôi phục lô trước (Cài đặt & sao lưu → Lưu trữ).`); }
+  { const l0 = loOf(ma); if (l0 && l0.luuTru) return toastAction(`Lô ${ma} đã lưu trữ – Khôi phục lô trước (Cài đặt & sao lưu → Lưu trữ).`, 'Mở Lưu trữ', () => moCaiDat('luutru')); }
   const lo = loOf(ma); if (!lo || lo.trangThai !== 'DONG') return toast('Lô chưa đóng.');
   const kk = lo.kiemKe || {}; if (kk.ngay && daKhoa(kk.ngay)) return toast(`Ngày kiểm kê ${dVN(kk.ngay)} thuộc kỳ đã khóa sổ – mở khóa sổ trước.`);
   snapshotUndo();

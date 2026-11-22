@@ -52,12 +52,17 @@ function duTinhXuat(kho, ngay, mt, boId) { // độ khô xuất ghi sổ dự t�
   const r = E.resolve(S.phieu.filter(p => p.id !== boId).concat([t]), S.tieuHao, cfg()).list.find(p => p.id === '__dt__');
   return r && r.doKho != null ? r.doKho : null;
 }
+// Phiếu lập tay có thể trùng phiếu đã lập: cùng loại, kho, ngày, hình thức, lô, khối lượng (phiếu từ phiếu cân / hệ thống không xét – nhiều xe cùng số cân là bình thường)
+function phieuNghiTrung(p) {
+  const kl = x => (x.loai === 'SX' ? x.klGo : x.mt) || 0;
+  return S.phieu.find(x => !x.deleted && !x.nguon && !x.tuDong && !x.chenhCua && x.id !== p.id && x.loai === p.loai && x.kho === p.kho && x.ngay === p.ngay && x.hinhThuc === p.hinhThuc && (x.dot || '') === (p.dot || '') && Math.abs(kl(x) - kl(p)) < 0.0005) || null;
+}
 function lapPhieu(kieu, pre) {
   pre = pre || LP_LAST[kieu] || {}; const K0 = KIEU[kieu], c = cfg(), hts = S.danhMuc.hinhThuc.filter(h => K0.nhom.includes(h.nhom) && h.active !== false);
   const loMo = (S.danhMuc.lo || []).filter(l => l.trangThai !== 'DONG').map(l => l.ma), loDf = loMo[loMo.length - 1] || '';
   const khoDf = kieu === 'NHAP_SX' || K0.pair || kieu === 'XUAT_TRA' ? c.khoNhaMay : c.khoTrungChuyen;
   const hT = pre.ht && S.danhMuc.hinhThuc.find(x => x.ma === pre.ht), tieuDe = hT ? `${K0.loai === 'XK' ? 'Phiếu xuất' : 'Phiếu nhập'} ${hT.ma} – ${hT.ten}` : K0.ten;
-  const xk = K0.loai === 'XK'; let xvKey = null, luiKey = null;
+  const xk = K0.loai === 'XK'; let xvKey = null, luiKey = null, trungKey = null;
   modal(tieuDe, `<div class="msg ok" style="margin-bottom:12px"><b>Quy tắc độ khô:</b> ${K0.rule}</div><div class="form">
     <label for="lp_ht">Loại phiếu</label><select id="lp_ht">${hts.map(h => `<option value="${esc(h.ma)}" ${h.ma === (pre.ht || (hts[0] || {}).ma) ? 'selected' : ''}>${esc(h.ma)} — ${esc(h.ten)}</option>`).join('')}</select>
     <label for="lp_dot">Lô</label><select id="lp_dot">${loMo.map(l => `<option ${l === (pre.dot || loDf) ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>
@@ -122,6 +127,8 @@ function lapPhieu(kieu, pre) {
       n = Object.assign({ id: uid('TT'), loai: 'TT', kho: khoN, mt: v.mt, doKho: dkn, bdmt: dkn != null ? v.mt * dkn : null, bdmtTay: false, doKhoTheo: v.theoXuat ? 'THEO_XUAT' : 'TAY', pairId: p.id }, base);
       p.pairId = n.id; }
     { const key = JSON.stringify([v.ngay, v.kho, v.mt, v.dk, v.dkx, ht]), cb = canhBaoLuiNgay(S.phieu.concat([p, n].filter(Boolean)), v.ngay, null); if (cb && luiKey !== key) { luiKey = key; g('#lp_err').innerHTML = `<div class="msg warn">${cb}</div>`; return false; } }
+    { const t = phieuNghiTrung(p), key = JSON.stringify(['trung', v.ngay, v.kho, ht, dot, v.mt, v.kl]); // nghi nhập hai lần: cảnh báo một lần, bấm Lưu lần nữa nếu đúng là phiếu khác
+      if (t && trungKey !== key) { trungKey = key; g('#lp_err').innerHTML = `<div class="msg warn">Có thể trùng phiếu đã lập: <b>${esc(t.soCT || t.id)}</b> – ngày ${dVN(t.ngay)}, kho ${esc(t.kho)}, lô ${esc(t.dot || '')}, ${f2(t.loai === 'SX' ? t.klGo : t.mt)} ${t.loai === 'SX' ? 'tấn gỗ' : 'MT'}. Nếu đây là phiếu khác, bấm Lưu lần nữa để ghi.</div>`; return false; } }
     snapshotUndo();
     S.phieu.push(p); if (n) S.phieu.push(n);
     log('LAP_PHIEU', p.id, `${tieuDe}: ${v.kho}${n ? ' → ' + khoN : ''} ${f2(K0.sx ? v.kl : v.mt)} ${K0.sx ? 'tấn gỗ' : 'MT'}`);
