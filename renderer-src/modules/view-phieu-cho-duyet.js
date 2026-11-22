@@ -45,6 +45,12 @@ VIEWS['duyet'] = {
     });
     document.querySelectorAll('[data-back]').forEach(b => b.onclick = async () => {
       const p = S.phieu.find(x => x.id === b.dataset.back); if (!p) return;
+      // Q-1: trả lại = xóa mềm phiếu DAO / CDTC / KQL -> phải qua cùng cửa khóa sổ / lô đóng như các luồng xóa khác
+      if (['DAO', 'CDTC', 'KQL'].includes(p.nguon)) {
+        const bi = p.nguon === 'KQL' ? S.phieu.filter(x => !x.deleted && x.nguon === 'KQL' && x.kqlLo === p.kqlLo).concat(p) : [p];
+        if (bi.some(x => daKhoa(x.ngay))) return toast(`Không trả lại được: phiếu ngày ${dVN(p.ngay)} thuộc kỳ đã khóa sổ (đến ${dVN(khoaDen())}) – mở khóa sổ nếu cần.`);
+        if (bi.some(x => loDong(x.dot))) return toast(`Không trả lại được: lô ${p.dot} đã đóng – mở lại lô trước.`);
+      }
       const r = await confirmReason('Trả lại phiếu', 'Lý do trả lại:'); if (!r) return;
       snapshotUndo(); const before = JSON.parse(JSON.stringify(p));
       p.trangThai = 'NHAP'; bump(p); log('TRA_LAI', p.id, r, { before });

@@ -358,7 +358,8 @@ table tr.kid > td.kid-l{padding-left:24px}
 <main id="main"></main>
 <input type="file" id="fImport" accept=".xlsx,.xlsm,.xls" multiple hidden>
 <input type="file" id="fKho" accept=".xlsx,.xlsm,.xls" hidden>
-<input type="file" id="fRestore" accept=".json" hidden>
+<input type="file" id="fRestore" accept=".json,.zip" hidden>
+<input type="file" id="fKiem" accept=".json,.zip" hidden>
 <input type="file" id="fExch" accept=".json" hidden>
 <dialog id="dlg"></dialog>
 <div id="toast"></div>
@@ -2542,6 +2543,62 @@ https://github.com/nodeca/pako/blob/main/LICENSE
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.HakSync = api;
 })(typeof window !== 'undefined' ? window : globalThis);
 </script>
+<script>'use strict';
+// Kiểm tra cấu trúc file sao lưu JSON + tóm tắt số liệu để so sánh trước / sau khi khôi phục.
+// Universal Module: dùng được trong Node.js (require) lẫn trình duyệt (window.HakSaoLuu); không phụ thuộc DOM.
+(function (root) {
+  const APP = 'kho-dam-keo-hak', VERSION_MAX = 2;
+  const isObj = o => !!o && typeof o === 'object' && !Array.isArray(o);
+  // Tóm tắt một trạng thái: số phiếu (không tính đã xóa), số lô (đợt), ngày phiếu cuối, số bản chốt
+  function tomTat(st) {
+    st = isObj(st) ? st : {};
+    const ps = Array.isArray(st.phieu) ? st.phieu.filter(isObj) : [];
+    const hoatDong = ps.filter(p => !p.deleted);
+    const lo = new Set(hoatDong.map(p => p.dot).filter(x => x != null && x !== ''));
+    let ngayCuoi = null; hoatDong.forEach(p => { if (typeof p.ngay === 'string' && (!ngayCuoi || p.ngay > ngayCuoi)) ngayCuoi = p.ngay; });
+    return { phieu: hoatDong.length, phieuTong: ps.length, lo: lo.size, ngayCuoi, snapshots: Array.isArray(st.snapshots) ? st.snapshots.length : 0 };
+  }
+  // Trả về { ok, errors[], warnings[], tomTat }. Thông báo bằng tiếng Việt, đủ rõ để người dùng biết file hỏng ở đâu.
+  function kiemCauTruc(j) {
+    const errors = [], warnings = [];
+    if (!isObj(j)) { errors.push('Nội dung file không phải một bản sao lưu (phải là đối tượng JSON).'); return { ok: false, errors, warnings, tomTat: null }; }
+    if (j.app !== APP) errors.push(j.app == null ? 'Thiếu dấu nhận diện "app": đây không phải file sao lưu toàn bộ của ứng dụng này (có thể là file trao đổi dữ liệu).' : `Dấu nhận diện "app" là "${String(j.app).slice(0, 40)}", không phải file sao lưu của ứng dụng này.`);
+    if (j.version == null) errors.push('Thiếu số phiên bản định dạng ("version").');
+    else if (!Number.isInteger(j.version) || j.version < 1) errors.push('Số phiên bản định dạng ("version") không hợp lệ: ' + JSON.stringify(j.version).slice(0, 30));
+    else if (j.version > VERSION_MAX) errors.push(`File sao lưu có định dạng phiên bản ${j.version}, mới hơn bản ứng dụng này hỗ trợ (tối đa ${VERSION_MAX}). Hãy cập nhật ứng dụng.`);
+    if (!isObj(j.state)) { errors.push('Thiếu phần dữ liệu ("state") hoặc sai kiểu.'); return { ok: false, errors, warnings, tomTat: null }; }
+    const st = j.state;
+    for (const k of ['phieu', 'snapshots']) if (!Array.isArray(st[k])) errors.push(`Thiếu danh sách bắt buộc "state.${k}" (hoặc không phải mảng).`);
+    for (const k of ['tieuHao', 'kiemKe', 'log', 'canXe']) {
+      if (st[k] === undefined) { if (k === 'tieuHao') warnings.push('Không có "state.tieuHao" (tỷ lệ tiêu hao) – sẽ để trống.'); }
+      else if (!Array.isArray(st[k])) errors.push(`"state.${k}" phải là một mảng.`);
+    }
+    for (const k of ['cfg', 'canMap', 'reviewed']) if (st[k] != null && !isObj(st[k])) errors.push(`"state.${k}" phải là một đối tượng.`);
+    if (Array.isArray(st.phieu)) {
+      const seen = new Map(), dup = new Set(); let sai = 0, thieuId = 0;
+      st.phieu.forEach((p, i) => {
+        if (!isObj(p)) { if (++sai <= 3) errors.push(`Phiếu thứ ${i + 1} không phải đối tượng.`); return; }
+        if (typeof p.id !== 'string' || !p.id) { if (++thieuId <= 3) errors.push(`Phiếu thứ ${i + 1} thiếu mã ("id").`); return; }
+        if (seen.has(p.id)) dup.add(p.id); else seen.set(p.id, i);
+      });
+      if (sai > 3) errors.push(`… và ${sai - 3} phiếu khác không phải đối tượng.`);
+      if (thieuId > 3) errors.push(`… và ${thieuId - 3} phiếu khác thiếu mã.`);
+      if (dup.size) errors.push(`Có ${dup.size} mã phiếu bị trùng (ví dụ: ${[...dup].slice(0, 3).join(', ')}).`);
+    }
+    if (Array.isArray(st.snapshots)) {
+      const ids = new Set(); let d = 0;
+      st.snapshots.forEach(s => { if (!isObj(s)) return; if (s.id != null) { if (ids.has(s.id)) d++; else ids.add(s.id); } });
+      if (d) errors.push(`Có ${d} bản chốt bị trùng mã.`);
+    }
+    if (j.chungThu != null && !isObj(j.chungThu)) errors.push('"chungThu" phải là một đối tượng (tên file → nội dung).');
+    if (j.luuTru != null && !isObj(j.luuTru)) errors.push('"luuTru" phải là một đối tượng (tên tệp → nội dung).');
+    if (j.savedAt != null && isNaN(new Date(j.savedAt))) warnings.push('Thời điểm sao lưu ("savedAt") không đọc được.');
+    return { ok: errors.length === 0, errors, warnings, tomTat: errors.length ? (Array.isArray(st.phieu) ? tomTat(st) : null) : tomTat(st) };
+  }
+  root.HakSaoLuu = { APP, VERSION_MAX, kiemCauTruc, tomTat };
+  if (typeof module !== 'undefined' && module.exports) module.exports = root.HakSaoLuu;
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
 <script>(function () {
 'use strict';
 const E = window.Engine;
@@ -2766,6 +2823,9 @@ function catalogCfg() {
   o.noiBo = by(h => h.doiUng && h.nhom !== 'TTXB');
   return o;
 }
+// Chống trùng mã danh mục: bỏ khoảng trắng đầu/cuối, không phân biệt hoa/thường (L1 = l1 = « L1 »). boQua = chỉ số dòng đang sửa.
+const maKey = s => String(s == null ? '' : s).normalize('NFC').trim().toUpperCase();
+const trungMa = (ds, ma, boQua) => (ds || []).some((x, j) => j !== boQua && maKey(x.ma) === maKey(ma));
 const loOf = ma => (S.danhMuc && S.danhMuc.lo || []).find(l => l.ma === ma);
 const loDong = ma => { const l = loOf(ma); return !!l && l.trangThai === 'DONG'; };
 const loChoices = () => [...new Set([...(S.danhMuc.lo || []).map(l => l.ma), ...S.phieu.filter(p => !p.deleted).map(p => p.dot).filter(Boolean)])];
@@ -2810,7 +2870,20 @@ function modal(title, body, buttons) {
   const ft = d.querySelector('footer');
   (buttons || [{ label: 'Đóng' }]).forEach(b => {
     const el = document.createElement('button'); el.className = 'btn ' + (b.cls || ''); el.textContent = b.label;
-    el.onclick = async () => { if (b.fn) { const r = await b.fn(d); if (r === false) return; } if (d.dataset.tok === tok) d.close(); };
+    // D-1: chống bấm đúp dùng chung. Hàm xử lý trả Promise -> khóa nút (disabled + «Đang xử lý…») đến khi xong; trả false hoặc lỗi -> mở lại, hộp thoại giữ nguyên.
+    el.onclick = async () => {
+      if (el.dataset.busy) return;
+      el.dataset.busy = '1';
+      const nhan = el.textContent; let khoa = false;
+      try {
+        if (b.fn) {
+          const p0 = b.fn(d);
+          if (p0 && typeof p0.then === 'function') { khoa = true; el.disabled = true; el.textContent = 'Đang xử lý…'; }
+          const r = await p0; if (r === false) return;
+        }
+        if (d.dataset.tok === tok) d.close();
+      } finally { delete el.dataset.busy; if (khoa) { el.disabled = false; el.textContent = nhan; } }
+    };
     ft.appendChild(el);
   });
   d.showModal();
@@ -3552,7 +3625,7 @@ VIEWS['phieu'] = {
         const it = items[i];
         if (it.g != null) { html += `<tr class="grp" data-g="${esc(it.g)}"><td class="fz c0"></td><td class="fz c1">${PF.collapsed.has(it.g) ? '▸' : '▾'}</td>${cols.map((c, ci) => ci === 0 ? `<td class="fz c2" colspan="1"><b>${esc(it.label)}</b> <span class="muted">(${it.n})</span></td>` : `<td class="${c.n ? 'num' : ''}">${c.sum ? '<b>' + f2(it.sums[c.k]) + '</b>' : ''}</td>`).join('')}</tr>`; continue; }
         const p = it.p, iss = st.ibp.get(p.id), w = worst(iss), on = PF.sel.has(p.id);
-        html += `<tr class="click ${on ? 'on' : ''} ${p.deleted ? 'del' : ''} ${E.isActive(p) ? '' : 'plan'} ${PF.group ? 'kid' : ''}" data-id="${p.id}" data-i="${i}"><td class="fz c0"><input type="checkbox" class="gchk" ${on ? 'checked' : ''}></td><td class="fz c1">${w ? `<span class="dot ${w}" title="${esc(iss.map(x => x.msg).join('\n'))}"></span>` : ''}</td>${cols.map(c => `<td class="${c.n ? 'num' : ''} ${c.frz ? 'fz c2' : ''} ${c.wide ? 'gw' : ''}" ${c.tip ? `title="${esc(c.tip(p))}"` : ''}>${esc(c.txt(p))}</td>`).join('')}</tr>`;
+        html += `<tr class="click ${on ? 'on' : ''} ${p.deleted ? 'del' : ''} ${E.isActive(p) ? '' : 'plan'} ${PF.group ? 'kid' : ''}" data-id="${p.id}" data-i="${i}"><td class="fz c0"><input type="checkbox" class="gchk" ${on ? 'checked' : ''}></td><td class="fz c1">${w ? `<span class="dot ${w}" title="${esc(iss.map(x => x.msg).join('\n'))}"></span>` : ''}</td>${cols.map(c => `<td class="${c.n ? 'num' : ''} ${c.frz ? 'fz c2' : ''} ${c.wide ? 'gw' : ''}" ${c.tip ? `title="${esc(c.tip(p))}"` : !c.n && String(c.txt(p)).length > 14 ? `title="${esc(c.txt(p))}"` : ''}>${esc(c.txt(p))}</td>`).join('')}</tr>`;
       }
       html += `<tr class="sp"><td colspan="${cs}" style="padding:0;border:0;height:${Math.max(0, items.length - end) * RH}px"></td></tr>`;
       if (!items.length) html = `<tr><td colspan="${cs}" class="empty">Không có phiếu phù hợp bộ lọc.</td></tr>`;
@@ -3772,7 +3845,7 @@ function ctThemDTChoNay(box, ten, onAdded) {
   box.querySelector('.ctdt_huy').onclick = () => { box.hidden = true; box.innerHTML = ''; };
   box.querySelector('.ctdt_ok').onclick = () => {
     const ma = box.querySelector('.ctdt_ma').value.trim().toUpperCase(), tn = box.querySelector('.ctdt_ten').value.trim(), er = box.querySelector('.ctdt_err');
-    const err = !ma ? 'Chưa nhập mã.' : (S.danhMuc.doiTac || []).some(x => x.ma === ma) ? `Mã ${ma} đã có.` : !tn ? 'Chưa nhập tên.' : null;
+    const err = !ma ? 'Chưa nhập mã.' : trungMa(S.danhMuc.doiTac, ma, -1) ? `Mã ${ma} đã có.` : !tn ? 'Chưa nhập tên.' : null;
     if (err) { er.innerHTML = `<div class="msg err">${esc(err)}</div>`; return; }
     snapshotUndo();
     (S.danhMuc.doiTac = S.danhMuc.doiTac || []).push({ ma, ten: tn, loai: box.querySelector('.ctdt_lo').value, htMuon: '', ghiChu: 'Thêm từ chứng thư giám định', active: true });
@@ -3967,7 +4040,7 @@ function editPhieu(id, loaiNew, tpl, preset) {
         ? { label: 'Xóa phiếu cân đối', cls: 'danger', fn: async () => { const ok = await xoaCanDoi(old); return ok ? undefined : false; } }
         : { label: 'Xóa phiếu', cls: 'danger', fn: async () => { const ok = await xoaPhieu([old.id]); return ok ? undefined : false; }, _dao: async () => { if (dcamChanDao(old)) return false; const r = await confirmReason('Hủy phiếu đã ghi sổ', 'Phiếu đã ghi sổ không bị xóa: phần mềm lập <b>phiếu đảo</b> (số âm, cùng lô) ghi sổ ngay; phiếu gốc giữ nguyên và gắn nhãn đã hủy. Phiếu đi cặp (trung chuyển) cũng được đảo. Lý do hủy:'); if (!r) return false; snapshotUndo(); const n = taoPhieuDao(old, r); save(); render(); toast(`Đã hủy bằng ${n} phiếu đảo.`); } })
       : { label: 'Xóa phiếu', cls: 'danger', fn: async () => { const r = await confirmReason('Xóa phiếu nháp', 'Phiếu được xóa, vẫn giữ trong lịch sử và khôi phục được. Lý do xóa:'); if (!r) return false; snapshotUndo(); const before = JSON.parse(JSON.stringify(old)); old.deleted = true; old.deletedReason = r; bump(old); log('HUY', old.id, r, { before }); save(); render(); toast('Đã huỷ phiếu.'); } });
-  let ackLocked = false, xvOk = false, luiOk = null; // cảnh báo sửa phiếu đã cân đối / bù trừ: bấm Lưu lần 2 để xác nhận
+  let trungOk = null, ackLocked = false, xvOk = false, luiOk = null; // cảnh báo sửa phiếu đã cân đối / bù trừ: bấm Lưu lần 2 để xác nhận
   if (old) btns.push({ label: 'In phiếu', fn: () => { inPhieu([old.id], false); return false; } }, { label: 'Lưu PDF', fn: () => { inPhieu([old.id], true); return false; } });
   if (old && canNhanBan(old)) btns.push({ label: 'Nhân bản', fn: () => { setTimeout(() => editPhieu(null, old.loai, old), 0); } });
   btns.push({ label: 'Đóng' });
@@ -4004,6 +4077,10 @@ function editPhieu(id, loaiNew, tpl, preset) {
     [q.mauDN, q.mauDH].forEach(v => { if (v != null && (v <= 0 || v >= 1)) err.push('Mẫu độ khô phải trong khoảng 0–1.'); });
     
     if (q.doKho != null && (q.doKho <= 0 || q.doKho >= 1)) err.push('Độ khô phải nằm trong khoảng 0–1 (VD 0,4773). Nếu số liệu gốc ghi khác, kiểm tra lại cột MT/BDMT.');
+    if (!old && !err.length && !q.nguon) { // thêm tay: nghi nhập hai lần -> cảnh báo một lần, bấm lại nếu đúng là phiếu khác (giống màn Lập phiếu)
+      const t = phieuNghiTrung(Object.assign({}, q, { id: '__moi__' })), key = JSON.stringify([q.ngay, q.kho, q.hinhThuc, q.dot, q.mt, q.klGo]);
+      if (t && trungOk !== key) { trungOk = key; err.push(`Có thể trùng phiếu đã lập ${t.soCT || t.id} (ngày ${dVN(t.ngay)}, kho ${t.kho}, lô ${t.dot || ''}, ${f2(t.loai === 'SX' ? t.klGo : t.mt)}). Nếu đây là phiếu khác, bấm Thêm phiếu lần nữa để ghi.`); }
+    }
     if (err.length) { d.querySelector('#e_err').innerHTML = err.map(e => `<div class="msg err">${esc(e)}</div>`).join(''); return false; }
     snapshotUndo();
     if (old) {
@@ -5926,25 +6003,31 @@ VIEWS['cai-dat'] = {
       <label for="c_tl">Hàng tồn lâu (ngày)</label><input type="text" inputmode="decimal" autocomplete="off" step="1" id="c_tl" value="${c.tonLauNgay}">
       <div class="full muted" style="font-size:12.5px">Kho nhà máy: <b>${esc(c.khoNhaMay)}</b> · Kho xuất bán: <b>${esc((c.khoXuatBan || [c.khoTrungChuyen]).join(', '))}</b> · TTXB: <b>${esc(c.ttxbCodes.join(', ') || '—')}</b> · Cần phiếu đối ứng: <b>${esc(c.noiBo.join(', ') || '—')}</b>. Thay đổi ở mục <a href="#danh-muc">Danh mục</a>.</div>
       <div class="full"><button class="btn pri" id="c_save">Lưu quy tắc</button></div></div></div></div>
-`, pSaoLuu = `      <div class="panel"><header><h2>Sao lưu và khôi phục</h2></header><div class="pad">
-        ${NATIVE ? `<p>Dữ liệu lưu trong file SQLite trên máy, tự sao lưu mỗi ngày (giữ 60 bản) và giữ riêng một bản chốt cho từng năm. File <b>.json</b> dùng để chuyển dữ liệu sang máy khác hoặc từ bản HTML cũ.</p>`
+`, pSaoLuu = `      <div class="panel"><header><h2>Sao lưu đầy đủ</h2></header><div class="pad">
+        ${NATIVE ? `<p>Dữ liệu lưu trong file SQLite trên máy, tự sao lưu mỗi ngày (giữ 60 bản), giữ riêng bản chốt từng năm và phản chiếu chứng thư PDF, tệp lưu trữ lô / năm sang thư mục <b>backups</b>. Để có một bản mang đi được, dùng <b>gói đầy đủ (.zip)</b>: trạng thái + chứng thư + tệp lưu trữ + mã kiểm SHA-256.</p>`
         : `<p>Dữ liệu nằm trong trình duyệt của máy này. Nên sao lưu ra file sau mỗi lần cập nhật để chuyển máy hoặc phòng khi xoá lịch sử trình duyệt.</p>`}
-        <p><button class="btn pri" id="c_bk">Sao lưu ra file (.json)</button> <button class="btn" id="c_rs">Khôi phục từ file</button></p>
-        <p><button class="btn" id="c_exj">Xuất dữ liệu trao đổi (JSON)…</button> <button class="btn" id="c_imj">Nhập dữ liệu trao đổi (JSON)…</button></p>
-        <p><button class="btn" id="c_undo">Hoàn tác thao tác gần nhất (Ctrl+Z)</button></p>
+        <p>${NATIVE ? `<button class="btn pri" id="c_full">Sao lưu đầy đủ (.zip)</button> ` : ''}<button class="btn ${NATIVE ? '' : 'pri'}" id="c_bk">Sao lưu ra file (.json)</button>${NATIVE ? ` <label class="muted" style="font-size:12.5px;white-space:nowrap"><input type="checkbox" id="c_bk_lt"> kèm tệp lưu trữ lô / năm</label>` : ''}</p>
+      </div></div>
+      <div class="panel"><header><h2>Khôi phục</h2></header><div class="pad">
+        <p>Khôi phục từ file sao lưu (.json hoặc gói .zip): có kiểm tra cấu trúc, bảng so sánh trước / sau và tự tạo bản an toàn trước khi thay dữ liệu.</p>
+        <p><button class="btn" id="c_rs">Khôi phục từ file (.json / .zip)…</button> <button class="btn" id="c_chk">Kiểm tra bản sao lưu (không ghi đè)…</button> <button class="btn" id="c_undo">Hoàn tác thao tác gần nhất (Ctrl+Z)</button></p>
         <details><summary>Chuyển số liệu từ file kho Excel cũ (dùng một lần khi bắt đầu)</summary>
         <p class="muted">Đọc file theo dõi kho cũ (sheet NL_NHAPTT, NL_NHAPSX, NL_XUATKHO, Nhaplieu_tieuhao) để lấy số liệu từ đầu năm làm nền. Sau đó chỉ nhập phiếu cân và nhập thủ công.</p>
         <button class="btn" id="c_kho">Chọn file kho cũ</button></details>
         <details><summary>Xoá toàn bộ dữ liệu trên máy này</summary><p class="muted">Nên sao lưu trước.</p><button class="btn danger" id="c_reset">Xoá toàn bộ</button></details>
+      </div></div>
+      <div class="panel"><header><h2>Trao đổi dữ liệu (JSON) với máy khác / Web App</h2></header><div class="pad">
+        <p class="muted" style="font-size:12.5px">Chỉ chuyển số liệu phiếu qua lại với máy khác hoặc Web App; <b>không phải</b> bản sao lưu đầy đủ để khôi phục.</p>
+        <p><button class="btn" id="c_exj">Xuất dữ liệu trao đổi (JSON)…</button> <button class="btn" id="c_imj">Nhập dữ liệu trao đổi (JSON)…</button></p>
       </div></div>
 `, pThuMuc = `${NATIVE ? `<div class="panel"><header><h2>Thư mục lưu dữ liệu</h2></header><div class="pad">
         <p>Đang dùng: <b id="d_cur">…</b></p>
         <p class="muted" style="font-size:12.5px">Chọn thư mục khác: nếu thư mục đó chưa có dữ liệu, app sẽ chép dữ liệu, chứng thư, tệp lưu trữ lô và bản sao lưu hiện tại sang rồi khởi động lại. Nếu đã có <b>kho.sqlite</b>, app chỉ chuyển sang dùng dữ liệu trong thư mục đó, không ghi đè.</p>
         <p><button class="btn pri" id="d_choose">Đổi thư mục…</button> <button class="btn" id="d_reset">Dùng thư mục mặc định</button></p>
       </div></div>` : ''}
-`, pTrenMay = `${NATIVE ? `<div class="panel"><header><h2>Dữ liệu trên máy</h2><button class="btn sm" id="n_open">Mở thư mục dữ liệu</button><button class="btn sm" id="n_bk">Sao lưu ngay</button></header>
+`, pTrenMay = `${NATIVE ? `<div class="panel"><header><h2>Bản tự động</h2><button class="btn sm" id="n_open">Mở thư mục dữ liệu</button><button class="btn sm" id="n_bk">Sao lưu ngay</button></header>
         <div class="pad"><div class="kv" id="n_info"><span>File dữ liệu</span><span class="muted">…</span></div></div>
-        <div class="bar-f"><label>Bản sao lưu <select id="n_sel" style="min-width:min(560px,60vw)"><option>Đang tải…</option></select></label><button class="btn sm pri" id="n_rb">Khôi phục bản đã chọn</button><span class="muted" id="n_cnt"></span></div></div>` : ''}
+        <div class="bar-f"><label>Bản sao lưu <select id="n_sel" style="min-width:min(560px,60vw)"><option>Đang tải…</option></select></label><button class="btn sm pri" id="n_rb">Khôi phục bản đã chọn</button><button class="btn sm" id="n_chk">Kiểm tra bản đã chọn</button><span class="muted" id="n_cnt"></span></div></div>` : ''}
 `, pNguoiDung = `<div class="panel"><header><h2>Người dùng</h2><span class="hint">3 người dùng; người tạo phiếu không được tự duyệt</span></header><div class="pad"><div class="form">
         ${[0, 1, 2].map(i => `<label for="us_${i}">Người dùng ${i + 1}</label><input id="us_${i}" value="${esc((S.users || [])[i] ? S.users[i].ten : '')}">`).join('')}
         <div class="full"><button class="btn pri" id="us_save">Lưu người dùng</button></div></div></div></div>
@@ -5971,6 +6054,8 @@ VIEWS['cai-dat'] = {
     };
     gbcCaiDatBind();
     $('#c_bk').onclick = backup;
+    { const cf = $('#c_full'); if (cf) cf.onclick = backupFull; }
+    $('#c_chk').onclick = () => { const f = $('#fKiem'); f.click(); };
     $('#c_rs').onclick = () => $('#fRestore').click();
     $('#c_undo').onclick = doUndo;
     $('#c_exj').onclick = exportExchange;
@@ -6101,8 +6186,9 @@ VIEWS['can-doi'] = {
         <div class="form"><label for="cg_ngay">Ngày ghi phiếu</label><input type="date" id="cg_ngay" value="${last}"><label for="cg_dot">Lô</label><select id="cg_dot">${loMoList(dotDf).map(d => `<option ${d === dotDf ? 'selected' : ''}>${esc(d)}</option>`).join('')}</select></div>`,
         [{ label: 'Huỷ' }, { label: 'Ghi phiếu cân đối', cls: 'pri', fn: d => {
           const ngay = d.querySelector('#cg_ngay').value || last, dot = d.querySelector('#cg_dot').value; if (loDong(dot)) { toast('Lô đã đóng.'); return false; } if (chanKhoa(ngay, 'lập phiếu cân đối')) return false;
+          const ids = [...sn, ...sx].map(p => p.id); if (S.phieu.some(q => !q.deleted && ids.includes(q.id) && q.canDoiId)) { toast('Có phiếu đã nằm trong phiếu cân đối khác – đóng hộp thoại và chọn lại.'); return false; }
           snapshotUndo();
-          const ids = [...sn, ...sx].map(p => p.id), gc = `Cân đối kho ${CD.kho}: nhập ${f2(sB(sn))} − xuất ${f2(sB(sx))} = ${f2(remain)} BDMT (${ids.length} phiếu), độ khô XB ${f4(dk)}`;
+          const gc = `Cân đối kho ${CD.kho}: nhập ${f2(sB(sn))} − xuất ${f2(sB(sx))} = ${f2(remain)} BDMT (${ids.length} phiếu), độ khô XB ${f4(dk)}`;
           const base0 = { ngay, ky: E.kyOf(ngay), dot, hinhThuc: 'CDXB', mt: Math.abs(remain / dk), doKho: dk, bdmt: Math.abs(remain), bdmtTay: true, doKhoTheo: 'TAY', nguon: 'CDXB', cdxbKho: CD.kho, trangThai: 'THUC_TE', deleted: false, ghiChu: gc, createdAt: nowStr(), createdBy: curUser(), version: 1 };
           const x = Object.assign({ id: uid('XK'), loai: 'XK', kho: from, cdxbPhieuIds: ids }, base0), n = Object.assign({ id: uid('TT'), loai: 'TT', kho: to, pairId: x.id, cdxbPhieuIds: ids }, base0);
           x.pairId = n.id; S.phieu.push(x, n);
@@ -7034,14 +7120,14 @@ VIEWS['danh-muc'] = {
   bind() {
     $('#dk_add').onclick = () => editKho(-1);
     $('#dt_add').onclick = () => editDT(-1);
-    document.querySelectorAll('[data-tkdt]').forEach(b => b.onclick = () => { const d0 = S.danhMuc.doiTac.find(x => x.ma === b.dataset.tkdt); if (!d0) return; let ma = 'KTD-' + d0.ma; if (S.danhMuc.kho.some(k => k.ma === ma)) ma += '-2';
+    document.querySelectorAll('[data-tkdt]').forEach(b => b.onclick = () => { const d0 = S.danhMuc.doiTac.find(x => x.ma === b.dataset.tkdt); if (!d0) return; let ma = 'KTD-' + d0.ma; while (trungMa(S.danhMuc.kho, ma, -1)) ma += '-2';
       snapshotUndo(); S.danhMuc.kho.push({ ma, ten: 'Kho trao đổi / mượn ' + d0.ten, vaiTro: 'DOI_TAC', dkMethod: 'THUC_TE', doiTac: d0.ma, ghiChu: 'Nhập độ khô thực tế; xuất bán độ khô chứng thư', active: true });
       log('DANH_MUC', null, `Tạo kho đối tác ${ma} cho ${d0.ma}`); save(); render(); toast(`Đã tạo kho ${ma}.`); });
     $('#tc_add').onclick = () => editTram(-1);
     document.querySelectorAll('[data-etc]').forEach(b => b.onclick = () => editTram(+b.dataset.etc));
     document.querySelectorAll('[data-edt]').forEach(b => b.onclick = () => editDT(+b.dataset.edt));
     $('#dl_add').onclick = () => modal('Thêm lô', `<div class="form"><label for="nl_ma">Mã lô</label><input id="nl_ma" placeholder="VD 32026"><label for="nl_ten">Tên</label><input id="nl_ten" placeholder="VD Lô 3 năm 2026"><label for="nl_ngay">Ngày mở</label><input type="date" id="nl_ngay" value="${todayISO()}"></div>`, [{ label: 'Huỷ' }, { label: 'Thêm', cls: 'pri', fn: d => {
-      const ma = d.querySelector('#nl_ma').value.trim(); if (!ma || loOf(ma)) { toast(ma ? 'Mã lô đã có.' : 'Nhập mã lô.'); return false; }
+      const ma = d.querySelector('#nl_ma').value.trim(); if (!ma || trungMa(S.danhMuc.lo, ma, -1)) { toast(ma ? 'Mã lô đã có.' : 'Nhập mã lô.'); return false; }
       S.danhMuc.lo.push({ ma, ten: d.querySelector('#nl_ten').value.trim() || 'Lô ' + ma, ngayMo: d.querySelector('#nl_ngay').value || todayISO(), trangThai: 'MO' }); log('DANH_MUC', null, 'Thêm lô ' + ma); save(); render();
     } }]);
     document.querySelectorAll('[data-elo]').forEach(b => b.onclick = () => editLo(+b.dataset.elo));
@@ -7076,7 +7162,7 @@ function editLo(i) {
     { label: 'Huỷ' }, { label: 'Lưu', cls: 'pri', fn: d => {
       const ma = khoaMa ? l0.ma : d.querySelector('#el_ma').value.trim(), ten = d.querySelector('#el_ten').value.trim() || 'Lô ' + ma;
       const ngay = (dong || kiemKe) ? l0.ngayMo : (d.querySelector('#el_ngay').value || l0.ngayMo);
-      const err = !ma ? 'Chưa nhập mã lô.' : (S.danhMuc.lo || []).some((x, j) => j !== i && x.ma === ma) ? `Mã lô ${ma} đã có.` : null;
+      const err = !ma ? 'Chưa nhập mã lô.' : trungMa(S.danhMuc.lo, ma, i) ? `Mã lô ${ma} đã có.` : null;
       if (err) { d.querySelector('#el_err').innerHTML = `<div class="msg err">${esc(err)}</div>`; return false; }
       snapshotUndo();
       let n = 0;
@@ -7107,7 +7193,7 @@ function editTram(i) {
     [...(i >= 0 && !used ? [{ label: 'Xoá', cls: 'danger', fn: () => { snapshotUndo(); S.danhMuc.tramCan.splice(i, 1); log('DANH_MUC', null, 'Xoá trạm cân ' + t0.ma); save(); render(); } }] : []),
     { label: 'Huỷ' }, { label: 'Lưu', cls: 'pri', fn: d => {
       const ma = d.querySelector('#tc_ma').value.trim().toUpperCase(), ten = d.querySelector('#tc_ten').value.trim() || 'Trạm cân ' + ma;
-      const err = !ma ? 'Chưa nhập mã trạm.' : S.danhMuc.tramCan.some((x, j) => j !== i && x.ma === ma) ? `Mã ${ma} đã có.` : null;
+      const err = !ma ? 'Chưa nhập mã trạm.' : trungMa(S.danhMuc.tramCan, ma, i) ? `Mã ${ma} đã có.` : null;
       if (err) { d.querySelector('#tc_err').innerHTML = `<div class="msg err">${esc(err)}</div>`; return false; }
       snapshotUndo();
       const nt = { ma, ten, kho: d.querySelector('#tc_kho').value, ghiChu: d.querySelector('#tc_gc').value.trim(), active: d.querySelector('#tc_act').checked };
@@ -7128,7 +7214,7 @@ function editDT(i) {
     <label>Trạng thái</label><label><input type="checkbox" id="dt_act" ${d0.active ? 'checked' : ''}> Đang dùng</label><div class="full" id="dt_err"></div></div>`,
     [{ label: 'Huỷ' }, { label: 'Lưu', cls: 'pri', fn: d => {
       const ma = d.querySelector('#dt_ma').value.trim().toUpperCase(), ten = d.querySelector('#dt_ten').value.trim();
-      const err = !ma ? 'Chưa nhập mã.' : S.danhMuc.doiTac.some((x, j) => j !== i && x.ma === ma) ? `Mã ${ma} đã có.` : !ten ? 'Chưa nhập tên.' : null;
+      const err = !ma ? 'Chưa nhập mã.' : trungMa(S.danhMuc.doiTac, ma, i) ? `Mã ${ma} đã có.` : !ten ? 'Chưa nhập tên.' : null;
       if (err) { d.querySelector('#dt_err').innerHTML = `<div class="msg err">${esc(err)}</div>`; return false; }
       snapshotUndo();
       const nd = { ma, ten, loai: d.querySelector('#dt_lo').value, htMuon: d.querySelector('#dt_ht').value, ghiChu: d.querySelector('#dt_gc').value.trim(), active: d.querySelector('#dt_act').checked };
@@ -7156,7 +7242,7 @@ function editKho(i) {
     [...(i >= 0 && !used ? [{ label: 'Xoá', cls: 'danger', fn: () => { snapshotUndo(); S.danhMuc.kho.splice(i, 1); log('DANH_MUC', null, `Xoá kho ${k.ma}`); save(); render(); } }] : []),
     { label: 'Huỷ' }, { label: 'Lưu', cls: 'pri', fn: d => {
       const ma = d.querySelector('#k_ma').value.trim().toUpperCase(), ten = d.querySelector('#k_ten').value.trim(), vt = d.querySelector('#k_vt').value;
-      const err = !ma ? 'Chưa nhập mã kho.' : S.danhMuc.kho.some((x, j) => j !== i && x.ma === ma) ? `Mã ${ma} đã có.` : !ten ? 'Chưa nhập tên kho.' : null;
+      const err = !ma ? 'Chưa nhập mã kho.' : trungMa(S.danhMuc.kho, ma, i) ? `Mã ${ma} đã có.` : !ten ? 'Chưa nhập tên kho.' : null;
       if (err) { d.querySelector('#k_err').innerHTML = `<div class="msg err">${esc(err)}</div>`; return false; }
       snapshotUndo();
       if (vt === 'NHA_MAY') S.danhMuc.kho.forEach((x, j) => { if (j !== i && x.vaiTro === vt) x.vaiTro = 'KHAC'; });
@@ -7183,7 +7269,7 @@ function editHT(i) {
     [...(i >= 0 && !used ? [{ label: 'Xoá', cls: 'danger', fn: () => { snapshotUndo(); S.danhMuc.hinhThuc.splice(i, 1); log('DANH_MUC', null, `Xoá hình thức ${h.ma}`); save(); render(); } }] : []),
     { label: 'Huỷ' }, { label: 'Lưu', cls: 'pri', fn: d => {
       const ma = d.querySelector('#h_ma').value.trim().toUpperCase(), ten = d.querySelector('#h_ten').value.trim();
-      const err = !ma ? 'Chưa nhập mã.' : S.danhMuc.hinhThuc.some((x, j) => j !== i && x.ma === ma) ? `Mã ${ma} đã có.` : !ten ? 'Chưa nhập tên.' : null;
+      const err = !ma ? 'Chưa nhập mã.' : trungMa(S.danhMuc.hinhThuc, ma, i) ? `Mã ${ma} đã có.` : !ten ? 'Chưa nhập tên.' : null;
       if (err) { d.querySelector('#h_err').innerHTML = `<div class="msg err">${esc(err)}</div>`; return false; }
       snapshotUndo();
       const nh = { ma, ten, huong: d.querySelector('#h_hg').value, nhom: d.querySelector('#h_nh').value, doiUng: d.querySelector('#h_du').checked, active: d.querySelector('#h_act').checked };
@@ -7403,8 +7489,8 @@ async function importExchange(file) {
   const bk = p => [p.loai, p.ngay, p.kho, p.hinhThuc, p.dot, E.r2(+p.mt || 0), E.r2(+p.klGo || 0), E.r2(+p.bdmt || 0)].join('|');
   const curBK = new Set(S.phieu.filter(p => !p.deleted).map(bk));
   const trung = add.filter(p => !p.deleted && curBK.has(bk(p)));
-  const khoAdd = ((j.danhMuc || {}).kho || []).filter(k => !S.danhMuc.kho.some(x => x.ma === k.ma));
-  const htAdd = ((j.danhMuc || {}).hinhThuc || []).filter(h => !S.danhMuc.hinhThuc.some(x => x.ma === h.ma));
+  const khoAdd = ((j.danhMuc || {}).kho || []).filter(k => !trungMa(S.danhMuc.kho, k.ma, -1));
+  const htAdd = ((j.danhMuc || {}).hinhThuc || []).filter(h => !trungMa(S.danhMuc.hinhThuc, h.ma, -1));
   const thAdd = (j.tieuHao || []).filter(t => !S.tieuHao.some(x => x.thang === t.thang && x.dot === t.dot));
   modal('Nhập dữ liệu trao đổi', `<p>File xuất lúc ${esc(new Date(j.exportedAt).toLocaleString('vi-VN'))}${j.filter && (j.filter.tu || j.filter.den || j.filter.kho) ? ` · lọc ${esc([j.filter.kho, j.filter.tu, j.filter.den].filter(Boolean).join(' · '))}` : ''}.</p>
     <table class="g"><tbody><tr><td>Phiếu kho mới</td><td class="num"><b>${add.length}</b></td></tr><tr><td>Phiếu kho có phiên bản mới hơn (cập nhật)</td><td class="num"><b>${upd.length}</b></td></tr><tr><td>Phiếu giống hệt (bỏ qua)</td><td class="num">${same.length}</td></tr><tr><td>Phiếu cũ hơn bản đang có (bỏ qua)</td><td class="num">${older.length}</td></tr>
@@ -7470,6 +7556,12 @@ VIEWS['duyet'] = {
     });
     document.querySelectorAll('[data-back]').forEach(b => b.onclick = async () => {
       const p = S.phieu.find(x => x.id === b.dataset.back); if (!p) return;
+      // Q-1: trả lại = xóa mềm phiếu DAO / CDTC / KQL -> phải qua cùng cửa khóa sổ / lô đóng như các luồng xóa khác
+      if (['DAO', 'CDTC', 'KQL'].includes(p.nguon)) {
+        const bi = p.nguon === 'KQL' ? S.phieu.filter(x => !x.deleted && x.nguon === 'KQL' && x.kqlLo === p.kqlLo).concat(p) : [p];
+        if (bi.some(x => daKhoa(x.ngay))) return toast(`Không trả lại được: phiếu ngày ${dVN(p.ngay)} thuộc kỳ đã khóa sổ (đến ${dVN(khoaDen())}) – mở khóa sổ nếu cần.`);
+        if (bi.some(x => loDong(x.dot))) return toast(`Không trả lại được: lô ${p.dot} đã đóng – mở lại lô trước.`);
+      }
       const r = await confirmReason('Trả lại phiếu', 'Lý do trả lại:'); if (!r) return;
       snapshotUndo(); const before = JSON.parse(JSON.stringify(p));
       p.trangThai = 'NHAP'; bump(p); log('TRA_LAI', p.id, r, { before });
@@ -8247,7 +8339,7 @@ async function handleCanImport(files) {
   d.querySelector('#w_tnew').style.display = 'none';
   d.querySelector('#w_tok').onclick = () => {
     const ma = d.querySelector('#w_tma').value.trim().toUpperCase(), ten = d.querySelector('#w_tten').value.trim() || 'Trạm cân ' + ma, kho = d.querySelector('#w_tkho').value;
-    if (!ma) return toast('Nhập mã trạm.'); if (S.danhMuc.tramCan.some(t => t.ma === ma)) return toast('Mã trạm đã có.');
+    if (!ma) return toast('Nhập mã trạm.'); if (trungMa(S.danhMuc.tramCan, ma, -1)) return toast('Mã trạm đã có.');
     S.danhMuc.tramCan.push({ ma, ten, kho, ghiChu: '', active: true }); log('DANH_MUC', null, `Thêm trạm cân ${ma} – ${ten}`); save();
     const sl = d.querySelector('#w_tram'); sl.innerHTML = tramOptions(ma, { blank: '— Chọn trạm cân —' }); sl.dispatchEvent(new Event('change'));
     d.querySelector('#w_tnew').hidden = true; d.querySelector('#w_tnew').style.display = 'none'; toast(`Đã thêm trạm cân ${ma}.`);
@@ -8312,6 +8404,8 @@ async function loadNativePanel() {
   $('#n_cnt').textContent = sorted.length ? `${sorted.length} bản` : '';
   $('#n_rb').disabled = !sorted.length;
   $('#n_open').onclick = () => window.native.openDataDir();
+  $('#n_chk').disabled = !sorted.length; $('#n_chk').onclick = () => kiemTraBanTuDong($('#n_sel').value);
+  { const lb = info.backup && info.backup.last, lt = lb && lb.luuTru; if (lt || (lb && lb.luuTruError)) $('#n_info').insertAdjacentHTML('beforeend', `<span>Tệp lưu trữ sao lưu</span><span>${lt ? `${lt.verified}/${lt.total} tệp phản chiếu, đã kiểm SHA-256` : ''}${lb.luuTruError ? ` <b class="neg">${esc(lb.luuTruError)}</b>` : ''}</span>`); }
   const di = await window.native.dirGet(); if ($('#d_cur')) $('#d_cur').textContent = di.current + (di.custom ? ' (đã chọn)' : ' (mặc định)');
   // Khởi động lại ngay, không cho hủy: nếu tiếp tục làm việc ở thư mục cũ thì dữ liệu mới nhập sẽ không có ở thư mục mới
   const restartNote = () => { toast('Đã đổi thư mục dữ liệu. Phần mềm đang khởi động lại…'); setTimeout(() => window.native.dirRestart(), 900); };
@@ -8432,40 +8526,115 @@ function toastAction(m, label, fn) {
   const b = document.createElement('button'); b.className = 'btn sm'; b.textContent = label; b.style.cssText = 'margin-left:8px;background:transparent;color:inherit;border-color:currentColor'; b.onclick = fn; d.appendChild(b);
   $('#toast').appendChild(d); setTimeout(() => d.remove(), 7000);
 }
-// Gói sao lưu: trạng thái + file chứng thư (PDF) đính kèm phiếu, để khôi phục trên máy mới
-async function backupPayload() {
+// Lỗi từ tiến trình chính có tiền tố của Electron: bỏ đi cho người dùng dễ đọc
+const loiIpc = e => String((e && e.message) || e).replace(/^Error invoking remote method '[^']+': (Error: )?/, '');
+// Gói sao lưu JSON: trạng thái + file chứng thư (PDF) đính kèm phiếu (+ tệp lưu trữ lô / năm nếu kemLuuTru), để khôi phục trên máy mới
+async function backupPayload(kemLuuTru) {
   const bundle = { app: 'kho-dam-keo-hak', version: 2, savedAt: new Date().toISOString(), state: S };
   const rels = [...new Set(S.phieu.map(p => p.chungThuFile).filter(Boolean))];
   if (rels.length && NATIVE) {
     try { bundle.chungThu = await window.native.ctBundle(rels); }
     catch (e) { toast('Không đọc được file chứng thư đính kèm: ' + (e.message || e)); }
   }
+  if (kemLuuTru && NATIVE) bundle.luuTru = await window.native.ltBundle();   // lỗi (quá lớn…) được ném ra để người dùng biết, không âm thầm bỏ qua
   return bundle;
 }
 async function backup() {
-  const payload = JSON.stringify(await backupPayload());
+  const kem = !!($('#c_bk_lt') && $('#c_bk_lt').checked);
+  let payload;
+  try { payload = JSON.stringify(await backupPayload(kem)); } catch (e) { toastLong('Không tạo được file sao lưu: ' + loiIpc(e), 'warn'); return; }
   if (NATIVE) {
     const p = await window.native.saveFile({ defaultName: `Sao_luu_kho_${todayISO()}.json`, data: payload, kind: 'json' });
-    if (p) { log('SAO_LUU', null, p); save(); toastAction('Đã tạo file sao lưu.', 'Mở thư mục', () => window.native.reveal(p)); }
+    if (p) { log('SAO_LUU', null, p + (kem ? ' (kèm lưu trữ)' : '')); save(); toastAction('Đã tạo file sao lưu' + (kem ? ' kèm tệp lưu trữ.' : '.'), 'Mở thư mục', () => window.native.reveal(p)); }
     return;
   }
   const blob = new Blob([payload], { type: 'application/json' });
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `Sao_luu_kho_${todayISO()}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
   log('SAO_LUU', null, a.download); save(); toast('Đã tạo file sao lưu.');
 }
+// Sao lưu đầy đủ: một tệp .zip gồm trạng thái + ChungThu + LuuTru + manifest.json (SHA-256)
+async function backupFull() {
+  if (!NATIVE) { toast('Sao lưu đầy đủ chỉ có trong ứng dụng cài trên máy. Bản Web dùng "Sao lưu ra file (.json)".'); return; }
+  try {
+    await saveNow();
+    const r = await window.native.backupFull({ state: S, defaultName: `Sao_luu_day_du_kho_${todayISO()}.zip` });
+    if (!r) return;
+    log('SAO_LUU', null, `Gói đầy đủ ${r.path} (${r.files} tệp)`); save();
+    toastAction(`Đã tạo gói sao lưu đầy đủ: ${r.tong.phieu} phiếu, ${r.tong.chungThu} chứng thư, ${r.tong.luuTru} tệp lưu trữ; đã kiểm SHA-256.`, 'Mở thư mục', () => window.native.reveal(r.path));
+  } catch (e) { toastLong('Sao lưu đầy đủ thất bại: ' + loiIpc(e), 'warn'); }
+}
+// Đọc và kiểm tra một file sao lưu (JSON hoặc gói .zip) ở bộ nhớ, KHÔNG thay dữ liệu đang dùng
+async function docFileSaoLuu(file) {
+  const buf = new Uint8Array(await file.arrayBuffer());
+  if (!buf.length) throw new Error('Tệp rỗng.');
+  const isZip = buf.length > 3 && buf[0] === 0x50 && buf[1] === 0x4B;
+  let j, goi = null;
+  if (isZip) {
+    if (!NATIVE) throw new Error('Gói .zip chỉ mở được trong ứng dụng cài trên máy (bản Web dùng file .json).');
+    try { goi = await window.native.bundleOpen(buf); } catch (e) { throw new Error(loiIpc(e)); }
+    j = goi.payload;
+    if (!j) throw new Error('Gói không có dữ liệu trạng thái đọc được: ' + goi.problems.join('; '));
+  } else {
+    try { j = JSON.parse(new TextDecoder('utf-8').decode(buf)); } catch (e) { throw new Error('Tệp không phải JSON hợp lệ hoặc bị cắt dở (' + e.message + ').'); }
+  }
+  const v = HakSaoLuu.kiemCauTruc(j);
+  return { j, goi, v, isZip, nCT: goi ? goi.nChungThu : (j && j.chungThu && typeof j.chungThu === 'object' ? Object.keys(j.chungThu).length : 0), nLT: goi ? goi.nLuuTru : (j && j.luuTru && typeof j.luuTru === 'object' ? Object.keys(j.luuTru).length : 0) };
+}
+const dsLoi = (a, cls) => a.length ? `<ul class="${cls || ''}" style="margin:6px 0 6px 18px">${a.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : '';
+function bangSoSanh(cur, nw, tieuDe) {
+  const row = (t, a, b, ng) => `<tr><td>${t}</td><td class="num">${esc(String(a == null ? '—' : a))}</td><td class="num">${esc(String(b == null ? '—' : b))}</td>${ng ? '' : `<td class="num ${(+b - +a) < 0 ? 'neg' : ''}">${(+b - +a) > 0 ? '+' : ''}${+b - +a}</td>`}</tr>`;
+  return `<table class="g" style="margin:8px 0" id="bangSoSanh"><thead><tr><th></th><th class="num">Hiện tại trên máy</th><th class="num">${esc(tieuDe)}</th><th class="num">Chênh</th></tr></thead><tbody>${row('Số phiếu', cur.phieu, nw.phieu)}${row('Số lô (đợt)', cur.lo, nw.lo)}<tr><td>Ngày phiếu cuối</td><td class="num">${esc(cur.ngayCuoi || '—')}</td><td class="num">${esc(nw.ngayCuoi || '—')}</td><td></td></tr>${row('Số bản chốt', cur.snapshots, nw.snapshots)}</tbody></table>`;
+}
+// Kiểm tra bản sao lưu (không ghi đè): hiện số phiếu / lô / ngày cuối / tính toàn vẹn
+async function kiemTraFile(file) {
+  if (!file) return;
+  let r; try { r = await docFileSaoLuu(file); } catch (e) { modal('Kiểm tra bản sao lưu', `<div class="msg err">${esc(loiIpc(e))}</div><p class="muted">Dữ liệu hiện tại không bị thay đổi.</p>`); return; }
+  const tt = r.v.tomTat, cur = HakSaoLuu.tomTat(S), okAll = r.v.ok && (!r.goi || r.goi.ok);
+  const toanVen = r.goi ? (r.goi.ok ? `Đã kiểm SHA-256 từng tệp trong gói: <b>khớp hết</b>.` : 'Gói có tệp sai hoặc thiếu (xem bên dưới).') : 'Cấu trúc JSON hợp lệ (không có mã băm nội dung để đối chiếu).';
+  modal('Kiểm tra bản sao lưu (không ghi đè)', `<div class="msg ${okAll ? 'ok' : 'err'}">${okAll ? 'Bản sao lưu đọc được và toàn vẹn.' : 'Bản sao lưu CÓ VẤN ĐỀ, không nên dùng để khôi phục.'}</div>
+    <p>Tệp <b>${esc(file.name)}</b>${r.j.savedAt ? ` · tạo lúc ${esc(new Date(r.j.savedAt).toLocaleString('vi-VN'))}` : ''}${r.goi && r.goi.manifest.appVersion ? ` · app ${esc(r.goi.manifest.appVersion)}` : ''}. ${toanVen}</p>
+    ${tt ? bangSoSanh(cur, tt, 'Trong bản sao lưu') : ''}
+    <p class="muted">Kèm ${r.nCT} file chứng thư PDF, ${r.nLT} tệp lưu trữ lô / năm.</p>${dsLoi(r.v.errors.concat(r.goi ? r.goi.problems : []), 'err')}${dsLoi(r.v.warnings)}
+    <p class="muted">Chỉ mở trong bộ nhớ để xem; dữ liệu đang dùng không bị thay đổi.</p>`);
+}
+async function kiemTraBanTuDong(ten) {
+  if (!ten) return;
+  let r; try { r = await window.native.inspectBackup(ten); } catch (e) { toastLong('Không kiểm tra được: ' + loiIpc(e), 'warn'); return; }
+  if (!r.ok) { modal('Kiểm tra bản sao lưu (không ghi đè)', `<div class="msg err">Bản <b>${esc(ten)}</b> KHÔNG đọc được: ${esc(r.reason || '')}</div><p class="muted">Dữ liệu hiện tại không bị thay đổi.</p>`); return; }
+  modal('Kiểm tra bản sao lưu (không ghi đè)', `<div class="msg ok">Bản đọc được; kiểm tra toàn vẹn của SQLite (integrity_check) đạt.</div><p><b>${esc(ten)}</b> · ${E.fmt(r.size / 1024, 0)} KB${r.savedAt ? ` · ghi lúc ${esc(new Date(r.savedAt).toLocaleString('vi-VN'))}` : ''}</p>${bangSoSanh(HakSaoLuu.tomTat(S), r, 'Trong bản sao lưu')}<p class="muted">Chỉ mở trong bộ nhớ để xem; dữ liệu đang dùng không bị thay đổi.</p>`);
+}
 
 async function restore(file) {
   if (!file) return;
-  try {
-    const j = JSON.parse(await file.text());
-    if (j.app !== 'kho-dam-keo-hak' || !j.state) throw new Error('không phải file sao lưu của ứng dụng này');
-    const nCT = j.chungThu ? Object.keys(j.chungThu).length : 0;
-    modal('Khôi phục dữ liệu', `<p>File sao lưu lúc ${esc(new Date(j.savedAt).toLocaleString('vi-VN'))}: ${j.state.phieu.length} phiếu, ${j.state.snapshots.length} bản chốt${nCT ? `, ${nCT} file chứng thư PDF` : ''}.</p><div class="msg warn">Toàn bộ dữ liệu hiện tại trên máy này sẽ bị thay thế.</div>`, [{ label: 'Huỷ' }, { label: 'Khôi phục', cls: 'pri', fn: () => {
-      S = Object.assign({ phieu: [], tieuHao: [], kiemKe: [], snapshots: [], log: [], reviewed: {}, cfg: {}, canXe: [], canMap: {} }, j.state);
-      log('KHOI_PHUC_SAO_LUU', null, file.name); save(); applyTheme(); render(); toast('Đã khôi phục.');
-      if (nCT && NATIVE) window.native.ctRestore(j.chungThu).then(n => toast(`Đã ghi ${n} file chứng thư PDF.`)).catch(e => toast('Không ghi được file chứng thư: ' + (e.message || e)));
+  let r; try { r = await docFileSaoLuu(file); } catch (e) { toastLong('Không khôi phục được: ' + loiIpc(e), 'warn'); return; }
+  const loi = r.v.errors.concat(r.goi ? r.goi.problems : []);
+  if (!r.v.ok || (r.goi && !r.goi.ok)) {
+    modal('Không khôi phục được – file sao lưu không hợp lệ', `<div class="msg err">File <b>${esc(file.name)}</b> không đạt kiểm tra nên KHÔNG được khôi phục:</div>${dsLoi(loi, 'err')}<p class="muted">Dữ liệu hiện tại trên máy không bị thay đổi.</p>`);
+    return;
+  }
+  const j = r.j, cur = HakSaoLuu.tomTat(S), nw = r.v.tomTat;
+  const cu = cur.ngayCuoi && nw.ngayCuoi && nw.ngayCuoi < cur.ngayCuoi, it = nw.phieu < cur.phieu;
+  modal('Khôi phục dữ liệu', `<p>File <b>${esc(file.name)}</b> sao lưu lúc ${esc(j.savedAt ? new Date(j.savedAt).toLocaleString('vi-VN') : 'không rõ')}${r.nCT ? `, kèm ${r.nCT} file chứng thư PDF` : ''}${r.nLT ? `, ${r.nLT} tệp lưu trữ` : ''}.</p>
+    ${bangSoSanh(cur, nw, 'Sau khi khôi phục')}
+    ${cu || it ? `<div class="msg warn">Chú ý: file này ${cu ? 'cũ hơn dữ liệu hiện tại (ngày phiếu cuối sớm hơn)' : ''}${cu && it ? ' và ' : ''}${it ? 'có ít phiếu hơn dữ liệu hiện tại' : ''}.</div>` : ''}
+    ${dsLoi(r.v.warnings)}
+    <div class="msg warn">Toàn bộ dữ liệu phiếu hiện tại trên máy này sẽ bị thay thế. ${NATIVE ? 'Trước đó ứng dụng tự tạo bản an toàn <b>kho-truoc-khoi-phuc-json-…</b> trong thư mục sao lưu.' : ''} Tệp lưu trữ và chứng thư đang có không bị ghi đè.</div>`, [{ label: 'Huỷ' }, { label: 'Khôi phục', cls: 'pri', fn: async () => {
+      let an = null;
+      try { await saveNow(); if (NATIVE) an = await window.native.safetyBackup('khoi-phuc-json'); }
+      catch (e) { toastLong('Dừng khôi phục, dữ liệu giữ nguyên: ' + loiIpc(e), 'warn'); return; }
+      const st = Object.assign({}, j.state); delete st._meta;
+      S = Object.assign({ phieu: [], tieuHao: [], kiemKe: [], snapshots: [], log: [], reviewed: {}, cfg: {}, canXe: [], canMap: {} }, st);
+      log('KHOI_PHUC_SAO_LUU', null, file.name + (an ? ' (bản an toàn ' + an + ')' : '')); save(); applyTheme(); render(); toast('Đã khôi phục.' + (an ? ' Bản an toàn: ' + an : ''));
+      if (NATIVE) {
+        try {
+          if (r.goi) { const a = await window.native.bundleApply(r.goi.token); toast(`Đã ghi lại ${a.chungThu} chứng thư và ${a.luuTru} tệp lưu trữ còn thiếu${a.loi.length ? `; ${a.loi.length} tệp sai băm bị bỏ qua` : ''}.`); }
+          else {
+            if (r.nCT) { const n = await window.native.ctRestore(j.chungThu); toast(`Đã ghi ${n} file chứng thư PDF.`); }
+            if (r.nLT) { const a = await window.native.ltRestore(j.luuTru); toast(`Đã ghi lại ${a.restored} tệp lưu trữ còn thiếu${a.bad.length ? `; ${a.bad.length} tệp sai băm bị bỏ qua` : ''}.`); }
+          }
+        } catch (e) { toastLong('Đã khôi phục dữ liệu nhưng không ghi được tệp đính kèm: ' + loiIpc(e), 'warn'); }
+      }
     } }]);
-  } catch (e) { toast('Không khôi phục được: ' + e.message); }
 }
 
 // Mô-đun: muon-giua-don-vi. Build ghép vào app.js tại dấu «MODULE:muon-giua-don-vi» (cùng phạm vi IIFE của app.js, đúng vị trí cũ nên thứ tự nạp không đổi).
@@ -8846,10 +9015,11 @@ async function init() {
       if (cmd === 'import-can') $('#fImport').click();
       else if (cmd === 'export') S.phieu.length ? exportExcel('all') : toast('Chưa có số liệu để xuất.');
       else if (cmd === 'backup-now') saveNow().then(() => window.native.backupNow()).then(n => toast('Đã sao lưu: ' + n)).catch(e => toastLong('Sao lưu thất bại: ' + (e.message || e), 'warn'));
+      else if (cmd === 'backup-full') backupFull();
       else if (cmd === 'undo') doUndo();
       else if (cmd === 'backup-file' || cmd === 'restore-file' || cmd === 'restore-backup') {
         location.hash = 'cai-dat';
-        setTimeout(() => { if (cmd === 'restore-backup') { const s = $('#n_sel'); if (s) s.scrollIntoView({ block: 'center' }); } else toast(cmd === 'backup-file' ? 'Bấm "Sao lưu ra file (.json)" ở đây.' : 'Bấm "Khôi phục từ file" ở đây.'); }, 400);
+        setTimeout(() => { if (cmd === 'restore-backup') { const s = $('#n_sel'); if (s) s.scrollIntoView({ block: 'center' }); } else toast(cmd === 'backup-file' ? 'Bấm "Sao lưu ra file (.json)" ở đây.' : 'Bấm "Khôi phục từ file (.json / .zip)" ở đây.'); }, 400);
       }
       else if (cmd.startsWith('go:')) location.hash = cmd.slice(3);
     });
@@ -8952,6 +9122,7 @@ async function init() {
   $('#fImport').onchange = e => { handleCanImport([...e.target.files]); e.target.value = ''; };
   $('#fKho').onchange = e => { importMode = 'main'; handleKhoImport(e.target.files[0]); e.target.value = ''; };
   $('#fRestore').onchange = e => { restore(e.target.files[0]); e.target.value = ''; };
+  $('#fKiem').onchange = e => { kiemTraFile(e.target.files[0]); e.target.value = ''; };
   $('#fExch').onchange = e => { importExchange(e.target.files[0]); e.target.value = ''; };
   $('#bExport').onclick = () => xuatManHinh('xlsx');
   { const bp = $('#bPdf'); if (bp) bp.onclick = () => xuatManHinh('pdf'); }

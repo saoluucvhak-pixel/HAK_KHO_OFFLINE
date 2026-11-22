@@ -305,7 +305,7 @@ async function handleCanImport(files) {
   d.querySelector('#w_tnew').style.display = 'none';
   d.querySelector('#w_tok').onclick = () => {
     const ma = d.querySelector('#w_tma').value.trim().toUpperCase(), ten = d.querySelector('#w_tten').value.trim() || 'Trạm cân ' + ma, kho = d.querySelector('#w_tkho').value;
-    if (!ma) return toast('Nhập mã trạm.'); if (S.danhMuc.tramCan.some(t => t.ma === ma)) return toast('Mã trạm đã có.');
+    if (!ma) return toast('Nhập mã trạm.'); if (trungMa(S.danhMuc.tramCan, ma, -1)) return toast('Mã trạm đã có.');
     S.danhMuc.tramCan.push({ ma, ten, kho, ghiChu: '', active: true }); log('DANH_MUC', null, `Thêm trạm cân ${ma} – ${ten}`); save();
     const sl = d.querySelector('#w_tram'); sl.innerHTML = tramOptions(ma, { blank: '— Chọn trạm cân —' }); sl.dispatchEvent(new Event('change'));
     d.querySelector('#w_tnew').hidden = true; d.querySelector('#w_tnew').style.display = 'none'; toast(`Đã thêm trạm cân ${ma}.`);

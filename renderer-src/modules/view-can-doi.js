@@ -107,8 +107,9 @@ VIEWS['can-doi'] = {
         <div class="form"><label for="cg_ngay">Ngày ghi phiếu</label><input type="date" id="cg_ngay" value="${last}"><label for="cg_dot">Lô</label><select id="cg_dot">${loMoList(dotDf).map(d => `<option ${d === dotDf ? 'selected' : ''}>${esc(d)}</option>`).join('')}</select></div>`,
         [{ label: 'Huỷ' }, { label: 'Ghi phiếu cân đối', cls: 'pri', fn: d => {
           const ngay = d.querySelector('#cg_ngay').value || last, dot = d.querySelector('#cg_dot').value; if (loDong(dot)) { toast('Lô đã đóng.'); return false; } if (chanKhoa(ngay, 'lập phiếu cân đối')) return false;
+          const ids = [...sn, ...sx].map(p => p.id); if (S.phieu.some(q => !q.deleted && ids.includes(q.id) && q.canDoiId)) { toast('Có phiếu đã nằm trong phiếu cân đối khác – đóng hộp thoại và chọn lại.'); return false; }
           snapshotUndo();
-          const ids = [...sn, ...sx].map(p => p.id), gc = `Cân đối kho ${CD.kho}: nhập ${f2(sB(sn))} − xuất ${f2(sB(sx))} = ${f2(remain)} BDMT (${ids.length} phiếu), độ khô XB ${f4(dk)}`;
+          const gc = `Cân đối kho ${CD.kho}: nhập ${f2(sB(sn))} − xuất ${f2(sB(sx))} = ${f2(remain)} BDMT (${ids.length} phiếu), độ khô XB ${f4(dk)}`;
           const base0 = { ngay, ky: E.kyOf(ngay), dot, hinhThuc: 'CDXB', mt: Math.abs(remain / dk), doKho: dk, bdmt: Math.abs(remain), bdmtTay: true, doKhoTheo: 'TAY', nguon: 'CDXB', cdxbKho: CD.kho, trangThai: 'THUC_TE', deleted: false, ghiChu: gc, createdAt: nowStr(), createdBy: curUser(), version: 1 };
           const x = Object.assign({ id: uid('XK'), loai: 'XK', kho: from, cdxbPhieuIds: ids }, base0), n = Object.assign({ id: uid('TT'), loai: 'TT', kho: to, pairId: x.id, cdxbPhieuIds: ids }, base0);
           x.pairId = n.id; S.phieu.push(x, n);
