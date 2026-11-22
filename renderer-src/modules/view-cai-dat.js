@@ -1,9 +1,20 @@
 // Mô-đun: view-cai-dat. Build ghép vào app.js tại dấu «MODULE:view-cai-dat» (cùng phạm vi IIFE của app.js, đúng vị trí cũ nên thứ tự nạp không đổi).
 // ---------- Cài đặt ----------
+// Các nhóm cài đặt chia theo tab: mọi tab đều dựng sẵn trong trang (tab không chọn chỉ ẩn) nên các nút / ô giữ nguyên mã và không phải dựng lại khi đổi tab
+const CAIDAT = { tab: '' };
+const CAIDAT_TABS = [['quytac', 'Quy tắc & tính toán'], ['saoluu', 'Sao lưu & dữ liệu'], ['luutru', 'Lưu trữ lô / năm'], ['dongbo', 'Gửi báo cáo & Web App'], ['donvi', 'Đơn vị & người dùng']];
+function caiDatTab(id) { // chuyển tab (không dựng lại trang); nhớ tab cuối trong phiên làm việc
+  if (!CAIDAT_TABS.some(t => t[0] === id)) id = CAIDAT_TABS[0][0];
+  CAIDAT.tab = id; try { sessionStorage.setItem('hak_cd_tab', id); } catch (e) { /* không có bộ nhớ phiên: bỏ qua */ }
+  document.querySelectorAll('#cd_tabs a').forEach(a => { const on = a.dataset.tab === id; a.classList.toggle('on', on); a.setAttribute('aria-selected', on ? 'true' : 'false'); });
+  document.querySelectorAll('.cdpane').forEach(s => { s.hidden = s.dataset.pane !== id; });
+}
 VIEWS['cai-dat'] = {
   html() {
     const c = cfg(), L = lists();
-    return ltPanel() + `<div class="grid2"><div class="panel"><header><h2>Quy tắc kiểm tra</h2></header><div class="pad"><div class="form">
+    if (!CAIDAT.tab) { try { CAIDAT.tab = sessionStorage.getItem('hak_cd_tab') || ''; } catch (e) { CAIDAT.tab = ''; } }
+    const cur = CAIDAT_TABS.some(t => t[0] === CAIDAT.tab) ? CAIDAT.tab : CAIDAT_TABS[0][0];
+    const pQuyTac = `<div class="panel"><header><h2>Quy tắc kiểm tra</h2></header><div class="pad"><div class="form">
       <label for="c_min">Độ khô tối thiểu</label><input type="text" inputmode="decimal" autocomplete="off" step="0.01" id="c_min" value="${c.doKhoMin}">
       <label for="c_max">Độ khô tối đa</label><input type="text" inputmode="decimal" autocomplete="off" step="0.01" id="c_max" value="${c.doKhoMax}">
       <label for="c_dk">Sai lệch độ khô ngầm cho phép</label><input type="text" inputmode="decimal" autocomplete="off" step="0.0001" id="c_dk" value="${c.dkTol}">
@@ -23,7 +34,7 @@ VIEWS['cai-dat'] = {
       <label for="c_tl">Hàng tồn lâu (ngày)</label><input type="text" inputmode="decimal" autocomplete="off" step="1" id="c_tl" value="${c.tonLauNgay}">
       <div class="full muted" style="font-size:12.5px">Kho nhà máy: <b>${esc(c.khoNhaMay)}</b> · Kho xuất bán: <b>${esc((c.khoXuatBan || [c.khoTrungChuyen]).join(', '))}</b> · TTXB: <b>${esc(c.ttxbCodes.join(', ') || '—')}</b> · Cần phiếu đối ứng: <b>${esc(c.noiBo.join(', ') || '—')}</b>. Thay đổi ở mục <a href="#danh-muc">Danh mục</a>.</div>
       <div class="full"><button class="btn pri" id="c_save">Lưu quy tắc</button></div></div></div></div>
-      <div class="panel"><header><h2>Sao lưu và khôi phục</h2></header><div class="pad">
+`, pSaoLuu = `      <div class="panel"><header><h2>Sao lưu và khôi phục</h2></header><div class="pad">
         ${NATIVE ? `<p>Dữ liệu lưu trong file SQLite trên máy, tự sao lưu mỗi ngày (giữ 60 bản) và giữ riêng một bản chốt cho từng năm. File <b>.json</b> dùng để chuyển dữ liệu sang máy khác hoặc từ bản HTML cũ.</p>`
         : `<p>Dữ liệu nằm trong trình duyệt của máy này. Nên sao lưu ra file sau mỗi lần cập nhật để chuyển máy hoặc phòng khi xoá lịch sử trình duyệt.</p>`}
         <p><button class="btn pri" id="c_bk">Sao lưu ra file (.json)</button> <button class="btn" id="c_rs">Khôi phục từ file</button></p>
@@ -33,30 +44,32 @@ VIEWS['cai-dat'] = {
         <p class="muted">Đọc file theo dõi kho cũ (sheet NL_NHAPTT, NL_NHAPSX, NL_XUATKHO, Nhaplieu_tieuhao) để lấy số liệu từ đầu năm làm nền. Sau đó chỉ nhập phiếu cân và nhập thủ công.</p>
         <button class="btn" id="c_kho">Chọn file kho cũ</button></details>
         <details><summary>Xoá toàn bộ dữ liệu trên máy này</summary><p class="muted">Nên sao lưu trước.</p><button class="btn danger" id="c_reset">Xoá toàn bộ</button></details>
-      </div></div></div>
-      ${NATIVE ? `<div class="panel"><header><h2>Thư mục lưu dữ liệu</h2></header><div class="pad">
+      </div></div>
+`, pThuMuc = `${NATIVE ? `<div class="panel"><header><h2>Thư mục lưu dữ liệu</h2></header><div class="pad">
         <p>Đang dùng: <b id="d_cur">…</b></p>
         <p class="muted" style="font-size:12.5px">Chọn thư mục khác: nếu thư mục đó chưa có dữ liệu, app sẽ chép dữ liệu, chứng thư, tệp lưu trữ lô và bản sao lưu hiện tại sang rồi khởi động lại. Nếu đã có <b>kho.sqlite</b>, app chỉ chuyển sang dùng dữ liệu trong thư mục đó, không ghi đè.</p>
         <p><button class="btn pri" id="d_choose">Đổi thư mục…</button> <button class="btn" id="d_reset">Dùng thư mục mặc định</button></p>
       </div></div>` : ''}
-      ${NATIVE ? `<div class="panel"><header><h2>Dữ liệu trên máy</h2><button class="btn sm" id="n_open">Mở thư mục dữ liệu</button><button class="btn sm" id="n_bk">Sao lưu ngay</button></header>
+`, pTrenMay = `${NATIVE ? `<div class="panel"><header><h2>Dữ liệu trên máy</h2><button class="btn sm" id="n_open">Mở thư mục dữ liệu</button><button class="btn sm" id="n_bk">Sao lưu ngay</button></header>
         <div class="pad"><div class="kv" id="n_info"><span>File dữ liệu</span><span class="muted">…</span></div></div>
         <div class="bar-f"><label>Bản sao lưu <select id="n_sel" style="min-width:min(560px,60vw)"><option>Đang tải…</option></select></label><button class="btn sm pri" id="n_rb">Khôi phục bản đã chọn</button><span class="muted" id="n_cnt"></span></div></div>` : ''}
-      ${gbcCaiDatHtml()}
-      <div class="panel"><header><h2>Người dùng</h2><span class="hint">3 người dùng; người tạo phiếu không được tự duyệt</span></header><div class="pad"><div class="form">
+`, pNguoiDung = `<div class="panel"><header><h2>Người dùng</h2><span class="hint">3 người dùng; người tạo phiếu không được tự duyệt</span></header><div class="pad"><div class="form">
         ${[0, 1, 2].map(i => `<label for="us_${i}">Người dùng ${i + 1}</label><input id="us_${i}" value="${esc((S.users || [])[i] ? S.users[i].ten : '')}">`).join('')}
         <div class="full"><button class="btn pri" id="us_save">Lưu người dùng</button></div></div></div></div>
-      <div class="grid2"><div class="panel"><header><h2>Thông tin đơn vị trên báo cáo</h2></header><div class="pad"><div class="form">
+`, pDonVi = `<div class="panel"><header><h2>Thông tin đơn vị trên báo cáo</h2></header><div class="pad"><div class="form">
         ${CO_FIELDS.map(([k, t]) => `<label for="co_${k}">${t}</label><input id="co_${k}" value="${esc(company()[k])}">`).join('')}
         <div class="full"><button class="btn pri" id="co_save">Lưu thông tin</button></div></div></div></div>
-      <div class="panel"><header><h2>Cách tính độ khô theo kho</h2></header><div class="pad">
+`, pDoKho = `      <div class="panel"><header><h2>Cách tính độ khô theo kho</h2></header><div class="pad">
         <p>${S.danhMuc.kho.filter(k => k.active).map(k => `<b>${esc(k.ma)}</b>: ${DK_TEN[k.dkMethod || 'BQ_TT']}`).join(' · ')} — đổi ở <a href="#danh-muc">Danh mục kho</a>.</p>
         <p class="muted">Phiếu mới tự theo cách tính của kho. Phiếu đã có (kể cả số liệu chuyển từ file cũ) giữ nguyên cho đến khi bạn áp dụng.</p>
-        <button class="btn" id="c_fifo">Áp dụng cách tính độ khô cho phiếu đã có…</button> <button class="btn" id="c_tinhlai">↻ Tính lại phiếu chênh lệch</button> <button class="btn" id="c_donxoa" title="Xóa hẳn các phiếu đã xóa mềm">Dọn phiếu đã xóa…</button></div></div></div>
-`;
+        <button class="btn" id="c_fifo">Áp dụng cách tính độ khô cho phiếu đã có…</button> <button class="btn" id="c_tinhlai">↻ Tính lại phiếu chênh lệch</button> <button class="btn" id="c_donxoa" title="Xóa hẳn các phiếu đã xóa mềm">Dọn phiếu đã xóa…</button></div></div>`;
+    const pane = (id, html) => `<section class="cdpane" data-pane="${id}" ${id === cur ? '' : 'hidden'}>${html}</section>`;
+    return `<div class="tabs" role="tablist" id="cd_tabs" aria-label="Nhóm cài đặt">${CAIDAT_TABS.map(([id, t]) => `<a href="#cai-dat" role="tab" data-tab="${id}" class="${id === cur ? 'on' : ''}" aria-selected="${id === cur}">${t}</a>`).join('')}</div>`
+      + pane('quytac', pQuyTac + pDoKho) + pane('saoluu', pSaoLuu + pTrenMay + pThuMuc) + pane('luutru', ltPanel()) + pane('dongbo', gbcCaiDatHtml()) + pane('donvi', pNguoiDung + pDonVi);
   },
   bind() {
     ltBind();
+    document.querySelectorAll('#cd_tabs a').forEach(a => { a.onclick = e => { e.preventDefault(); caiDatTab(a.dataset.tab); }; });
     $('#c_save').onclick = () => {
       const n = s => E.toNum($(s).value);
       const vcRate = E.toNum($('#c_hhvc').value) || 0, vcHt = [...document.querySelectorAll('.c_vcht:checked')].map(e => e.value), vcCd = 'TU_DONG';

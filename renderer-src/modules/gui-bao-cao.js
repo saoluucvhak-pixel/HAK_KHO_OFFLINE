@@ -115,7 +115,7 @@ function gbcVenhHtml(v, cf) {
 }
 function gbcCaiDatHtml() {
   const cf = gbcCfg();
-  return `<div class="panel"><details><summary style="cursor:pointer;padding:14px 16px;font-weight:700">Cài đặt gửi báo cáo tồn ngày lên Web App <span class="muted" style="font-weight:400">${cf.url ? '· đã có địa chỉ' : '· chưa có địa chỉ'}</span></summary>
+  return `<div class="panel"><details open><summary style="cursor:pointer;padding:14px 16px;font-weight:700">Cài đặt gửi báo cáo tồn ngày lên Web App <span class="muted" style="font-weight:400">${cf.url ? '· đã có địa chỉ' : '· chưa có địa chỉ'}</span></summary>
       <div class="form">
         <label for="gb_url">Địa chỉ Web App</label><input id="gb_url" value="${esc(cf.url)}" placeholder="https://script.google.com/macros/s/…/exec">
         <div class="full muted">Lấy trong Apps Script: Triển khai → Quản lý triển khai → sao chép URL ứng dụng web (kết thúc bằng /exec).</div>

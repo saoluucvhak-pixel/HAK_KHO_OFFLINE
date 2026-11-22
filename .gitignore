@@ -39,3 +39,8 @@ __pycache__/
 # Private operational inputs excluded from public source
 /tools/hak_muon.json
 /renderer-src/hd_*.jpg
+
+# Tệp tạm khi kiểm thử giao diện (từng bị đưa nhầm vào kho mã: web1.html 2,9 MB ở bản 3.1.73)
+/web*.html
+/test*.html
+/*.png
