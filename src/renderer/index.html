@@ -2954,7 +2954,7 @@ function donCanDoiCu() { // phiếu cân đối kiểu cũ (trung chuyển / tra
 }
 // Mở lại lô đã đóng: bỏ phiếu kết quả lô, phiếu chuyển tồn sang lô sau; giữ số kiểm kê cũ để điền sẵn khi kiểm kê lại
 function moLaiLo(ma, lyDo) {
-  { const l0 = loOf(ma); if (l0 && l0.luuTru) return toast(`Lô ${ma} đã lưu trữ – Khôi phục lô trước (Cài đặt & sao lưu → Lưu trữ).`); }
+  { const l0 = loOf(ma); if (l0 && l0.luuTru) return toastAction(`Lô ${ma} đã lưu trữ – Khôi phục lô trước (Cài đặt & sao lưu → Lưu trữ).`, 'Mở Lưu trữ', () => moCaiDat('luutru')); }
   const lo = loOf(ma); if (!lo || lo.trangThai !== 'DONG') return toast('Lô chưa đóng.');
   const kk = lo.kiemKe || {}; if (kk.ngay && daKhoa(kk.ngay)) return toast(`Ngày kiểm kê ${dVN(kk.ngay)} thuộc kỳ đã khóa sổ – mở khóa sổ trước.`);
   snapshotUndo();
@@ -5978,9 +5978,17 @@ function caiDatTab(id) { // chuyển tab (không dựng lại trang); nhớ tab 
   document.querySelectorAll('#cd_tabs a').forEach(a => { const on = a.dataset.tab === id; a.classList.toggle('on', on); a.setAttribute('aria-selected', on ? 'true' : 'false'); });
   document.querySelectorAll('.cdpane').forEach(s => { s.hidden = s.dataset.pane !== id; });
 }
+// Mở Cài đặt đúng tab (liên kết sâu: #cai-dat?tab=saoluu|quytac|luutru|dongbo|donvi); sau khi tab hiện xong thì gọi sau (cuộn / trỏ tới phần tử trong tab)
+function moCaiDat(tab, sau) {
+  if (!CAIDAT_TABS.some(t => t[0] === tab)) tab = CAIDAT_TABS[0][0];
+  if (route() === 'cai-dat' && document.querySelector('#cd_tabs')) caiDatTab(tab);
+  else { CAIDAT.tab = tab; try { sessionStorage.setItem('hak_cd_tab', tab); } catch (e) { /* bỏ qua */ } location.hash = 'cai-dat?tab=' + tab; }
+  if (sau) setTimeout(sau, 450);
+}
 VIEWS['cai-dat'] = {
   html() {
     const c = cfg(), L = lists();
+    { const t = qs().get('tab'); if (t && CAIDAT_TABS.some(x => x[0] === t)) { CAIDAT.tab = t; try { sessionStorage.setItem('hak_cd_tab', t); } catch (e) { /* bỏ qua */ } try { history.replaceState(null, '', '#cai-dat'); } catch (e) { /* bỏ qua */ } } }   // dùng một lần: các lần vẽ lại sau đó giữ tab người dùng đang chọn
     if (!CAIDAT.tab) { try { CAIDAT.tab = sessionStorage.getItem('hak_cd_tab') || ''; } catch (e) { CAIDAT.tab = ''; } }
     const cur = CAIDAT_TABS.some(t => t[0] === CAIDAT.tab) ? CAIDAT.tab : CAIDAT_TABS[0][0];
     const pQuyTac = `<div class="panel"><header><h2>Quy tắc kiểm tra</h2></header><div class="pad"><div class="form">
@@ -6887,7 +6895,7 @@ VIEWS['gui-bao-cao'] = {
         ${row('KL ước tính còn lại ở kho', v.vetBai.mt, v.vetBai.bd, 'Tồn thực tế theo biên bản (MT = BDMT ÷ độ khô kiểm kê) – Web App nhận cột MT')}
         ${row('Chênh lệch sau vét bãi', v.vetBai.clMt, v.vetBai.clBd, 'Thực tế − sổ sách lúc kiểm kê – Web App nhận cột MT')}
         </tbody></table>` : '<p class="muted">Không có biên bản kiểm kê lô đúng ngày này – không gửi vét bãi.</p>'}
-      <div class="bar-f" style="margin-top:12px"><button class="btn pri" id="gb_gui" ${urlOk && !am.length ? '' : 'disabled'}>Mở Web App để gửi</button>${urlOk ? '' : '<span class="muted">Chưa có địa chỉ Web App – nhập ở <a href="#cai-dat">Cài đặt &amp; sao lưu → Cài đặt gửi báo cáo</a>.</span>'}</div>
+      <div class="bar-f" style="margin-top:12px"><button class="btn pri" id="gb_gui" ${urlOk && !am.length ? '' : 'disabled'}>Mở Web App để gửi</button>${urlOk ? '' : '<span class="muted">Chưa có địa chỉ Web App – nhập ở <a href="#cai-dat?tab=dongbo">Cài đặt &amp; sao lưu → Cài đặt gửi báo cáo</a>.</span>'}</div>
     </div>
     <div class="panel"><header><h2>Lịch sử đã mở gửi</h2></header><div class="muted" style="font-size:12.5px;padding:8px 16px 0">Mỗi lần bấm "Mở Web App để gửi", phần mềm lưu lại đúng số liệu đã điền sang Web App. Phần mềm không biết bạn có bấm Lưu trên Web App hay không – bấm "Đã lưu" sau khi lưu xong để đánh dấu.</div>
       ${gbcLichSu().length ? `<div class="tw"><table class="g compact"><thead><tr><th>Ngày tồn kho</th><th>Lần</th><th>Đơn vị</th><th>Mở lúc</th><th class="num">Nhập gỗ</th><th class="num">Mượn / trả</th><th class="num">Điều chỉnh</th><th class="num">Số phiếu</th><th>Đã lưu trên Web App</th><th></th></tr></thead><tbody>
@@ -7248,7 +7256,7 @@ function editKho(i) {
       if (vt === 'NHA_MAY') S.danhMuc.kho.forEach((x, j) => { if (j !== i && x.vaiTro === vt) x.vaiTro = 'KHAC'; });
       const nk = { ma, ten, vaiTro: vt, dkMethod: d.querySelector('#k_dk').value, doiTac: vt === 'DOI_TAC' ? d.querySelector('#k_dt').value : '', canBangXB: d.querySelector('#k_cb').value || undefined, ghiChu: d.querySelector('#k_gc').value.trim(), active: d.querySelector('#k_act').checked };
       if (vt === 'DOI_TAC' && !nk.doiTac) { d.querySelector('#k_err').innerHTML = '<div class="msg err">Kho đối tác phải chọn đối tác.</div>'; return false; }
-      if (i >= 0 && (k.dkMethod || 'BQ_TT') !== nk.dkMethod) setTimeout(() => toast('Phiếu mới của kho sẽ theo cách tính mới. Phiếu đã có: Cài đặt → "Áp dụng cách tính độ khô cho phiếu đã có".'), 400);
+      if (i >= 0 && (k.dkMethod || 'BQ_TT') !== nk.dkMethod) setTimeout(() => toastAction('Phiếu mới của kho sẽ theo cách tính mới. Phiếu đã có: Cài đặt → "Áp dụng cách tính độ khô cho phiếu đã có".', 'Mở Cài đặt', () => moCaiDat('quytac')), 400);
       let n = 0; if (i >= 0 && k.ma !== ma) n = renameCode('kho', k.ma, ma);
       if (i >= 0) S.danhMuc.kho[i] = nk; else S.danhMuc.kho.push(nk);
       log('DANH_MUC', null, `${i >= 0 ? 'Sửa' : 'Thêm'} kho ${ma} – ${ten}${n ? ` (đổi mã từ ${k.ma}, cập nhật ${n} phiếu)` : ''}`); save(); render(); toast('Đã lưu danh mục kho.');
@@ -8008,7 +8016,7 @@ VIEWS['huong-dan'] = {
   html() {
     const tabs = `<div class="tabs"><a href="#huong-dan" data-hd="qt" class="${HD.tab === 'qt' ? 'on' : ''}">Quy trình làm việc</a><a href="#huong-dan" data-hd="hd" class="${HD.tab === 'hd' ? 'on' : ''}">Hướng dẫn sử dụng</a></div>`;
     if (HD.tab === 'qt') return tabs + QUY_TRINH.map(([t, sub, steps]) => `<div class="panel"><header><h2>${esc(t)}</h2><span class="hint">${esc(sub)}</span></header>
-      <div class="qt">${steps.map(([n, d, go], i) => `${i ? '<div class="qt-ar">→</div>' : ''}<div class="qt-st"><div class="qt-n">${i + 1}</div><b>${esc(n)}</b><p>${esc(d)}</p><a href="#${go}" class="btn sm">Mở màn hình</a></div>`).join('')}</div></div>`).join('');
+      <div class="qt">${steps.map(([n, d, go], i) => `${i ? '<div class="qt-ar">→</div>' : ''}<div class="qt-st"><div class="qt-n">${i + 1}</div><b>${esc(n)}</b><p>${esc(d)}</p><a href="#${go === 'cai-dat' ? 'cai-dat?tab=saoluu' : go}" class="btn sm">Mở màn hình</a></div>`).join('')}</div></div>`).join('');
     const html = window.HUONG_DAN_HTML || '<p>Chưa có nội dung hướng dẫn.</p>';
     return tabs + `<div class="hd-wrap"><aside class="panel hd-toc"><div class="pad"><input type="search" id="hd_q" placeholder="Tìm trong hướng dẫn…" value="${esc(HD.q)}" style="width:100%"></div><nav id="hd_nav"></nav></aside><article class="panel hd-body" id="hd_body">${html}</article></div>`;
   },
@@ -8556,7 +8564,7 @@ async function backup() {
 async function backupFull() {
   if (!NATIVE) { toast('Sao lưu đầy đủ chỉ có trong ứng dụng cài trên máy. Bản Web dùng "Sao lưu ra file (.json)".'); return; }
   try {
-    await saveNow();
+    const sv = await saveNow(); if (sv && sv.ok === false) throw new Error('Chưa lưu được dữ liệu hiện tại: ' + (sv.error || 'không rõ nguyên nhân'));
     const r = await window.native.backupFull({ state: S, defaultName: `Sao_luu_day_du_kho_${todayISO()}.zip` });
     if (!r) return;
     log('SAO_LUU', null, `Gói đầy đủ ${r.path} (${r.files} tệp)`); save();
@@ -8620,9 +8628,9 @@ async function restore(file) {
     ${dsLoi(r.v.warnings)}
     <div class="msg warn">Toàn bộ dữ liệu phiếu hiện tại trên máy này sẽ bị thay thế. ${NATIVE ? 'Trước đó ứng dụng tự tạo bản an toàn <b>kho-truoc-khoi-phuc-json-…</b> trong thư mục sao lưu.' : ''} Tệp lưu trữ và chứng thư đang có không bị ghi đè.</div>`, [{ label: 'Huỷ' }, { label: 'Khôi phục', cls: 'pri', fn: async () => {
       let an = null;
-      try { await saveNow(); if (NATIVE) an = await window.native.safetyBackup('khoi-phuc-json'); }
+      try { const sv = await saveNow(); if (sv && sv.ok === false) throw new Error('Chưa lưu được dữ liệu hiện tại: ' + (sv.error || 'không rõ nguyên nhân')); if (NATIVE) an = await window.native.safetyBackup('khoi-phuc-json'); }
       catch (e) { toastLong('Dừng khôi phục, dữ liệu giữ nguyên: ' + loiIpc(e), 'warn'); return; }
-      const st = Object.assign({}, j.state); delete st._meta;
+      const st = Object.assign({}, j.state); delete st._meta; Object.keys(st).forEach(k => { if (st[k] == null) delete st[k]; });   // khóa null (cfg, reviewed, canMap…) không được đè giá trị mặc định
       S = Object.assign({ phieu: [], tieuHao: [], kiemKe: [], snapshots: [], log: [], reviewed: {}, cfg: {}, canXe: [], canMap: {} }, st);
       log('KHOI_PHUC_SAO_LUU', null, file.name + (an ? ' (bản an toàn ' + an + ')' : '')); save(); applyTheme(); render(); toast('Đã khôi phục.' + (an ? ' Bản an toàn: ' + an : ''));
       if (NATIVE) {
@@ -8739,7 +8747,7 @@ const ltTenLo = ma => `LuuTru_${ltTat()}_lo_${String(ma).replace(/[^A-Za-z0-9.-]
 function ltNote(r) {
   if (!(S.luuTru || []).length || !['nxt-kho', 'so-nhat-ky', 'bao-cao', 'tra-cuu', 'pivot', 'phieu', 'khoi', 'tk-do-kho'].includes(r)) return '';
   const ls = S.luuTru.slice().sort((a, b) => a.ngayDong.localeCompare(b.ngayDong));
-  return `<div class="msg" style="margin-bottom:12px">Lô ${ls.map(e => `<b>${esc(e.lo)}</b>`).join(', ')} (đến ${dVN(ls[ls.length - 1].ngayDong)}) đã chuyển vào tệp lưu trữ – màn hình này chỉ có số liệu đang dùng. Xem chi tiết lô cũ: <a href="#cai-dat">Cài đặt & sao lưu → Lưu trữ</a>.</div>`;
+  return `<div class="msg" style="margin-bottom:12px">Lô ${ls.map(e => `<b>${esc(e.lo)}</b>`).join(', ')} (đến ${dVN(ls[ls.length - 1].ngayDong)}) đã chuyển vào tệp lưu trữ – màn hình này chỉ có số liệu đang dùng. Xem chi tiết lô cũ: <a href="#cai-dat?tab=luutru">Cài đặt & sao lưu → Lưu trữ</a>.</div>`;
 }
 // cần cố định độ khô khi tách lô: phiếu tự tính (bình quân, theo xuất) và nhập sản xuất chưa có mẫu / độ khô
 const ltCanCoDinh = p => (p.loai === 'SX' ? p.mauDN == null && p.mauDH == null && p.doKho == null : (p.doKhoTheo && p.doKhoTheo !== 'TAY') || p.bdmt == null);
@@ -8906,7 +8914,7 @@ async function xemLuuTru(file) {
     dataVer++; resolvedCache = null; issuesCache = null; location.hash = 'tong-quan'; render();
   } catch (e) { if (XEM_LT) { S = XEM_LT.giu; XEM_LT = null; dataVer++; resolvedCache = null; issuesCache = null; render(); } toast('Không mở được tệp lưu trữ: ' + e.message); }
 }
-function thoatXemLT() { if (!XEM_LT) return; S = XEM_LT.giu; XEM_LT = null; dataVer++; resolvedCache = null; issuesCache = null; location.hash = 'cai-dat'; render(); }
+function thoatXemLT() { if (!XEM_LT) return; S = XEM_LT.giu; XEM_LT = null; dataVer++; resolvedCache = null; issuesCache = null; location.hash = 'cai-dat?tab=luutru'; render(); }
 async function gopNam(nam) {
   const ds = (S.luuTru || []).filter(e => e.ngayDong.slice(0, 4) === nam && /_lo_/.test(e.file)); if (!ds.length) return;
   const target = `LuuTru_${ltTat()}_${nam}.sqlite`;
@@ -9018,8 +9026,7 @@ async function init() {
       else if (cmd === 'backup-full') backupFull();
       else if (cmd === 'undo') doUndo();
       else if (cmd === 'backup-file' || cmd === 'restore-file' || cmd === 'restore-backup') {
-        location.hash = 'cai-dat';
-        setTimeout(() => { if (cmd === 'restore-backup') { const s = $('#n_sel'); if (s) s.scrollIntoView({ block: 'center' }); } else toast(cmd === 'backup-file' ? 'Bấm "Sao lưu ra file (.json)" ở đây.' : 'Bấm "Khôi phục từ file (.json / .zip)" ở đây.'); }, 400);
+        moCaiDat('saoluu', () => { const el = $(cmd === 'restore-backup' ? '#n_sel' : cmd === 'backup-file' ? '#c_bk' : '#c_rs'); if (el) { el.scrollIntoView({ block: 'center' }); if (cmd !== 'restore-backup') el.focus(); } if (cmd !== 'restore-backup') toast(cmd === 'backup-file' ? 'Bấm "Sao lưu ra file (.json)" ở đây.' : 'Bấm "Khôi phục từ file (.json / .zip)" ở đây.'); });
       }
       else if (cmd.startsWith('go:')) location.hash = cmd.slice(3);
     });
