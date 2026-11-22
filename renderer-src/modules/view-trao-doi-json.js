@@ -34,8 +34,8 @@ async function importExchange(file) {
   const bk = p => [p.loai, p.ngay, p.kho, p.hinhThuc, p.dot, E.r2(+p.mt || 0), E.r2(+p.klGo || 0), E.r2(+p.bdmt || 0)].join('|');
   const curBK = new Set(S.phieu.filter(p => !p.deleted).map(bk));
   const trung = add.filter(p => !p.deleted && curBK.has(bk(p)));
-  const khoAdd = ((j.danhMuc || {}).kho || []).filter(k => !S.danhMuc.kho.some(x => x.ma === k.ma));
-  const htAdd = ((j.danhMuc || {}).hinhThuc || []).filter(h => !S.danhMuc.hinhThuc.some(x => x.ma === h.ma));
+  const khoAdd = ((j.danhMuc || {}).kho || []).filter(k => !trungMa(S.danhMuc.kho, k.ma, -1));
+  const htAdd = ((j.danhMuc || {}).hinhThuc || []).filter(h => !trungMa(S.danhMuc.hinhThuc, h.ma, -1));
   const thAdd = (j.tieuHao || []).filter(t => !S.tieuHao.some(x => x.thang === t.thang && x.dot === t.dot));
   modal('Nhập dữ liệu trao đổi', `<p>File xuất lúc ${esc(new Date(j.exportedAt).toLocaleString('vi-VN'))}${j.filter && (j.filter.tu || j.filter.den || j.filter.kho) ? ` · lọc ${esc([j.filter.kho, j.filter.tu, j.filter.den].filter(Boolean).join(' · '))}` : ''}.</p>
     <table class="g"><tbody><tr><td>Phiếu kho mới</td><td class="num"><b>${add.length}</b></td></tr><tr><td>Phiếu kho có phiên bản mới hơn (cập nhật)</td><td class="num"><b>${upd.length}</b></td></tr><tr><td>Phiếu giống hệt (bỏ qua)</td><td class="num">${same.length}</td></tr><tr><td>Phiếu cũ hơn bản đang có (bỏ qua)</td><td class="num">${older.length}</td></tr>

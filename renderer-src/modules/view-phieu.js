@@ -236,7 +236,7 @@ VIEWS['phieu'] = {
         const it = items[i];
         if (it.g != null) { html += `<tr class="grp" data-g="${esc(it.g)}"><td class="fz c0"></td><td class="fz c1">${PF.collapsed.has(it.g) ? '▸' : '▾'}</td>${cols.map((c, ci) => ci === 0 ? `<td class="fz c2" colspan="1"><b>${esc(it.label)}</b> <span class="muted">(${it.n})</span></td>` : `<td class="${c.n ? 'num' : ''}">${c.sum ? '<b>' + f2(it.sums[c.k]) + '</b>' : ''}</td>`).join('')}</tr>`; continue; }
         const p = it.p, iss = st.ibp.get(p.id), w = worst(iss), on = PF.sel.has(p.id);
-        html += `<tr class="click ${on ? 'on' : ''} ${p.deleted ? 'del' : ''} ${E.isActive(p) ? '' : 'plan'} ${PF.group ? 'kid' : ''}" data-id="${p.id}" data-i="${i}"><td class="fz c0"><input type="checkbox" class="gchk" ${on ? 'checked' : ''}></td><td class="fz c1">${w ? `<span class="dot ${w}" title="${esc(iss.map(x => x.msg).join('\n'))}"></span>` : ''}</td>${cols.map(c => `<td class="${c.n ? 'num' : ''} ${c.frz ? 'fz c2' : ''} ${c.wide ? 'gw' : ''}" ${c.tip ? `title="${esc(c.tip(p))}"` : ''}>${esc(c.txt(p))}</td>`).join('')}</tr>`;
+        html += `<tr class="click ${on ? 'on' : ''} ${p.deleted ? 'del' : ''} ${E.isActive(p) ? '' : 'plan'} ${PF.group ? 'kid' : ''}" data-id="${p.id}" data-i="${i}"><td class="fz c0"><input type="checkbox" class="gchk" ${on ? 'checked' : ''}></td><td class="fz c1">${w ? `<span class="dot ${w}" title="${esc(iss.map(x => x.msg).join('\n'))}"></span>` : ''}</td>${cols.map(c => `<td class="${c.n ? 'num' : ''} ${c.frz ? 'fz c2' : ''} ${c.wide ? 'gw' : ''}" ${c.tip ? `title="${esc(c.tip(p))}"` : !c.n && String(c.txt(p)).length > 14 ? `title="${esc(c.txt(p))}"` : ''}>${esc(c.txt(p))}</td>`).join('')}</tr>`;
       }
       html += `<tr class="sp"><td colspan="${cs}" style="padding:0;border:0;height:${Math.max(0, items.length - end) * RH}px"></td></tr>`;
       if (!items.length) html = `<tr><td colspan="${cs}" class="empty">Không có phiếu phù hợp bộ lọc.</td></tr>`;
@@ -456,7 +456,7 @@ function ctThemDTChoNay(box, ten, onAdded) {
   box.querySelector('.ctdt_huy').onclick = () => { box.hidden = true; box.innerHTML = ''; };
   box.querySelector('.ctdt_ok').onclick = () => {
     const ma = box.querySelector('.ctdt_ma').value.trim().toUpperCase(), tn = box.querySelector('.ctdt_ten').value.trim(), er = box.querySelector('.ctdt_err');
-    const err = !ma ? 'Chưa nhập mã.' : (S.danhMuc.doiTac || []).some(x => x.ma === ma) ? `Mã ${ma} đã có.` : !tn ? 'Chưa nhập tên.' : null;
+    const err = !ma ? 'Chưa nhập mã.' : trungMa(S.danhMuc.doiTac, ma, -1) ? `Mã ${ma} đã có.` : !tn ? 'Chưa nhập tên.' : null;
     if (err) { er.innerHTML = `<div class="msg err">${esc(err)}</div>`; return; }
     snapshotUndo();
     (S.danhMuc.doiTac = S.danhMuc.doiTac || []).push({ ma, ten: tn, loai: box.querySelector('.ctdt_lo').value, htMuon: '', ghiChu: 'Thêm từ chứng thư giám định', active: true });
@@ -651,7 +651,7 @@ function editPhieu(id, loaiNew, tpl, preset) {
         ? { label: 'Xóa phiếu cân đối', cls: 'danger', fn: async () => { const ok = await xoaCanDoi(old); return ok ? undefined : false; } }
         : { label: 'Xóa phiếu', cls: 'danger', fn: async () => { const ok = await xoaPhieu([old.id]); return ok ? undefined : false; }, _dao: async () => { if (dcamChanDao(old)) return false; const r = await confirmReason('Hủy phiếu đã ghi sổ', 'Phiếu đã ghi sổ không bị xóa: phần mềm lập <b>phiếu đảo</b> (số âm, cùng lô) ghi sổ ngay; phiếu gốc giữ nguyên và gắn nhãn đã hủy. Phiếu đi cặp (trung chuyển) cũng được đảo. Lý do hủy:'); if (!r) return false; snapshotUndo(); const n = taoPhieuDao(old, r); save(); render(); toast(`Đã hủy bằng ${n} phiếu đảo.`); } })
       : { label: 'Xóa phiếu', cls: 'danger', fn: async () => { const r = await confirmReason('Xóa phiếu nháp', 'Phiếu được xóa, vẫn giữ trong lịch sử và khôi phục được. Lý do xóa:'); if (!r) return false; snapshotUndo(); const before = JSON.parse(JSON.stringify(old)); old.deleted = true; old.deletedReason = r; bump(old); log('HUY', old.id, r, { before }); save(); render(); toast('Đã huỷ phiếu.'); } });
-  let ackLocked = false, xvOk = false, luiOk = null; // cảnh báo sửa phiếu đã cân đối / bù trừ: bấm Lưu lần 2 để xác nhận
+  let trungOk = null, ackLocked = false, xvOk = false, luiOk = null; // cảnh báo sửa phiếu đã cân đối / bù trừ: bấm Lưu lần 2 để xác nhận
   if (old) btns.push({ label: 'In phiếu', fn: () => { inPhieu([old.id], false); return false; } }, { label: 'Lưu PDF', fn: () => { inPhieu([old.id], true); return false; } });
   if (old && canNhanBan(old)) btns.push({ label: 'Nhân bản', fn: () => { setTimeout(() => editPhieu(null, old.loai, old), 0); } });
   btns.push({ label: 'Đóng' });
@@ -688,6 +688,10 @@ function editPhieu(id, loaiNew, tpl, preset) {
     [q.mauDN, q.mauDH].forEach(v => { if (v != null && (v <= 0 || v >= 1)) err.push('Mẫu độ khô phải trong khoảng 0–1.'); });
     
     if (q.doKho != null && (q.doKho <= 0 || q.doKho >= 1)) err.push('Độ khô phải nằm trong khoảng 0–1 (VD 0,4773). Nếu số liệu gốc ghi khác, kiểm tra lại cột MT/BDMT.');
+    if (!old && !err.length && !q.nguon) { // thêm tay: nghi nhập hai lần -> cảnh báo một lần, bấm lại nếu đúng là phiếu khác (giống màn Lập phiếu)
+      const t = phieuNghiTrung(Object.assign({}, q, { id: '__moi__' })), key = JSON.stringify([q.ngay, q.kho, q.hinhThuc, q.dot, q.mt, q.klGo]);
+      if (t && trungOk !== key) { trungOk = key; err.push(`Có thể trùng phiếu đã lập ${t.soCT || t.id} (ngày ${dVN(t.ngay)}, kho ${t.kho}, lô ${t.dot || ''}, ${f2(t.loai === 'SX' ? t.klGo : t.mt)}). Nếu đây là phiếu khác, bấm Thêm phiếu lần nữa để ghi.`); }
+    }
     if (err.length) { d.querySelector('#e_err').innerHTML = err.map(e => `<div class="msg err">${esc(e)}</div>`).join(''); return false; }
     snapshotUndo();
     if (old) {

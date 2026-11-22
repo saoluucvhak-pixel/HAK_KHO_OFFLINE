@@ -1,5 +1,14 @@
 # CHANGELOG
 
+## 3.2.1 (nhánh feat/3.2.1-nhap-lieu – nhập liệu)
+- **D-1 – Chống bấm đúp dùng chung ở `modal()`**: nút của hộp thoại có hàm xử lý trả `Promise` bị khóa (`disabled`, nhãn "Đang xử lý…") đến khi xong; trả `false` hoặc lỗi thì mở lại, hộp thoại giữ nguyên. Hàm đồng bộ giữ hành vi cũ (trả `false` giữ hộp thoại, trả khác thì đóng); nút cũng chặn vào lại khi đang chạy.
+- **Q-1 – "Trả lại" phiếu chờ duyệt** (DAO / CDTC / KQL) nay kiểm khóa sổ (`daKhoa`) và lô đã đóng (`loDong`) trước khi hỏi lý do, báo rõ lý do không trả được (KQL kiểm cả các phiếu kết quả của lô).
+- **L-1 – Tất cả phiếu**: ô văn bản dài (ghi chú, đối tác / kho đối ứng) bị cắt `…` nay có `title` chứa toàn văn.
+- **Chống trùng mã danh mục**: so trùng không phân biệt hoa/thường và bỏ khoảng trắng đầu/cuối (`L1` = `l1` = ` L1 `) cho lô, trạm cân (kể cả thêm nhanh ở màn nhập phiếu cân), đối tác (kể cả thêm từ chứng thư), kho (kể cả "tạo kho trao đổi"), hình thức; nhập danh mục qua JSON trao đổi cũng so theo cách này.
+- **Thêm phiếu tay (hộp thoại Thêm phiếu)**: cảnh báo nghi nhập hai lần (cùng loại, kho, ngày, hình thức, lô, khối lượng) như màn Lập phiếu; bấm lần nữa nếu là phiếu khác.
+- **Cân đối kho (CĐXB)**: chặn ghi nếu có phiếu đã nằm trong phiếu cân đối khác tại thời điểm bấm ghi.
+- Kiểm thử: thêm 7 ca vào `tests/nhap-lieu.test.js` (khóa nút modal, Q-1, tooltip, chuẩn hóa trùng mã).
+
 ## 3.2.0
 - **Đối chiếu phiếu nhập – xuất trung chuyển và xử lý chênh lệch (nhập trước – xuất sau)**:
   - **Trong bộ máy tính toán (`E.resolve`)**: phiếu nhập trung chuyển lấy độ khô theo phiếu xuất (`THEO_XUAT`) nay lấy được chính xác độ khô của phiếu xuất đối ứng kể cả khi **phiếu nhập có ngày ghi sổ trước phiếu xuất (`n.ngay < x.ngay`)**.
