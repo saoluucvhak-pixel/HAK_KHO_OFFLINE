@@ -85,7 +85,7 @@ async function backup() {
 async function backupFull() {
   if (!NATIVE) { toast('Sao lưu đầy đủ chỉ có trong ứng dụng cài trên máy. Bản Web dùng "Sao lưu ra file (.json)".'); return; }
   try {
-    await saveNow();
+    const sv = await saveNow(); if (sv && sv.ok === false) throw new Error('Chưa lưu được dữ liệu hiện tại: ' + (sv.error || 'không rõ nguyên nhân'));
     const r = await window.native.backupFull({ state: S, defaultName: `Sao_luu_day_du_kho_${todayISO()}.zip` });
     if (!r) return;
     log('SAO_LUU', null, `Gói đầy đủ ${r.path} (${r.files} tệp)`); save();
@@ -149,9 +149,9 @@ async function restore(file) {
     ${dsLoi(r.v.warnings)}
     <div class="msg warn">Toàn bộ dữ liệu phiếu hiện tại trên máy này sẽ bị thay thế. ${NATIVE ? 'Trước đó ứng dụng tự tạo bản an toàn <b>kho-truoc-khoi-phuc-json-…</b> trong thư mục sao lưu.' : ''} Tệp lưu trữ và chứng thư đang có không bị ghi đè.</div>`, [{ label: 'Huỷ' }, { label: 'Khôi phục', cls: 'pri', fn: async () => {
       let an = null;
-      try { await saveNow(); if (NATIVE) an = await window.native.safetyBackup('khoi-phuc-json'); }
+      try { const sv = await saveNow(); if (sv && sv.ok === false) throw new Error('Chưa lưu được dữ liệu hiện tại: ' + (sv.error || 'không rõ nguyên nhân')); if (NATIVE) an = await window.native.safetyBackup('khoi-phuc-json'); }
       catch (e) { toastLong('Dừng khôi phục, dữ liệu giữ nguyên: ' + loiIpc(e), 'warn'); return; }
-      const st = Object.assign({}, j.state); delete st._meta;
+      const st = Object.assign({}, j.state); delete st._meta; Object.keys(st).forEach(k => { if (st[k] == null) delete st[k]; });   // khóa null (cfg, reviewed, canMap…) không được đè giá trị mặc định
       S = Object.assign({ phieu: [], tieuHao: [], kiemKe: [], snapshots: [], log: [], reviewed: {}, cfg: {}, canXe: [], canMap: {} }, st);
       log('KHOI_PHUC_SAO_LUU', null, file.name + (an ? ' (bản an toàn ' + an + ')' : '')); save(); applyTheme(); render(); toast('Đã khôi phục.' + (an ? ' Bản an toàn: ' + an : ''));
       if (NATIVE) {

@@ -8,7 +8,7 @@ const ltTenLo = ma => `LuuTru_${ltTat()}_lo_${String(ma).replace(/[^A-Za-z0-9.-]
 function ltNote(r) {
   if (!(S.luuTru || []).length || !['nxt-kho', 'so-nhat-ky', 'bao-cao', 'tra-cuu', 'pivot', 'phieu', 'khoi', 'tk-do-kho'].includes(r)) return '';
   const ls = S.luuTru.slice().sort((a, b) => a.ngayDong.localeCompare(b.ngayDong));
-  return `<div class="msg" style="margin-bottom:12px">Lô ${ls.map(e => `<b>${esc(e.lo)}</b>`).join(', ')} (đến ${dVN(ls[ls.length - 1].ngayDong)}) đã chuyển vào tệp lưu trữ – màn hình này chỉ có số liệu đang dùng. Xem chi tiết lô cũ: <a href="#cai-dat">Cài đặt & sao lưu → Lưu trữ</a>.</div>`;
+  return `<div class="msg" style="margin-bottom:12px">Lô ${ls.map(e => `<b>${esc(e.lo)}</b>`).join(', ')} (đến ${dVN(ls[ls.length - 1].ngayDong)}) đã chuyển vào tệp lưu trữ – màn hình này chỉ có số liệu đang dùng. Xem chi tiết lô cũ: <a href="#cai-dat?tab=luutru">Cài đặt & sao lưu → Lưu trữ</a>.</div>`;
 }
 // cần cố định độ khô khi tách lô: phiếu tự tính (bình quân, theo xuất) và nhập sản xuất chưa có mẫu / độ khô
 const ltCanCoDinh = p => (p.loai === 'SX' ? p.mauDN == null && p.mauDH == null && p.doKho == null : (p.doKhoTheo && p.doKhoTheo !== 'TAY') || p.bdmt == null);
@@ -175,7 +175,7 @@ async function xemLuuTru(file) {
     dataVer++; resolvedCache = null; issuesCache = null; location.hash = 'tong-quan'; render();
   } catch (e) { if (XEM_LT) { S = XEM_LT.giu; XEM_LT = null; dataVer++; resolvedCache = null; issuesCache = null; render(); } toast('Không mở được tệp lưu trữ: ' + e.message); }
 }
-function thoatXemLT() { if (!XEM_LT) return; S = XEM_LT.giu; XEM_LT = null; dataVer++; resolvedCache = null; issuesCache = null; location.hash = 'cai-dat'; render(); }
+function thoatXemLT() { if (!XEM_LT) return; S = XEM_LT.giu; XEM_LT = null; dataVer++; resolvedCache = null; issuesCache = null; location.hash = 'cai-dat?tab=luutru'; render(); }
 async function gopNam(nam) {
   const ds = (S.luuTru || []).filter(e => e.ngayDong.slice(0, 4) === nam && /_lo_/.test(e.file)); if (!ds.length) return;
   const target = `LuuTru_${ltTat()}_${nam}.sqlite`;

@@ -93,7 +93,7 @@ function donCanDoiCu() { // phiếu cân đối kiểu cũ (trung chuyển / tra
 }
 // Mở lại lô đã đóng: bỏ phiếu kết quả lô, phiếu chuyển tồn sang lô sau; giữ số kiểm kê cũ để điền sẵn khi kiểm kê lại
 function moLaiLo(ma, lyDo) {
-  { const l0 = loOf(ma); if (l0 && l0.luuTru) return toast(`Lô ${ma} đã lưu trữ – Khôi phục lô trước (Cài đặt & sao lưu → Lưu trữ).`); }
+  { const l0 = loOf(ma); if (l0 && l0.luuTru) return toastAction(`Lô ${ma} đã lưu trữ – Khôi phục lô trước (Cài đặt & sao lưu → Lưu trữ).`, 'Mở Lưu trữ', () => moCaiDat('luutru')); }
   const lo = loOf(ma); if (!lo || lo.trangThai !== 'DONG') return toast('Lô chưa đóng.');
   const kk = lo.kiemKe || {}; if (kk.ngay && daKhoa(kk.ngay)) return toast(`Ngày kiểm kê ${dVN(kk.ngay)} thuộc kỳ đã khóa sổ – mở khóa sổ trước.`);
   snapshotUndo();

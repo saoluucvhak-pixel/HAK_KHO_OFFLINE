@@ -12,40 +12,69 @@ const MANIFEST = 'manifest.json';
 
 // ---------- duyệt thư mục ----------
 // Danh sách tệp (đường dẫn tương đối, dùng '/'), bỏ tệp tạm đang ghi dở
-function listFiles(root, sub) {
+const THU_MUC_DA = ['da_gop', 'da_khoi_phuc'];   // lịch sử gộp năm / khôi phục lô trong LuuTru
+function listFiles(root, sub, boDa) {
   const out = [], base = sub ? path.join(root, sub) : root;
   if (!fs.existsSync(base)) return out;
   (function walk(d, rel) {
     for (const e of fs.readdirSync(d, { withFileTypes: true })) {
       const r = rel ? rel + '/' + e.name : e.name;
-      if (e.isDirectory()) walk(path.join(d, e.name), r);
+      if (e.isDirectory()) { if (boDa && !rel && THU_MUC_DA.includes(e.name)) continue; walk(path.join(d, e.name), r); }
       else if (e.isFile() && !/\.(tmp|dang-ghi\.sqlite)$/.test(e.name)) out.push(r);
     }
   })(base, '');
   return out.sort();
 }
+const WIN_RESERVED = /^(con|prn|aux|nul|com[1-9]|lpt[1-9])(\..*)?$/i;
+// Đường dẫn tương đối an toàn trên cả Windows lẫn Linux: không thoát thư mục, không ký tự cấm / điều khiển, không tên thiết bị Windows, không kết thúc bằng dấu chấm hoặc khoảng trắng
 const safeRel = r => {
-  if (typeof r !== 'string' || !r || r.length > 300 || path.isAbsolute(r) || r.includes('\\') || r.includes('\0')) return null;
-  const parts = r.split('/'); if (parts.some(p => !p || p === '..' || p === '.')) return null;
+  if (typeof r !== 'string' || !r || r.length > 300 || path.isAbsolute(r) || /[\\<>:"|?*\x00-\x1f]/.test(r)) return null;
+  const parts = r.split('/'); if (parts.some(p => !p || p === '..' || p === '.' || /[. ]$/.test(p) || WIN_RESERVED.test(p))) return null;
   return parts.join('/');
 };
+// Ghi nguyên tử: .tmp rồi đổi tên, mất điện giữa chừng không để lại tệp dở dang mang tên thật
+function writeAtomic(f, data) { fs.mkdirSync(path.dirname(f), { recursive: true }); const t = f + '.tmp'; fs.writeFileSync(t, data); fs.renameSync(t, f); }
+// Tệp đã được người dùng chủ động chuyển đi (gộp năm → da_gop; khôi phục lô về dữ liệu đang dùng → da_khoi_phuc) thì KHÔNG chép lại, tránh phiếu trùng.
+// Nguồn thông tin: thư mục đích, danh sách tệp của bản phản chiếu / gói / JSON (relLists) và mục daChuyen trong manifest. So khớp tên chính xác: "<tên>-<mốc thời gian>.<đuôi>" (lô A không khớp lô A-1).
+function daChuyenFn(dstDir, relLists, manDa) {
+  const gop = new Set(), kp = [];
+  const add = r => { let m; if ((m = /^da_gop\/([^/]+)$/.exec(r))) gop.add(m[1]); else if ((m = /^da_khoi_phuc\/([^/]+)$/.exec(r))) kp.push(m[1]); };
+  try { listFiles(dstDir).forEach(add); } catch (e) { /* bỏ qua */ }
+  (relLists || []).forEach(l => l.forEach(add));
+  if (manDa) { (manDa.gop || []).forEach(x => gop.add(x)); (manDa.kp || []).forEach(x => kp.push(x)); }
+  const esc = x => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return rel => {
+    if (rel.includes('/')) return false;
+    if (gop.has(rel)) return true;
+    const re = new RegExp('^' + esc(rel.replace(/\.[^.]+$/, '')) + '-\\d{10,}\\.[^.]+$');
+    return kp.some(f => re.test(f));
+  };
+}
 
 // ---------- phản chiếu có băm ----------
 // Chép bổ sung / cập nhật mọi tệp từ src sang dst (khác nội dung thì ghi đè bản phản chiếu; KHÔNG xóa tệp nào ở dst).
 // Ghi manifest (SHA-256 từng tệp ở dst, gồm cả tệp cũ đã không còn ở nguồn) rồi đọc lại từng tệp để kiểm băm.
 // Trả về { total, copied, verified, bad[], manifest }.
-function mirrorWithManifest(src, dst, manifestFile) {
-  const res = { total: 0, copied: 0, verified: 0, bad: [], manifest: path.basename(manifestFile) };
-  let old = {}; try { old = JSON.parse(fs.readFileSync(manifestFile, 'utf8')).files || {}; } catch (e) { /* chưa có manifest */ }
-  const files = Object.assign({}, old);
+function mirrorWithManifest(src, dst, manifestFile, opt) {
+  const res = { total: 0, copied: 0, verified: 0, bad: [], nguonHong: [], manifest: path.basename(manifestFile) };
+  const hopLe = (opt && opt.hopLe) || (() => true);
+  let oldM = {}; try { oldM = JSON.parse(fs.readFileSync(manifestFile, 'utf8')); } catch (e) { /* chưa có manifest */ }
+  const files = Object.assign({}, oldM.files || {});
   fs.mkdirSync(dst, { recursive: true });
-  for (const rel of listFiles(src)) {
+  for (const rel of listFiles(src, null, true)) {   // không chép da_gop / da_khoi_phuc: chỉ ghi nhớ tên trong manifest.daChuyen
     const s = path.join(src, rel), d = path.join(dst, rel), data = fs.readFileSync(s), h = sha256(data);
     let can = true;
-    if (fs.existsSync(d)) { const st = fs.statSync(d); can = st.size !== data.length || sha256File(d) !== h; }
-    if (can) { fs.mkdirSync(path.dirname(d), { recursive: true }); const t = d + '.tmp'; fs.writeFileSync(t, data); fs.renameSync(t, d); res.copied++; }
+    if (fs.existsSync(d)) {
+      const st = fs.statSync(d); can = st.size !== data.length || sha256File(d) !== h;
+      // nguồn hỏng không được đè lên bản phản chiếu đang tốt
+      if (can && !hopLe(rel, data)) { res.nguonHong.push(rel); continue; }
+    }
+    if (can) { writeAtomic(d, data); res.copied++; }
     files[rel] = { size: data.length, sha256: h };
   }
+  const daChuyen = { gop: new Set((oldM.daChuyen || {}).gop || []), kp: new Set((oldM.daChuyen || {}).kp || []) };
+  listFiles(src, 'da_gop').forEach(r => { if (!r.includes('/')) daChuyen.gop.add(r); });
+  listFiles(src, 'da_khoi_phuc').forEach(r => { if (!r.includes('/')) daChuyen.kp.add(r); });
   // kiểm đọc lại bản phản chiếu theo manifest
   for (const [rel, m] of Object.entries(files)) {
     res.total++;
@@ -54,32 +83,25 @@ function mirrorWithManifest(src, dst, manifestFile) {
     if (ok) res.verified++; else res.bad.push(rel);
   }
   const tmp = manifestFile + '.tmp';
-  fs.writeFileSync(tmp, JSON.stringify({ app: KIEM.APP, kieu: 'phan-chieu', at: new Date().toISOString(), files }, null, 1));
+  fs.writeFileSync(tmp, JSON.stringify({ app: KIEM.APP, kieu: 'phan-chieu', at: new Date().toISOString(), files, daChuyen: { gop: [...daChuyen.gop], kp: [...daChuyen.kp] } }, null, 1));
   fs.renameSync(tmp, manifestFile);
   return res;
 }
 // Khôi phục ngược: chép từ bản phản chiếu về nguồn những tệp CÒN THIẾU (không bao giờ ghi đè tệp đang có).
-// Có manifest thì chỉ chép tệp khớp băm; tệp sai băm bị bỏ qua và báo trong bad[].
-// Tệp đã được người dùng chủ động chuyển đi (gộp năm → da_gop, hoặc khôi phục lô về dữ liệu đang dùng → da_khoi_phuc) thì KHÔNG chép lại, tránh phiếu trùng.
-function daChuyenDi(dstDir, rel) {
-  if (rel.includes('/')) return false;
-  try {
-    if (fs.existsSync(path.join(dstDir, 'da_gop', rel))) return true;
-    const stem = rel.replace(/\.sqlite$/, '') + '-', kp = path.join(dstDir, 'da_khoi_phuc');
-    if (fs.existsSync(kp) && fs.readdirSync(kp).some(f => f.startsWith(stem))) return true;
-  } catch (e) { /* bỏ qua */ }
-  return false;
-}
+// Có manifest thì chỉ chép tệp khớp băm; tệp sai băm bị bỏ qua và báo trong bad[]. Tệp đã gộp / đã khôi phục lô (xem daChuyenFn) và thư mục da_* không được chép.
 function restoreMissing(mirrorDir, dstDir, manifestFile) {
   const res = { restored: 0, kept: 0, bad: [], boQua: [] };
-  let man = null; try { man = JSON.parse(fs.readFileSync(manifestFile, 'utf8')).files || {}; } catch (e) { /* không có manifest: chép không kiểm băm */ }
-  for (const rel of listFiles(mirrorDir)) {
+  let M = null; try { M = JSON.parse(fs.readFileSync(manifestFile, 'utf8')); } catch (e) { /* không có manifest: chép không kiểm băm */ }
+  const man = M && M.files;
+  const all = listFiles(mirrorDir), chuyen = daChuyenFn(dstDir, [all], M && M.daChuyen);
+  for (const rel of all) {
+    if (THU_MUC_DA.includes(rel.split('/')[0])) continue;   // lịch sử, không phải dữ liệu cần phục hồi
     const s = path.join(mirrorDir, rel), d = path.join(dstDir, rel);
     if (fs.existsSync(d)) { res.kept++; continue; }
-    if (daChuyenDi(dstDir, rel)) { res.boQua.push(rel); continue; }
+    if (chuyen(rel)) { res.boQua.push(rel); continue; }
     const data = fs.readFileSync(s);
     if (man && man[rel] && man[rel].sha256 !== sha256(data)) { res.bad.push(rel); continue; }
-    fs.mkdirSync(path.dirname(d), { recursive: true }); fs.writeFileSync(d, data); res.restored++;
+    writeAtomic(d, data); res.restored++;
   }
   return res;
 }
@@ -102,15 +124,19 @@ function zipBuild(entries) { // entries: [{ name, data: Buffer }]
   }
   const cd = Buffer.concat(central), end = Buffer.alloc(22);
   end.writeUInt32LE(0x06054b50, 0); end.writeUInt16LE(entries.length, 8); end.writeUInt16LE(entries.length, 10); end.writeUInt32LE(cd.length, 12); end.writeUInt32LE(off, 16);
-  if (entries.length > 65000 || off > 0xFFFFFFF0) throw new Error('Gói quá lớn hoặc quá nhiều tệp cho định dạng zip đơn giản.');
+  if (entries.length > ZIP_LIM.maxEntries || off > 0xFFFFFFF0) throw new Error('Gói quá lớn hoặc quá nhiều tệp cho định dạng zip đơn giản.');
   return Buffer.concat([...parts, cd, end]);
 }
 // Đọc zip: trả về Map tên → Buffer. Ném lỗi (tiếng Việt) nếu cấu trúc hỏng hoặc CRC sai.
-function zipRead(buf) {
+const ZIP_LIM = { maxFile: 512 * 1024 * 1024, maxTotal: 1536 * 1024 * 1024, maxEntries: 20000, maxRatio: 200, ratioTu: 16 * 1024 * 1024, maxZip: 1024 * 1024 * 1024 };
+function zipRead(buf, opt) {
+  const L = Object.assign({}, ZIP_LIM, opt);
+  if (buf.length > L.maxZip) throw new Error('Tệp gói quá lớn (trên ' + Math.round(L.maxZip / 1048576) + ' MB), không mở.');
   buf = Buffer.from(buf);
   let e = -1; for (let i = buf.length - 22; i >= Math.max(0, buf.length - 65600); i--) if (buf.readUInt32LE(i) === 0x06054b50) { e = i; break; }
   if (e < 0) throw new Error('Không phải tệp gói sao lưu hợp lệ (không thấy cấu trúc zip; tệp có thể bị cắt dở).');
-  const n = buf.readUInt16LE(e + 10); let p = buf.readUInt32LE(e + 16); const out = new Map();
+  const n = buf.readUInt16LE(e + 10); let p = buf.readUInt32LE(e + 16); const out = new Map(); let tong = 0;
+  if (n > L.maxEntries) throw new Error('Gói có quá nhiều tệp (' + n + ' > ' + L.maxEntries + '), không mở.');
   for (let k = 0; k < n; k++) {
     if (p + 46 > buf.length || buf.readUInt32LE(p) !== 0x02014b50) throw new Error('Gói sao lưu bị hỏng (mục lục).');
     const meth = buf.readUInt16LE(p + 10), crc = buf.readUInt32LE(p + 16), csz = buf.readUInt32LE(p + 20), usz = buf.readUInt32LE(p + 24), nl = buf.readUInt16LE(p + 28), xl = buf.readUInt16LE(p + 30), cl = buf.readUInt16LE(p + 32), lo = buf.readUInt32LE(p + 42);
@@ -119,8 +145,11 @@ function zipRead(buf) {
     if (lo + 30 > buf.length || buf.readUInt32LE(lo) !== 0x04034b50) throw new Error('Gói sao lưu bị hỏng (tệp ' + name + ').');
     const st = lo + 30 + buf.readUInt16LE(lo + 26) + buf.readUInt16LE(lo + 28);
     if (st + csz > buf.length) throw new Error('Gói sao lưu bị cắt dở (tệp ' + name + ').');
+    if (usz > L.maxFile) throw new Error('Tệp ' + name + ' trong gói quá lớn (' + Math.round(usz / 1048576) + ' MB), không mở.');
+    tong += usz; if (tong > L.maxTotal) throw new Error('Tổng dung lượng giải nén của gói quá lớn, không mở.');
+    if (usz >= L.ratioTu && usz / Math.max(csz, 1) > L.maxRatio) throw new Error('Tệp ' + name + ' có tỷ lệ nén bất thường (nghi gói độc hại), không mở.');
     const body = buf.slice(st, st + csz);
-    let raw; try { raw = meth === 8 ? zlib.inflateRawSync(body) : body; } catch (x) { throw new Error('Không giải nén được tệp ' + name + ' trong gói.'); }
+    let raw; try { raw = meth === 8 ? zlib.inflateRawSync(body, { maxOutputLength: Math.max(usz, 1) }) : body; } catch (x) { throw new Error('Không giải nén được tệp ' + name + ' trong gói.'); }
     if (raw.length !== usz || crc32(raw) !== crc) throw new Error('Tệp ' + name + ' trong gói bị hỏng (sai mã kiểm CRC).');
     if (meth !== 0 && meth !== 8) throw new Error('Gói dùng kiểu nén không hỗ trợ.');
     out.set(name, raw);
@@ -167,13 +196,15 @@ function moGoi(buf) {
 // Ghi các tệp ChungThu / LuuTru trong gói vào thư mục dữ liệu: chỉ tệp còn thiếu, không ghi đè. Bỏ qua tệp sai băm.
 function apDungGoi(opened, dir) {
   const res = { chungThu: 0, luuTru: 0, giuNguyen: 0, loi: [] };
+  const chuyen = daChuyenFn(path.join(dir, 'LuuTru'), [opened.manifest.files.filter(f => f.path.startsWith('LuuTru/')).map(f => f.path.slice(7))]);
   for (const f of opened.manifest.files) {
     const sub = SUBS.find(s => f.path.startsWith(s + '/')); if (!sub) continue;
+    if (!safeRel(f.path)) { res.loi.push(String(f.path).slice(0, 60)); continue; }
     const d = opened.entries.get(f.path); if (!d || sha256(d) !== f.sha256) { res.loi.push(f.path); continue; }
     const target = path.join(dir, f.path);
     if (fs.existsSync(target)) { res.giuNguyen++; continue; }
-    if (sub === 'LuuTru' && daChuyenDi(path.join(dir, 'LuuTru'), f.path.slice(7))) { res.giuNguyen++; continue; }
-    fs.mkdirSync(path.dirname(target), { recursive: true }); fs.writeFileSync(target, d);
+    if (sub === 'LuuTru' && chuyen(f.path.slice(7))) { res.giuNguyen++; continue; }
+    writeAtomic(target, d);
     res[sub === 'ChungThu' ? 'chungThu' : 'luuTru']++;
   }
   return res;
@@ -192,14 +223,14 @@ function luuTruChoJson(dir) {
   return out;
 }
 function khoiPhucLuuTruJson(dir, map) {
-  const res = { restored: 0, kept: 0, bad: [] };
+  const res = { restored: 0, kept: 0, bad: [] }, chuyen = daChuyenFn(path.join(dir, 'LuuTru'), []);
   for (const [rel0, o] of Object.entries(map || {})) {
     const rel = safeRel(rel0); if (!rel || !o || typeof o.data !== 'string') { res.bad.push(String(rel0).slice(0, 60)); continue; }
     const data = Buffer.from(o.data, 'base64'); if (o.sha256 && sha256(data) !== o.sha256) { res.bad.push(rel); continue; }
-    const d = path.join(dir, 'LuuTru', rel); if (fs.existsSync(d) || daChuyenDi(path.join(dir, 'LuuTru'), rel)) { res.kept++; continue; }
-    fs.mkdirSync(path.dirname(d), { recursive: true }); fs.writeFileSync(d, data); res.restored++;
+    const d = path.join(dir, 'LuuTru', rel); if (fs.existsSync(d) || chuyen(rel)) { res.kept++; continue; }
+    writeAtomic(d, data); res.restored++;
   }
   return res;
 }
 
-module.exports = { sha256, listFiles, mirrorWithManifest, restoreMissing, zipBuild, zipRead, taoGoi, moGoi, apDungGoi, luuTruChoJson, khoiPhucLuuTruJson, crc32, MANIFEST, GOI_STATE };
+module.exports = { ZIP_LIM, safeRel, daChuyenFn, writeAtomic, sha256, listFiles, mirrorWithManifest, restoreMissing, zipBuild, zipRead, taoGoi, moGoi, apDungGoi, luuTruChoJson, khoiPhucLuuTruJson, crc32, MANIFEST, GOI_STATE };

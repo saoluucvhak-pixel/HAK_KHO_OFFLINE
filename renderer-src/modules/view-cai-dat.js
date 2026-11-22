@@ -9,9 +9,17 @@ function caiDatTab(id) { // chuyển tab (không dựng lại trang); nhớ tab 
   document.querySelectorAll('#cd_tabs a').forEach(a => { const on = a.dataset.tab === id; a.classList.toggle('on', on); a.setAttribute('aria-selected', on ? 'true' : 'false'); });
   document.querySelectorAll('.cdpane').forEach(s => { s.hidden = s.dataset.pane !== id; });
 }
+// Mở Cài đặt đúng tab (liên kết sâu: #cai-dat?tab=saoluu|quytac|luutru|dongbo|donvi); sau khi tab hiện xong thì gọi sau (cuộn / trỏ tới phần tử trong tab)
+function moCaiDat(tab, sau) {
+  if (!CAIDAT_TABS.some(t => t[0] === tab)) tab = CAIDAT_TABS[0][0];
+  if (route() === 'cai-dat' && document.querySelector('#cd_tabs')) caiDatTab(tab);
+  else { CAIDAT.tab = tab; try { sessionStorage.setItem('hak_cd_tab', tab); } catch (e) { /* bỏ qua */ } location.hash = 'cai-dat?tab=' + tab; }
+  if (sau) setTimeout(sau, 450);
+}
 VIEWS['cai-dat'] = {
   html() {
     const c = cfg(), L = lists();
+    { const t = qs().get('tab'); if (t && CAIDAT_TABS.some(x => x[0] === t)) { CAIDAT.tab = t; try { sessionStorage.setItem('hak_cd_tab', t); } catch (e) { /* bỏ qua */ } try { history.replaceState(null, '', '#cai-dat'); } catch (e) { /* bỏ qua */ } } }   // dùng một lần: các lần vẽ lại sau đó giữ tab người dùng đang chọn
     if (!CAIDAT.tab) { try { CAIDAT.tab = sessionStorage.getItem('hak_cd_tab') || ''; } catch (e) { CAIDAT.tab = ''; } }
     const cur = CAIDAT_TABS.some(t => t[0] === CAIDAT.tab) ? CAIDAT.tab : CAIDAT_TABS[0][0];
     const pQuyTac = `<div class="panel"><header><h2>Quy tắc kiểm tra</h2></header><div class="pad"><div class="form">

@@ -159,8 +159,7 @@ async function init() {
       else if (cmd === 'backup-full') backupFull();
       else if (cmd === 'undo') doUndo();
       else if (cmd === 'backup-file' || cmd === 'restore-file' || cmd === 'restore-backup') {
-        location.hash = 'cai-dat';
-        setTimeout(() => { if (cmd === 'restore-backup') { const s = $('#n_sel'); if (s) s.scrollIntoView({ block: 'center' }); } else toast(cmd === 'backup-file' ? 'Bấm "Sao lưu ra file (.json)" ở đây.' : 'Bấm "Khôi phục từ file (.json / .zip)" ở đây.'); }, 400);
+        moCaiDat('saoluu', () => { const el = $(cmd === 'restore-backup' ? '#n_sel' : cmd === 'backup-file' ? '#c_bk' : '#c_rs'); if (el) { el.scrollIntoView({ block: 'center' }); if (cmd !== 'restore-backup') el.focus(); } if (cmd !== 'restore-backup') toast(cmd === 'backup-file' ? 'Bấm "Sao lưu ra file (.json)" ở đây.' : 'Bấm "Khôi phục từ file (.json / .zip)" ở đây.'); });
       }
       else if (cmd.startsWith('go:')) location.hash = cmd.slice(3);
     });

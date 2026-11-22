@@ -359,7 +359,7 @@ class Store {
   // Sao chép các file trong ChungThu/ còn thiếu hoặc khác cỡ sang backups/ChungThu/. Không bao giờ xóa.
   mirrorChungThu() { return copyTree(path.join(this.dir, 'ChungThu'), path.join(this.backupDir, 'ChungThu')); }
   // Phản chiếu LuuTru/ sang backups/LuuTru/ (chỉ bổ sung / cập nhật, không xóa), ghi backups/LuuTru.manifest.json (SHA-256) và kiểm đọc lại
-  mirrorLuuTru() { return SL.mirrorWithManifest(path.join(this.dir, 'LuuTru'), path.join(this.backupDir, 'LuuTru'), path.join(this.backupDir, 'LuuTru.manifest.json')); }
+  mirrorLuuTru() { return SL.mirrorWithManifest(path.join(this.dir, 'LuuTru'), path.join(this.backupDir, 'LuuTru'), path.join(this.backupDir, 'LuuTru.manifest.json'), { hopLe: (rel, buf) => !rel.endsWith('.sqlite') || (buf.length > 0 && this.inspect(buf).ok) }); }
   // Khôi phục các tệp lưu trữ còn thiếu từ bản phản chiếu (không ghi đè tệp đang có; tệp sai băm bị bỏ qua)
   restoreLuuTru() { return SL.restoreMissing(path.join(this.backupDir, 'LuuTru'), path.join(this.dir, 'LuuTru'), path.join(this.backupDir, 'LuuTru.manifest.json')); }
   // Kiểm tra một bản sao lưu .sqlite ở bộ nhớ, không đụng dữ liệu đang dùng: toàn vẹn + số phiếu / lô / ngày cuối / bản chốt

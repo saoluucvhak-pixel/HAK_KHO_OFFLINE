@@ -129,7 +129,7 @@ ipcMain.handle('backup:full', async (e, o) => {
 });
 const bundles = new Map();   // gói đang chờ xác nhận khôi phục (giữ ở tiến trình chính)
 ipcMain.handle('bundle:open', (e, bytes) => {
-  chk(e); if (!(bytes instanceof Uint8Array) || !bytes.length || bytes.length > 2e9) throw new Error('Yêu cầu không hợp lệ');
+  chk(e); if (!(bytes instanceof Uint8Array) || !bytes.length || bytes.length > 1024 * 1024 * 1024) throw new Error('Yêu cầu không hợp lệ');
   const g = SL.moGoi(Buffer.from(bytes)), token = 'GB' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   bundles.set(token, g); if (bundles.size > 2) bundles.delete(bundles.keys().next().value);
   return { token, ok: g.ok, problems: g.problems, payload: g.payload, tomTat: g.tomTat, manifest: { createdAt: g.manifest.createdAt, appVersion: g.manifest.appVersion, tong: g.manifest.tong }, nChungThu: g.manifest.files.filter(f => f.path.startsWith('ChungThu/')).length, nLuuTru: g.manifest.files.filter(f => f.path.startsWith('LuuTru/')).length };
