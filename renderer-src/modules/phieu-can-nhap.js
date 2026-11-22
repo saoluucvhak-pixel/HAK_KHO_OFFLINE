@@ -370,6 +370,8 @@ async function loadNativePanel() {
   $('#n_cnt').textContent = sorted.length ? `${sorted.length} bản` : '';
   $('#n_rb').disabled = !sorted.length;
   $('#n_open').onclick = () => window.native.openDataDir();
+  $('#n_chk').disabled = !sorted.length; $('#n_chk').onclick = () => kiemTraBanTuDong($('#n_sel').value);
+  { const lb = info.backup && info.backup.last, lt = lb && lb.luuTru; if (lt || (lb && lb.luuTruError)) $('#n_info').insertAdjacentHTML('beforeend', `<span>Tệp lưu trữ sao lưu</span><span>${lt ? `${lt.verified}/${lt.total} tệp phản chiếu, đã kiểm SHA-256` : ''}${lb.luuTruError ? ` <b class="neg">${esc(lb.luuTruError)}</b>` : ''}</span>`); }
   const di = await window.native.dirGet(); if ($('#d_cur')) $('#d_cur').textContent = di.current + (di.custom ? ' (đã chọn)' : ' (mặc định)');
   // Khởi động lại ngay, không cho hủy: nếu tiếp tục làm việc ở thư mục cũ thì dữ liệu mới nhập sẽ không có ở thư mục mới
   const restartNote = () => { toast('Đã đổi thư mục dữ liệu. Phần mềm đang khởi động lại…'); setTimeout(() => window.native.dirRestart(), 900); };

@@ -156,10 +156,11 @@ async function init() {
       if (cmd === 'import-can') $('#fImport').click();
       else if (cmd === 'export') S.phieu.length ? exportExcel('all') : toast('Chưa có số liệu để xuất.');
       else if (cmd === 'backup-now') saveNow().then(() => window.native.backupNow()).then(n => toast('Đã sao lưu: ' + n)).catch(e => toastLong('Sao lưu thất bại: ' + (e.message || e), 'warn'));
+      else if (cmd === 'backup-full') backupFull();
       else if (cmd === 'undo') doUndo();
       else if (cmd === 'backup-file' || cmd === 'restore-file' || cmd === 'restore-backup') {
         location.hash = 'cai-dat';
-        setTimeout(() => { if (cmd === 'restore-backup') { const s = $('#n_sel'); if (s) s.scrollIntoView({ block: 'center' }); } else toast(cmd === 'backup-file' ? 'Bấm "Sao lưu ra file (.json)" ở đây.' : 'Bấm "Khôi phục từ file" ở đây.'); }, 400);
+        setTimeout(() => { if (cmd === 'restore-backup') { const s = $('#n_sel'); if (s) s.scrollIntoView({ block: 'center' }); } else toast(cmd === 'backup-file' ? 'Bấm "Sao lưu ra file (.json)" ở đây.' : 'Bấm "Khôi phục từ file (.json / .zip)" ở đây.'); }, 400);
       }
       else if (cmd.startsWith('go:')) location.hash = cmd.slice(3);
     });
@@ -262,6 +263,7 @@ async function init() {
   $('#fImport').onchange = e => { handleCanImport([...e.target.files]); e.target.value = ''; };
   $('#fKho').onchange = e => { importMode = 'main'; handleKhoImport(e.target.files[0]); e.target.value = ''; };
   $('#fRestore').onchange = e => { restore(e.target.files[0]); e.target.value = ''; };
+  $('#fKiem').onchange = e => { kiemTraFile(e.target.files[0]); e.target.value = ''; };
   $('#fExch').onchange = e => { importExchange(e.target.files[0]); e.target.value = ''; };
   $('#bExport').onclick = () => xuatManHinh('xlsx');
   { const bp = $('#bPdf'); if (bp) bp.onclick = () => xuatManHinh('pdf'); }

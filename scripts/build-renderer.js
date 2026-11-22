@@ -42,7 +42,7 @@ const HD = 'window.HUONG_DAN_HTML=' + JSON.stringify(hd).replace(/<\//g, '<\\/')
 let html = rd(path.join(R, 'shell.html'));
 const put = (tag, val) => { html = html.split(tag).join(val); };
 put('/*__HUONGDAN__*/', HD); put('/*__EXCELJS__*/', exceljs); put('/*__XLSX__*/', xlsx);
-put('/*__SMARTFILTER__*/', rd(path.join(R, 'smart-filter.js'))); put('/*__ENGINE__*/', rd(path.join(R, 'engine.js'))); put('/*__SYNC__*/', rd(path.join(R, 'sync.js'))); const appSrc = assembleApp(R);
+put('/*__SMARTFILTER__*/', rd(path.join(R, 'smart-filter.js'))); put('/*__ENGINE__*/', rd(path.join(R, 'engine.js'))); put('/*__SYNC__*/', rd(path.join(R, 'sync.js'))); put('/*__SAOLUU__*/', rd(path.join(R, 'saoluu-kiem.js'))); const appSrc = assembleApp(R);
 put('/*__APP__*/', appSrc);
 fs.mkdirSync(path.join(ROOT, 'src', 'renderer'), { recursive: true });
 fs.writeFileSync(path.join(ROOT, 'src', 'renderer', 'index.html'), html.replace(/\r\n/g, '\n'));

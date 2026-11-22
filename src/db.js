@@ -3,6 +3,7 @@
 const fs = require('fs');
 const path = require('path');
 const initSqlJs = require('sql.js');
+const SL = require('./saoluu');
 
 const SCHEMA_VERSION = 2;
 const BACKUP_DAILY_KEEP = 60;   // bản sao lưu theo ngày / thủ công
@@ -293,7 +294,10 @@ class Store {
       // File chứng thư PDF: sao chép bổ sung vào backups/ChungThu (không xóa bản cũ); lỗi ở đây không làm hỏng bản sao lưu
       let pdf = null, pdfError = null;
       try { pdf = this.mirrorChungThu(); } catch (x) { pdfError = x.message; }
-      this.lastBackup = { name, at: now.toISOString(), phieu: v.phieu, pdf, pdfError }; this.backupError = null;
+      // Tệp lưu trữ lô / năm (LuuTru): phản chiếu bổ sung vào backups/LuuTru kèm manifest SHA-256 và kiểm đọc lại; lỗi ở đây không làm hỏng bản sao lưu chính
+      let luuTru = null, luuTruError = null;
+      try { luuTru = this.mirrorLuuTru(); if (luuTru.bad.length) luuTruError = `${luuTru.bad.length} tệp lưu trữ phản chiếu không khớp mã SHA-256: ${luuTru.bad.slice(0, 3).join(', ')}`; } catch (x) { luuTruError = x.message; }
+      this.lastBackup = { name, at: now.toISOString(), phieu: v.phieu, pdf, pdfError, luuTru, luuTruError }; this.backupError = null;
       return name;
     } catch (e) {
       this.backupError = e.message;
@@ -305,9 +309,10 @@ class Store {
   // Bản sao lưu an toàn trước thao tác nguy hiểm (nâng cấp, khôi phục, xóa / nhập hàng loạt). Không bị cuốn chiếu cùng bản theo ngày.
   safetyBackup(tag) {
     if (this.archive || !fs.existsSync(this.file)) return null;
-    if (this._lastSafety && Date.now() - this._lastSafety < SAFETY_GAP_MS && tag !== 'khoi-phuc') return null; // tránh sinh hàng loạt bản trong vài giây
+    if (this._lastSafety && Date.now() - this._lastSafety < SAFETY_GAP_MS && !/^khoi-phuc/.test(tag)) return null; // tránh sinh hàng loạt bản trong vài giây
     try {
-      const name = `kho-truoc-${tag}-${localStamp()}.sqlite`, target = path.join(this.backupDir, name);
+      let name = `kho-truoc-${tag}-${localStamp()}.sqlite`, target = path.join(this.backupDir, name);
+      for (let k = 2; fs.existsSync(target); k++) { name = `kho-truoc-${tag}-${localStamp()}-${k}.sqlite`; target = path.join(this.backupDir, name); }   // không bao giờ ghi đè bản an toàn đã có
       fs.copyFileSync(this.file, target);
       const v = this.inspect(fs.readFileSync(target));
       if (!v.ok) { try { fs.unlinkSync(target); } catch (e) { /* bỏ qua */ } throw new Error('Bản sao lưu an toàn không đọc được: ' + v.reason); }
@@ -347,10 +352,28 @@ class Store {
       throw e;
     }
     try { this.restoreChungThu(); } catch (x) { /* PDF không khôi phục được: dữ liệu phiếu vẫn đã khôi phục */ }
-    return this.load();
+    let luuTru = null; try { luuTru = this.restoreLuuTru(); } catch (x) { luuTru = { restored: 0, kept: 0, bad: [], error: x.message }; }
+    const st = this.load(); st._meta.luuTruKhoiPhuc = luuTru;
+    return st;
   }
   // Sao chép các file trong ChungThu/ còn thiếu hoặc khác cỡ sang backups/ChungThu/. Không bao giờ xóa.
   mirrorChungThu() { return copyTree(path.join(this.dir, 'ChungThu'), path.join(this.backupDir, 'ChungThu')); }
+  // Phản chiếu LuuTru/ sang backups/LuuTru/ (chỉ bổ sung / cập nhật, không xóa), ghi backups/LuuTru.manifest.json (SHA-256) và kiểm đọc lại
+  mirrorLuuTru() { return SL.mirrorWithManifest(path.join(this.dir, 'LuuTru'), path.join(this.backupDir, 'LuuTru'), path.join(this.backupDir, 'LuuTru.manifest.json')); }
+  // Khôi phục các tệp lưu trữ còn thiếu từ bản phản chiếu (không ghi đè tệp đang có; tệp sai băm bị bỏ qua)
+  restoreLuuTru() { return SL.restoreMissing(path.join(this.backupDir, 'LuuTru'), path.join(this.dir, 'LuuTru'), path.join(this.backupDir, 'LuuTru.manifest.json')); }
+  // Kiểm tra một bản sao lưu .sqlite ở bộ nhớ, không đụng dữ liệu đang dùng: toàn vẹn + số phiếu / lô / ngày cuối / bản chốt
+  inspectBackup(name) {
+    const src = path.join(this.backupDir, path.basename(String(name || '')));
+    if (!fs.existsSync(src)) throw new Error('Không tìm thấy bản sao lưu');
+    const buf = fs.readFileSync(src), chk = this.inspect(buf);
+    if (!chk.ok) return { ok: false, reason: chk.reason, name: path.basename(src), size: buf.length };
+    const d = new this.SQL.Database(buf);
+    try {
+      const one = q => { try { const r = d.exec(q); return r[0] ? r[0].values[0][0] : null; } catch (e) { return null; } };
+      return { ok: true, name: path.basename(src), size: buf.length, mtime: fs.statSync(src).mtime.toISOString(), phieu: one('SELECT COUNT(*) FROM phieu WHERE COALESCE(deleted,0)=0'), lo: one(`SELECT COUNT(DISTINCT dot) FROM phieu WHERE COALESCE(deleted,0)=0 AND dot IS NOT NULL AND dot<>''`), ngayCuoi: one('SELECT MAX(ngay) FROM phieu WHERE COALESCE(deleted,0)=0'), snapshots: one('SELECT COUNT(*) FROM snapshot'), savedAt: one(`SELECT value FROM meta WHERE key='saved_at'`) };
+    } finally { try { d.close(); } catch (e) { /* bỏ qua */ } }
+  }
   // Khôi phục ngược: chép từ backups/ChungThu về ChungThu/ những file còn thiếu (máy mới / sau khi mất thư mục)
   restoreChungThu() { return copyTree(path.join(this.backupDir, 'ChungThu'), path.join(this.dir, 'ChungThu'), true); }
 }

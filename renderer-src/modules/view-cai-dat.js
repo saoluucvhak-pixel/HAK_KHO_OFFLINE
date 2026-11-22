@@ -34,25 +34,31 @@ VIEWS['cai-dat'] = {
       <label for="c_tl">Hàng tồn lâu (ngày)</label><input type="text" inputmode="decimal" autocomplete="off" step="1" id="c_tl" value="${c.tonLauNgay}">
       <div class="full muted" style="font-size:12.5px">Kho nhà máy: <b>${esc(c.khoNhaMay)}</b> · Kho xuất bán: <b>${esc((c.khoXuatBan || [c.khoTrungChuyen]).join(', '))}</b> · TTXB: <b>${esc(c.ttxbCodes.join(', ') || '—')}</b> · Cần phiếu đối ứng: <b>${esc(c.noiBo.join(', ') || '—')}</b>. Thay đổi ở mục <a href="#danh-muc">Danh mục</a>.</div>
       <div class="full"><button class="btn pri" id="c_save">Lưu quy tắc</button></div></div></div></div>
-`, pSaoLuu = `      <div class="panel"><header><h2>Sao lưu và khôi phục</h2></header><div class="pad">
-        ${NATIVE ? `<p>Dữ liệu lưu trong file SQLite trên máy, tự sao lưu mỗi ngày (giữ 60 bản) và giữ riêng một bản chốt cho từng năm. File <b>.json</b> dùng để chuyển dữ liệu sang máy khác hoặc từ bản HTML cũ.</p>`
+`, pSaoLuu = `      <div class="panel"><header><h2>Sao lưu đầy đủ</h2></header><div class="pad">
+        ${NATIVE ? `<p>Dữ liệu lưu trong file SQLite trên máy, tự sao lưu mỗi ngày (giữ 60 bản), giữ riêng bản chốt từng năm và phản chiếu chứng thư PDF, tệp lưu trữ lô / năm sang thư mục <b>backups</b>. Để có một bản mang đi được, dùng <b>gói đầy đủ (.zip)</b>: trạng thái + chứng thư + tệp lưu trữ + mã kiểm SHA-256.</p>`
         : `<p>Dữ liệu nằm trong trình duyệt của máy này. Nên sao lưu ra file sau mỗi lần cập nhật để chuyển máy hoặc phòng khi xoá lịch sử trình duyệt.</p>`}
-        <p><button class="btn pri" id="c_bk">Sao lưu ra file (.json)</button> <button class="btn" id="c_rs">Khôi phục từ file</button></p>
-        <p><button class="btn" id="c_exj">Xuất dữ liệu trao đổi (JSON)…</button> <button class="btn" id="c_imj">Nhập dữ liệu trao đổi (JSON)…</button></p>
-        <p><button class="btn" id="c_undo">Hoàn tác thao tác gần nhất (Ctrl+Z)</button></p>
+        <p>${NATIVE ? `<button class="btn pri" id="c_full">Sao lưu đầy đủ (.zip)</button> ` : ''}<button class="btn ${NATIVE ? '' : 'pri'}" id="c_bk">Sao lưu ra file (.json)</button>${NATIVE ? ` <label class="muted" style="font-size:12.5px;white-space:nowrap"><input type="checkbox" id="c_bk_lt"> kèm tệp lưu trữ lô / năm</label>` : ''}</p>
+      </div></div>
+      <div class="panel"><header><h2>Khôi phục</h2></header><div class="pad">
+        <p>Khôi phục từ file sao lưu (.json hoặc gói .zip): có kiểm tra cấu trúc, bảng so sánh trước / sau và tự tạo bản an toàn trước khi thay dữ liệu.</p>
+        <p><button class="btn" id="c_rs">Khôi phục từ file (.json / .zip)…</button> <button class="btn" id="c_chk">Kiểm tra bản sao lưu (không ghi đè)…</button> <button class="btn" id="c_undo">Hoàn tác thao tác gần nhất (Ctrl+Z)</button></p>
         <details><summary>Chuyển số liệu từ file kho Excel cũ (dùng một lần khi bắt đầu)</summary>
         <p class="muted">Đọc file theo dõi kho cũ (sheet NL_NHAPTT, NL_NHAPSX, NL_XUATKHO, Nhaplieu_tieuhao) để lấy số liệu từ đầu năm làm nền. Sau đó chỉ nhập phiếu cân và nhập thủ công.</p>
         <button class="btn" id="c_kho">Chọn file kho cũ</button></details>
         <details><summary>Xoá toàn bộ dữ liệu trên máy này</summary><p class="muted">Nên sao lưu trước.</p><button class="btn danger" id="c_reset">Xoá toàn bộ</button></details>
+      </div></div>
+      <div class="panel"><header><h2>Trao đổi dữ liệu (JSON) với máy khác / Web App</h2></header><div class="pad">
+        <p class="muted" style="font-size:12.5px">Chỉ chuyển số liệu phiếu qua lại với máy khác hoặc Web App; <b>không phải</b> bản sao lưu đầy đủ để khôi phục.</p>
+        <p><button class="btn" id="c_exj">Xuất dữ liệu trao đổi (JSON)…</button> <button class="btn" id="c_imj">Nhập dữ liệu trao đổi (JSON)…</button></p>
       </div></div>
 `, pThuMuc = `${NATIVE ? `<div class="panel"><header><h2>Thư mục lưu dữ liệu</h2></header><div class="pad">
         <p>Đang dùng: <b id="d_cur">…</b></p>
         <p class="muted" style="font-size:12.5px">Chọn thư mục khác: nếu thư mục đó chưa có dữ liệu, app sẽ chép dữ liệu, chứng thư, tệp lưu trữ lô và bản sao lưu hiện tại sang rồi khởi động lại. Nếu đã có <b>kho.sqlite</b>, app chỉ chuyển sang dùng dữ liệu trong thư mục đó, không ghi đè.</p>
         <p><button class="btn pri" id="d_choose">Đổi thư mục…</button> <button class="btn" id="d_reset">Dùng thư mục mặc định</button></p>
       </div></div>` : ''}
-`, pTrenMay = `${NATIVE ? `<div class="panel"><header><h2>Dữ liệu trên máy</h2><button class="btn sm" id="n_open">Mở thư mục dữ liệu</button><button class="btn sm" id="n_bk">Sao lưu ngay</button></header>
+`, pTrenMay = `${NATIVE ? `<div class="panel"><header><h2>Bản tự động</h2><button class="btn sm" id="n_open">Mở thư mục dữ liệu</button><button class="btn sm" id="n_bk">Sao lưu ngay</button></header>
         <div class="pad"><div class="kv" id="n_info"><span>File dữ liệu</span><span class="muted">…</span></div></div>
-        <div class="bar-f"><label>Bản sao lưu <select id="n_sel" style="min-width:min(560px,60vw)"><option>Đang tải…</option></select></label><button class="btn sm pri" id="n_rb">Khôi phục bản đã chọn</button><span class="muted" id="n_cnt"></span></div></div>` : ''}
+        <div class="bar-f"><label>Bản sao lưu <select id="n_sel" style="min-width:min(560px,60vw)"><option>Đang tải…</option></select></label><button class="btn sm pri" id="n_rb">Khôi phục bản đã chọn</button><button class="btn sm" id="n_chk">Kiểm tra bản đã chọn</button><span class="muted" id="n_cnt"></span></div></div>` : ''}
 `, pNguoiDung = `<div class="panel"><header><h2>Người dùng</h2><span class="hint">3 người dùng; người tạo phiếu không được tự duyệt</span></header><div class="pad"><div class="form">
         ${[0, 1, 2].map(i => `<label for="us_${i}">Người dùng ${i + 1}</label><input id="us_${i}" value="${esc((S.users || [])[i] ? S.users[i].ten : '')}">`).join('')}
         <div class="full"><button class="btn pri" id="us_save">Lưu người dùng</button></div></div></div></div>
@@ -79,6 +85,8 @@ VIEWS['cai-dat'] = {
     };
     gbcCaiDatBind();
     $('#c_bk').onclick = backup;
+    { const cf = $('#c_full'); if (cf) cf.onclick = backupFull; }
+    $('#c_chk').onclick = () => { const f = $('#fKiem'); f.click(); };
     $('#c_rs').onclick = () => $('#fRestore').click();
     $('#c_undo').onclick = doUndo;
     $('#c_exj').onclick = exportExchange;

@@ -5,6 +5,7 @@ const fs = require('fs');
 const { Store, Archive } = require('./db');
 const PATHS = require('./paths');
 const { openWithRecovery } = require('./startup');
+const SL = require('./saoluu');
 app.on('before-quit', () => { try { require('./ocr').shutdown(); } catch (e) { /* chưa dùng OCR */ } });
 
 const APP_NAME = 'Kho dăm keo HAK';
@@ -71,8 +72,9 @@ function buildMenu() {
       { label: 'Xuất Excel…', accelerator: 'CmdOrCtrl+E', click: () => send('export') },
       { type: 'separator' },
       { label: 'Sao lưu ngay', accelerator: 'CmdOrCtrl+B', click: () => send('backup-now') },
+      { label: 'Sao lưu đầy đủ (.zip)…', click: () => send('backup-full') },
       { label: 'Sao lưu ra file (.json)…', click: () => send('backup-file') },
-      { label: 'Khôi phục từ file (.json)…', click: () => send('restore-file') },
+      { label: 'Khôi phục từ file (.json / .zip)…', click: () => send('restore-file') },
       { label: 'Khôi phục từ bản sao lưu…', click: () => send('restore-backup') },
       { label: 'Mở thư mục dữ liệu', click: () => shell.openPath(store ? store.dir : dataDir()) },
       { type: 'separator' },
@@ -110,6 +112,31 @@ ipcMain.handle('state:delta', (e, dl) => { chk(e); if (!isObj(dl)) throw new Err
 ipcMain.handle('backup:now', e => { chk(e); return store.dailyBackup(true); });
 ipcMain.handle('backup:list', e => { chk(e); return store.listBackups(); });
 ipcMain.handle('backup:restore', (e, name) => { chk(e); if (typeof name !== 'string' || !name || name.length > 200) throw new Error('Yêu cầu không hợp lệ'); return store.restoreBackup(name); });
+// Bản an toàn trước khi khôi phục từ file JSON / gói: bắt buộc thành công, nếu không thì giao diện dừng lại
+ipcMain.handle('backup:safety', (e, tag) => { chk(e); if (!/^[a-z0-9-]{1,40}$/.test(String(tag))) throw new Error('Yêu cầu không hợp lệ'); const n = store.safetyBackup(tag); if (!n) throw new Error('Không sao lưu được dữ liệu hiện tại trước khi khôi phục: ' + (store.backupError || 'không rõ nguyên nhân')); return n; });
+ipcMain.handle('backup:inspect', (e, name) => { chk(e); if (typeof name !== 'string' || !name || name.length > 200) throw new Error('Yêu cầu không hợp lệ'); return store.inspectBackup(name); });
+// Gói sao lưu đầy đủ (.zip): trạng thái JSON + ChungThu + LuuTru + manifest.json (SHA-256). Giao diện gửi trạng thái đang dùng (đã lưu xong).
+ipcMain.handle('backup:full', async (e, o) => {
+  chk(e); if (!isObj(o) || !isObj(o.state)) throw new Error('Yêu cầu không hợp lệ');
+  const r = await dialog.showSaveDialog(win, { defaultPath: path.join(app.getPath('documents'), safeName(o.defaultName || 'Sao_luu_day_du.zip')), filters: [{ name: 'Gói sao lưu đầy đủ', extensions: ['zip'] }] });
+  if (r.canceled || !r.filePath) return null;
+  const g = SL.taoGoi(store.dir, o.state, app.getVersion());
+  const chkBack = SL.moGoi(g.buffer);   // kiểm đọc lại ngay trong bộ nhớ trước khi ghi
+  if (!chkBack.ok) throw new Error('Gói vừa tạo không qua kiểm tra: ' + chkBack.problems.slice(0, 3).join('; '));
+  fs.writeFileSync(r.filePath, g.buffer);
+  if (SL.sha256(fs.readFileSync(r.filePath)) !== SL.sha256(g.buffer)) throw new Error('Ghi tệp gói không khớp khi đọc lại: ' + r.filePath);
+  return { path: r.filePath, files: g.files, size: g.buffer.length, tong: g.manifest.tong };
+});
+const bundles = new Map();   // gói đang chờ xác nhận khôi phục (giữ ở tiến trình chính)
+ipcMain.handle('bundle:open', (e, bytes) => {
+  chk(e); if (!(bytes instanceof Uint8Array) || !bytes.length || bytes.length > 2e9) throw new Error('Yêu cầu không hợp lệ');
+  const g = SL.moGoi(Buffer.from(bytes)), token = 'GB' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  bundles.set(token, g); if (bundles.size > 2) bundles.delete(bundles.keys().next().value);
+  return { token, ok: g.ok, problems: g.problems, payload: g.payload, tomTat: g.tomTat, manifest: { createdAt: g.manifest.createdAt, appVersion: g.manifest.appVersion, tong: g.manifest.tong }, nChungThu: g.manifest.files.filter(f => f.path.startsWith('ChungThu/')).length, nLuuTru: g.manifest.files.filter(f => f.path.startsWith('LuuTru/')).length };
+});
+ipcMain.handle('bundle:apply', (e, token) => { chk(e); const g = bundles.get(token); if (!g) throw new Error('Gói đã hết hạn, hãy chọn lại tệp'); bundles.delete(token); return SL.apDungGoi(g, store.dir); });
+ipcMain.handle('lt:bundle', e => { chk(e); return SL.luuTruChoJson(store.dir); });
+ipcMain.handle('lt:restore', (e, map) => { chk(e); if (!isObj(map)) throw new Error('Yêu cầu không hợp lệ'); return SL.khoiPhucLuuTruJson(store.dir, map); });
 ipcMain.handle('app:info', e => { chk(e); return { version: app.getVersion(), dataDir: store.dir, file: store.file, portable: !!process.env.PORTABLE_EXECUTABLE_DIR, custom: !!(PATHS.readSettings(app.getPath('userData')).duLieuDir), tamThoi: tamThoiDir, backup: { last: store.lastBackup || null, error: store.backupError || null } }; });
 ipcMain.handle('app:openDataDir', e => { chk(e); return shell.openPath(store.dir); });
 // ---------- lưu trữ theo lô / năm ----------

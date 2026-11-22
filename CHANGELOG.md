@@ -1,5 +1,13 @@
 # CHANGELOG
 
+## 3.2.1
+- **Sao lưu / khôi phục (B-1, B-2, B-3 của báo cáo rà soát)**:
+  - **Phản chiếu `LuuTru`**: mỗi lần sao lưu, tệp lưu trữ lô / năm được chép bổ sung sang `backups/LuuTru` (không bao giờ xóa bản cũ), ghi `backups/LuuTru.manifest.json` (SHA-256 từng tệp) và đọc lại để kiểm băm; lỗi ở bước này chỉ báo cảnh báo, không làm hỏng bản sao lưu chính. Khôi phục bản sao lưu tự đưa lại các tệp lưu trữ còn thiếu (không ghi đè tệp đang có, bỏ qua tệp sai băm và tệp đã gộp `da_gop` / đã khôi phục `da_khoi_phuc` để tránh phiếu trùng).
+  - **Khôi phục từ file JSON an toàn hơn**: kiểm cấu trúc (`app`, `version`, `state.phieu` / `state.snapshots` là mảng, mã phiếu duy nhất…) với thông báo tiếng Việt; tạo bản an toàn `kho-truoc-khoi-phuc-json-…` trước khi thay (không tạo được thì dừng); hộp thoại xác nhận có bảng so sánh trước / sau (số phiếu, số lô, ngày phiếu cuối, số bản chốt).
+  - **Gói sao lưu đầy đủ (.zip)**: một tệp gồm trạng thái + `ChungThu` + `LuuTru` + `manifest.json` (SHA-256, phiên bản app, thời điểm); tự kiểm đọc lại trước khi ghi. File JSON thường có tùy chọn "kèm tệp lưu trữ lô / năm".
+  - **Kiểm tra bản sao lưu (không ghi đè)**: mở file .json / .zip hoặc bản tự động đã chọn ở bộ nhớ, hiện số phiếu / lô / ngày cuối / tính toàn vẹn mà không thay dữ liệu hiện tại.
+  - Giao diện tab "Sao lưu & dữ liệu" đặt lại tên theo mục đích: *Sao lưu đầy đủ*, *Khôi phục*, *Trao đổi dữ liệu (JSON) với máy khác / Web App*, *Bản tự động*; menu Tệp thêm "Sao lưu đầy đủ (.zip)…". Mã các nút giữ nguyên.
+
 ## 3.2.0
 - **Đối chiếu phiếu nhập – xuất trung chuyển và xử lý chênh lệch (nhập trước – xuất sau)**:
   - **Trong bộ máy tính toán (`E.resolve`)**: phiếu nhập trung chuyển lấy độ khô theo phiếu xuất (`THEO_XUAT`) nay lấy được chính xác độ khô của phiếu xuất đối ứng kể cả khi **phiếu nhập có ngày ghi sổ trước phiếu xuất (`n.ngay < x.ngay`)**.
