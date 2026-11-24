@@ -168,7 +168,7 @@ VIEWS['khoi'] = {
     const ct = $('#kh_ct'); if (ct) ct.onclick = () => taoPhieuTuChungThu();
     const on = (id, k) => { const e = $(id); if (e) e.onchange = () => { KH[k] = e.value; render(); }; };
     on('#kh_f', 'from'); on('#kh_t', 'to'); on('#kh_kho', 'kho'); on('#kh_dot', 'dot'); on('#kh_ht', 'ht');
-    const q = $('#kh_q'); if (q) q.oninput = () => { KH.q = q.value; clearTimeout(this.t); this.t = setTimeout(() => { render(); const i = $('#kh_q'); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }, 300); };
+    const q = $('#kh_q'); if (q) q.oninput = () => { KH.q = q.value; clearTimeout(this.t); this.t = setTimeout(() => { render(); const i = $('#kh_q'); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }, 250); };
     document.querySelectorAll('tr.click[data-id]').forEach(tr => tr.onclick = () => editPhieu(tr.dataset.id));
     document.querySelectorAll('[data-kcd]').forEach(b => b.onclick = () => { CD.tab = b.dataset.kcd; location.hash = 'can-doi'; });
   },

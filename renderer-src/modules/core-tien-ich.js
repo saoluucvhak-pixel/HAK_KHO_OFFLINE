@@ -9,19 +9,28 @@ function modal(title, body, buttons) {
   const ft = d.querySelector('footer');
   (buttons || [{ label: 'Đóng' }]).forEach(b => {
     const el = document.createElement('button'); el.className = 'btn ' + (b.cls || ''); el.textContent = b.label;
-    // D-1: chống bấm đúp dùng chung. Hàm xử lý trả Promise -> khóa nút (disabled + «Đang xử lý…») đến khi xong; trả false hoặc lỗi -> mở lại, hộp thoại giữ nguyên.
+    // D-1: chống bấm đúp & khóa gửi đúp dùng chung (v3.2.2). Khóa tất cả nút (disabled + loading text) ngay khi người dùng bấm Lưu/Nhập; trả false hoặc lỗi -> mở lại, hộp thoại giữ nguyên.
     el.onclick = async () => {
-      if (el.dataset.busy) return;
-      el.dataset.busy = '1';
+      if (d.dataset.busy || el.dataset.busy) return;
+      el.dataset.busy = '1'; d.dataset.busy = '1';
       const nhan = el.textContent; let khoa = false;
+      const allBtns = (ft && ft.children) || [];
       try {
         if (b.fn) {
-          const p0 = b.fn(d);
-          if (p0 && typeof p0.then === 'function') { khoa = true; el.disabled = true; el.textContent = 'Đang xử lý…'; }
-          const r = await p0; if (r === false) return;
+          khoa = true;
+          for (let i = 0; i < allBtns.length; i++) allBtns[i].disabled = true;
+          el.textContent = 'Đang xử lý…';
+          const r = await b.fn(d);
+          if (r === false) return;
         }
         if (d.dataset.tok === tok) d.close();
-      } finally { delete el.dataset.busy; if (khoa) { el.disabled = false; el.textContent = nhan; } }
+      } finally {
+        delete d.dataset.busy; delete el.dataset.busy;
+        if (khoa) {
+          for (let i = 0; i < allBtns.length; i++) allBtns[i].disabled = false;
+          el.textContent = nhan;
+        }
+      }
     };
     ft.appendChild(el);
   });

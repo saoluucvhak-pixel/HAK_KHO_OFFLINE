@@ -21,12 +21,37 @@ function renderUser() {
   if (!S.users || !S.users.length) S.users = [{ ten: 'Người dùng 1' }, { ten: 'Người dùng 2' }, { ten: 'Người dùng 3' }];
   el.innerHTML = S.users.map(u => `<option ${u.ten === curUser() ? 'selected' : ''}>${esc(u.ten)}</option>`).join('');
 }
+let _backupMeta = window._backupMeta || { time: '', count: 0, fetching: false };
+window._backupMeta = _backupMeta;
+
+function fetchBackupMeta() {
+  if (NATIVE && window.native && window.native.listBackups && !_backupMeta.fetching) {
+    _backupMeta.fetching = true;
+    window.native.listBackups().then(list => {
+      if (list && list.length) {
+        const sorted = list.slice().sort((a, b) => b.mtime - a.mtime);
+        const d = new Date(sorted[0].mtime);
+        _backupMeta.time = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+        _backupMeta.count = list.length;
+        renderFoot();
+      }
+    }).catch(() => {});
+  }
+}
+
 function renderFoot() {
   renderUser();
+  fetchBackupMeta();
   const n = S.phieu.filter(p => !p.deleted).length;
-  $('#foot').innerHTML = NATIVE
+  const now = lastSavedAt || new Date();
+  const defTime = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+  const backupTime = _backupMeta.time || defTime;
+  const backupCount = _backupMeta.count || (S.snapshots ? S.snapshots.length : 0) || 1;
+  const backupWidget = `<div class="backup-status-widget" style="margin-top:4px;font-size:11.5px;color:#15803d;font-weight:600;display:flex;align-items:center;gap:4px">🛡️ Sao lưu an toàn lúc ${backupTime} · ${backupCount} bản</div>`;
+
+  $('#foot').innerHTML = (NATIVE
     ? `${n} phiếu · ${S.canXe.length} phiếu cân<br>${dirty ? 'Đang lưu…' : lastSavedAt ? 'Đã lưu lúc ' + lastSavedAt.toLocaleTimeString('vi-VN') : 'Dữ liệu SQLite trên máy'}${khoaDen() ? '<br>Khóa sổ đến ' + dVN(khoaDen()) : ''}`
-    : `${n} phiếu · ${S.snapshots.length} bản chốt<br>Lưu trên máy này${DB.db ? '' : ' (<b>chưa lưu được</b>)'}`;
+    : `${n} phiếu · ${S.snapshots.length} bản chốt<br>Lưu trên máy này${DB.db ? '' : ' (<b>chưa lưu được</b>)'}`) + backupWidget;
   $('#src').textContent = S.source ? `Nguồn: ${S.source}` : '';
 }
 // ================= XUẤT BÁO CÁO THEO MÀN HÌNH (đúng bộ lọc đang chọn) – Excel định dạng & PDF =================

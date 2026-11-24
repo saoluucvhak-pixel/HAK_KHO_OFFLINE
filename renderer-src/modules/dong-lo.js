@@ -69,48 +69,62 @@ VIEWS['dong-lo'] = {
       const up = () => { const v = E.toNum(tr.querySelector('.dl_bd').value); tr.querySelector('.dl_kq').innerHTML = v == null ? '—' : `<b class="${sgn(v - sbd)}">${f2(v - sbd)}</b>`; };
       tr.querySelector('.dl_bd').addEventListener('input', up);
     });
-    const fin = $('#dl_fin'); if (fin) fin.onclick = () => { snapshotUndo(); S.phieu.filter(p => !p.deleted && p.nguon === 'KQL' && p.kqlLo === DL.lo).forEach(p => (p.trangThai = 'THUC_TE')); finalizeLo(DL.lo); save(); render(); };
+    const fin = $('#dl_fin'); if (fin) fin.onclick = () => {
+      if (fin.dataset.busy) return;
+      fin.dataset.busy = '1';
+      try {
+        snapshotUndo(); S.phieu.filter(p => !p.deleted && p.nguon === 'KQL' && p.kqlLo === DL.lo).forEach(p => (p.trangThai = 'THUC_TE')); finalizeLo(DL.lo); save(); render();
+      } finally {
+        delete fin.dataset.busy;
+      }
+    };
     const go = $('#dl_go'); if (!go) return;
     const tinhLai = () => { const lo = loOf(DL.lo), ngay = $('#dl_ngay').value; if (!lo || !ngay) return null; const tl = tonLoDen(lo, ngay);
       document.querySelectorAll('tr[data-k]').forEach(tr => { const r = tl.m.get(tr.dataset.k) || { mt: 0, bd: 0 }; tr.dataset.mt = r.mt; tr.dataset.bd = r.bd; tr.children[1].textContent = f2(r.mt); tr.children[2].textContent = f2(r.bd); });
       $('#dl_canh').innerHTML = dlCanhSau(tl, ngay); return tl; };
     $('#dl_ngay').onchange = tinhLai; $('#dl_ngay').oninput = tinhLai;
     go.onclick = () => {
-      const lo = loOf(DL.lo), ngay = $('#dl_ngay').value, loSau = $('#dl_sau').value.trim();
-      if (!ngay || !loSau) return toast('Nhập ngày kiểm kê và lô kế tiếp.');
-      if (loSau === lo.ma) return toast('Lô kế tiếp phải khác lô đang đóng.');
-      if (S.phieu.some(p => !p.deleted && p.dot === lo.ma && p.trangThai === 'CHO_DUYET')) return toast('Còn phiếu của lô đang chờ duyệt.');
-      const rows = [], err = [], goiY = [], tlGo = tonLoDen(lo, ngay);
-      document.querySelectorAll('tr[data-k]').forEach(tr => {
-        const kho = tr.dataset.k, bd = E.toNum(tr.querySelector('.dl_bd').value), dk = E.toNum(tr.querySelector('.dl_dk').value), gt = tr.querySelector('.dl_gt').value.trim();
-        const sk = tlGo.m.get(kho) || { mt: 0, bd: 0 }, sbd = sk.bd, smt = sk.mt, gtDcam = dlGhiChuDcam(tlGo, kho); // tính lại ngay khi bấm, không tin số hiển thị cũ
-        if (bd == null) { if (Math.abs(sbd) > 0.005) err.push(`Kho ${kho}: chưa nhập tồn thực tế.`); return; }
-        if (bd > 0.005 && (dk == null || dk <= 0 || dk >= 1)) err.push(`Kho ${kho}: cần độ khô thực tế (0–1).`);
-        if (Math.abs(bd - sbd) >= 0.005 && !gt) err.push(`Kho ${kho}: có chênh lệch, cần giải trình.`);
-        let khacDcam = null;
-        { const ng = (tr.querySelector('.dl_ng') || {}).value || '', t = E.dcamDoiChieuChenh(RP(), kho, lo.ma, bd - sbd, ngay, ng); // cùng nguồn chênh đã xử lý bằng DCAM không ghi thêm ở kết quả lô; cùng số kg chỉ gợi ý
-          if (t.chan) { if (!(tr.querySelector('.dl_kh') || {}).checked) err.push(t.chan); else if (gt.length < 5) err.push(`Kho ${kho}: đã tick "chênh khác DCAM" – ghi lý do trong giải trình (ít nhất 5 ký tự).`); else khacDcam = { ma: t.ma, ng: ng.trim(), ld: gt }; }
-          if (t.goiY) goiY.push(t.goiY); }
-        rows.push({ kho, bd, dk, gt, sbd, smt, gtDcam, khacDcam });
-      });
-      if (daKhoa(ngay)) err.push(`Đã khóa sổ đến ${dVN(khoaDen())}: ngày kiểm kê phải sau ngày khóa sổ.`);
-      { // phiếu của lô nằm SAU ngày kiểm kê sẽ không được tồn kiểm kê tính tới → chặn và nêu rõ kho / chứng từ
-        const sau = tlGo.sau;
-        if (sau.length) err.push(`Lô ${lo.ma} còn ${sau.length} phiếu có ngày sau ngày kiểm kê ${dVN(ngay)}: ${sau.slice(0, 6).map(p => `${p.soCT || p.id} (kho ${p.kho}, ${dVN(p.ngay)})`).join('; ')}${sau.length > 6 ? '…' : ''}. Đổi ngày kiểm kê hoặc chuyển các phiếu này sang lô kế tiếp.`);
-        const nhap = S.phieu.filter(p => !p.deleted && p.nguon === 'DCAM' && p.dot === lo.ma && !E.isActive(p));
-        if (nhap.length) err.push(`Lô ${lo.ma} còn phiếu điều chỉnh âm kho ở trạng thái nháp (${[...new Set(nhap.map(p => p.dcamId))].join(', ')}) – ghi sổ hoặc hủy trước khi đóng lô.`);
+      if (go.dataset.busy) return;
+      go.dataset.busy = '1';
+      try {
+        const lo = loOf(DL.lo), ngay = $('#dl_ngay').value, loSau = $('#dl_sau').value.trim();
+        if (!ngay || !loSau) return toast('Nhập ngày kiểm kê và lô kế tiếp.');
+        if (loSau === lo.ma) return toast('Lô kế tiếp phải khác lô đang đóng.');
+        if (S.phieu.some(p => !p.deleted && p.dot === lo.ma && p.trangThai === 'CHO_DUYET')) return toast('Còn phiếu của lô đang chờ duyệt.');
+        const rows = [], err = [], goiY = [], tlGo = tonLoDen(lo, ngay);
+        document.querySelectorAll('tr[data-k]').forEach(tr => {
+          const kho = tr.dataset.k, bd = E.toNum(tr.querySelector('.dl_bd').value), dk = E.toNum(tr.querySelector('.dl_dk').value), gt = tr.querySelector('.dl_gt').value.trim();
+          const sk = tlGo.m.get(kho) || { mt: 0, bd: 0 }, sbd = sk.bd, smt = sk.mt, gtDcam = dlGhiChuDcam(tlGo, kho); // tính lại ngay khi bấm, không tin số hiển thị cũ
+          if (bd == null) { if (Math.abs(sbd) > 0.005) err.push(`Kho ${kho}: chưa nhập tồn thực tế.`); return; }
+          if (bd > 0.005 && (dk == null || dk <= 0 || dk >= 1)) err.push(`Kho ${kho}: cần độ khô thực tế (0–1).`);
+          if (Math.abs(bd - sbd) >= 0.005 && !gt) err.push(`Kho ${kho}: có chênh lệch, cần giải trình.`);
+          let khacDcam = null;
+          { const ng = (tr.querySelector('.dl_ng') || {}).value || '', t = E.dcamDoiChieuChenh(RP(), kho, lo.ma, bd - sbd, ngay, ng); // cùng nguồn chênh đã xử lý bằng DCAM không ghi thêm ở kết quả lô; cùng số kg chỉ gợi ý
+            if (t.chan) { if (!(tr.querySelector('.dl_kh') || {}).checked) err.push(t.chan); else if (gt.length < 5) err.push(`Kho ${kho}: đã tick "chênh khác DCAM" – ghi lý do trong giải trình (ít nhất 5 ký tự).`); else khacDcam = { ma: t.ma, ng: ng.trim(), ld: gt }; }
+            if (t.goiY) goiY.push(t.goiY); }
+          rows.push({ kho, bd, dk, gt, sbd, smt, gtDcam, khacDcam });
+        });
+        if (daKhoa(ngay)) err.push(`Đã khóa sổ đến ${dVN(khoaDen())}: ngày kiểm kê phải sau ngày khóa sổ.`);
+        { // phiếu của lô nằm SAU ngày kiểm kê sẽ không được tồn kiểm kê tính tới → chặn và nêu rõ kho / chứng từ
+          const sau = tlGo.sau;
+          if (sau.length) err.push(`Lô ${lo.ma} còn ${sau.length} phiếu có ngày sau ngày kiểm kê ${dVN(ngay)}: ${sau.slice(0, 6).map(p => `${p.soCT || p.id} (kho ${p.kho}, ${dVN(p.ngay)})`).join('; ')}${sau.length > 6 ? '…' : ''}. Đổi ngày kiểm kê hoặc chuyển các phiếu này sang lô kế tiếp.`);
+          const nhap = S.phieu.filter(p => !p.deleted && p.nguon === 'DCAM' && p.dot === lo.ma && !E.isActive(p));
+          if (nhap.length) err.push(`Lô ${lo.ma} còn phiếu điều chỉnh âm kho ở trạng thái nháp (${[...new Set(nhap.map(p => p.dcamId))].join(', ')}) – ghi sổ hoặc hủy trước khi đóng lô.`);
+        }
+        if (err.length) return modal('Chưa gửi được', err.map(e => `<div class="msg err">${esc(e)}</div>`).join(''));
+        { const key = lo.ma + '|' + ngay + '|' + goiY.join('|'); // gợi ý kiểm tra (cùng số kg): hiện một lần, bấm Đóng lô lần nữa để tiếp tục
+          if (goiY.length && DL.goiYAck !== key) { DL.goiYAck = key; return modal('Cần kiểm tra trước khi đóng lô', goiY.map(e => `<div class="msg warn">${esc(e)}</div>`).join('') + '<p class="muted">Bấm "Đóng lô" lần nữa để tiếp tục nếu đây không phải chênh đã xử lý bằng DCAM.</p>'); } }
+        snapshotUndo();
+        for (const r of rows) {
+          const diff = r.bd - r.sbd, dk = r.dk || (r.smt > 0 ? r.sbd / r.smt : null) || 0.47;
+          S.phieu.push({ id: uid('KQL'), loai: diff >= 0 ? 'TT' : 'XK', ngay, ky: E.kyOf(ngay), dot: lo.ma, hinhThuc: 'KQL', kho: r.kho, mt: Math.abs(diff) / dk, doKho: dk, bdmt: Math.abs(diff), bdmtTay: true, doKhoTheo: 'TAY', nguon: 'KQL', kqlLo: lo.ma, trangThai: 'THUC_TE', deleted: false, ghiChu: `Kết quả lô ${lo.ma} kho ${r.kho}: thực tế ${f2(r.bd)} − sổ ${f2(r.sbd)} = ${f2(diff)} BDMT. ${r.gtDcam || ''}${r.gt}`, createdAt: nowStr(), createdBy: curUser(), version: 1 });
+        }
+        delete lo.kiemKeCu; lo.trangThai = 'KIEM_KE'; lo.kiemKe = { ngay, loSau, rows: rows.map(r => ({ kho: r.kho, bd: r.bd, dk: r.dk, gt: r.gt, sbd: r.sbd })) };
+        log('KIEM_KE_LO', null, `Lô ${lo.ma}: kiểm kê ${rows.length} kho`);
+        rows.filter(r => r.khacDcam).forEach(r => log('CHENH_KHAC_DCAM', null, `Lô ${lo.ma} kho ${r.kho}: xác nhận chênh khác khoản đã điều chỉnh bằng DCAM ${r.khacDcam.ma.join(', ')} (nguồn "${r.khacDcam.ng}"): ${r.khacDcam.ld}`)); finalizeLo(lo.ma); save(); render();
+      } finally {
+        delete go.dataset.busy;
       }
-      if (err.length) return modal('Chưa gửi được', err.map(e => `<div class="msg err">${esc(e)}</div>`).join(''));
-      { const key = lo.ma + '|' + ngay + '|' + goiY.join('|'); // gợi ý kiểm tra (cùng số kg): hiện một lần, bấm Đóng lô lần nữa để tiếp tục
-        if (goiY.length && DL.goiYAck !== key) { DL.goiYAck = key; return modal('Cần kiểm tra trước khi đóng lô', goiY.map(e => `<div class="msg warn">${esc(e)}</div>`).join('') + '<p class="muted">Bấm "Đóng lô" lần nữa để tiếp tục nếu đây không phải chênh đã xử lý bằng DCAM.</p>'); } }
-      snapshotUndo();
-      for (const r of rows) {
-        const diff = r.bd - r.sbd, dk = r.dk || (r.smt > 0 ? r.sbd / r.smt : null) || 0.47;
-        S.phieu.push({ id: uid('KQL'), loai: diff >= 0 ? 'TT' : 'XK', ngay, ky: E.kyOf(ngay), dot: lo.ma, hinhThuc: 'KQL', kho: r.kho, mt: Math.abs(diff) / dk, doKho: dk, bdmt: Math.abs(diff), bdmtTay: true, doKhoTheo: 'TAY', nguon: 'KQL', kqlLo: lo.ma, trangThai: 'THUC_TE', deleted: false, ghiChu: `Kết quả lô ${lo.ma} kho ${r.kho}: thực tế ${f2(r.bd)} − sổ ${f2(r.sbd)} = ${f2(diff)} BDMT. ${r.gtDcam || ''}${r.gt}`, createdAt: nowStr(), createdBy: curUser(), version: 1 });
-      }
-      delete lo.kiemKeCu; lo.trangThai = 'KIEM_KE'; lo.kiemKe = { ngay, loSau, rows: rows.map(r => ({ kho: r.kho, bd: r.bd, dk: r.dk, gt: r.gt, sbd: r.sbd })) };
-      log('KIEM_KE_LO', null, `Lô ${lo.ma}: kiểm kê ${rows.length} kho`);
-      rows.filter(r => r.khacDcam).forEach(r => log('CHENH_KHAC_DCAM', null, `Lô ${lo.ma} kho ${r.kho}: xác nhận chênh khác khoản đã điều chỉnh bằng DCAM ${r.khacDcam.ma.join(', ')} (nguồn "${r.khacDcam.ng}"): ${r.khacDcam.ld}`)); finalizeLo(lo.ma); save(); render();
     };
   },
 };

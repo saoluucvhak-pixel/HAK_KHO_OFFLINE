@@ -99,6 +99,199 @@ async function doiSoHangLoatUI(ids) {
       CF.sel.clear(); save(); render(); toast(`Đã đổi số ${kh.plan.length - loi} phiếu cân${loi ? `, ${loi} phiếu không đổi được` : ''}.`); } }]);
   const inp = d.querySelector('#hl_ht'); inp.oninput = () => { d.querySelector('#hl_xem').innerHTML = xem(inp.value); }; inp.focus(); inp.select();
 }
+
+// Chức năng tải file Excel mẫu nhập liệu chuẩn (v3.2.2)
+async function downloadPhieuCanTemplate() {
+  if (typeof ExcelJS === 'undefined') return toast('Thiếu thư viện ExcelJS xuất định dạng.');
+  const wb = new ExcelJS.Workbook();
+  wb.creator = 'Kho dăm keo HAK';
+  wb.created = new Date();
+
+  // Sheet 1: Mau_Nhap_Phieu_Can
+  const ws1 = wb.addWorksheet('Mau_Nhap_Phieu_Can', {
+    views: [{ state: 'frozen', ySplit: 1, showGridLines: true }],
+    pageSetup: { paperSize: 9, orientation: 'landscape', fitToWidth: 1, fitToHeight: 0 }
+  });
+
+  const cols = [
+    { key: 'soPhieu', header: 'Số phiếu', width: 16 },
+    { key: 'ngay1', header: 'Ngày cân 1', width: 14 },
+    { key: 'gio1', header: 'Giờ cân 1', width: 12 },
+    { key: 'ngay2', header: 'Ngày cân 2', width: 14 },
+    { key: 'gio2', header: 'Giờ cân 2', width: 12 },
+    { key: 'bienSo', header: 'Biển số xe', width: 16 },
+    { key: 'can1', header: 'Cân lần 1', width: 15 },
+    { key: 'can2', header: 'Cân lần 2', width: 15 },
+    { key: 'kl', header: 'KL hàng (kg)', width: 16 },
+    { key: 'kieuCan', header: 'Kiểu cân', width: 16 },
+    { key: 'loaiHang', header: 'Loại hàng', width: 22 },
+    { key: 'khachHang', header: 'Khách hàng', width: 28 },
+    { key: 'nguonGoc', header: 'Nguồn gốc', width: 20 },
+    { key: 'khoHang', header: 'Kho hàng', width: 14 },
+    { key: 'ghiChu', header: 'Ghi chú', width: 25 },
+  ];
+
+  ws1.columns = cols.map(c => ({ header: c.header, key: c.key, width: c.width }));
+
+  const hr = ws1.getRow(1);
+  hr.height = 28;
+  const thinBorder = {
+    top: { style: 'thin', color: { argb: 'FFD0D7DE' } },
+    left: { style: 'thin', color: { argb: 'FFD0D7DE' } },
+    bottom: { style: 'thin', color: { argb: 'FFD0D7DE' } },
+    right: { style: 'thin', color: { argb: 'FFD0D7DE' } }
+  };
+
+  hr.eachCell(cell => {
+    cell.font = { name: 'Arial', size: 10, bold: true, color: { argb: 'FFFFFFFF' } };
+    cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1B365D' } }; // Xanh Navy HAK
+    cell.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
+    cell.border = thinBorder;
+  });
+
+  const sampleRows = [
+    { soPhieu: 'PC-2611-001', ngay1: '2026-11-24', gio1: '07:45', ngay2: '2026-11-24', gio2: '08:15', bienSo: '43C-123.45', can1: 34500, can2: 12500, rowNum: 2, kieuCan: 'Cân nhập', loaiHang: 'Dăm keo', khachHang: 'DNTN Lâm Sản Hoàng Mai', nguonGoc: 'Quế Sơn', khoHang: 'HAKDN', ghiChu: 'Xe dăm keo ẩm chuẩn' },
+    { soPhieu: 'PC-2611-002', ngay1: '2026-11-24', gio1: '08:30', ngay2: '2026-11-24', gio2: '09:05', bienSo: '92H-067.89', can1: 41200, can2: 14800, rowNum: 3, kieuCan: 'Cân nhập', loaiHang: 'Gỗ keo nguyên liệu', khachHang: 'HTX Phú Ninh', nguonGoc: 'Phú Ninh', khoHang: 'HAKDN', ghiChu: 'Keo cành tròn' },
+    { soPhieu: 'PC-2611-003', ngay1: '2026-11-24', gio1: '09:20', ngay2: '2026-11-24', gio2: '09:55', bienSo: '76C-088.12', can1: 13200, can2: 38700, rowNum: 4, kieuCan: 'Cân xuất', loaiHang: 'Dăm keo', khachHang: 'Cảng Tiên Sa - Tàu Pacific', nguonGoc: 'Kho HAK', khoHang: 'TS', ghiChu: 'Xuất chuyển cảng' }
+  ];
+
+  sampleRows.forEach(sr => {
+    const r = ws1.addRow({
+      soPhieu: sr.soPhieu,
+      ngay1: sr.ngay1,
+      gio1: sr.gio1,
+      ngay2: sr.ngay2,
+      gio2: sr.gio2,
+      bienSo: sr.bienSo,
+      can1: sr.can1,
+      can2: sr.can2,
+      kl: { formula: `ABS(H${sr.rowNum}-G${sr.rowNum})`, result: Math.abs(sr.can2 - sr.can1) },
+      kieuCan: sr.kieuCan,
+      loaiHang: sr.loaiHang,
+      khachHang: sr.khachHang,
+      nguonGoc: sr.nguonGoc,
+      khoHang: sr.khoHang,
+      ghiChu: sr.ghiChu
+    });
+    r.height = 20;
+    r.eachCell({ includeEmpty: true }, (cell, colNumber) => {
+      cell.font = { name: 'Arial', size: 10 };
+      cell.border = thinBorder;
+      if (colNumber === 7 || colNumber === 8 || colNumber === 9) {
+        cell.numFmt = '#,##0';
+        cell.alignment = { horizontal: 'right', vertical: 'middle' };
+      } else if (colNumber === 2 || colNumber === 4) {
+        cell.numFmt = 'YYYY-MM-DD';
+        cell.alignment = { horizontal: 'center', vertical: 'middle' };
+      } else if (colNumber === 3 || colNumber === 5 || colNumber === 1 || colNumber === 6 || colNumber === 10 || colNumber === 14) {
+        cell.alignment = { horizontal: 'center', vertical: 'middle' };
+      } else {
+        cell.alignment = { horizontal: 'left', vertical: 'middle' };
+      }
+    });
+  });
+
+  // Data Validation cho Kiểu cân (J) và Loại hàng (K)
+  for (let r = 2; r <= 100; r++) {
+    ws1.getCell(`J${r}`).dataValidation = {
+      type: 'list',
+      allowBlank: true,
+      formulae: ['"Cân nhập,Cân xuất,Cân dịch vụ,Cân nội bộ"']
+    };
+    ws1.getCell(`K${r}`).dataValidation = {
+      type: 'list',
+      allowBlank: true,
+      formulae: ['"Dăm keo,Gỗ keo nguyên liệu,Vỏ keo,Củi keo"']
+    };
+  }
+
+  // Sheet 2: Huong_Dan
+  const ws2 = wb.addWorksheet('Huong_Dan', { views: [{ showGridLines: true }] });
+  ws2.columns = [{ width: 6 }, { width: 32 }, { width: 55 }, { width: 25 }];
+
+  const gLine = (txt, opt = {}) => {
+    const row = ws2.addRow(['', txt]);
+    ws2.mergeCells(row.number, 2, row.number, 4);
+    const c = row.getCell(2);
+    c.font = Object.assign({ name: 'Arial', size: 10 }, opt.font || {});
+    c.alignment = Object.assign({ vertical: 'middle', wrapText: true }, opt.align || {});
+    if (opt.fill) c.fill = opt.fill;
+    if (opt.height) row.height = opt.height;
+    return row;
+  };
+
+  ws2.addRow([]);
+  gLine('QUY CHUẨN VÀ HƯỚNG DẪN NHẬP DỮ LIỆU PHIẾU CÂN XE (HAK KHO OFFLINE v3.2.2)', {
+    font: { size: 13, bold: true, color: { argb: 'FF1B365D' } },
+    align: { horizontal: 'left' },
+    height: 24
+  });
+  gLine('Hệ thống quản lý kho dăm keo Hoàng Anh Khôi - Hướng dẫn nhập phiếu cân & chuẩn hóa dữ liệu trạm cân', {
+    font: { size: 10, italic: true, color: { argb: 'FF555555' } },
+    height: 18
+  });
+  ws2.addRow([]);
+
+  const secTitle = title => gLine(title, {
+    font: { size: 11, bold: true, color: { argb: 'FFFFFFFF' } },
+    fill: { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1B365D' } },
+    height: 22
+  });
+
+  const itemLine = (code, desc) => {
+    const row = ws2.addRow(['', code, desc]);
+    row.getCell(2).font = { name: 'Arial', size: 10, bold: true };
+    row.getCell(3).font = { name: 'Arial', size: 10 };
+    row.getCell(2).alignment = { vertical: 'middle' };
+    row.getCell(3).alignment = { vertical: 'middle', wrapText: true };
+    row.getCell(2).border = thinBorder;
+    row.getCell(3).border = thinBorder;
+    return row;
+  };
+
+  secTitle('1. QUY CHUẨN MÃ TRẠM CÂN HAK');
+  itemLine('HAKDN', 'Tổng kho Đà Nẵng (Công ty TNHH Hoàng Anh Khôi - Đà Nẵng)');
+  itemLine('QS', 'Trạm cân Chi nhánh Quế Sơn (Quảng Nam)');
+  itemLine('QC', 'Trạm cân Quế Cường');
+  itemLine('DH', 'Trạm cân Đại Hiệp');
+  itemLine('TS', 'Trạm cân Cảng Tiên Sa (Xuất tàu & chuyển cảng)');
+  ws2.addRow([]);
+
+  secTitle('2. ĐỊNH DẠNG BIỂN SỐ XE');
+  itemLine('Định dạng chuẩn', 'Ví dụ: 43C-123.45, 92C-678.90, 76H-1234');
+  itemLine('Quy tắc nhận diện', 'Nhập đúng biển số xe tải chở hàng. Hệ thống tự động làm sạch ký tự phân cách khi đối soát.');
+  ws2.addRow([]);
+
+  secTitle('3. ĐỊNH DẠNG NGÀY & GIỜ');
+  itemLine('Ngày cân 1 & Ngày cân 2', 'Định dạng chuẩn YYYY-MM-DD (VD: 2026-11-24) hoặc ngày DD/MM/YYYY của Excel.');
+  itemLine('Giờ cân 1 & Giờ cân 2', 'Định dạng HH:mm (VD: 07:45, 14:30). Dùng để phát hiện cân lặp và ghép thứ tự cân.');
+  ws2.addRow([]);
+
+  secTitle('4. TRỌNG LƯỢNG VÀ CÔNG THỨC KHỐI LƯỢNG HÀNG');
+  itemLine('Cân lần 1 & Cân lần 2', 'Trọng lượng lần 1 và lần 2 tính bằng Kilogram (kg), không chứa chữ cái.');
+  itemLine('Cột KL hàng (kg)', 'Công thức chuẩn: =ABS(H{dòng}-G{dòng}). Tự động tính trị tuyệt đối hiệu giữa 2 lần cân.');
+  ws2.addRow([]);
+
+  secTitle('5. CẢNH BÁO TRÙNG LẶP & TÍNH NĂNG MỚI v3.2.2');
+  itemLine('Kiểm tra trùng nâng cao', 'Cảnh báo khi 2 phiếu cân trùng: Biển số xe + Trọng lượng lệch ±20kg + Thời gian cách nhau ≤ 30 phút.');
+  itemLine('Khóa gửi đúp (Anti-double click)', 'Tự động khóa nút thao tác (Disable button + Hiệu ứng Loading) khi bấm Lưu/Nhập, chống nhân đôi.');
+  itemLine('Phím tắt Ctrl+Shift+T', 'Bấm tổ hợp Ctrl+Shift+T ở bất kỳ màn hình nào để tải nhanh file mẫu Excel chuẩn này.');
+
+  const buf = await wb.xlsx.writeBuffer();
+  const name = `Mau_Nhap_Phieu_Can_HAK_${todayISO()}.xlsx`;
+  if (NATIVE) {
+    const p = await window.native.saveFile({ defaultName: name, data: new Uint8Array(buf), kind: 'xlsx' });
+    if (p) toastAction('Đã lưu ' + p.split(/[\\/]/).pop(), 'Mở thư mục', () => window.native.reveal(p));
+  } else {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([buf]));
+    a.download = name;
+    a.click();
+    toast('Đã tải file Excel mẫu nhập phiếu cân.');
+  }
+}
+window.downloadPhieuCanTemplate = downloadPhieuCanTemplate;
+
 VIEWS['phieu-can'] = {
   html() {
     const pm = new Map(S.phieu.map(p => [p.id, p]));
@@ -120,9 +313,10 @@ VIEWS['phieu-can'] = {
     CF.lim = CF.lim || 500; const shown = rows.slice(0, CF.lim);
     // chỉ giữ trong phần chọn những phiếu đang nằm trong bộ lọc hiện tại: đổi bộ lọc không để lại phiếu đã chọn mà không nhìn thấy (xóa / đổi số nhầm)
     CF.ids = rows.map(t => t.id); { const ok = new Set(CF.ids); CF.sel = new Set([...CF.sel].filter(id => ok.has(id))); }
-    return `${sfTopBar('phieu-can')}<div class="panel"><header><h2>Phiếu cân đã nhập</h2><span class="hint">Mỗi phiếu cân chỉ nhập một lần (theo trạm cân + số phiếu). Phiếu kho được gom theo ngày.</span><button class="btn pri" id="cImp">Nhập phiếu cân</button></header>
+    return `${sfTopBar('phieu-can')}<div class="panel"><header><h2>Phiếu cân đã nhập</h2><span class="hint">Mỗi phiếu cân chỉ nhập một lần (theo trạm cân + số phiếu). Phiếu kho được gom theo ngày.</span><button class="btn" id="cTpl" title="Tải file Excel mẫu nhập liệu chuẩn (Ctrl+Shift+T)">📥 Tải file Excel mẫu</button><button class="btn pri" id="cImp">Nhập phiếu cân</button></header>
     <div class="bar-f"><input type="search" id="cq" placeholder="Số phiếu, biển số, khách hàng…" value="${esc(CF.q)}">
       ${sel('ctram', trams, CF.tram, 'Mọi trạm cân')}${sel('cnhom', nhoms, CF.nhom, 'Mọi kiểu cân')}
+      <select id="cqdate" title="Chọn nhanh khoảng ngày" style="max-width:130px"><option value="">Khoảng ngày…</option><option value="today">Hôm nay</option><option value="yesterday">Hôm qua</option><option value="7days">7 ngày qua</option><option value="this_month">Tháng này</option><option value="last_month">Tháng trước</option></select>
       <select id="clan" title="Lọc theo thời điểm nhập file" style="max-width:290px"><option value="">Mọi lần nhập</option>${lanDs.slice(0, 300).map(r => `<option value="${esc(r.k)}" ${r.k === CF.lan ? 'selected' : ''}>${esc(r.at)} · ${esc([...r.trams].join(', '))} · ${r.n} phiếu · ${E.fmt(r.kg / 1000, 1)} tấn</option>`).join('')}</select>
       <label>Từ <input type="date" id="cfrom" value="${CF.from}"></label><label>đến <input type="date" id="cto" value="${CF.to}"></label>
       <select id="conly"><option value="">Tất cả</option><option value="loi" ${CF.only === 'loi' ? 'selected' : ''}>Có cảnh báo (${ci.length})</option><option value="boqua" ${CF.only === 'boqua' ? 'selected' : ''}>Không ghi vào kho</option></select>
@@ -137,11 +331,14 @@ VIEWS['phieu-can'] = {
   },
   bind() {
     sfBind('phieu-can');
+    $('#cTpl').onclick = () => downloadPhieuCanTemplate();
     $('#cImp').onclick = () => $('#fImport').click();
     const re = () => render();
     $('#cq').oninput = e => { CF.q = e.target.value; clearTimeout(this.t); this.t = setTimeout(() => { re(); const i = $('#cq'); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }, 250); };
     $('#ctram').onchange = e => { CF.tram = e.target.value; re(); };
     $('#cnhom').onchange = e => { CF.nhom = e.target.value; re(); };
+    const cqd = $('#cqdate');
+    if (cqd) cqd.onchange = e => { const rng = getQuickDateRange(e.target.value); CF.from = rng.from; CF.to = rng.to; re(); };
     $('#clan').onchange = e => { CF.lan = e.target.value; re(); };
     $('#cfrom').onchange = e => { CF.from = e.target.value; re(); };
     $('#cto').onchange = e => { CF.to = e.target.value; re(); };
@@ -252,7 +449,7 @@ async function handleCanImport(files) {
           Object.assign(S, JSON.parse(undo.pop())); S.log.splice(0, S.log.length - nLog0); logSeq = seq0; dataVer++; resolvedCache = null; issuesCache = null; // trả lại nguyên trạng: không để phiếu cân / phiếu kho / vế trung chuyển ghi dở
           const ds = vv.map(x => `<li>Kho <b>${esc(x.kho)}</b>, ngày <b>${dVN(x.ngay)}</b>: tồn âm ${E.fmt(x.ton, 3)} MT – vượt thêm <b>${E.fmt(x.vuot * 1000, 0)} kg</b> (${E.fmt(x.vuot, 3)} MT)</li>`).join('');
           if (md === 'CHAN') { modal('Không nhập được – xuất vượt tồn', `<div class="msg err">Cả lượt nhập làm tồn MT các kho dưới đây âm (cấu hình Xuất vượt tồn: Chặn). Chưa có phiếu cân hay phiếu kho nào được ghi.</div><ul>${ds}</ul><p class="muted">Nhập phiếu nhập hàng về trước, hoặc đổi Cài đặt → Xuất vượt tồn.</p>`); return false; }
-          modal('Cảnh báo xuất vượt tồn', `<div class="msg warn">Cả lượt nhập làm tồn MT các kho dưới đây âm:</div><ul>${ds}</ul><p>Phần vượt tạm dùng độ khô lô gần nhất, chờ hàng về bù. Chưa có gì được ghi – bấm <b>Vẫn nhập</b> nếu muốn tiếp tục.</p>`, [{ label: 'Huỷ' }, { label: 'Vẫn nhập', cls: 'pri', fn: () => { doImport(Object.assign({}, dec, { vuotOk: true })); } }]);
+          modal('Cảnh báo xuất vượt tồn', `<div class="msg warn">Cả lượt nhập làm tồn MT các kho dưới đây âm:</div><ul>${ds}</ul><p>Phần vượt tạm dùng độ khô lô gần nhất, chờ hàng về bù. Chưa có gì được ghi – bấm <b>Vẫn nhập</b> nếu muốn tiếp tục.</p>`, [{ label: 'Huỷ' }, { label: 'Vẫn nhập', cls: 'pri', fn: () => doImport(Object.assign({}, dec, { vuotOk: true })) }]);
           return false;
         }
       }
@@ -272,16 +469,16 @@ async function handleCanImport(files) {
         <table class="g"><thead><tr><th>Số phiếu</th><th>Đã nhập</th><th>File mới</th></tr></thead><tbody>${r.changed.map(c => `<tr><td>${esc(c.now.soPhieu)}</td><td>${c.old.ngay} · ${esc(c.old.bienSo)} · ${E.fmt(c.old.kl, 0)} kg</td><td>${c.now.ngay1 || ''} · ${esc(c.now.bienSo)} · ${E.fmt(c.now.kl, 0)} kg</td></tr>`).join('')}</tbody></table>`);
       else toast(msg.join(' '));
     };
-    if (!dups.length) { doImport({ mode: 'skip', keys: new Set() }); return; }
+    if (!dups.length) return doImport({ mode: 'skip', keys: new Set() });
     const dd = modal(`Có ${dups.length} phiếu cân trùng số với phiếu đã nhập`, `<p>Các phiếu dưới đây đã có trong phần mềm (cùng trạm ${esc(tram)}, cùng số phiếu). Mặc định sẽ <b>bỏ qua</b>. Tích chọn phiếu muốn vẫn nhập và chọn cách xử lý:</p>
       <div class="kv" style="margin-bottom:8px"><label><input type="radio" name="dmode" value="replace" checked> <b>Thay phiếu cũ</b> bằng phiếu mới (phiếu kho tự tính lại)</label><span></span><label><input type="radio" name="dmode" value="add"> <b>Nhập thêm</b>, giữ cả hai (đánh dấu cảnh báo trùng)</label><span></span>
         <label><input type="radio" name="dmode" value="suffix"> <b>Đổi số phiếu</b>: thêm hậu tố phía sau số phiếu mới <input id="dsuf" value="-B" maxlength="12" style="width:84px" aria-label="Hậu tố"> <span class="muted">(VD 12345 → 12345-B; dòng giống hệt phiếu đã nhập – cùng biển số, KL – vẫn bị bỏ qua, không nhập đôi)</span></label><span></span></div>
       <div class="tw" style="max-height:340px"><table class="g compact nostick"><thead><tr><th><input type="checkbox" id="dall"></th><th>Số phiếu</th><th>Đã nhập</th><th>File mới</th><th>So sánh</th></tr></thead><tbody>
       ${dups.map(r0 => { const o = haveK.get(soK(r0.soPhieu)), same = Math.abs((o.kl || 0) - (r0.kl || 0)) < 0.5; return `<tr><td><input type="checkbox" class="dchk" value="${esc(soK(r0.soPhieu))}"></td><td><b>${esc(soK(r0.soPhieu))}</b></td><td>${dVN(o.ngay)} · ${esc(o.bienSo || '')} · ${E.fmt(o.kl, 0)} kg${loDong((S.phieu.find(p => (o.phieuIds || []).includes(p.id)) || {}).dot) ? ' <span class="tag">lô đã đóng</span>' : ''}</td><td>${dVN(r0.ngay1 || r0.ngay2 || '')} · ${esc(r0.bienSo || '')} · ${E.fmt(r0.kl, 0)} kg</td><td>${same ? '<span class="muted">Giống hệt</span>' : '<span class="neg">Khác KL ' + E.fmt((r0.kl || 0) - (o.kl || 0), 0) + ' kg</span>'}</td></tr>`; }).join('')}
-      </tbody></table></div><p class="muted">${all.length - dups.length} phiếu không trùng sẽ được nhập bình thường.</p>`, [{ label: 'Huỷ nhập' }, { label: 'Bỏ qua tất cả phiếu trùng', fn: () => { doImport({ mode: 'skip', keys: new Set() }); } },
+      </tbody></table></div><p class="muted">${all.length - dups.length} phiếu không trùng sẽ được nhập bình thường.</p>`, [{ label: 'Huỷ nhập' }, { label: 'Bỏ qua tất cả phiếu trùng', fn: () => doImport({ mode: 'skip', keys: new Set() }) },
       { label: 'Nhập', cls: 'pri', fn: x => { const keys = new Set([...x.querySelectorAll('.dchk:checked')].map(c => c.value)), mode = keys.size ? x.querySelector('input[name=dmode]:checked').value : 'skip', hauTo = x.querySelector('#dsuf').value.trim();
         if (mode === 'suffix' && !hauTo) { toast('Nhập hậu tố cho số phiếu mới (VD -B).'); return false; }
-        doImport({ mode, keys, hauTo }); } }]);
+        return doImport({ mode, keys, hauTo }); } }]);
     dd.style.width = 'min(860px,96vw)';
     dd.querySelector('#dsuf').onfocus = () => { dd.querySelector('input[name=dmode][value=suffix]').checked = true; };
     dd.querySelector('#dall').onchange = e => dd.querySelectorAll('.dchk').forEach(c => (c.checked = e.target.checked));

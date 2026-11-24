@@ -457,3 +457,26 @@ test('Đối chiếu trung chuyển & xử lý chênh lệch khi nhập phiếu 
   assert.equal(dc4.bdN, 10);
 });
 
+test('v3.2.2 canIssues: phát hiện trùng nâng cao cùng biển số, KL lệch <= 20kg và thời gian <= 30 phút', () => {
+  const canXe = [
+    { id: 't1', tram: 'HAKDN', soPhieu: 'PC01', ngay: '2026-11-24', ngay1: '2026-11-24', gio1: '08:00', bienSo: '43C-123.45', kl: 25000, can1: 35000, can2: 10000 },
+    // Trùng xe 43C-123.45, cách 20 phút (<= 30p), lệch 15kg (<= 20kg) -> cảnh báo CAN_TRUNG_30P
+    { id: 't2', tram: 'HAKDN', soPhieu: 'PC02', ngay: '2026-11-24', ngay1: '2026-11-24', gio1: '08:20', bienSo: '43C 123.45', kl: 25015, can1: 35015, can2: 10000 },
+    // Trùng xe 43C-123.45, cách 10 phút, nhưng lệch 100kg (> 20kg) -> KHÔNG trùng 30p
+    { id: 't3', tram: 'HAKDN', soPhieu: 'PC03', ngay: '2026-11-24', ngay1: '2026-11-24', gio1: '08:30', bienSo: '43C-12345', kl: 25115, can1: 35115, can2: 10000 },
+    // Trùng xe 43C-123.45, cùng KL nhưng cách 90 phút (> 30p) -> KHÔNG trùng 30p
+    { id: 't4', tram: 'HAKDN', soPhieu: 'PC04', ngay: '2026-11-24', ngay1: '2026-11-24', gio1: '10:00', bienSo: '43C-123.45', kl: 25000, can1: 35000, can2: 10000 },
+    // Xe khác cùng giờ và cùng KL -> KHÔNG trùng
+    { id: 't5', tram: 'HAKDN', soPhieu: 'PC05', ngay: '2026-11-24', ngay1: '2026-11-24', gio1: '08:20', bienSo: '92H-999.99', kl: 25015, can1: 35015, can2: 10000 }
+  ];
+
+  const iss = E.canIssues(canXe);
+  const p30 = iss.filter(i => i.rule === 'CAN_TRUNG_30P');
+  assert.equal(p30.length, 1, 'chỉ cặp t1-t2 bị cảnh báo trùng 30 phút');
+  assert.equal(p30[0].id, 't2');
+  assert.match(p30[0].msg, /43C/);
+  assert.match(p30[0].msg, /20 phút/);
+  assert.match(p30[0].msg, /15 kg/);
+});
+
+

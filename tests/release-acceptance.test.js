@@ -112,3 +112,38 @@ test('màn nghiệm thu phản ánh điều chỉnh, kho âm và phạm vi lô/n
     () => '2026-11-17', x => x, () => ({}), { version: '3.1.79' });
   assert.deepEqual(m.rows[0].cells.slice(0, 9), ['A','L1',2,-3000,-1500,-3000,-1500,0,'Khớp']);
 });
+
+test('v3.2.2 nghiệm thu tính năng mới: file Excel mẫu, Smart Filters, phím tắt Ctrl+Shift+T, widget sao lưu', () => {
+  // 1. Kiểm tra hàm tải file mẫu Excel và nút bấm trên header
+  assert.match(src, /function downloadPhieuCanTemplate\(/);
+  assert.match(src, /id="cTpl"/);
+  assert.match(src, /📥 Tải file Excel mẫu/);
+  assert.match(src, /Mau_Nhap_Phieu_Can/);
+  assert.match(src, /Huong_Dan/);
+  assert.match(src, /FF1B365D/); // Header xanh navy HAK #1B365D
+
+  // 2. Kiểm tra Smart Filters nhanh theo ngày và nút Reset bộ lọc
+  assert.match(src, /function getQuickDateRange\(/);
+  assert.match(src, /data-sfdate=/);
+  assert.match(src, /id="fqdate"/);
+  assert.match(src, /id="cqdate"/);
+  assert.match(src, /✕ Xóa bộ lọc/);
+  assert.match(src, /fChipsCount\(\)/);
+
+  // 3. Kiểm tra phím tắt Ctrl+Shift+T và widget trạng thái sao lưu
+  assert.match(src, /e\.shiftKey && e\.key\.toLowerCase\(\) === 't'/);
+  assert.match(src, /backup-status-widget/);
+  assert.match(src, /Sao lưu an toàn lúc/);
+
+  // 4. Test logic hàm getQuickDateRange
+  const fnRange = new Function(section('function getQuickDateRange(', 'function sfTopBar(') + '; return getQuickDateRange;')();
+  const today = fnRange('today');
+  assert.ok(today.from && today.to && today.from === today.to);
+  const mThis = fnRange('this_month');
+  assert.ok(mThis.from && mThis.to && mThis.from <= mThis.to);
+  const mPrev = fnRange('last_month');
+  assert.ok(mPrev.from && mPrev.to && mPrev.from <= mPrev.to && mPrev.to < mThis.from);
+  const d7 = fnRange('7days');
+  assert.ok(d7.from && d7.to && d7.from <= d7.to);
+});
+

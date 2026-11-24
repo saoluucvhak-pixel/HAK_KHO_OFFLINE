@@ -261,7 +261,7 @@ VIEWS['so-nhat-ky'] = {
     const re = () => { NKK.lim = 800; render(); };
     const on = (id, k) => { const e = $(id); if (e) e.onchange = () => { NKK[k] = e.value; re(); }; };
     on('#nk_f', 'from'); on('#nk_t', 'to'); on('#nk_k', 'kho'); on('#nk_d', 'dot'); on('#nk_h', 'ht'); on('#nk_ki', 'kieu');
-    $('#nk_q').oninput = e => { NKK.q = e.target.value; clearTimeout(this.t); this.t = setTimeout(() => { re(); const i = $('#nk_q'); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }, 300); };
+    $('#nk_q').oninput = e => { NKK.q = e.target.value; clearTimeout(this.t); this.t = setTimeout(() => { re(); const i = $('#nk_q'); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }, 250); };
     const mo = $('#nk_more'); if (mo) mo.onclick = () => { NKK.lim += 800; render(); };
     bindRowOpen();
     const sang = () => Object.assign(BC, { kind: 'nkk', from: NKK.from, to: NKK.to, kho: NKK.kho, dot: NKK.dot, ht: NKK.ht, loai: '' });

@@ -87,7 +87,10 @@ function fChipsHtml() {
   if (PF.del) c.push(['del', 'Có phiếu đã huỷ']);
   if (PF.kieu) c.push(['kieu', `Kiểu: ${PF.kieu}`]);
   if (!c.length) return '<span class="muted" style="font-size:12.5px">Đang xem toàn bộ phiếu (không có điều kiện lọc)</span>';
-  return c.map(([k, t]) => `<span class="fchip">${esc(t)}<button data-chip="${k}" aria-label="Bỏ điều kiện ${esc(t)}" title="Bỏ điều kiện">✕</button></span>`).join('') + '<button class="fclear" id="fclr">Bỏ tất cả</button>';
+  return c.map(([k, t]) => `<span class="fchip">${esc(t)}<button data-chip="${k}" aria-label="Bỏ điều kiện ${esc(t)}" title="Bỏ điều kiện">✕</button></span>`).join('') + `<button class="btn sm danger fclear" id="fclr" title="Xóa toàn bộ điều kiện lọc">✕ Xóa bộ lọc <span class="badge" style="background:#dc2626;color:#fff;border-radius:10px;padding:1px 6px;font-size:11px;margin-left:4px">${c.length}</span></button>`;
+}
+function fChipsCount() {
+  return [PF.q, PF.from || PF.to, PF.dot, PF.kho, PF.ht, PF.lv, PF.del, PF.kieu].filter(Boolean).length;
 }
 function fChipRemove(k) {
   if (k === 'q') PF.q = ''; else if (k === 'date') { PF.from = ''; PF.to = ''; }
@@ -144,20 +147,67 @@ function sfChips(id) {
   });
   return out;
 }
+// Hàm tiện ích chọn nhanh khoảng ngày (v3.2.2)
+function getQuickDateRange(k) {
+  const now = new Date();
+  const pad = n => String(n).padStart(2, '0');
+  const fmt = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  if (k === 'today') {
+    const s = fmt(now);
+    return { from: s, to: s };
+  }
+  if (k === 'yesterday') {
+    const d = new Date(now);
+    d.setDate(d.getDate() - 1);
+    const s = fmt(d);
+    return { from: s, to: s };
+  }
+  if (k === '7days') {
+    const d = new Date(now);
+    d.setDate(d.getDate() - 6);
+    return { from: fmt(d), to: fmt(now) };
+  }
+  if (k === 'this_month') {
+    const first = new Date(now.getFullYear(), now.getMonth(), 1);
+    const last = new Date(now.getFullYear(), now.getMonth() + 1, 0);
+    return { from: fmt(first), to: fmt(last) };
+  }
+  if (k === 'last_month') {
+    const first = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+    const last = new Date(now.getFullYear(), now.getMonth(), 0);
+    return { from: fmt(first), to: fmt(last) };
+  }
+  return { from: '', to: '' };
+}
+
 // Thanh bộ lọc đã lưu + chip điều kiện, đặt ở đầu mỗi màn hình (sfBind gắn sự kiện)
 function sfTopBar(id) {
-  const chips = sfChips(id), cur = SF_CUR[id] || '';
+  const c = SF_SCREENS[id], chips = sfChips(id), cur = SF_CUR[id] || '';
   const opts = SF_PRESET.list(id).map(n => `<option ${n === cur ? 'selected' : ''}>${esc(n)}</option>`).join('');
+  const dateRangeSel = c && c.dates ? `<select data-sfdate="${id}" title="Chọn nhanh khoảng ngày" style="max-width:130px"><option value="">Khoảng ngày…</option><option value="today">Hôm nay</option><option value="yesterday">Hôm qua</option><option value="7days">7 ngày qua</option><option value="this_month">Tháng này</option><option value="last_month">Tháng trước</option></select>` : '';
+  const clrBtn = chips.length ? `<button class="btn sm danger fclear" data-sfclr="${id}" title="Xóa toàn bộ điều kiện lọc">✕ Xóa bộ lọc <span class="badge" style="background:#dc2626;color:#fff;border-radius:10px;padding:1px 6px;font-size:11px;margin-left:4px">${chips.length}</span></button>` : '';
+
   return `<div class="fbar" role="search" aria-label="Bộ lọc" style="margin-bottom:10px;border:1px solid var(--line2);border-radius:10px">
-    <div class="fbar-row"><select data-sfpre="${id}" aria-label="Bộ lọc đã lưu"><option value="">Bộ lọc đã lưu…</option>${opts}</select>
+    <div class="fbar-row">${dateRangeSel}<select data-sfpre="${id}" aria-label="Bộ lọc đã lưu"><option value="">Bộ lọc đã lưu…</option>${opts}</select>
       <button class="btn sm" data-sfsave="${id}" title="Lưu các điều kiện đang lọc thành bộ lọc dùng lại">Lưu bộ lọc</button>
-      ${cur ? `<button class="btn sm danger" data-sfdel="${id}">Xóa bộ lọc</button>` : ''}</div>
-    <div class="fchips">${chips.length ? chips.map(([k, t]) => `<span class="fchip">${esc(t)}<button data-sfchip="${id}|${k}" aria-label="Bỏ điều kiện" title="Bỏ điều kiện">✕</button></span>`).join('') + `<button class="fclear" data-sfclr="${id}">Bỏ tất cả</button>` : '<span class="muted" style="font-size:12.5px">Không có điều kiện lọc riêng</span>'}</div></div>`;
+      ${cur ? `<button class="btn sm danger" data-sfdel="${id}">Xóa bộ lọc</button>` : ''}
+      ${clrBtn}
+    </div>
+    <div class="fchips">${chips.length ? chips.map(([k, t]) => `<span class="fchip">${esc(t)}<button data-sfchip="${id}|${k}" aria-label="Bỏ điều kiện" title="Bỏ điều kiện">✕</button></span>`).join('') + clrBtn : '<span class="muted" style="font-size:12.5px">Không có điều kiện lọc riêng</span>'}</div></div>`;
 }
 function sfBind(id) {
   const c = SF_SCREENS[id], o = c.obj(), root = $('#main');
   const pre = root.querySelector(`select[data-sfpre="${id}"]`);
   if (pre) pre.onchange = e => { const r = e.target.value ? SF_PRESET.get(id, e.target.value) : null; if (r) { sfFromState(id, r.state); SF_CUR[id] = e.target.value; } else SF_CUR[id] = ''; render(); };
+  const dr = root.querySelector(`select[data-sfdate="${id}"]`);
+  if (dr && c.dates) {
+    dr.onchange = e => {
+      const rng = getQuickDateRange(e.target.value);
+      if (c.dates.tu) o[c.dates.tu] = rng.from;
+      if (c.dates.den) o[c.dates.den] = rng.to;
+      render();
+    };
+  }
   const sv = root.querySelector(`button[data-sfsave="${id}"]`);
   if (sv) sv.onclick = () => {
     if (!sfChips(id).length) return toast('Chưa có điều kiện lọc nào để lưu.');
@@ -174,8 +224,8 @@ function sfBind(id) {
     else o[k] = c.def[k];
     SF_CUR[id] = ''; render();
   });
-  const cl = root.querySelector(`button[data-sfclr="${id}"]`);
-  if (cl) cl.onclick = () => { Object.keys(c.def).forEach(k => { o[k] = c.def[k]; }); SF_CUR[id] = ''; render(); };
+  const cl = root.querySelectorAll(`button[data-sfclr="${id}"]`);
+  cl.forEach(b => b.onclick = () => { Object.keys(c.def).forEach(k => { o[k] = c.def[k]; }); SF_CUR[id] = ''; render(); });
 }
 VIEWS['phieu'] = {
   html() {
@@ -191,6 +241,7 @@ VIEWS['phieu'] = {
     const presetOpts = SF_PRESET.list('phieu').map(n => `<option ${PF.preset === n ? 'selected' : ''}>${esc(n)}</option>`).join('');
     const dateWarn = SF.dateProblem(pfToSf()) ? 'Từ ngày lớn hơn đến ngày: không có phiếu nào khớp' : '';
     const chipsHtml = fChipsHtml();
+    const chipsCount = fChipsCount();
     const kieus = [...new Set(act0.filter(p => PF.loai === 'ALL' || (PF.loai === 'CD' ? heTh(p) : PF.loai === 'NHAP' ? p.loai === 'TT' && !heTh(p) : PF.loai === 'XK' ? p.loai === 'XK' && !heTh(p) : p.loai === PF.loai)).map(kieuOf))].sort();
     return `<div class="tabs">${TABS.map(([k, t, n]) => `<a href="#phieu" data-loai="${k}" class="${PF.loai === k ? 'on' : ''}">${t} <span class="muted">(${n})</span></a>`).join('')}</div>
     ${kieus.length > 1 ? `<div style="display:flex;gap:6px;flex-wrap:wrap;margin:-6px 0 10px"><button class="btn sm ${!PF.kieu ? 'pri' : ''}" data-kieu="">Mọi kiểu</button>${kieus.map(k => `<button class="btn sm ${PF.kieu === k ? 'pri' : ''}" data-kieu="${esc(k)}">${esc(k)}</button>`).join('')}</div>` : ''}
@@ -198,10 +249,14 @@ VIEWS['phieu'] = {
       <div class="fbar" role="search" aria-label="Bộ lọc phiếu">
         <div class="fbar-row">
           <div class="fsearch"><input type="search" id="fq" placeholder="Tìm nhanh: số chứng từ, lô, kho, ghi chú (không cần gõ dấu)" aria-label="Tìm nhanh" value="${esc(PF.q)}"></div>
-          <div class="fdate"><label>Từ <input type="date" id="ffrom" value="${PF.from || ''}"></label><label>đến <input type="date" id="fto" value="${PF.to || ''}"></label></div>
+          <div class="fdate">
+            <select id="fqdate" title="Chọn nhanh khoảng ngày" style="max-width:130px;margin-right:4px"><option value="">Khoảng ngày…</option><option value="today">Hôm nay</option><option value="yesterday">Hôm qua</option><option value="7days">7 ngày qua</option><option value="this_month">Tháng này</option><option value="last_month">Tháng trước</option></select>
+            <label>Từ <input type="date" id="ffrom" value="${PF.from || ''}"></label><label>đến <input type="date" id="fto" value="${PF.to || ''}"></label>
+          </div>
           <select id="fpre" aria-label="Bộ lọc đã lưu"><option value="">Bộ lọc đã lưu…</option>${presetOpts}</select>
           <button class="btn sm" id="fsave" title="Lưu các điều kiện đang lọc thành bộ lọc dùng lại">Lưu bộ lọc</button>
           ${PF.preset ? '<button class="btn sm danger" id="fdelp" title="Xóa bộ lọc đã lưu đang chọn">Xóa bộ lọc</button>' : ''}
+          ${chipsCount ? `<button class="btn sm danger" id="freset" title="Xóa nhanh tất cả bộ lọc">✕ Xóa bộ lọc <span class="badge" style="background:#dc2626;color:#fff;border-radius:10px;padding:1px 6px;font-size:11px;margin-left:4px">${chipsCount}</span></button>` : ''}
           ${dateWarn ? `<span class="fwarn" role="alert">${dateWarn}</span>` : ''}
         </div>
         <div class="fbar-row">
@@ -287,6 +342,10 @@ VIEWS['phieu'] = {
     document.querySelectorAll('[data-kieu]').forEach(b => b.onclick = () => { PF.kieu = b.dataset.kieu; PF.sel.clear(); render(); });
     const re = () => render();
     $('#fq').oninput = e => { PF.q = e.target.value; clearTimeout(this.t); this.t = setTimeout(() => { re(); const i = $('#fq'); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }, 250); };
+    const fqd = $('#fqdate');
+    if (fqd) fqd.onchange = e => { const rng = getQuickDateRange(e.target.value); PF.from = rng.from; PF.to = rng.to; PF.sel.clear(); re(); };
+    const frst = $('#freset');
+    if (frst) frst.onclick = () => { PF.q = ''; PF.from = ''; PF.to = ''; PF.dot = ''; PF.kho = ''; PF.ht = ''; PF.lv = ''; PF.del = false; PF.kieu = ''; PF.preset = ''; PF.sel.clear(); re(); };
     $('#fdot').onchange = e => { PF.dot = e.target.value; re(); };
     $('#ffrom').onchange = e => { PF.from = e.target.value; PF.sel.clear(); re(); };
     $('#fto').onchange = e => { PF.to = e.target.value; PF.sel.clear(); re(); };
@@ -309,7 +368,7 @@ VIEWS['phieu'] = {
     const fdp = $('#fdelp'); if (fdp) fdp.onclick = () => { if (PF.preset) SF_PRESET.remove('phieu', PF.preset); PF.preset = ''; re(); };
     document.querySelectorAll('[data-chip]').forEach(b => b.onclick = () => { fChipRemove(b.dataset.chip); re(); });
     const fcl = $('#fclr'); if (fcl) fcl.onclick = () => { PF.q = ''; PF.from = ''; PF.to = ''; PF.dot = ''; PF.kho = ''; PF.ht = ''; PF.lv = ''; PF.del = false; PF.kieu = ''; PF.preset = ''; PF.sel.clear(); re(); };
-    document.querySelectorAll('input[data-cf]').forEach(inp => inp.oninput = () => { PF.cf[inp.dataset.cf] = inp.value; clearTimeout(this.t2); const k = inp.dataset.cf; this.t2 = setTimeout(() => { re(); const x = document.querySelector(`input[data-cf="${k}"]`); if (x) { x.focus(); x.setSelectionRange(x.value.length, x.value.length); } }, 300); });
+    document.querySelectorAll('input[data-cf]').forEach(inp => inp.oninput = () => { PF.cf[inp.dataset.cf] = inp.value; clearTimeout(this.t2); const k = inp.dataset.cf; this.t2 = setTimeout(() => { re(); const x = document.querySelector(`input[data-cf="${k}"]`); if (x) { x.focus(); x.setSelectionRange(x.value.length, x.value.length); } }, 250); });
     document.querySelectorAll('th.sort').forEach(th => th.onclick = () => { const k = th.dataset.k; PF.dir = PF.sort === k ? -PF.dir : 1; PF.sort = k; re(); });
     $('#bCols').onclick = e => { e.stopPropagation(); $('#colPop').hidden = !$('#colPop').hidden; };
     $('#colPop').onclick = e => e.stopPropagation();

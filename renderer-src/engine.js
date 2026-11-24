@@ -1132,6 +1132,18 @@
   // Kiểm tra phiếu cân đã lưu
   function canIssues(canXe) {
     const iss = [], seen = new Map();
+    const tsOf = t => {
+      const d = t.ngay2 || t.ngay1 || t.ngay;
+      if (!d) return null;
+      const g = t.gio2 || t.gio1 || '';
+      const m = String(g).match(/(\d{1,2}):(\d{2})/);
+      const hh = m ? +m[1] : 0, mm = m ? +m[2] : 0;
+      const p = String(d).split('-');
+      if (p.length !== 3) return null;
+      return new Date(+p[0], +p[1] - 1, +p[2], hh, mm).getTime();
+    };
+    const normBs = s => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+
     for (const t of canXe) {
       if (t.can1 != null && t.can2 != null && Math.abs(Math.abs(t.can2 - t.can1) - t.kl) > 1)
         iss.push({ level: 'TRUNG_BINH', id: t.id, rule: 'CAN_KL_LECH', msg: `KL hàng ${fmt(t.kl, 0)} kg ≠ |cân 2 − cân 1| = ${fmt(Math.abs(t.can2 - t.can1), 0)} kg.` });
@@ -1140,6 +1152,45 @@
       if (t.bienSo && seen.has(k)) iss.push({ level: 'THAP', id: t.id, rule: 'CAN_NGHI_TRUNG', msg: `Cùng ngày, cùng xe ${t.bienSo}, cùng ${fmt(t.kl, 0)} kg với phiếu ${seen.get(k).soPhieu} → kiểm tra có cân lặp không.` });
       else seen.set(k, t);
     }
+
+    // Kiểm tra trùng nâng cao (v3.2.2): Cùng biển số xe + KL lệch <= 20kg + Thời gian <= 30 phút
+    const byCar = new Map();
+    for (const t of canXe) {
+      const bs = normBs(t.bienSo);
+      if (!bs || t.kl == null) continue;
+      const ts = tsOf(t);
+      if (ts == null) continue;
+      if (!byCar.has(bs)) byCar.set(bs, []);
+      byCar.get(bs).push({ t, ts });
+    }
+
+    const flagged30p = new Set();
+    byCar.forEach(list => {
+      if (list.length < 2) return;
+      list.sort((a, b) => a.ts - b.ts);
+      for (let i = 0; i < list.length - 1; i++) {
+        for (let j = i + 1; j < list.length; j++) {
+          const a = list[i], b = list[j];
+          const diffMs = b.ts - a.ts;
+          if (diffMs > 30 * 60 * 1000) break;
+          const diffKg = Math.abs((a.t.kl || 0) - (b.t.kl || 0));
+          if (diffKg <= 20) {
+            const diffMin = Math.round(diffMs / 60000);
+            const pairKey = `${a.t.id}|${b.t.id}`;
+            if (!flagged30p.has(pairKey)) {
+              flagged30p.add(pairKey);
+              iss.push({
+                level: 'TRUNG_BINH',
+                id: b.t.id,
+                rule: 'CAN_TRUNG_30P',
+                msg: `Nghi trùng nâng cao: xe ${b.t.bienSo} cân cách phiếu ${a.t.soPhieu} (${a.t.tram || ''}) ${diffMin} phút, KL lệch ${diffKg} kg (±20 kg).`
+              });
+            }
+          }
+        }
+      }
+    });
+
     return iss;
   }
 
