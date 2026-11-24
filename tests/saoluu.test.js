@@ -246,3 +246,57 @@ test('F4: liên kết / thông báo trỏ vào phần tử trong tab Cài đặt
   assert.match(R('app.js'), /moCaiDat\('saoluu'/); assert.doesNotMatch(R('app.js'), /location\.hash = 'cai-dat';/);
   assert.match(R('modules/view-cai-dat.js'), /qs\(\)\.get\('tab'\)/);
 });
+
+test('Chứng thư đổi nội dung cùng kích thước được cập nhật và kiểm SHA-256', async t => {
+  const { dir, st } = await mk();
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const source = path.join(dir, 'ChungThu', 'test.pdf');
+  fs.mkdirSync(path.dirname(source));
+  fs.writeFileSync(source, 'PDF-A');
+  st.save(ST(1));
+  fs.writeFileSync(source, 'PDF-B');
+  st.dailyBackup(true);
+  const mirrored = path.join(st.backupDir, 'ChungThu', 'test.pdf');
+  assert.equal(fs.readFileSync(mirrored, 'utf8'), 'PDF-B');
+  const manifest = JSON.parse(fs.readFileSync(path.join(st.backupDir, 'ChungThu.manifest.json'), 'utf8'));
+  assert.equal(manifest.files['test.pdf'].sha256, SL.sha256(Buffer.from('PDF-B')));
+});
+
+test('Khôi phục ZIP hoàn tác tệp và giữ nguyên DB khi ghi thất bại, cho phép thử lại', async t => {
+  const source = await mk();
+  const target = await mk();
+  t.after(() => { for (const { dir } of [source, target]) fs.rmSync(dir, { recursive: true, force: true }); });
+  target.st.save(ST(1));
+  const pdf = path.join(source.dir, 'ChungThu', 'test.pdf');
+  fs.mkdirSync(path.dirname(pdf));
+  fs.writeFileSync(pdf, 'PDF');
+  luu(source.dir, 'saved.dat', 'archive');
+  const bundle = SL.moGoi(SL.taoGoi(source.dir, ST(2), '3.2.3').buffer);
+  const db = fs.readFileSync(target.st.file);
+  const output = path.join(target.dir, 'ChungThu', 'test.pdf');
+  const archive = path.join(target.dir, 'LuuTru');
+  fs.writeFileSync(archive, 'unavailable');
+  assert.throws(() => target.st.restoreBundle(bundle, 'test.zip'));
+  assert.equal(fs.existsSync(output), false);
+  assert.deepEqual(fs.readFileSync(target.st.file), db);
+
+  fs.unlinkSync(archive);
+  const fault = path.join(target.dir, 'fail-flush');
+  fs.writeFileSync(fault, '');
+  process.env.KHO_FAULT_FLUSH = fault;
+  try { assert.throws(() => target.st.restoreBundle(bundle, 'test.zip'), /giả lập/); }
+  finally { delete process.env.KHO_FAULT_FLUSH; }
+  assert.equal(fs.existsSync(output), false);
+  assert.equal(fs.existsSync(path.join(archive, 'saved.dat')), false);
+  assert.deepEqual(fs.readFileSync(target.st.file), db);
+  assert.equal(target.st.load().phieu.length, 1);
+
+  const restored = target.st.restoreBundle(bundle, 'test.zip');
+  assert.ok(restored.backup);
+  assert.equal(fs.readFileSync(output, 'utf8'), 'PDF');
+  assert.equal(fs.readFileSync(path.join(archive, 'saved.dat'), 'utf8'), 'archive');
+  const reopened = new Store(target.dir);
+  await reopened.open();
+  assert.equal(reopened.load().phieu.length, 2);
+  assert.equal(reopened.load().log.filter(row => row.action === 'KHOI_PHUC_SAO_LUU').length, 1);
+});

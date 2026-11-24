@@ -1,5 +1,10 @@
 # CHANGELOG
 
+## 3.2.4
+- Khôi phục ZIP báo hoàn tất sau khi ghi SQLite và các tệp phụ. Nếu ghi lỗi, hoàn tác các tệp vừa thêm.
+- Kiểm tra SHA-256 khi sao lưu chứng thư PDF, kể cả khi tệp thay đổi nhưng giữ nguyên kích thước.
+- Đặt số dư đầu kỳ đúng cột Số dư BDMT trên sổ mượn/trả và tệp Excel.
+
 ## 3.2.3
 - Chặn ghi hàng loạt khi không tạo được bản sao SQLite an toàn.
 - Chặn mở hoặc phục hồi cơ sở dữ liệu có schema mới hơn mức ứng dụng hỗ trợ.

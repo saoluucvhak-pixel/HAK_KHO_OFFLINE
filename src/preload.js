@@ -11,7 +11,7 @@ contextBridge.exposeInMainWorld('native', {
   inspectBackup: n => ipcRenderer.invoke('backup:inspect', n),
   backupFull: o => ipcRenderer.invoke('backup:full', o),
   bundleOpen: b => ipcRenderer.invoke('bundle:open', b),
-  bundleApply: t => ipcRenderer.invoke('bundle:apply', t),
+  bundleApply: (token, label) => ipcRenderer.invoke('bundle:apply', token, label),
   ltBundle: () => ipcRenderer.invoke('lt:bundle'),
   ltRestore: m => ipcRenderer.invoke('lt:restore', m),
   info: () => ipcRenderer.invoke('app:info'),

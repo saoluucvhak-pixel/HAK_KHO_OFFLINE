@@ -257,12 +257,26 @@ class Store {
         for (const o of rows) stmt.run(this.rowValues(t, def, o));
         stmt.free();
       }
+      if (opt && opt.auditEntry) {
+        const def = TABLES.audit_log;
+        d.run(`INSERT INTO audit_log (${def.cols.map(snake).join(', ')}, extra) VALUES (${def.cols.map(() => '?').join(', ')}, ?)`, this.rowValues('audit_log', def, opt.auditEntry));
+      }
       d.exec('COMMIT');
     } catch (e) { d.exec('ROLLBACK'); throw e; }
     this.flushOrReload();
     this.lastSaved = new Date();
     if (!(opt && opt.noBackup)) this.dailyBackup();
     return this.lastSaved.toISOString();
+  }
+  restoreBundle(bundle, label) {
+    const backup = this.safetyBackup('khoi-phuc-zip');
+    if (!backup) throw new Error('Không tạo được bản sao an toàn trước khi khôi phục: ' + (this.backupError || 'không có tệp SQLite'));
+    const result = SL.apDungGoi(bundle, this.dir, state => this.save(state, {
+      allowEmpty: true,
+      noBackup: true,
+      auditEntry: { at: new Date().toISOString(), action: 'KHOI_PHUC_SAO_LUU', detail: label + ' (bản an toàn ' + backup + ')' }
+    }));
+    return { ...result, backup, state: this.load() };
   }
   // Ghi file sau COMMIT trong bộ nhớ. Nếu ghi file lỗi thì bộ nhớ đã chạy trước đĩa: nạp lại từ file bền (bản đã ghi thành công gần nhất)
   // để bộ nhớ = đĩa, rồi báo lỗi. Giao diện gửi lại cùng thay đổi sẽ cho đúng một kết quả, không nhân đôi dòng nhật ký.
@@ -367,8 +381,12 @@ class Store {
     const st = this.load(); st._meta.luuTruKhoiPhuc = luuTru;
     return st;
   }
-  // Sao chép các file trong ChungThu/ còn thiếu hoặc khác cỡ sang backups/ChungThu/. Không bao giờ xóa.
-  mirrorChungThu() { return copyTree(path.join(this.dir, 'ChungThu'), path.join(this.backupDir, 'ChungThu')); }
+  // Phản chiếu chứng thư và kiểm SHA-256 của từng bản sao.
+  mirrorChungThu() {
+    const result = SL.mirrorWithManifest(path.join(this.dir, 'ChungThu'), path.join(this.backupDir, 'ChungThu'), path.join(this.backupDir, 'ChungThu.manifest.json'));
+    if (result.bad.length) throw new Error('Chứng thư sao lưu sai SHA-256: ' + result.bad.join(', '));
+    return result.copied;
+  }
   // Phản chiếu LuuTru/ sang backups/LuuTru/ (chỉ bổ sung / cập nhật, không xóa), ghi backups/LuuTru.manifest.json (SHA-256) và kiểm đọc lại
   mirrorLuuTru() { return SL.mirrorWithManifest(path.join(this.dir, 'LuuTru'), path.join(this.backupDir, 'LuuTru'), path.join(this.backupDir, 'LuuTru.manifest.json'), { hopLe: (rel, buf) => !rel.endsWith('.sqlite') || (buf.length > 0 && this.inspect(buf).ok) }); }
   // Khôi phục các tệp lưu trữ còn thiếu từ bản phản chiếu (không ghi đè tệp đang có; tệp sai băm bị bỏ qua)

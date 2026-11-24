@@ -193,21 +193,48 @@ function moGoi(buf) {
   else { try { payload = JSON.parse(sb.toString('utf8')); } catch (e) { problems.push(GOI_STATE + ' không đọc được (JSON hỏng)'); } }
   return { ok: !problems.length, problems, manifest, payload, tomTat: payload && payload.state ? KIEM.tomTat(payload.state) : null, entries };
 }
-// Ghi các tệp ChungThu / LuuTru trong gói vào thư mục dữ liệu: chỉ tệp còn thiếu, không ghi đè. Bỏ qua tệp sai băm.
-function apDungGoi(opened, dir) {
+// Chuẩn bị toàn bộ tệp trước khi ghi. Nếu bước lưu SQLite lỗi, gỡ các tệp vừa thêm.
+function apDungGoi(opened, dir, saveState = () => {}) {
+  const validation = KIEM.kiemCauTruc(opened.payload);
+  if (!opened.ok || !validation.ok) throw new Error('Gói sao lưu không hợp lệ.');
   const res = { chungThu: 0, luuTru: 0, giuNguyen: 0, loi: [] };
   const chuyen = daChuyenFn(path.join(dir, 'LuuTru'), [opened.manifest.files.filter(f => f.path.startsWith('LuuTru/')).map(f => f.path.slice(7))]);
+  const pending = [];
   for (const f of opened.manifest.files) {
     const sub = SUBS.find(s => f.path.startsWith(s + '/')); if (!sub) continue;
-    if (!safeRel(f.path)) { res.loi.push(String(f.path).slice(0, 60)); continue; }
-    const d = opened.entries.get(f.path); if (!d || sha256(d) !== f.sha256) { res.loi.push(f.path); continue; }
+    const data = opened.entries.get(f.path);
+    if (!safeRel(f.path) || !data || sha256(data) !== f.sha256) throw new Error('Tệp trong gói không hợp lệ: ' + f.path);
     const target = path.join(dir, f.path);
-    if (fs.existsSync(target)) { res.giuNguyen++; continue; }
-    if (sub === 'LuuTru' && chuyen(f.path.slice(7))) { res.giuNguyen++; continue; }
-    writeAtomic(target, d);
-    res[sub === 'ChungThu' ? 'chungThu' : 'luuTru']++;
+    if (fs.existsSync(target) || (sub === 'LuuTru' && chuyen(f.path.slice(7)))) { res.giuNguyen++; continue; }
+    pending.push({ target, data, sub });
   }
-  return res;
+  const staging = fs.mkdtempSync(path.join(dir, '.khoi-phuc-'));
+  const written = [];
+  try {
+    pending.forEach((file, index) => {
+      fs.mkdirSync(path.dirname(file.target), { recursive: true });
+      file.temp = path.join(staging, String(index));
+      fs.writeFileSync(file.temp, file.data);
+      if (sha256File(file.temp) !== sha256(file.data)) throw new Error('Ghi tệp khôi phục không khớp.');
+    });
+    for (const file of pending) {
+      if (fs.existsSync(file.target)) { res.giuNguyen++; continue; }
+      fs.renameSync(file.temp, file.target);
+      written.push(file.target);
+      res[file.sub === 'ChungThu' ? 'chungThu' : 'luuTru']++;
+    }
+    saveState(opened.payload.state);
+    return res;
+  } catch (error) {
+    const rollbackErrors = [];
+    for (const file of written.reverse()) {
+      try { fs.unlinkSync(file); } catch (e) { rollbackErrors.push(e.message); }
+    }
+    if (rollbackErrors.length) throw new Error(error.message + ' Không hoàn tác được một số tệp: ' + rollbackErrors.join('; '));
+    throw error;
+  } finally {
+    try { fs.rmSync(staging, { recursive: true, force: true }); } catch (e) { /* tệp tạm nằm riêng */ }
+  }
 }
 
 // ---------- JSON thường kèm lưu trữ ----------

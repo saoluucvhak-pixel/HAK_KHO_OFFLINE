@@ -146,7 +146,7 @@ function reportModel() {
       const v = p => vSo(p);
       let du = ps.filter(p => p.ngay < from).reduce((s, p) => s + v(p), 0);
       rows.push({ kind: 'group', label: `${h.ma} – ${h.ten}`, cells: [] });
-      rows.push({ kind: 'sub', cells: ['', 'Số dư đầu kỳ', '', '', null, null, null, du, ''] });
+      rows.push({ kind: 'sub', cells: ['', 'Số dư đầu kỳ', '', '', null, null, null, null, du] });
       let n = 0, x = 0;
       ps.filter(p => p.ngay >= from).forEach(p => { const b = E.effBdmt(p) || 0; du += v(p); if (p.loai === 'TT') n += b; else x += b; rows.push({ cells: [dVN(p.ngay), muonLbl(p, h.nhom === 'TRAO_DOI') + (p.soCT ? ' · ' + p.soCT : ''), p.kho, p.dot, p.mt, p.doKho, p.loai === 'TT' ? b : null, p.loai === 'XK' ? b : null, du] }); });
       rows.push({ kind: 'total', cells: ['', 'Số dư cuối kỳ', '', '', null, null, n, x, du] });

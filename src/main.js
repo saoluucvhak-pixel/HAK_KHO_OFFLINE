@@ -139,7 +139,15 @@ ipcMain.handle('bundle:open', (e, bytes) => {
   bundles.set(token, g); if (bundles.size > 2) bundles.delete(bundles.keys().next().value);
   return { token, ok: g.ok, problems: g.problems, payload: g.payload, tomTat: g.tomTat, manifest: { createdAt: g.manifest.createdAt, appVersion: g.manifest.appVersion, tong: g.manifest.tong }, nChungThu: g.manifest.files.filter(f => f.path.startsWith('ChungThu/')).length, nLuuTru: g.manifest.files.filter(f => f.path.startsWith('LuuTru/')).length };
 });
-ipcMain.handle('bundle:apply', (e, token) => { chk(e); const g = bundles.get(token); if (!g) throw new Error('Gói đã hết hạn, hãy chọn lại tệp'); bundles.delete(token); return SL.apDungGoi(g, store.dir); });
+ipcMain.handle('bundle:apply', (e, token, label) => {
+  chk(e);
+  const bundle = bundles.get(token);
+  if (!bundle) throw new Error('Gói đã hết hạn, hãy chọn lại tệp');
+  const result = store.restoreBundle(bundle, typeof label === 'string' ? label.slice(0, 255) : 'ZIP');
+  bundles.delete(token);
+  result.state._meta.tamThoi = tamThoiDir;
+  return result;
+});
 ipcMain.handle('lt:bundle', e => { chk(e); return SL.luuTruChoJson(store.dir); });
 ipcMain.handle('lt:restore', (e, map) => { chk(e); if (!isObj(map)) throw new Error('Yêu cầu không hợp lệ'); return SL.khoiPhucLuuTruJson(store.dir, map); });
 ipcMain.handle('app:info', e => { chk(e); return { version: app.getVersion(), dataDir: store.dir, file: store.file, portable: !!process.env.PORTABLE_EXECUTABLE_DIR, custom: !!(PATHS.readSettings(app.getPath('userData')).duLieuDir), tamThoi: tamThoiDir, backup: { last: store.lastBackup || null, error: store.backupError || null } }; });
