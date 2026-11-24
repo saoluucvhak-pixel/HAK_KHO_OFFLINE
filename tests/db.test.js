@@ -181,3 +181,38 @@ test('DCAM: hai vế, trường chứng từ và nhật ký còn nguyên sau khi
   assert.equal(v.length, 2); assert.equal(v.filter(p => p.loai === 'TT').length, 1); assert.ok(v.every(p => p.dcamId === ma && p.dcamChungTu === 'BB-1' && p.dcamLyDo === 'mưa' && p.mt === 0 && Math.abs(p.bdmt - 5) < 1e-12));
   assert.equal(s.log.filter(l => l.action === 'DCAM_GHI').length, 2); assert.deepEqual(E.dcamToanVen(s.phieu), []);
 });
+
+test('Ghi hàng loạt dừng trước khi thay đổi DB nếu sao lưu an toàn thất bại', async t => {
+  const { dir, st } = await mk();
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const initial = ST(25);
+  st.save(initial, { noBackup: true });
+  const disk = fs.readFileSync(st.file);
+  fs.rmdirSync(st.backupDir);
+  fs.writeFileSync(st.backupDir, 'thư mục sao lưu không khả dụng');
+  const del = initial.phieu.slice(0, 20).map(p => p.id);
+  assert.throws(() => st.applyDelta({ tables: { phieu: { del } } }), /Không sao lưu được/);
+  assert.throws(() => st.save(ST(5)), /Không sao lưu được/);
+  assert.equal(st.load().phieu.length, 25);
+  assert.deepEqual(fs.readFileSync(st.file), disk);
+});
+
+test('Từ chối mở hoặc phục hồi SQLite có schema mới hơn mà không sửa dữ liệu', async t => {
+  const { dir, st } = await mk();
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  st.save(ST(2), { noBackup: true });
+  const current = fs.readFileSync(st.file);
+  const supported = st.schemaVersion();
+  st.db.run("UPDATE meta SET value = ? WHERE key = 'schema_version'", [String(supported + 1)]);
+  st.flush();
+  const newer = fs.readFileSync(st.file);
+  await assert.rejects(new Store(dir).open('3.2.3'), /ứng dụng mới hơn/);
+  assert.deepEqual(fs.readFileSync(st.file), newer);
+  const name = 'future.sqlite';
+  fs.writeFileSync(require('node:path').join(st.backupDir, name), newer);
+  fs.writeFileSync(st.file, current);
+  const reopened = new Store(dir);
+  await reopened.open();
+  assert.throws(() => reopened.restoreBackup(name), /ứng dụng mới hơn/);
+  assert.deepEqual(fs.readFileSync(st.file), current);
+});

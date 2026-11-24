@@ -3,7 +3,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 const root = path.join(__dirname, '..');
-const tests = fs.readdirSync(path.join(root, 'tests')).filter(n => n.endsWith('.test.js') && n !== 'ocr.test.js').map(n => 'tests/' + n);
+const tests = fs.readdirSync(path.join(root, 'tests')).filter(n => n.endsWith('.test.js')).map(n => 'tests/' + n);
 const run = spawnSync(process.execPath, ['--test', '--test-reporter=tap', ...tests], { cwd: root, encoding: 'utf8' });
 const output = (run.stdout || '') + (run.stderr || '');
 const count = key => Number((output.match(new RegExp('^# ' + key + ' (\\d+)', 'm')) || [0, 0])[1]);

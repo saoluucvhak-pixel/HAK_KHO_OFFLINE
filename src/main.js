@@ -2,6 +2,7 @@
 const { app, BrowserWindow, ipcMain, dialog, Menu, shell } = require('electron');
 const path = require('path');
 const fs = require('fs');
+const { pathToFileURL } = require('url');
 const { Store, Archive } = require('./db');
 const PATHS = require('./paths');
 const { openWithRecovery } = require('./startup');
@@ -14,7 +15,11 @@ let win = null, store = null, quitting = false, closing = false, tamThoiDir = fa
 if (!app.requestSingleInstanceLock()) { app.quit(); }
 app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
 
-const fromMain = e => !!(e && e.senderFrame && win && e.sender === win.webContents);
+const rendererFile = path.join(__dirname, 'renderer', 'index.html');
+const rendererUrl = pathToFileURL(rendererFile).href;
+const isRendererUrl = url => url.split('#', 1)[0] === rendererUrl;
+const fromMain = e => !!(win && e.sender === win.webContents &&
+  e.senderFrame && e.senderFrame === win.webContents.mainFrame && isRendererUrl(e.senderFrame.url));
 const chk = e => { if (!fromMain(e)) throw new Error('Yêu cầu không hợp lệ'); };
 
 function dataDir() {
@@ -30,10 +35,10 @@ function createWindow() {
     icon: path.join(__dirname, '..', 'build', 'icon.png'),
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true, spellcheck: false },
   });
-  win.loadFile(path.join(__dirname, 'renderer', 'index.html'));
+  win.loadFile(rendererFile);
   win.once('ready-to-show', () => { win.maximize(); win.show(); });
   win.webContents.setWindowOpenHandler(({ url }) => { if (/^https?:/.test(url)) shell.openExternal(url); return { action: 'deny' }; });
-  win.webContents.on('will-navigate', (e, url) => { if (!url.startsWith('file:')) e.preventDefault(); });
+  win.webContents.on('will-navigate', (e, url) => { if (!isRendererUrl(url)) e.preventDefault(); });
   win.on('close', e => {
     if (quitting) return;
     e.preventDefault();
@@ -49,12 +54,12 @@ function createWindow() {
     const attempt = () => {
       let settled = false;
       const onDone = (ev, r) => {
-        if (settled || ev.sender !== win.webContents) return;
-        settled = true; clearTimeout(t);
+        if (settled || !fromMain(ev)) return;
+        settled = true; clearTimeout(t); ipcMain.removeListener('app:flushed', onDone);
         if (r && r.ok === false) ask(r.error || 'Không rõ nguyên nhân.'); else finish();
       };
       const t = setTimeout(() => { if (settled) return; settled = true; ipcMain.removeListener('app:flushed', onDone); ask('Quá 15 giây không nhận được xác nhận đã lưu.'); }, 15000);
-      ipcMain.once('app:flushed', onDone);
+      ipcMain.on('app:flushed', onDone);
       win.webContents.send('app:flush');
     };
     attempt();

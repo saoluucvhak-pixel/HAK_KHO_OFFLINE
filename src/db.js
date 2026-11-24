@@ -10,7 +10,6 @@ const BACKUP_DAILY_KEEP = 60;   // bản sao lưu theo ngày / thủ công
 const BACKUP_SAFETY_KEEP = 30;  // bản "kho-truoc-*": trước nâng cấp, trước khôi phục, trước xóa / nhập hàng loạt
 const BULK_DEL = 20;            // xóa từ ngần này dòng trở lên trong một lần ghi → sao lưu trước
 const BULK_UP = 300;            // thêm / sửa từ ngần này dòng trở lên trong một lần ghi → sao lưu trước
-const SAFETY_GAP_MS = 60 * 1000;
 const localDay = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const localStamp = (d = new Date()) => localDay(d) + '-' + [d.getHours(), d.getMinutes(), d.getSeconds()].map(x => String(x).padStart(2, '0')).join('') + String(d.getMilliseconds()).padStart(3, '0');
 const LOG_IN_MEMORY = 3000;   // giao diện chỉ nạp 3.000 dòng nhật ký mới nhất; CSDL giữ toàn bộ
@@ -52,6 +51,7 @@ class Store {
       // Không thấy file dữ liệu nhưng có bản sao lưu: không âm thầm tạo dữ liệu trống
       throw this.corruptError('mat', 'Không thấy file ' + path.basename(this.file));
     } else this.db = new this.SQL.Database();
+    this.checkSchema(this.schemaVersion());
     if (version) this.prepareUpgrade(version);
     this.migrate();
   }
@@ -76,7 +76,7 @@ class Store {
       const ok = ic[0] && ic[0].values.length === 1 && ic[0].values[0][0] === 'ok';
       if (!ok) return { ok: false, reason: 'integrity_check: ' + JSON.stringify(ic[0] ? ic[0].values.slice(0, 3) : ic) };
       let phieu = null; try { phieu = d.exec('SELECT COUNT(*) FROM phieu')[0].values[0][0]; } catch (e) { /* bản trống / chưa có bảng */ }
-      return { ok: true, phieu };
+      return { ok: true, phieu, schema: this.schemaVersion(d) };
     } catch (e) { return { ok: false, reason: e.message }; }
     finally { try { d && d.close(); } catch (e) { /* bỏ qua */ } }
   }
@@ -86,7 +86,7 @@ class Store {
     for (const b of this.listBackups()) {
       if (out.length >= max) break;
       let r; try { r = this.inspect(fs.readFileSync(path.join(this.backupDir, b.name))); } catch (e) { r = { ok: false }; }
-      if (r.ok) out.push(Object.assign({}, b, { phieu: r.phieu }));
+      if (r.ok && r.schema <= SCHEMA_VERSION) out.push(Object.assign({}, b, { phieu: r.phieu }));
     }
     return out;
   }
@@ -104,6 +104,7 @@ class Store {
       if (!fs.existsSync(src)) throw new Error('Không tìm thấy bản sao lưu ' + name);
       buf = fs.readFileSync(src);
       const r = this.inspect(buf); if (!r.ok) throw new Error('Bản sao lưu không đọc được: ' + r.reason);
+      this.checkSchema(r.schema);
     }
     let bad = null;
     if (fs.existsSync(this.file)) { bad = this.file + '.hong-' + Date.now(); fs.renameSync(this.file, bad); }
@@ -112,9 +113,13 @@ class Store {
     this.migrate(); this.flush();
     return this.recovered;
   }
-  schemaVersion() { try { const r = this.db.exec(`SELECT value FROM meta WHERE key = 'schema_version'`); return r[0] ? +r[0].values[0][0] : 0; } catch (e) { return 0; } }
+  schemaVersion(db = this.db) { try { const r = db.exec(`SELECT value FROM meta WHERE key = 'schema_version'`); return r[0] ? +r[0].values[0][0] : 0; } catch (e) { return 0; } }
+  checkSchema(version) {
+    if (version > SCHEMA_VERSION) throw new Error(`Cơ sở dữ liệu dùng schema v${version}. Hãy mở bằng phiên bản ứng dụng mới hơn (bản này hỗ trợ đến v${SCHEMA_VERSION}).`);
+  }
   migrate() {
     const d = this.db, from = this.schemaVersion();
+    this.checkSchema(from);
     d.exec(`CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT)`);
     for (const [t, def] of Object.entries(TABLES)) {
       const cols = def.cols.map(c => `${snake(c)} ${c === def.key ? 'TEXT PRIMARY KEY' : ''}`).join(', ');
@@ -202,8 +207,8 @@ class Store {
         nDel += (ch.del || []).length; nUp += (ch.upsert || []).length;
       }
     }
-    if (nDel >= BULK_DEL) this.safetyBackup('xoa-hang-loat');
-    else if (nUp >= BULK_UP) this.safetyBackup('nhap-lon');
+    if (nDel >= BULK_DEL) this.requireSafetyBackup('xoa-hang-loat');
+    else if (nUp >= BULK_UP) this.requireSafetyBackup('nhap-lon');
     d.exec('BEGIN');
     try {
       Object.entries(dl.meta || {}).forEach(([k, v]) => { if (META_KEYS.includes(k)) d.run('INSERT OR REPLACE INTO meta VALUES (?, ?)', [k, JSON.stringify(v == null ? null : v)]); });
@@ -234,7 +239,7 @@ class Store {
       // Ghi toàn bộ thay thế mọi dòng: từ chối khi trạng thái gửi lên rỗng mà CSDL đang có phiếu (lỗi giao diện sẽ xóa sạch dữ liệu)
       const cur = +(d.exec('SELECT COUNT(*) FROM phieu')[0] || { values: [[0]] }).values[0][0], inc = (st.phieu || []).length;
       if (cur > 0 && inc === 0 && !(opt && opt.allowEmpty)) throw new Error(`Từ chối ghi: dữ liệu gửi lên không có phiếu nào trong khi CSDL đang có ${cur} phiếu.`);
-      if (cur > 0 && Math.abs(inc - cur) >= Math.max(BULK_DEL, cur * 0.1)) this.safetyBackup('ghi-toan-bo');
+      if (cur > 0 && Math.abs(inc - cur) >= Math.max(BULK_DEL, cur * 0.1)) this.requireSafetyBackup('ghi-toan-bo');
     }
     d.exec('BEGIN');
     try {
@@ -307,16 +312,21 @@ class Store {
     }
   }
   // Bản sao lưu an toàn trước thao tác nguy hiểm (nâng cấp, khôi phục, xóa / nhập hàng loạt). Không bị cuốn chiếu cùng bản theo ngày.
+  requireSafetyBackup(tag) {
+    if (this.archive || !fs.existsSync(this.file)) return;
+    if (!this.safetyBackup(tag)) {
+      throw new Error('Không sao lưu được dữ liệu trước khi ghi. Thay đổi chưa được lưu: ' + (this.backupError || 'không rõ nguyên nhân'));
+    }
+  }
   safetyBackup(tag) {
     if (this.archive || !fs.existsSync(this.file)) return null;
-    if (this._lastSafety && Date.now() - this._lastSafety < SAFETY_GAP_MS && !/^khoi-phuc/.test(tag)) return null; // tránh sinh hàng loạt bản trong vài giây
     try {
       let name = `kho-truoc-${tag}-${localStamp()}.sqlite`, target = path.join(this.backupDir, name);
       for (let k = 2; fs.existsSync(target); k++) { name = `kho-truoc-${tag}-${localStamp()}-${k}.sqlite`; target = path.join(this.backupDir, name); }   // không bao giờ ghi đè bản an toàn đã có
       fs.copyFileSync(this.file, target);
       const v = this.inspect(fs.readFileSync(target));
       if (!v.ok) { try { fs.unlinkSync(target); } catch (e) { /* bỏ qua */ } throw new Error('Bản sao lưu an toàn không đọc được: ' + v.reason); }
-      this._lastSafety = Date.now(); this.rotateBackups();
+      this.rotateBackups();
       return name;
     } catch (e) {
       this.backupError = e.message;
@@ -341,6 +351,7 @@ class Store {
     if (!fs.existsSync(src)) throw new Error('Không tìm thấy bản sao lưu');
     const buf = fs.readFileSync(src), chk = this.inspect(buf);
     if (!chk.ok) throw new Error('Bản sao lưu không đọc được, giữ nguyên dữ liệu hiện tại: ' + chk.reason);
+    this.checkSchema(chk.schema);
     if (!this.safetyBackup('khoi-phuc')) throw new Error('Không sao lưu được dữ liệu hiện tại trước khi khôi phục, dừng lại để không mất dữ liệu: ' + (this.backupError || ''));
     const old = this.db;
     try {

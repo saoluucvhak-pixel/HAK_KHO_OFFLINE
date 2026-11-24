@@ -1,4 +1,4 @@
-# Phần mềm Quản lý kho dăm HAK – mã nguồn (bản 3.1.45)
+# Phần mềm Quản lý kho dăm HAK – mã nguồn
 
 Ứng dụng máy tính Windows chạy offline (Electron + SQLite qua sql.js), quản lý khối lượng dăm keo theo MT và BDMT.
 
@@ -41,4 +41,4 @@ Sửa giao diện hoặc nghiệp vụ: chỉnh file trong `renderer-src/`, ch�
 
 ## Thư viện dùng
 
-Electron, electron-builder, sql.js (SQLite WebAssembly, lưu theo thay đổi – schema v2), SheetJS xlsx 0.18.5 (đọc / ghi Excel), ExcelJS 4.4 (xuất Excel có định dạng), marked (Markdown → HTML cho hướng dẫn).
+Electron, electron-builder, sql.js (SQLite WebAssembly, lưu theo thay đổi – schema v2), SheetJS xlsx 0.20.3 (đọc / ghi Excel), ExcelJS (xuất Excel có định dạng), marked (Markdown → HTML cho hướng dẫn).

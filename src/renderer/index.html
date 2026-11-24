@@ -8467,7 +8467,7 @@ VIEWS['phieu-can'] = {
     if (CF.to) rows = rows.filter(t => t.ngay <= CF.to);
     if (CF.only === 'loi') rows = rows.filter(t => cim.has(t.id));
     if (CF.only === 'boqua') rows = rows.filter(t => t.boQua);
-    if (CF.q) { const q = CF.q.toLowerCase(); rows = rows.filter(t => [t.soPhieu, t.soPhieuGoc, t.bienSo, t.khachHang, t.loaiHang, t.kl].join(' ').toLowerCase().includes(q)); }
+    if (CF.q) { const q = SF.fold(CF.q); rows = rows.filter(t => SF.hay([t.soPhieu, t.soPhieuGoc, t.bienSo, t.khachHang, t.loaiHang, t.kl]).includes(q)); }
     rows.sort((a, b) => (b.ngay + (b.gio1 || '')).localeCompare(a.ngay + (a.gio1 || '')));
     const tong = rows.reduce((s, t) => s + (t.kl || 0), 0);
     CF.lim = CF.lim || 500; const shown = rows.slice(0, CF.lim);

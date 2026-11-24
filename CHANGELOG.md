@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## 3.2.3
+- Chặn ghi hàng loạt khi không tạo được bản sao SQLite an toàn.
+- Chặn mở hoặc phục hồi cơ sở dữ liệu có schema mới hơn mức ứng dụng hỗ trợ.
+- Tìm phiếu cân không dấu và giới hạn IPC ở renderer chính.
+- Dùng tag phiên bản để phát hành bộ cài, kiểm tra SHA-256 và chạy thêm kiểm thử OCR thuần.
+
 ## 3.2.1
 - **Sao lưu / khôi phục (B-1, B-2, B-3 của báo cáo rà soát)**:
   - **Phản chiếu `LuuTru`**: mỗi lần sao lưu, tệp lưu trữ lô / năm được chép bổ sung sang `backups/LuuTru` (không bao giờ xóa bản cũ), ghi `backups/LuuTru.manifest.json` (SHA-256 từng tệp) và đọc lại để kiểm băm; lỗi ở bước này chỉ báo cảnh báo, không làm hỏng bản sao lưu chính. Khôi phục bản sao lưu tự đưa lại các tệp lưu trữ còn thiếu (không ghi đè tệp đang có, bỏ qua tệp sai băm và tệp đã gộp `da_gop` / đã khôi phục `da_khoi_phuc` để tránh phiếu trùng).

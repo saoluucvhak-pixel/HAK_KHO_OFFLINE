@@ -1,32 +1,71 @@
 name: CI
-on: [push, pull_request]
+on:
+  push:
+    branches: ['**']
+    tags: ['v*']
+  pull_request:
+
+permissions:
+  contents: read
+
 jobs:
   test-build:
     runs-on: windows-latest
-    permissions:
-      contents: write
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
-        with: { node-version: 20 }
-      - run: npm install
-      - run: npm test
+        with: { node-version: 22 }
+      - run: npm ci
+      - run: npm run acceptance
       - run: npm run dist
-      # Commit "Phát hành X.Y.Z": tạo release ngay từ bản vừa build (không phụ thuộc dung lượng artifact của Actions)
-      - name: Release installer
-        if: github.event_name == 'push' && startsWith(github.event.head_commit.message, 'Phát hành ')
+      - name: Verify installers and record hashes
         shell: bash
+        run: |
+          set -euo pipefail
+          VERSION=$(node -p "require('./package.json').version")
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+            test "$GITHUB_REF_NAME" = "v$VERSION"
+          fi
+          cd dist
+          SETUP="KhoDamKeoHAK-Setup-$VERSION.exe"
+          PORTABLE="KhoDamKeoHAK-Portable-$VERSION.exe"
+          test -s "$SETUP"
+          test -s "$PORTABLE"
+          sha256sum "$SETUP" "$PORTABLE" > SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ban-cai
+          if-no-files-found: error
+          path: |
+            dist/KhoDamKeoHAK-*.exe
+            dist/SHA256SUMS.txt
+            dist/acceptance/acceptance.json
+            dist/acceptance/tests.tap
+
+  release:
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    needs: test-build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: ban-cai
+          path: verified-build
+      - name: Publish verified Windows installers
+        working-directory: verified-build
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          VERSION=$(node -p "require('./package.json').version")
-          cd dist
-          test -s "KhoDamKeoHAK-Setup-$VERSION.exe"
-          test -s "KhoDamKeoHAK-Portable-$VERSION.exe"
-          sha256sum *.exe > SHA256SUMS.txt
-          gh release create "v$VERSION" *.exe SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Kho Dam Keo HAK v$VERSION - Windows" --notes "Bộ cài Windows 64-bit. Tải KhoDamKeoHAK-Setup-$VERSION.exe để cài đặt, hoặc bản Portable để chạy không cần cài. Đóng gói từ mã nguồn đã kiểm thử trên CI (npm test) ở commit ${GITHUB_SHA:0:7}. Chưa kiểm tra cài đặt tương tác trên máy người dùng."
-      # Artifact chỉ để tải thử nhanh: giữ 2 ngày, hết dung lượng thì bỏ qua chứ không làm hỏng CI
-      - uses: actions/upload-artifact@v4
-        continue-on-error: true
-        with: { name: ban-cai, path: dist/*.exe, retention-days: 2 }
+          VERSION="${GITHUB_REF_NAME#v}"
+          SETUP="KhoDamKeoHAK-Setup-$VERSION.exe"
+          PORTABLE="KhoDamKeoHAK-Portable-$VERSION.exe"
+          test -s "$SETUP"
+          test -s "$PORTABLE"
+          sha256sum --check SHA256SUMS.txt
+          jq -e --arg sha "$GITHUB_SHA" --arg version "$VERSION" '.commit == $sha and .version == $version and .workingTreeDirty == false and .fail == 0 and .exitCode == 0 and .pass > 0' acceptance/acceptance.json
+          gh release create "$GITHUB_REF_NAME" "$SETUP" "$PORTABLE" SHA256SUMS.txt acceptance/acceptance.json \
+            --verify-tag --repo "$GITHUB_REPOSITORY" --title "Kho Dam Keo HAK v$VERSION - Windows" \
+            --notes "Bộ cài và bản Portable Windows x64 được build và kiểm tra SHA-256 trên CI. Mã nguồn: $GITHUB_SHA. Xem acceptance.json để biết kết quả và phạm vi kiểm thử."
