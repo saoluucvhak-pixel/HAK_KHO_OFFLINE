@@ -6599,7 +6599,7 @@ function reportModel() {
       const v = p => vSo(p);
       let du = ps.filter(p => p.ngay < from).reduce((s, p) => s + v(p), 0);
       rows.push({ kind: 'group', label: `${h.ma} – ${h.ten}`, cells: [] });
-      rows.push({ kind: 'sub', cells: ['', 'Số dư đầu kỳ', '', '', null, null, null, du, ''] });
+      rows.push({ kind: 'sub', cells: ['', 'Số dư đầu kỳ', '', '', null, null, null, null, du] });
       let n = 0, x = 0;
       ps.filter(p => p.ngay >= from).forEach(p => { const b = E.effBdmt(p) || 0; du += v(p); if (p.loai === 'TT') n += b; else x += b; rows.push({ cells: [dVN(p.ngay), muonLbl(p, h.nhom === 'TRAO_DOI') + (p.soCT ? ' · ' + p.soCT : ''), p.kho, p.dot, p.mt, p.doKho, p.loai === 'TT' ? b : null, p.loai === 'XK' ? b : null, du] }); });
       rows.push({ kind: 'total', cells: ['', 'Số dư cuối kỳ', '', '', null, null, n, x, du] });
@@ -8941,22 +8941,53 @@ async function restore(file) {
     ${bangSoSanh(cur, nw, 'Sau khi khôi phục')}
     ${cu || it ? `<div class="msg warn">Chú ý: file này ${cu ? 'cũ hơn dữ liệu hiện tại (ngày phiếu cuối sớm hơn)' : ''}${cu && it ? ' và ' : ''}${it ? 'có ít phiếu hơn dữ liệu hiện tại' : ''}.</div>` : ''}
     ${dsLoi(r.v.warnings)}
-    <div class="msg warn">Toàn bộ dữ liệu phiếu hiện tại trên máy này sẽ bị thay thế. ${NATIVE ? 'Trước đó ứng dụng tự tạo bản an toàn <b>kho-truoc-khoi-phuc-json-…</b> trong thư mục sao lưu.' : ''} Tệp lưu trữ và chứng thư đang có không bị ghi đè.</div>`, [{ label: 'Huỷ' }, { label: 'Khôi phục', cls: 'pri', fn: async () => {
+    <div class="msg warn">Toàn bộ dữ liệu phiếu hiện tại trên máy này sẽ bị thay thế. ${NATIVE ? 'Trước đó ứng dụng tự tạo bản an toàn <b>kho-truoc-khoi-phuc-…</b> trong thư mục sao lưu.' : ''} Tệp lưu trữ và chứng thư đang có không bị ghi đè.</div>`, [{ label: 'Huỷ' }, { label: 'Khôi phục', cls: 'pri', fn: async () => {
       let an = null;
-      try { const sv = await saveNow(); if (sv && sv.ok === false) throw new Error('Chưa lưu được dữ liệu hiện tại: ' + (sv.error || 'không rõ nguyên nhân')); if (NATIVE) an = await window.native.safetyBackup('khoi-phuc-json'); }
-      catch (e) { toastLong('Dừng khôi phục, dữ liệu giữ nguyên: ' + loiIpc(e), 'warn'); return; }
-      const st = Object.assign({}, j.state); delete st._meta; Object.keys(st).forEach(k => { if (st[k] == null) delete st[k]; });   // khóa null (cfg, reviewed, canMap…) không được đè giá trị mặc định
-      S = Object.assign({ phieu: [], tieuHao: [], kiemKe: [], snapshots: [], log: [], reviewed: {}, cfg: {}, canXe: [], canMap: {} }, st);
-      log('KHOI_PHUC_SAO_LUU', null, file.name + (an ? ' (bản an toàn ' + an + ')' : '')); save(); applyTheme(); render(); toast('Đã khôi phục.' + (an ? ' Bản an toàn: ' + an : ''));
-      if (NATIVE) {
+      try {
+        const sv = await saveNow();
+        if (sv && sv.ok === false) throw new Error('Chưa lưu được dữ liệu hiện tại: ' + (sv.error || 'không rõ nguyên nhân'));
+        if (NATIVE && !r.goi) an = await window.native.safetyBackup('khoi-phuc-json');
+      } catch (e) { toastLong('Dừng khôi phục, dữ liệu giữ nguyên: ' + loiIpc(e), 'warn'); return false; }
+
+      let restored = j.state;
+      if (r.goi) {
         try {
-          if (r.goi) { const a = await window.native.bundleApply(r.goi.token); toast(`Đã ghi lại ${a.chungThu} chứng thư và ${a.luuTru} tệp lưu trữ còn thiếu${a.loi.length ? `; ${a.loi.length} tệp sai băm bị bỏ qua` : ''}.`); }
-          else {
-            if (r.nCT) { const n = await window.native.ctRestore(j.chungThu); toast(`Đã ghi ${n} file chứng thư PDF.`); }
-            if (r.nLT) { const a = await window.native.ltRestore(j.luuTru); toast(`Đã ghi lại ${a.restored} tệp lưu trữ còn thiếu${a.bad.length ? `; ${a.bad.length} tệp sai băm bị bỏ qua` : ''}.`); }
-          }
-        } catch (e) { toastLong('Đã khôi phục dữ liệu nhưng không ghi được tệp đính kèm: ' + loiIpc(e), 'warn'); }
+          const result = await window.native.bundleApply(r.goi.token, file.name);
+          restored = result.state;
+          an = result.backup;
+        } catch (e) { toastLong('Không hoàn tất khôi phục ZIP: ' + loiIpc(e), 'warn'); return false; }
       }
+      const previous = S;
+      const st = Object.assign({}, restored); delete st._meta; Object.keys(st).forEach(k => { if (st[k] == null) delete st[k]; });
+      S = Object.assign({ phieu: [], tieuHao: [], kiemKe: [], snapshots: [], log: [], reviewed: {}, cfg: {}, canXe: [], canMap: {} }, st);
+      if (r.goi) {
+        savedSig = sigSnapshot();
+        logSavedSeq = logSeq;
+        dirty = false;
+        lastSavedAt = new Date();
+        dataVer++; resolvedCache = null; issuesCache = null;
+      } else {
+        log('KHOI_PHUC_SAO_LUU', null, file.name + (an ? ' (bản an toàn ' + an + ')' : ''));
+        save();
+        const result = await saveNow();
+        if (!result.ok) {
+          S = previous; dirty = false;
+          dataVer++; resolvedCache = null; issuesCache = null;
+          render();
+          return false;
+        }
+      }
+      applyTheme(); render();
+      if (NATIVE && !r.goi) {
+        try {
+          if (r.nCT) await window.native.ctRestore(j.chungThu);
+          if (r.nLT) {
+            const result = await window.native.ltRestore(j.luuTru);
+            if (result.bad.length) throw new Error(result.bad.length + ' tệp lưu trữ sai băm');
+          }
+        } catch (e) { toastLong('Đã lưu dữ liệu phiếu, nhưng khôi phục tệp đính kèm chưa hoàn tất: ' + loiIpc(e), 'warn'); return; }
+      }
+      toast('Đã khôi phục.' + (an ? ' Bản an toàn: ' + an : ''));
     } }]);
 }
 

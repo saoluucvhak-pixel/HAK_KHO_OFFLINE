@@ -147,3 +147,36 @@ test('v3.2.2 nghiệm thu tính năng mới: file Excel mẫu, Smart Filters, ph
   assert.ok(d7.from && d7.to && d7.from <= d7.to);
 });
 
+
+test('Sổ mượn/trả đặt số dư đầu kỳ đúng cột trong mô hình và Excel', async () => {
+  const vm = require('node:vm');
+  const ExcelJS = require('exceljs');
+  const rows = [
+    { ngay: '2026-11-02', loai: 'TT', hinhThuc: 'M', bdmt: 50 },
+    { ngay: '2026-11-03', loai: 'XK', hinhThuc: 'M', bdmt: 25 }
+  ];
+  const context = {
+    S: { danhMuc: { hinhThuc: [{ ma: 'M', ten: 'Mượn', nhom: 'MUON' }] } },
+    E: { thMap: () => ({}), isActive: () => true, effBdmt: p => p.bdmt },
+    RP: () => rows, cfg: () => ({}), lists: () => ({}),
+    vSo: p => (p.loai === 'TT' ? 1 : -1) * p.bdmt, muonLbl: () => ''
+  };
+  const code = section('const BC =', 'function fmtCell(');
+  const report = vm.runInNewContext(code + "\nBC.kind='muonCT'; BC.from='2026-11-03'; reportModel()", context);
+  const opening = report.rows.find(row => row.kind === 'sub');
+  assert.equal(opening.cells[7], null);
+  assert.equal(opening.cells[8], 50);
+  let bytes;
+  const exportExcel = new Function('ExcelJS', 'E', 'NATIVE', 'window', 'todayISO', 'log', 'save', section('async function reportExcel(', 'function xuatBaoCaoLo(') + '\nreturn reportExcel;')(
+    ExcelJS, E, true, { native: { saveFile: async o => { bytes = o.data; return null; } } }, () => '2026-11-24', () => {}, () => {}
+  );
+  await exportExcel(JSON.parse(JSON.stringify(report)));
+  const workbook = new ExcelJS.Workbook();
+  await workbook.xlsx.load(Buffer.from(bytes));
+  const sheet = workbook.worksheets[0];
+  let openingRow;
+  sheet.eachRow(row => { if (row.getCell(2).value === 'Số dư đầu kỳ') openingRow = row; });
+  assert.ok(openingRow);
+  assert.equal(openingRow.getCell(8).value, null);
+  assert.equal(openingRow.getCell(9).value, 50);
+});
