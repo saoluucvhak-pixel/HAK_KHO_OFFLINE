@@ -332,3 +332,98 @@ test('7. Lưu trữ, tải lại app và cấu hình đợt cũ (Persistence & A
   assert.equal(reloaded.canImportBatches['IMP-001'].template.id, 'tpl_hungthinh');
   assert.equal(reloaded.canImportBatches['IMP-001'].template.name, 'Mẫu Cân Hưng Thịnh');
 });
+
+test('8. File Excel mẫu tải về tự động đổi cấu trúc và cột theo mẫu mặc định', async () => {
+  const ExcelJS = require('exceljs');
+  const { assembleApp } = require('../scripts/build-renderer');
+  const src = assembleApp(path.join(__dirname, '../renderer-src'));
+
+  const from = src.indexOf('async function downloadPhieuCanTemplate(');
+  const to = src.indexOf('VIEWS[\'phieu-can\'] =', from);
+  const funcCode = src.slice(from, to);
+
+  let capturedFile = null;
+  const mockWindow = {
+    native: {
+      saveFile: async (opts) => {
+        capturedFile = opts;
+        return opts.defaultName;
+      },
+      reveal: () => {}
+    }
+  };
+
+  const S = {
+    canTemplates: [
+      {
+        id: 'tpl_custom_xi_mang',
+        name: 'Mẫu Xi Măng Hà Tiên',
+        sheetName: 'Phieu_Xi_Mang',
+        headerRow: 2,
+        fallbackUnit: 'tấn',
+        mapping: {
+          soPhieu: 'Mã Số Phiếu',
+          bienSo: 'Biển Kiểm Soát',
+          ngay: 'Ngày Cân Xe',
+          kl: 'Trọng Lượng Thực (tấn)',
+          donVi: 'ĐVT'
+        }
+      }
+    ],
+    canDefaultTemplate: 'tpl_custom_xi_mang'
+  };
+
+  const fn = new Function('ExcelJS', 'S', 'window', 'NATIVE', 'todayISO', 'toast', 'toastAction', 'esc',
+    funcCode + '; return downloadPhieuCanTemplate;'
+  );
+
+  const dl = fn(
+    ExcelJS,
+    S,
+    mockWindow,
+    true,
+    () => '2026-11-26',
+    () => {},
+    () => {},
+    s => s
+  );
+
+  // 1. Chạy tải file theo mẫu mặc định tpl_custom_xi_mang
+  await dl();
+  assert.ok(capturedFile);
+  assert.match(capturedFile.defaultName, /Mau_Phieu_Can_Mau_Xi_Mang_Ha_Tien_2026-11-26[.]xlsx/);
+
+  // Đọc lại workbook từ buffer đã xuất
+  const wb = new ExcelJS.Workbook();
+  await wb.xlsx.load(Buffer.from(capturedFile.data));
+
+  // Kiểm tra Sheet 1 mang tên theo mẫu
+  const ws1 = wb.getWorksheet('Phieu_Xi_Mang');
+  assert.ok(ws1, 'Sheet Phieu_Xi_Mang phải tồn tại');
+
+  // Kiểm tra dòng tiêu đề đặt đúng ở dòng 2 (headerRow = 2)
+  const headerRow = ws1.getRow(2);
+  const headerValues = [];
+  headerRow.eachCell(c => headerValues.push(c.value));
+  assert.deepEqual(headerValues, ['Mã Số Phiếu', 'Biển Kiểm Soát', 'Ngày Cân Xe', 'Trọng Lượng Thực (tấn)', 'ĐVT']);
+
+  // Kiểm tra dòng 1 là tiêu đề trên bảng
+  assert.match(String(ws1.getRow(1).getCell(1).value), /PHIẾU CÂN - MẪU XI MĂNG HÀ TIÊN/);
+
+  // Kiểm tra dòng dữ liệu 3 có đúng dữ liệu mẫu chuẩn hóa theo tấn
+  const dataRow = ws1.getRow(3);
+  assert.equal(dataRow.getCell(1).value, '00101');
+  assert.equal(dataRow.getCell(2).value, '43C-123.45');
+  assert.equal(dataRow.getCell(4).value, 23.0); // tấn
+  assert.equal(dataRow.getCell(5).value, 'tấn');
+
+  // 2. Kiểm tra khi chuyển về 'auto', file tải về quay lại mẫu chuẩn 15 cột
+  S.canDefaultTemplate = 'auto';
+  await dl();
+  assert.match(capturedFile.defaultName, /Mau_Nhap_Phieu_Can_HAK_2026-11-26[.]xlsx/);
+  const wbStd = new ExcelJS.Workbook();
+  await wbStd.xlsx.load(Buffer.from(capturedFile.data));
+  const wsStd = wbStd.getWorksheet('Mau_Nhap_Phieu_Can');
+  assert.ok(wsStd);
+  assert.equal(wsStd.getRow(1).getCell(1).value, 'Số phiếu');
+});

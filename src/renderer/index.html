@@ -6475,6 +6475,7 @@ function mauExcelPanelHtml() {
       <td>${mappedCount} trường</td>
       <td class="muted" style="font-size:12px">${esc(t.updatedAt || '—')}</td>
       <td style="white-space:nowrap;text-align:right">
+        <button class="btn sm me-btn-dl-tpl" data-id="${esc(t.id)}" title="Tải file Excel mẫu theo cấu trúc của mẫu này">📥 Tải file mẫu</button>
         ${!isDef ? `<button class="btn sm me-btn-setdef" data-id="${esc(t.id)}">Đặt mặc định</button> ` : ''}
         <button class="btn sm me-btn-edit" data-id="${esc(t.id)}">Sửa</button>
         <button class="btn sm me-btn-clone" data-id="${esc(t.id)}">Sao chép</button>
@@ -7003,6 +7004,15 @@ function mauExcelBind() {
       save();
       render();
       toast(`Đã đặt mẫu "${t.name}" làm mặc định khi nhập.`);
+    };
+  });
+
+  document.querySelectorAll('.me-btn-dl-tpl').forEach(b => {
+    b.onclick = () => {
+      const id = b.dataset.id;
+      if (typeof downloadPhieuCanTemplate === 'function') downloadPhieuCanTemplate(id);
+      else if (window.downloadPhieuCanTemplate) window.downloadPhieuCanTemplate(id);
+      else if (window.__app && window.__app.downloadPhieuCanTemplate) window.__app.downloadPhieuCanTemplate(id);
     };
   });
 
@@ -9249,13 +9259,114 @@ async function doiSoHangLoatUI(ids) {
   const inp = d.querySelector('#hl_ht'); inp.oninput = () => { d.querySelector('#hl_xem').innerHTML = xem(inp.value); }; inp.focus(); inp.select();
 }
 
-// Chức năng tải file Excel mẫu nhập liệu chuẩn (v3.2.2)
-async function downloadPhieuCanTemplate() {
+// Chức năng tải file Excel mẫu nhập liệu chuẩn (v3.2.2 & v3.2.4 tự động thích ứng theo mẫu cấu hình mặc định)
+async function downloadPhieuCanTemplate(targetTplId) {
   if (typeof ExcelJS === 'undefined') return toast('Thiếu thư viện ExcelJS xuất định dạng.');
+
+  let tpl = null;
+  const defId = targetTplId || (S.canDefaultTemplate || 'auto');
+  if (defId && defId !== 'auto') {
+    const list = Array.isArray(S.canTemplates) ? S.canTemplates : [];
+    tpl = list.find(t => t.id === defId);
+  }
+
   const wb = new ExcelJS.Workbook();
   wb.creator = 'Kho dăm keo HAK';
   wb.created = new Date();
 
+  const thinBorder = {
+    top: { style: 'thin', color: { argb: 'FFD0D7DE' } },
+    left: { style: 'thin', color: { argb: 'FFD0D7DE' } },
+    bottom: { style: 'thin', color: { argb: 'FFD0D7DE' } },
+    right: { style: 'thin', color: { argb: 'FFD0D7DE' } }
+  };
+
+  let name = `Mau_Nhap_Phieu_Can_HAK_${todayISO()}.xlsx`;
+
+  if (tpl && tpl.mapping && Object.keys(tpl.mapping).length) {
+    // Xuất file mẫu tự động thích ứng theo cấu hình mẫu tùy chỉnh đã đặt mặc định
+    const sName = (tpl.sheetName || 'Mau_Phieu_Can').replace(/[\\/?*\[\]:]/g, '_').slice(0, 31) || 'Mau_Phieu_Can';
+    const hRowIdx = Math.max(1, parseInt(tpl.headerRow, 10) || 1);
+
+    const ws1 = wb.addWorksheet(sName, {
+      views: [{ state: 'frozen', ySplit: hRowIdx, showGridLines: true }],
+      pageSetup: { paperSize: 9, orientation: 'landscape', fitToWidth: 1, fitToHeight: 0 }
+    });
+
+    if (hRowIdx > 1) {
+      const topRow = ws1.getRow(1);
+      topRow.getCell(1).value = `PHIẾU CÂN - ${tpl.name.toUpperCase()}`;
+      topRow.getCell(1).font = { name: 'Arial', size: 14, bold: true, color: { argb: 'FF1B365D' } };
+      topRow.height = 30;
+    }
+
+    const mappingEntries = Object.entries(tpl.mapping).filter(([_, h]) => !!h);
+    const cols = mappingEntries.map(([fKey, hName]) => ({
+      key: fKey,
+      header: hName,
+      width: Math.max(14, Math.min(36, hName.length * 1.5 + 4))
+    }));
+
+    const hr = ws1.getRow(hRowIdx);
+    hr.height = 28;
+    cols.forEach((c, idx) => {
+      const cell = hr.getCell(idx + 1);
+      cell.value = c.header;
+      cell.font = { name: 'Arial', size: 10, bold: true, color: { argb: 'FFFFFFFF' } };
+      cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1B365D' } };
+      cell.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
+      cell.border = thinBorder;
+      ws1.getColumn(idx + 1).width = c.width;
+    });
+
+    const isTan = /tấn|tan|\bt\b/i.test(tpl.fallbackUnit || '');
+    const sampleRows = [
+      { soPhieu: '00101', bienSo: '43C-123.45', ngay: todayISO(), gio: '07:45', ngayGio: `${todayISO()} 07:45`, can1: isTan ? 35.0 : 35000, can2: isTan ? 12.0 : 12000, kl: isTan ? 23.0 : 23000, donVi: tpl.fallbackUnit || 'kg', kho: 'Kho HAK', ghiChu: 'Dăm keo ẩm chuẩn' },
+      { soPhieu: '00102', bienSo: '92C-678.90', ngay: todayISO(), gio: '08:30', ngayGio: `${todayISO()} 08:30`, can1: isTan ? 42.0 : 42000, can2: isTan ? 15.5 : 15500, kl: isTan ? 26.5 : 26500, donVi: tpl.fallbackUnit || 'kg', kho: 'Kho HAK', ghiChu: 'Keo cành tròn' },
+      { soPhieu: '00103', bienSo: '76C-088.12', ngay: todayISO(), gio: '09:15', ngayGio: `${todayISO()} 09:15`, can1: isTan ? 38.5 : 38500, can2: isTan ? 13.0 : 13000, kl: isTan ? 25.5 : 25500, donVi: tpl.fallbackUnit || 'kg', kho: 'Kho HAK', ghiChu: 'Gỗ keo nguyên liệu' }
+    ];
+
+    sampleRows.forEach((sr, rIdx) => {
+      const row = ws1.getRow(hRowIdx + 1 + rIdx);
+      row.height = 20;
+      cols.forEach((col, cIdx) => {
+        const cell = row.getCell(cIdx + 1);
+        const val = sr[col.key] != null ? sr[col.key] : '';
+        cell.value = val;
+        cell.font = { name: 'Arial', size: 10 };
+        cell.border = thinBorder;
+        if (typeof val === 'number') {
+          cell.numFmt = isTan ? '#,##0.00' : '#,##0';
+          cell.alignment = { horizontal: 'right', vertical: 'middle' };
+        } else if (col.key === 'soPhieu' || col.key === 'bienSo' || col.key === 'ngay' || col.key === 'gio' || col.key === 'donVi') {
+          cell.alignment = { horizontal: 'center', vertical: 'middle' };
+        } else {
+          cell.alignment = { horizontal: 'left', vertical: 'middle' };
+        }
+      });
+    });
+
+    // Sheet 2: Huong_Dan
+    const ws2 = wb.addWorksheet('Huong_Dan', { views: [{ showGridLines: true }] });
+    ws2.columns = [{ width: 28 }, { width: 55 }];
+    const tRow = ws2.addRow(['CẤU HÌNH MẪU ĐƯỢC ÁP DỤNG', tpl.name]);
+    tRow.font = { bold: true };
+    ws2.addRow(['Tên mẫu cấu hình', tpl.name]);
+    ws2.addRow(['Dòng tiêu đề (Header row)', `Dòng ${hRowIdx}`]);
+    ws2.addRow(['Đơn vị dự phòng', tpl.fallbackUnit || 'kg']);
+    ws2.addRow(['Số cột ghép dữ liệu', `${cols.length} cột`]);
+    ws2.addRow([]);
+    ws2.addRow(['HƯỚNG DẪN NHẬP DỮ LIỆU', '']);
+    ws2.addRow(['1. Biển số xe (*)', 'Bắt buộc phải có (ví dụ 43C-123.45)']);
+    ws2.addRow(['2. Ngày cân (*)', 'Bắt buộc, định dạng YYYY-MM-DD hoặc DD/MM/YYYY']);
+    ws2.addRow(['3. Khối lượng hàng (*)', 'Nhập cột KL hàng hoặc cả 2 cột Cân 1 và Cân 2']);
+    ws2.addRow(['4. Số phiếu', 'Bảo toàn số 0 đầu mã phiếu (ví dụ: 00101)']);
+    ws2.addRow(['5. Up file vào ứng dụng', 'Điền dữ liệu xong, vào màn hình "Phiếu cân" bấm "Nhập phiếu cân" và chọn file này để ứng dụng tự động nhận diện và nhập kho.']);
+
+    const noAccent = (tpl.name || 'Mau_Can').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D');
+    const safeName = noAccent.replace(/[^\w\d\-_]+/g, '_').replace(/^_+|_+$/g, '');
+    name = `Mau_Phieu_Can_${safeName}_${todayISO()}.xlsx`;
+  } else {
   // Sheet 1: Mau_Nhap_Phieu_Can
   const ws1 = wb.addWorksheet('Mau_Nhap_Phieu_Can', {
     views: [{ state: 'frozen', ySplit: 1, showGridLines: true }],
@@ -9425,9 +9536,9 @@ async function downloadPhieuCanTemplate() {
   itemLine('Kiểm tra trùng nâng cao', 'Cảnh báo khi 2 phiếu cân trùng: Biển số xe + Trọng lượng lệch ±20kg + Thời gian cách nhau ≤ 30 phút.');
   itemLine('Khóa gửi đúp (Anti-double click)', 'Tự động khóa nút thao tác (Disable button + Hiệu ứng Loading) khi bấm Lưu/Nhập, chống nhân đôi.');
   itemLine('Phím tắt Ctrl+Shift+T', 'Bấm tổ hợp Ctrl+Shift+T ở bất kỳ màn hình nào để tải nhanh file mẫu Excel chuẩn này.');
+  } // đóng nhánh else (mẫu mặc định 15 cột)
 
   const buf = await wb.xlsx.writeBuffer();
-  const name = `Mau_Nhap_Phieu_Can_HAK_${todayISO()}.xlsx`;
   if (NATIVE) {
     const p = await window.native.saveFile({ defaultName: name, data: new Uint8Array(buf), kind: 'xlsx' });
     if (p) toastAction('Đã lưu ' + p.split(/[\\/]/).pop(), 'Mở thư mục', () => window.native.reveal(p));

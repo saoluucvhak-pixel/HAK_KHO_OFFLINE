@@ -77,6 +77,7 @@ function mauExcelPanelHtml() {
       <td>${mappedCount} trường</td>
       <td class="muted" style="font-size:12px">${esc(t.updatedAt || '—')}</td>
       <td style="white-space:nowrap;text-align:right">
+        <button class="btn sm me-btn-dl-tpl" data-id="${esc(t.id)}" title="Tải file Excel mẫu theo cấu trúc của mẫu này">📥 Tải file mẫu</button>
         ${!isDef ? `<button class="btn sm me-btn-setdef" data-id="${esc(t.id)}">Đặt mặc định</button> ` : ''}
         <button class="btn sm me-btn-edit" data-id="${esc(t.id)}">Sửa</button>
         <button class="btn sm me-btn-clone" data-id="${esc(t.id)}">Sao chép</button>
@@ -605,6 +606,15 @@ function mauExcelBind() {
       save();
       render();
       toast(`Đã đặt mẫu "${t.name}" làm mặc định khi nhập.`);
+    };
+  });
+
+  document.querySelectorAll('.me-btn-dl-tpl').forEach(b => {
+    b.onclick = () => {
+      const id = b.dataset.id;
+      if (typeof downloadPhieuCanTemplate === 'function') downloadPhieuCanTemplate(id);
+      else if (window.downloadPhieuCanTemplate) window.downloadPhieuCanTemplate(id);
+      else if (window.__app && window.__app.downloadPhieuCanTemplate) window.__app.downloadPhieuCanTemplate(id);
     };
   });
 
