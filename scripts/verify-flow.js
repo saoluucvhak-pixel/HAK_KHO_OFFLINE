@@ -17,10 +17,9 @@ let rawHtml = fs.readFileSync(HTML_FILE, 'utf8');
 function buildHtmlForView(view) {
   let customStyle = '';
   if (view === 'ghep-cot') {
-    // Ẩn panel danh sách trên để Bước 2 (Ghép cột) hiện ngay đầu màn hình
+    // Hiện trọn vẹn cả Bước 1 (Chọn file mẫu) và Bước 2 (Ghép cột từ file mẫu)
     customStyle = `<style>
       .panel:first-of-type { display: none !important; }
-      #me_editor_panel .pad > div:nth-of-type(1) { display: none !important; }
       #me_editor_panel .pad > div:nth-of-type(3) { display: none !important; }
       #me_editor_panel .pad > div:nth-of-type(4) { display: none !important; }
     </style>`;
@@ -126,7 +125,7 @@ for (const t of targets) {
     '--headless',
     '--disable-gpu',
     '--allow-file-access-from-files',
-    '--window-size=1280,950',
+    '--window-size=1280,1250',
     `--screenshot=${artPath}`,
     fileUrl
   ];
