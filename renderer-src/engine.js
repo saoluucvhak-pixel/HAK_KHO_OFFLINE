@@ -1118,7 +1118,10 @@
         let why = null;
         if (isBoCan(t.bienSo, t.ghiChu, t.kieuCan)) why = 'Bỏ cân';
         else if (!t.soPhieu) why = 'Thiếu số phiếu';
-        else if (!(kl > 0)) why = 'KL hàng bằng 0 hoặc trống';
+        else if ((t.can1 != null && t.can2 == null) || (t.can1 == null && t.can2 != null) || !(kl > 0)) {
+          if (t.can1 != null && t.can2 == null) why = 'Xe dở dang (chờ cân lần 2)';
+          else why = 'KL hàng bằng 0 hoặc trống';
+        }
         else if (!t.ngay1 && !t.ngay2) why = 'Không đọc được ngày cân';
         if (why) { skipped.push(Object.assign(t, { why })); continue; }
         t.nhom = t.kieuCan || t.loaiHang || '(không ghi kiểu cân)';
@@ -1555,7 +1558,10 @@
       if (isBoCan(bienSo, ghiChu, kieuCan)) why = 'Bỏ cân';
       else if (!bienSo) why = 'Thiếu biển số';
       else if (!t.ngay) why = 'Không đọc được ngày cân';
-      else if (!(kl > 0)) why = 'KL hàng bằng 0 hoặc trống';
+      else if ((can1 != null && can2 == null) || (can1 == null && can2 != null) || !(kl > 0)) {
+        if (can1 != null && can2 == null) why = 'Xe dở dang (chờ cân lần 2)';
+        else why = 'KL hàng bằng 0 hoặc trống';
+      }
 
       if (why) {
         skipped.push(Object.assign(t, { why }));
@@ -1647,6 +1653,45 @@
     });
 
     return iss;
+  }
+
+  // Tara Check: So sánh bì xe (tự trọng) so với lịch sử các lần cân của cùng xe
+  function kiemTraLechBi(bienSo, can1, can2, canXeLichSu, nguongKg = 2000) {
+    if (!bienSo || !Array.isArray(canXeLichSu) || !canXeLichSu.length) return null;
+    const normBs = s => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+    const targetBs = normBs(bienSo);
+    if (!targetBs) return null;
+
+    // Xác định bì của lần cân này: thông thường bì là min(can1, can2) nếu cả hai đều > 0
+    let biHienTai = null;
+    if (can1 != null && can2 != null && can1 > 0 && can2 > 0) {
+      biHienTai = Math.min(can1, can2);
+    }
+    if (biHienTai == null || biHienTai <= 0) return null;
+
+    // Tìm lịch sử bì của xe này
+    const bis = [];
+    for (const t of canXeLichSu) {
+      if (normBs(t.bienSo) !== targetBs) continue;
+      if (t.can1 != null && t.can2 != null && t.can1 > 0 && t.can2 > 0) {
+        bis.push(Math.min(t.can1, t.can2));
+      }
+    }
+    if (!bis.length) return null;
+
+    const tbBi = Math.round(bis.reduce((a, b) => a + b, 0) / bis.length);
+    const lechKg = biHienTai - tbBi;
+    if (Math.abs(lechKg) >= nguongKg) {
+      return {
+        lech: true,
+        biHienTai,
+        tbBi,
+        lechKg,
+        soLan: bis.length,
+        msg: `Bì ${fmt(biHienTai, 0)} kg lệch ${lechKg > 0 ? '+' : ''}${fmt(lechKg, 0)} kg so với TB lịch sử (${fmt(tbBi, 0)} kg qua ${bis.length} lần cân)`
+      };
+    }
+    return null;
   }
 
   // Ghi phiếu cân vào kho: gom theo ngày + loại + kho + hình thức + đợt thành phiếu kho
@@ -2247,7 +2292,7 @@
     return [...g.values()].sort((a, b) => b.ngay.localeCompare(a.ngay) || b.ma.localeCompare(a.ma));
   }
 
-  const api = { gbcVenhWeb, dcamTrungChenh, dcamDoiChieuChenh, HE_THONG_NGUON, HE_THONG_HT, laHeThong, dcamTonLo, dcamKiemLuuTru, dcamMaMoi, dcamDoiSoatCap, dcamChanKhoa, dcamGhiAnToan, dcamHuyAnToan, xuatVuotCongDon, cungLuotCan, dcamTan, dcamKg, dcamMa, dcamIdN, dcamIdG, dcamIsVe, dcamCacVe, dcamTon, dcamKiemTra, dcamDaXuLy, dcamDungVe, dcamGhi, dcamHuy, dcamToanVen, dcamDanhSach, DCAM_HT, xuatBan, tauOf, parseChungThu, matchDoiTac, doiSoatLo, chotKhoLech, pairIndex, doiChieuCap, goiYGhepCap, xuLyChenhLechCap, soSanhDoiTac, r2, r6, toNum, toISO, kyOf, fmt, DEFAULT_CFG, calc, thMap, effBdmt, isActive, thNxt, sumRows, pivot, bckk, nxtHT, runningBalance, validate, pairInternal, diff, parseWorkbook, toSheetsAOA, srcRow, resolve, canDoiXuatBan, canDoiTrungChuyen, capTrungChuyen, HINH_THUC, tonKho, dinhMucVanChuyen, parseCanWorkbook, canIssues, applyCanImport, recalcFromCan, guessTram, keHoachDoiSoHauTo, chiMucSoGoc, daNhapDuoiSoKhac, canXeChuaCo, goiYSoPhieuCan, doiSoPhieuCan, doiSoPhieuHauTo, amSauNgay, ssnGiaTri, ssnGom, ssnTinh, ssnTomTat, ssnThamKhao, SSN_TOMTAT, SSN_MUA, CANONICAL_CAN_FIELDS, inspectCanWorkbookStructure, suggestCanMapping, parseCanWithTemplate };
+  const api = { gbcVenhWeb, dcamTrungChenh, dcamDoiChieuChenh, HE_THONG_NGUON, HE_THONG_HT, laHeThong, dcamTonLo, dcamKiemLuuTru, dcamMaMoi, dcamDoiSoatCap, dcamChanKhoa, dcamGhiAnToan, dcamHuyAnToan, xuatVuotCongDon, cungLuotCan, dcamTan, dcamKg, dcamMa, dcamIdN, dcamIdG, dcamIsVe, dcamCacVe, dcamTon, dcamKiemTra, dcamDaXuLy, dcamDungVe, dcamGhi, dcamHuy, dcamToanVen, dcamDanhSach, DCAM_HT, xuatBan, tauOf, parseChungThu, matchDoiTac, doiSoatLo, chotKhoLech, pairIndex, doiChieuCap, goiYGhepCap, xuLyChenhLechCap, soSanhDoiTac, r2, r6, toNum, toISO, kyOf, fmt, DEFAULT_CFG, calc, thMap, effBdmt, isActive, thNxt, sumRows, pivot, bckk, nxtHT, runningBalance, validate, pairInternal, diff, parseWorkbook, toSheetsAOA, srcRow, resolve, canDoiXuatBan, canDoiTrungChuyen, capTrungChuyen, HINH_THUC, tonKho, dinhMucVanChuyen, parseCanWorkbook, canIssues, kiemTraLechBi, applyCanImport, recalcFromCan, guessTram, keHoachDoiSoHauTo, chiMucSoGoc, daNhapDuoiSoKhac, canXeChuaCo, goiYSoPhieuCan, doiSoPhieuCan, doiSoPhieuHauTo, amSauNgay, ssnGiaTri, ssnGom, ssnTinh, ssnTomTat, ssnThamKhao, SSN_TOMTAT, SSN_MUA, CANONICAL_CAN_FIELDS, inspectCanWorkbookStructure, suggestCanMapping, parseCanWithTemplate };
   // Định mức hao hụt vận chuyển: mỗi lần bốc xếp (chở rời kho) hao cfg.haoHutVanChuyen (% BDMT), tính trên BDMT phiếu.
   // Áp dụng cho phiếu xuất TC (trung chuyển), TTXB (trung chuyển xuất bán) và phiếu xuất cho mượn (MUON_*).
   const VC_HINH_THUC = ['TC', 'TTXB', 'MUON_DN', 'MUON_QS', 'MUON_QC', 'MUON_DH'];

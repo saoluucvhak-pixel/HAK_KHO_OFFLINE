@@ -449,3 +449,60 @@ test('Sổ mượn/trả đặt số dư đầu kỳ đúng cột trong mô hìn
   assert.equal(openingRow.getCell(8).value, null);
   assert.equal(openingRow.getCell(9).value, 50);
 });
+
+test('v3.2.6 nghiệm thu tính năng mới: Web App Code copy, xe dở dang, Tara Check bì lệch và liên kết trung chuyển', async () => {
+  // 1. Kiểm tra tích hợp Web App Source trong view Cài đặt
+  assert.match(src, /gbc_cp_cgs/);
+  assert.match(src, /gbc_cp_html/);
+  assert.match(src, /WEBAPP_SOURCE\.getCodeGs/);
+  assert.match(src, /WEBAPP_SOURCE\.getIndexHtml/);
+
+  // 2. Kiểm tra Tara Check (kiemTraLechBi)
+  assert.equal(typeof E.kiemTraLechBi, 'function');
+  const lichSuCanXe = [
+    { bienSo: '43C-12345', can1: 25000, can2: 10000, kl: 15000 },
+    { bienSo: '43C-12345', can1: 26000, can2: 10200, kl: 15800 },
+    { bienSo: '43C-12345', can1: 24500, can2: 9800, kl: 14700 }
+  ];
+  // Bì lịch sử TB ~ 10.000 kg. Nếu lần này bì 13.000 kg (lệch +3.000 kg >= ngưỡng 2.000 kg) -> Cảnh báo
+  const checkLech = E.kiemTraLechBi('43C-12345', 28000, 13000, lichSuCanXe, 2000);
+  assert.ok(checkLech);
+  assert.equal(checkLech.lech, true);
+  assert.equal(checkLech.tbBi, 10000);
+  assert.equal(checkLech.lechKg, 3000);
+
+  // Không lệch nếu trong ngưỡng
+  const checkBinhThuong = E.kiemTraLechBi('43C-12345', 25500, 10500, lichSuCanXe, 2000);
+  assert.equal(checkBinhThuong, null);
+
+  // 3. Kiểm tra xe dở dang (chờ cân lần 2) trong parser
+  const mockRows = [
+    ['Số phiếu', 'Biển số', 'Ngày cân 1', 'Cân lần 1', 'Cân lần 2', 'KL hàng'],
+    ['P01', '43C-99999', '2026-11-25', '25000', null, null] // xe mới vào bãi, chưa cân lần 2
+  ];
+  let XLSX;
+  try {
+    XLSX = require('xlsx');
+  } catch (e) {
+    const fs = require('fs');
+    const html = fs.readFileSync(path.join(__dirname, '../src/renderer/index.html'), 'utf8');
+    const m = html.match(/<script>(\/\*! xlsx\.js[\s\S]*?)<\/script>\s*<script>/);
+    const sandbox = { window: {}, self: {}, global: {}, console };
+    sandbox.global = sandbox;
+    new Function('window', 'self', 'global', m[1])(sandbox.window, sandbox.self, sandbox.global);
+    XLSX = sandbox.XLSX || sandbox.window.XLSX;
+  }
+  const ws = XLSX.utils.aoa_to_sheet(mockRows);
+  const wb = { SheetNames: ['Sheet1'], Sheets: { Sheet1: ws } };
+  const parsed = E.parseCanWorkbook(wb, XLSX, 'TestXeDoDang.xlsx');
+  assert.ok(parsed.ok);
+  assert.equal(parsed.rows.length, 0); // không ghi kho
+  assert.equal(parsed.skipped.length, 1);
+  assert.match(parsed.skipped[0].why, /Xe dở dang \(chờ cân lần 2\)/);
+
+  // 4. Kiểm tra khóa liên kết 2 vế trung chuyển XK <-> TT
+  assert.match(src, /Tự động đồng bộ vế trung chuyển đối ứng/);
+  assert.match(src, /tcPair\.ngay = old\.ngay/);
+  assert.match(src, /tcPair\.dot = old\.dot/);
+  assert.match(src, /tcPair\.doKho = old\.doKho/);
+});

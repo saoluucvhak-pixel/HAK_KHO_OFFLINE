@@ -721,7 +721,9 @@ async function handleCanImport(files, opts = {}) {
   const dates = all.map(t => t.ngay1 || t.ngay2).filter(Boolean).sort();
   const lastDot = L.dot.slice().sort().pop() || '';
   const guess = (nhom, tram) => {
-    if (S.canMap[nhom]) return Object.assign({}, S.canMap[nhom]);
+    const kPair = tram ? (tram + '|' + nhom) : '';
+    if (kPair && S.canMap && S.canMap[kPair]) return Object.assign({}, S.canMap[kPair]);
+    if (S.canMap && S.canMap[nhom]) return Object.assign({}, S.canMap[nhom]);
     const n = nhom.toLowerCase();
     const k0 = tramKho(tram) || (S.danhMuc.kho.some(k => k.ma === tram) ? tram : '');
     if (n.includes('xuất bán') || n.includes('ttxb')) return { loai: 'CHUYEN', hinhThuc: 'TTXB', kho: k0 || cfg().khoNhaMay, khoDen: cfg().khoTrungChuyen, dot: lastDot };
@@ -737,11 +739,28 @@ async function handleCanImport(files, opts = {}) {
     <td style="white-space:nowrap"><select class="m_kho" style="max-width:190px">${khoOptions(m.kho, { blank: '— Kho —' })}</select><span class="m_den" ${m.loai === 'CHUYEN' ? '' : 'hidden'}> → <select class="m_khoDen" style="max-width:190px">${khoOptions(m.khoDen, { blank: '— Kho đến —' })}</select></span></td>
     <td><input class="m_dot" list="w_dot" size="7" value="${esc(m.dot)}"></td>
     <td><input class="m_dk" type="text" inputmode="decimal" autocomplete="off" step="0.0001" style="width:90px" value="${m.doKho ?? ''}" placeholder="tự tính"></td></tr>`; }).join('');
-  const body = `${info.join('')}
+  // Tự động kiểm tra độ lệch bì (Tara Check) và xe dở dang cho các dòng nạp
+  const lechBiList = [];
+  all.forEach(row => {
+    const lb = E.kiemTraLechBi ? E.kiemTraLechBi(row.bienSo, row.can1, row.can2, S.canXe) : null;
+    if (lb) {
+      row.canhBaoBi = lb;
+      lechBiList.push({ soPhieu: row.soPhieu, bienSo: row.bienSo, msg: lb.msg });
+    }
+  });
+
+  const xeChoCan2 = skipped.filter(s => s.why && s.why.includes('chờ cân lần 2'));
+  const preCheckHtml = `
+    ${xeChoCan2.length ? `<div class="msg warn"><b>Phát hiện ${xeChoCan2.length} xe dở dang đang trong bãi (chưa cân lần 2):</b> ${xeChoCan2.slice(0, 5).map(x => `Xe <b>${esc(x.bienSo)}</b> (Phiếu ${esc(x.soPhieu || '—')}, Cân 1: ${E.fmt(x.can1, 0)} kg)`).join(' · ')}${xeChoCan2.length > 5 ? '…' : ''} → Các xe này được tự động giữ lại danh sách chờ, không ghi vào sổ kho cho đến khi cân lần 2 hoàn tất.</div>` : ''}
+    ${lechBiList.length ? `<div class="msg warn"><b>⚠️ Cảnh báo tự trọng bì xe bất thường (${lechBiList.length} xe):</b><ul style="margin:4px 0 0 16px">${lechBiList.slice(0, 5).map(x => `<li>Phiếu <b>${esc(x.soPhieu)}</b> (Xe <b>${esc(x.bienSo)}</b>): ${esc(x.msg)}</li>`).join('')}${lechBiList.length > 5 ? `<li>…và ${lechBiList.length - 5} xe khác</li>` : ''}</ul></div>` : ''}
+  `;
+
+  const body = `${info.join('')}${preCheckHtml}
   <p class="muted">Ngày cân từ ${dates[0] || '—'} đến ${dates[dates.length - 1] || '—'}. ${skipped.length ? `Đã bỏ ${skipped.length} dòng: ${[...new Set(skipped.map(s => s.why))].join(', ')}.` : ''}</p>
   <div class="form"><label for="w_tram">Trạm cân</label><div><select id="w_tram">${tramOptions(tramGuess, { blank: '— Chọn trạm cân —' })}</select> <button class="btn sm" type="button" id="w_tadd">+ Trạm mới</button> <span class="muted">dùng để nhận ra phiếu đã nhập (trạm + số phiếu)</span>
       <div id="w_tnew" hidden style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap;align-items:center"><input id="w_tma" placeholder="Mã trạm (VD QS)" style="width:130px"><input id="w_tten" placeholder="Tên trạm" style="width:200px"><select id="w_tkho">${khoOptions('', { blank: '— Kho gắn với trạm —' })}</select><button class="btn sm pri" type="button" id="w_tok">Thêm trạm</button></div></div>
-  <label>Ngày ghi sổ theo</label><div><label><input type="radio" name="w_basis" value="1" checked> Ngày cân lần 1</label> &nbsp; <label><input type="radio" name="w_basis" value="2"> Ngày cân lần 2</label> &nbsp; <label><input type="radio" name="w_basis" value="fx"> Ngày tự chọn: <input type="date" id="w_ngayBasis" value="${todayISO()}"></label></div></div>
+  <label>Ngày ghi sổ theo</label><div><label><input type="radio" name="w_basis" value="1" checked> Ngày cân lần 1</label> &nbsp; <label><input type="radio" name="w_basis" value="2"> Ngày cân lần 2</label> &nbsp; <label><input type="radio" name="w_basis" value="fx"> Ngày tự chọn: <input type="date" id="w_ngayBasis" value="${todayISO()}"></label></div>
+  <label for="w_fast">Nhập 1 chạm (Fast-Track)</label><div><label><input type="checkbox" id="w_fast" ${S.cfg && S.cfg.fastTrackImport ? 'checked' : ''}> Ghi nhớ quy tắc trạm + kiểu cân, tự động ghi sổ nhanh khi không có trùng lặp</label></div></div>
   <h3 style="font:600 14.5px var(--f-num);margin:14px 0 6px">Ghi từng kiểu cân vào kho như thế nào</h3>
   <div style="overflow:auto"><table class="g compact" id="w_map"><thead><tr><th>Kiểu cân</th><th>Ghi vào</th><th>Hình thức</th><th>Kho</th><th>Đợt</th><th>Độ khô</th></tr></thead><tbody>${rowsHtml(tramGuess)}</tbody></table></div>
   <p class="muted" style="font-size:12.5px">Phiếu cân cùng ngày, cùng kiểu cân được gom thành một phiếu kho (MT = tổng KL / 1000). Độ khô theo cách tính của từng kho trong danh mục: kho <b>bình quân thời điểm</b> tự tính phiếu xuất, phiếu nhập trung chuyển lấy theo phiếu xuất; kho <b>thực tế</b> để trống rồi ghi độ khô đo tại kho. Phiếu nhập khác để trống thì nhập sau bằng "Gán độ khô". Lựa chọn được nhớ cho lần nhập sau.</p>
@@ -826,7 +845,16 @@ async function handleCanImport(files, opts = {}) {
       }
       if (replaced) log('THAY_PHIEU_CAN', null, `Thay ${replaced} phiếu cân trùng số: ${(r.replacedSlips || []).slice(0, 20).map(o => o.soPhieu).join(', ')}`);
       if (doiSo.length) log('DOI_SO_PHIEU_CAN', null, `Nhập ${doiSo.length} phiếu cân trùng số bằng cách thêm hậu tố "${dec.hauTo}": ${doiSo.slice(0, 20).map(x => x.cu + ' → ' + x.moi).join(', ')}`);
-      Object.entries(map).forEach(([k, m]) => { S.canMap[k] = Object.assign({}, m); delete S.canMap[k].doKho; });
+      Object.entries(map).forEach(([k, m]) => {
+        S.canMap[k] = Object.assign({}, m);
+        delete S.canMap[k].doKho;
+        if (tram) {
+          S.canMap[tram + '|' + k] = Object.assign({}, m);
+          delete S.canMap[tram + '|' + k].doKho;
+        }
+      });
+      const fastChecked = d && d.querySelector ? !!d.querySelector('#w_fast')?.checked : (S.cfg && S.cfg.fastTrackImport);
+      S.cfg = Object.assign({}, S.cfg, { fastTrackImport: fastChecked });
       if (!S.canImportBatches) S.canImportBatches = {};
       S.canImportBatches[batchImportId] = {
         importId: batchImportId,

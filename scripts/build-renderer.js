@@ -45,5 +45,6 @@ put('/*__HUONGDAN__*/', HD); put('/*__EXCELJS__*/', exceljs); put('/*__XLSX__*/'
 put('/*__SMARTFILTER__*/', rd(path.join(R, 'smart-filter.js'))); put('/*__ENGINE__*/', rd(path.join(R, 'engine.js'))); put('/*__SYNC__*/', rd(path.join(R, 'sync.js'))); put('/*__SAOLUU__*/', rd(path.join(R, 'saoluu-kiem.js'))); const appSrc = assembleApp(R);
 put('/*__APP__*/', appSrc);
 fs.mkdirSync(path.join(ROOT, 'src', 'renderer'), { recursive: true });
+try { require('./make-webapp-assets'); } catch (e) { /* bỏ qua nếu không có make-webapp-assets */ }
 fs.writeFileSync(path.join(ROOT, 'src', 'renderer', 'index.html'), html.replace(/\r\n/g, '\n'));
 console.log('Đã tạo src/renderer/index.html (' + (html.length / 1e6).toFixed(2) + ' MB)');

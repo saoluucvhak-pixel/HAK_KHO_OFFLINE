@@ -75,6 +75,7 @@ VIEWS['nhat-ky'] = {
 
 /*__MODULE:bao-cao-in__*/
 
+/*__MODULE:webapp-source__*/
 /*__MODULE:gui-bao-cao__*/
 /*__MODULE:nghiem-thu__*/
 

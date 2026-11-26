@@ -758,6 +758,31 @@ function editPhieu(id, loaiNew, tpl, preset) {
       const before = JSON.parse(JSON.stringify(old)); Object.assign(old, q); bump(old);
       log('SUA', old.id, changedText(before, old), { before });
       if (!['CDXB', 'DGL'].includes(old.nguon) && old.nguon !== 'CAN' && old.pairId) { const pr = S.phieu.find(x => x.id === old.pairId && !x.deleted); if (pr && !daKhoa(pr.ngay) && !loDong(pr.dot)) { let ch = false; if (Math.abs((pr.mt || 0) - (before.mt || 0)) < 1e-9 && pr.mt !== old.mt) { pr.mt = old.mt; if (pr.doKho != null && !pr.bdmtTay) pr.bdmt = pr.mt * pr.doKho; ch = true; } if (pr.ngay === before.ngay && pr.ngay !== old.ngay) { pr.ngay = old.ngay; pr.ky = old.ky; ch = true; } if (pr.dot === before.dot && pr.dot !== old.dot) { pr.dot = old.dot; ch = true; } if (ch) { bump(pr); log('SUA', pr.id, 'Đồng bộ theo phiếu đi cặp'); } } }
+      // Đồng bộ 2 vế trung chuyển (XK <-> TT): Ngày, Đợt, Độ khô
+      const tcPair = pairOf(old);
+      if (tcPair && !tcPair.deleted && !daKhoa(tcPair.ngay) && !loDong(tcPair.dot)) {
+        let tcChanged = false;
+        if (before.ngay !== old.ngay && tcPair.ngay === before.ngay) {
+          tcPair.ngay = old.ngay;
+          tcPair.ky = old.ky;
+          tcChanged = true;
+        }
+        if (before.dot !== old.dot && tcPair.dot === before.dot) {
+          tcPair.dot = old.dot;
+          tcChanged = true;
+        }
+        if (before.doKho !== old.doKho && !tcPair.bdmtTay) {
+          tcPair.doKho = old.doKho;
+          if (tcPair.mt != null && tcPair.doKho != null) {
+            tcPair.bdmt = tcPair.mt * tcPair.doKho;
+          }
+          tcChanged = true;
+        }
+        if (tcChanged) {
+          bump(tcPair);
+          log('SUA', tcPair.id, `Tự động đồng bộ vế trung chuyển đối ứng (${LOAI[tcPair.loai]} ${tcPair.kho})`);
+        }
+      }
       if (['CDXB', 'DGL'].includes(old.nguon) && old.pairId) { const pr = S.phieu.find(x => x.id === old.pairId && !x.deleted); if (pr) { Object.assign(pr, { ngay: old.ngay, ky: old.ky, dot: old.dot, ghiChu: old.ghiChu }); bump(pr); } }
       if (before.doKho !== old.doKho && old.doKhoTheo === 'TAY') { const pq = syncPairDoKho(old, before.doKho); if (pq) toast(`Đã cập nhật độ khô cho phiếu đi cặp (${LOAI[pq.loai]} ${pq.kho}).`); }
       if (old.loai === 'XK' && before.mt !== old.mt) { const pn = S.phieu.find(x => x.pairId === old.id && !x.deleted && x.nguon !== 'CAN'); if (pn) { const b2 = JSON.parse(JSON.stringify(pn)); pn.mt = old.mt; if (pn.doKhoTheo === 'TAY' && pn.doKho != null) pn.bdmt = pn.mt * pn.doKho; bump(pn); log('SUA', pn.id, `MT theo phiếu xuất đối ứng: ${b2.mt} → ${pn.mt}`, { before: b2 }); } }
@@ -842,11 +867,20 @@ function canListHtml(p) {
   <table class="g"><thead><tr><th>Số phiếu</th><th>Giờ cân</th><th>Biển số</th><th class="num">KL hàng (kg)</th></tr></thead><tbody>
   ${ts.map(t => `<tr><td>${esc(t.soPhieu)}</td><td>${esc(t.gio1)}–${esc(t.gio2)}</td><td>${esc(t.bienSo)}</td><td class="num">${E.fmt(t.kl, 0)}</td></tr>`).join('')}</tbody></table></details>`;
 }
-// Phiếu trung chuyển tạo từ cùng một nhóm phiếu cân: xuất kho đi ↔ nhập kho đến
+// Phiếu trung chuyển tạo từ cùng một nhóm phiếu cân hoặc ghép cặp: xuất kho đi ↔ nhập kho đến
 function pairOf(p) {
-  if (p.nguon !== 'CAN' || !p.canIds || !p.canIds.length) return null;
-  const key = p.canIds.slice().sort().join(',');
-  return S.phieu.find(q => q !== p && q.id !== p.id && !q.deleted && q.nguon === 'CAN' && q.loai !== p.loai && q.canIds && q.canIds.slice().sort().join(',') === key) || null;
+  if (!p) return null;
+  if (p.pairId) {
+    const pr = S.phieu.find(q => q.id === p.pairId && !q.deleted);
+    if (pr) return pr;
+  }
+  const rev = S.phieu.find(q => q.pairId === p.id && !q.deleted);
+  if (rev) return rev;
+  if (p.nguon === 'CAN' && p.canIds && p.canIds.length) {
+    const key = p.canIds.slice().sort().join(',');
+    return S.phieu.find(q => q !== p && q.id !== p.id && !q.deleted && q.nguon === 'CAN' && q.loai !== p.loai && q.canIds && q.canIds.slice().sort().join(',') === key) || null;
+  }
+  return null;
 }
 function syncPairDoKho(p, oldDk) {
   const q = pairOf(p); if (!q || q.bdmtTay) return null;

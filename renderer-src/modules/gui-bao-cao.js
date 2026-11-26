@@ -123,7 +123,31 @@ function gbcCaiDatHtml() {
         ${(S.danhMuc.kho || []).map(k => `<label>Kho ${esc(k.ma)}</label><select data-gbk="${esc(k.ma)}">${GBC_COT.map(([c, t]) => `<option value="${c}" ${cf.map[k.ma] === c ? 'selected' : ''}>${t}</option>`).join('')}</select>`).join('')}
         <label for="gb_cx">Web App đã vá làm tròn</label><div><label><input type="checkbox" id="gb_cx" ${cf.webChinhXac ? 'checked' : ''}> Web App nhận trực tiếp BDMT thực tế và độ ẩm đủ độ chính xác (mặc định bật khớp 100%; tắt nếu Web App chưa nâng cấp để theo dõi cảnh báo vênh)</label></div>
         <div class="full"><button class="btn sm" id="gb_luu">Lưu cài đặt</button></div>
-      </div></details></div>`;
+      </div></details></div>
+      <div class="panel" style="margin-top:16px"><header><h2>Mã nguồn Web App đồng bộ (Apps Script)</h2><span class="hint">Bản chuẩn chính thức từ saoluucvhak-pixel/TH_NHAPKHO_HAK (nhánh main)</span></header>
+        <div class="pad">
+          <p class="muted" style="margin-bottom:12px">Để đồng bộ báo cáo chuẩn xác từng kg khô giữa phần mềm kho và Web App Google Sheet, bạn chỉ cần mở dự án <b>Google Apps Script</b> của Web App, sao chép mã nguồn bên dưới và dán đè vào 2 tệp tương ứng:</p>
+          <div style="display:flex;gap:10px;margin-bottom:12px;flex-wrap:wrap">
+            <button class="btn sm pri" id="gbc_cp_cgs" type="button">📋 Sao chép Code.gs (Apps Script)</button>
+            <button class="btn sm pri" id="gbc_cp_html" type="button">📋 Sao chép Index.html (Giao diện Web App)</button>
+            <button class="btn sm" id="gbc_view_cgs" type="button">👁 Xem trước Code.gs</button>
+            <button class="btn sm" id="gbc_view_html" type="button">👁 Xem trước Index.html</button>
+          </div>
+          <div class="msg ok" style="font-size:13px;line-height:1.6">
+            <b>3 bước triển khai nhanh:</b><br>
+            1. Mở dự án Google Apps Script của Web App: dán mã <b>Code.gs</b> vào tệp <code>Code.gs</code> và dán mã <b>Index.html</b> vào tệp <code>Index.html</code>.<br>
+            2. Bấm nút <b>Triển khai</b> → <b>Quản lý triển khai</b> → bấm biểu tượng cây bút (Chỉnh sửa) → chọn <b>Phiên bản mới</b> → <b>Triển khai</b>.<br>
+            3. Sao chép URL kết thúc bằng <code>/exec</code> dán vào ô <b>Địa chỉ Web App</b> ở trên và bấm <b>Lưu cài đặt</b>.
+          </div>
+          <div id="gbc_code_box" hidden style="margin-top:12px">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+              <b id="gbc_code_title">Xem mã</b>
+              <button class="btn sm" type="button" id="gbc_code_close">Đóng khung xem</button>
+            </div>
+            <textarea id="gbc_code_txt" readonly style="width:100%;height:320px;font-family:monospace;font-size:12px;background:var(--bg-box);color:var(--text);border:1px solid var(--border);border-radius:4px;padding:8px"></textarea>
+          </div>
+        </div>
+      </div>`;
 }
 function gbcCaiDatBind() {
   if (!$('#gb_luu')) return;
@@ -136,6 +160,101 @@ function gbcCaiDatBind() {
       log('CAI_DAT', null, 'Cài đặt gửi báo cáo tồn ngày: ' + $('#gb_dv').value);
       save(); render(); toast(dupe.length ? 'Đã lưu. Lưu ý: nhiều kho cùng gửi vào một cột – số sẽ được cộng dồn.' : 'Đã lưu cài đặt gửi báo cáo.');
     };
+
+    const copyText = async (text, name) => {
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(text);
+        } else {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          document.body.removeChild(ta);
+        }
+        toast(`Đã sao chép toàn bộ mã ${name} vào bộ nhớ tạm!`);
+      } catch (e) {
+        toast(`Lỗi sao chép ${name}: ` + (e.message || e));
+      }
+    };
+
+    const cpCgs = $('#gbc_cp_cgs');
+    if (cpCgs) {
+      cpCgs.onclick = async () => {
+        if (typeof WEBAPP_SOURCE === 'undefined') return toast('Chưa nạp bộ nguồn Web App.');
+        cpCgs.disabled = true;
+        try {
+          const src = await WEBAPP_SOURCE.getCodeGs();
+          await copyText(src, 'Code.gs');
+        } catch (e) {
+          toast('Lỗi giải nén Code.gs: ' + (e.message || e));
+        } finally {
+          cpCgs.disabled = false;
+        }
+      };
+    }
+
+    const cpHtml = $('#gbc_cp_html');
+    if (cpHtml) {
+      cpHtml.onclick = async () => {
+        if (typeof WEBAPP_SOURCE === 'undefined') return toast('Chưa nạp bộ nguồn Web App.');
+        cpHtml.disabled = true;
+        try {
+          const src = await WEBAPP_SOURCE.getIndexHtml();
+          await copyText(src, 'Index.html');
+        } catch (e) {
+          toast('Lỗi giải nén Index.html: ' + (e.message || e));
+        } finally {
+          cpHtml.disabled = false;
+        }
+      };
+    }
+
+    const viewCgs = $('#gbc_view_cgs');
+    const viewHtml = $('#gbc_view_html');
+    const box = $('#gbc_code_box');
+    const boxTxt = $('#gbc_code_txt');
+    const boxTitle = $('#gbc_code_title');
+    const boxClose = $('#gbc_code_close');
+
+    if (boxClose) {
+      boxClose.onclick = () => { if (box) box.hidden = true; };
+    }
+
+    if (viewCgs) {
+      viewCgs.onclick = async () => {
+        if (typeof WEBAPP_SOURCE === 'undefined') return toast('Chưa nạp bộ nguồn Web App.');
+        try {
+          const src = await WEBAPP_SOURCE.getCodeGs();
+          if (box && boxTxt && boxTitle) {
+            boxTitle.textContent = 'Mã nguồn Code.gs (Apps Script)';
+            boxTxt.value = src;
+            box.hidden = false;
+            box.scrollIntoView({ behavior: 'smooth' });
+          }
+        } catch (e) {
+          toast('Lỗi đọc Code.gs: ' + (e.message || e));
+        }
+      };
+    }
+
+    if (viewHtml) {
+      viewHtml.onclick = async () => {
+        if (typeof WEBAPP_SOURCE === 'undefined') return toast('Chưa nạp bộ nguồn Web App.');
+        try {
+          const src = await WEBAPP_SOURCE.getIndexHtml();
+          if (box && boxTxt && boxTitle) {
+            boxTitle.textContent = 'Mã nguồn Index.html (Giao diện Web App)';
+            boxTxt.value = src;
+            box.hidden = false;
+            box.scrollIntoView({ behavior: 'smooth' });
+          }
+        } catch (e) {
+          toast('Lỗi đọc Index.html: ' + (e.message || e));
+        }
+      };
+    }
 }
 VIEWS['gui-bao-cao'] = {
   html() {
