@@ -204,7 +204,8 @@ function mauExcelPanelHtml() {
   <div class="panel">
     <header>
       <h2>Mẫu nhập Excel phiếu cân</h2>
-      <div>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+        <button class="btn sm" id="me_btn_download_sample" title="Tải file Excel mẫu chuẩn HAK để tham khảo hoặc dùng thử">📥 Tải file mẫu chuẩn</button>
         <button class="btn sm ${defId === 'auto' ? 'pri' : ''}" id="me_btn_auto_def">Tự nhận diện (Mặc định)</button>
         <button class="btn sm pri" id="me_btn_new">+ Tạo mẫu mới</button>
       </div>
@@ -263,6 +264,7 @@ function mauExcelPanelHtml() {
         <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:12px;padding:8px 12px;background:var(--bg-subtle,#f8fafc);border:1px solid var(--border,#e2e8f0);border-radius:6px">
           <input type="file" id="me_file_input" accept=".xlsx,.xls" style="display:none">
           <button class="btn pri sm" id="me_btn_pick_file" style="font-weight:600">Chọn file Excel mẫu…</button>
+          <button class="btn sm" id="me_btn_download_sample_b1" title="Tải file Excel mẫu chuẩn HAK (.xlsx) để tham khảo hoặc dùng thử">📥 Tải file mẫu chuẩn (.xlsx)</button>
           <span id="me_file_name_display" style="font-weight:600;padding:3px 8px;background:var(--bg-card,#fff);border:1px solid var(--border,#cbd5e1);border-radius:4px;font-size:12.5px">📄 ${esc(ME_STATE.fileName || 'Chưa chọn file mẫu')}</span>
           ${ME_STATE.wb ? `<span style="font-size:12px;color:#16a34a;font-weight:600">✓ Đã đọc ${ME_STATE.sheets.length} Sheet, phát hiện ${ME_STATE.headers.length} cột</span>` : ''}
         </div>
@@ -376,6 +378,19 @@ function mauExcelPanelHtml() {
 }
 
 function mauExcelBind() {
+  const triggerDownloadTemplate = () => {
+    if (typeof downloadPhieuCanTemplate === 'function') downloadPhieuCanTemplate();
+    else if (window.downloadPhieuCanTemplate) window.downloadPhieuCanTemplate();
+    else if (window.__app && window.__app.downloadPhieuCanTemplate) window.__app.downloadPhieuCanTemplate();
+    else toast('Chức năng tải mẫu chưa sẵn sàng.');
+  };
+
+  const btnDlHead = document.querySelector('#me_btn_download_sample');
+  if (btnDlHead) btnDlHead.onclick = triggerDownloadTemplate;
+
+  const btnDlB1 = document.querySelector('#me_btn_download_sample_b1');
+  if (btnDlB1) btnDlB1.onclick = triggerDownloadTemplate;
+
   const panel = document.querySelector('#me_editor_panel');
   if (!panel) return;
 
