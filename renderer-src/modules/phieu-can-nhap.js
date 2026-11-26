@@ -420,7 +420,7 @@ VIEWS['phieu-can'] = {
         <span>Đợt nhập <b>${esc(curBatch.importId || CF.lan)}</b> (${esc(curBatch.importedAt || '')}) · Cấu hình đã dùng: <b>${esc(curBatch.template ? curBatch.template.name : 'Tự nhận diện')}</b> ${curBatch.template && curBatch.template.headerRow ? `(Dòng ${curBatch.template.headerRow}, ${curBatch.template.fallbackUnit || 'kg'})` : ''}</span>
         <button class="btn sm" id="cBatchDetails">Xem cấu hình mẫu của đợt này</button>
       </div>` : '';
-    return `${sfTopBar('phieu-can')}<div class="panel"><header><h2>Phiếu cân đã nhập</h2><span class="hint">Mỗi phiếu cân chỉ nhập một lần (theo trạm cân + số phiếu). Phiếu kho được gom theo ngày.</span><a href="#bc-can-hang" class="btn" title="Mở bảng tổng hợp cân hàng chi tiết và bộ lọc thông minh">📊 Báo cáo tổng hợp cân</a><button class="btn" id="cTpl" title="Tải file Excel mẫu nhập liệu chuẩn (Ctrl+Shift+T)">📥 Tải file Excel mẫu</button><button class="btn pri" id="cImp">Nhập phiếu cân</button></header>
+    return `${sfTopBar('phieu-can')}<div class="panel"><header><h2>Phiếu cân đã nhập</h2><span class="hint">Mỗi phiếu cân chỉ nhập một lần (theo trạm cân + số phiếu). Phiếu kho được gom theo ngày.</span><a href="#bc-can-hang" class="btn" title="Mở bảng tổng hợp cân hàng chi tiết và bộ lọc thông minh">📊 Báo cáo tổng hợp cân</a><button class="btn" id="cTpl" title="Tải file Excel mẫu nhập liệu chuẩn (Ctrl+Shift+T)">📥 Tải file Excel mẫu</button><div style="display:inline-flex;align-items:center;gap:6px"><select id="cImp_quick_tram" style="padding:6px 9px;border-radius:6px;font-size:12.5px;font-weight:700;max-width:180px;border:1.5px solid #0284c7;background:#f0f9ff;color:#0369a1" title="Chọn sẵn trạm cân để tải phiếu">${tramOptions(S.lastImportTram || CF.tram || '', { blank: '— Chọn trạm cân up phiếu —' })}</select><button class="btn pri" id="cImp" title="Tải file Excel phiếu cân lên ứng dụng">⬆️ Nhập phiếu cân</button></div></header>
     <div class="bar-f"><input type="search" id="cq" placeholder="Số phiếu, biển số, khách hàng…" value="${esc(CF.q)}">
       ${sel('ctram', trams, CF.tram, 'Mọi trạm cân')}${sel('cnhom', nhoms, CF.nhom, 'Mọi kiểu cân')}
       <select id="cqdate" title="Chọn nhanh khoảng ngày" style="max-width:130px"><option value="">Khoảng ngày…</option><option value="today">Hôm nay</option><option value="yesterday">Hôm qua</option><option value="7days">7 ngày qua</option><option value="this_month">Tháng này</option><option value="last_month">Tháng trước</option></select>
@@ -440,7 +440,16 @@ VIEWS['phieu-can'] = {
   bind() {
     sfBind('phieu-can');
     $('#cTpl').onclick = () => downloadPhieuCanTemplate();
-    $('#cImp').onclick = () => $('#fImport').click();
+    const selQ = $('#cImp_quick_tram');
+    if (selQ) {
+      selQ.onchange = e => {
+        S.lastImportTram = e.target.value;
+      };
+    }
+    $('#cImp').onclick = () => {
+      const qVal = $('#cImp_quick_tram') ? $('#cImp_quick_tram').value : '';
+      openCanImportDialog(qVal || S.lastImportTram || CF.tram || '');
+    };
     const re = () => render();
     $('#cq').oninput = e => { CF.q = e.target.value; clearTimeout(this.t); this.t = setTimeout(() => { re(); const i = $('#cq'); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }, 250); };
     $('#ctram').onchange = e => { CF.tram = e.target.value; re(); };
@@ -483,12 +492,90 @@ VIEWS['phieu-can'] = {
   },
 };
 
+// ================= HỘP THOẠI CHỌN TRẠM CÂN & TẢI PHIẾU LÊN APP =================
+function openCanImportDialog(preselectedTram = '') {
+  const initialTram = preselectedTram || (typeof CF !== 'undefined' ? CF.tram : '') || S.lastImportTram || '';
+  const defTplId = S.canDefaultTemplate || 'auto';
+  const tpls = (S.canTemplates || []).map(t => `<option value="${esc(t.id)}" ${t.id === defTplId ? 'selected' : ''}>${esc(t.name)} (Dòng ${t.headerRow || 1}, ${t.fallbackUnit || 'kg'})</option>`).join('');
+
+  const body = `
+  <div style="max-width:540px;margin:0 auto">
+    <p class="muted" style="font-size:13px;margin-top:0">
+      Chọn trạm cân để các phiếu cân tải lên được gắn đúng trạm ngay từ đầu (giúp chống trùng và gán đúng kho nhận).
+    </p>
+
+    <div class="form" style="margin-bottom:14px">
+      <label for="dlg_imp_tram" style="font-weight:700;font-size:13.5px">1. Chọn Trạm cân tiếp nhận</label>
+      <select id="dlg_imp_tram" style="font-size:14px;font-weight:700;padding:8px 10px;width:100%;border-radius:6px;border:1.5px solid #0284c7;background:#f0f9ff;color:#0369a1">
+        ${tramOptions(initialTram, { blank: '— Tự nhận diện theo file / trạm —' })}
+      </select>
+
+      <label for="dlg_imp_tpl" style="font-weight:700;font-size:13.5px;margin-top:10px">2. Mẫu cấu hình Excel áp dụng</label>
+      <select id="dlg_imp_tpl" style="padding:7px 10px;width:100%;border-radius:6px">
+        <option value="auto" ${defTplId === 'auto' ? 'selected' : ''}>Tự nhận diện (Mặc định hệ thống)</option>
+        ${tpls}
+      </select>
+    </div>
+
+    <div>
+      <label style="font-weight:700;font-size:13.5px;display:block;margin-bottom:6px">3. Tải file phiếu cân lên ứng dụng</label>
+      <div id="dlg_imp_dropzone" style="border:2px dashed #0284c7;border-radius:8px;padding:24px 16px;text-align:center;background:#f8fafc;cursor:pointer;transition:all 0.2s">
+        <div style="font-size:32px;margin-bottom:6px">📥</div>
+        <div style="font-size:15px;font-weight:700;color:#0284c7">Bấm vào đây để chọn file Excel phiếu cân</div>
+        <div class="muted" style="font-size:12px;margin-top:4px">Hỗ trợ các file .xlsx, .xls, .xlsm. Hoặc kéo thả file trực tiếp vào khung này.</div>
+      </div>
+      <input type="file" id="dlg_imp_file" accept=".xlsx,.xlsm,.xls" multiple style="display:none">
+    </div>
+  </div>`;
+
+  const d = modal('Tải phiếu cân lên app', body, [
+    { label: 'Đóng' },
+    { label: '📂 Chọn file từ máy…', cls: 'pri', fn: dd => {
+      const fInp = dd.querySelector('#dlg_imp_file');
+      if (fInp) fInp.click();
+      return false;
+    }}
+  ]);
+
+  const dropzone = d.querySelector('#dlg_imp_dropzone');
+  const fileInput = d.querySelector('#dlg_imp_file');
+
+  const doProceedWithFiles = files => {
+    if (!files || !files.length) return;
+    const tram = (d.querySelector('#dlg_imp_tram').value || '').trim();
+    const tpl = (d.querySelector('#dlg_imp_tpl').value || '').trim();
+    if (tram) S.lastImportTram = tram;
+    d.close();
+    handleCanImport([...files], { tram, templateId: tpl });
+  };
+
+  if (dropzone && fileInput) {
+    dropzone.onclick = () => fileInput.click();
+    fileInput.onchange = e => {
+      doProceedWithFiles(e.target.files);
+      e.target.value = '';
+    };
+
+    dropzone.ondragover = e => { e.preventDefault(); dropzone.style.background = '#e0f2fe'; dropzone.style.borderColor = '#0369a1'; };
+    dropzone.ondragleave = () => { dropzone.style.background = '#f8fafc'; dropzone.style.borderColor = '#0284c7'; };
+    dropzone.ondrop = e => {
+      e.preventDefault();
+      dropzone.style.background = '#f8fafc';
+      dropzone.style.borderColor = '#0284c7';
+      if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) {
+        doProceedWithFiles(e.dataTransfer.files);
+      }
+    };
+  }
+}
+if (typeof window !== 'undefined') window.openCanImportDialog = openCanImportDialog;
+
 // ================= NHẬP PHIẾU CÂN =================
-async function handleCanImport(files) {
+async function handleCanImport(files, opts = {}) {
   if (!files || !files.length) return;
   const all = [], skipped = [], info = [];
-  let tramGuess = '';
-  const defId = S.canDefaultTemplate || 'auto';
+  let tramGuess = (opts && opts.tram) ? String(opts.tram).trim().toUpperCase() : (S.lastImportTram || '');
+  const defId = (opts && opts.templateId && opts.templateId !== 'auto') ? opts.templateId : (S.canDefaultTemplate || 'auto');
   let curTpl = (defId !== 'auto' && S.canTemplates) ? S.canTemplates.find(t => t.id === defId) : null;
   let appliedTemplate = curTpl ? {
     id: curTpl.id,
@@ -565,7 +652,11 @@ async function handleCanImport(files) {
         info.push(`<div class="msg err">${esc(f.name)}: ${esc(r.error || r.message || 'không nhận ra bảng phiếu cân')}</div>`);
         continue;
       }
+      if (tramGuess) {
+        (r.rows || []).forEach(row => { if (!row.tram) row.tram = tramGuess; });
+      }
       all.push(...r.rows); skipped.push(...r.skipped); tramGuess = tramGuess || r.tramGuess;
+      if (tramGuess) S.lastImportTram = tramGuess;
       info.push(`<div class="kv"><span>${esc(f.name)}</span><b>${r.rows.length} phiếu hợp lệ${r.skipped.length ? `, bỏ ${r.skipped.length}` : ''} <span class="muted" style="font-weight:normal">(${esc(appliedTemplate.name)})</span></b></div>`);
     } catch (e) { info.push(`<div class="msg err">${esc(f.name)}: ${esc(e.message)}</div>`); }
   }

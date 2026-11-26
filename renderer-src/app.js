@@ -260,9 +260,9 @@ async function init() {
     if (mg) { log('BO_DUYET', null, `Bỏ chức năng duyệt: ${mg} phiếu chờ duyệt chuyển sang ghi sổ`); save(); } }
   if (!S.theme) S.theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
   applyTheme();
-  $('#bImport').onclick = () => $('#fImport').click();
+  $('#bImport').onclick = () => (typeof openCanImportDialog === 'function' ? openCanImportDialog() : $('#fImport').click());
   $('#uSel').onchange = e => { S.currentUser = e.target.value; log('DOI_NGUOI_DUNG', null, e.target.value); save(); render(); };
-  $('#fImport').onchange = e => { handleCanImport([...e.target.files]); e.target.value = ''; };
+  $('#fImport').onchange = e => { handleCanImport([...e.target.files], { tram: S.lastImportTram || (typeof CF !== 'undefined' ? CF.tram : '') }); e.target.value = ''; };
   $('#fKho').onchange = e => { importMode = 'main'; handleKhoImport(e.target.files[0]); e.target.value = ''; };
   $('#fRestore').onchange = e => { restore(e.target.files[0]); e.target.value = ''; };
   $('#fKiem').onchange = e => { kiemTraFile(e.target.files[0]); e.target.value = ''; };

@@ -126,4 +126,4 @@ function emptyState() {
   Hàng mượn, điều chỉnh, độ khô, tiêu hao, kiểm kê… nhập thủ công trong app. Dữ liệu chỉ lưu trên máy này.<br><br>
   <button class="btn pri" id="eImport">Nhập phiếu cân</button> <a class="btn" href="#phieu">Nhập phiếu thủ công</a> <button class="btn" id="eRestore">Khôi phục từ bản sao lưu</button></div></div>`;
 }
-function bindEmpty() { $('#eImport').onclick = () => $('#fImport').click(); $('#eRestore').onclick = () => $('#fRestore').click(); }
+function bindEmpty() { $('#eImport').onclick = () => (typeof openCanImportDialog === 'function' ? openCanImportDialog() : $('#fImport').click()); $('#eRestore').onclick = () => $('#fRestore').click(); }

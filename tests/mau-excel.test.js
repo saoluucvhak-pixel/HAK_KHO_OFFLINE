@@ -561,3 +561,14 @@ test('11. Nút tăng giảm dòng tiêu đề (+/-), nhập tay và khung soi tr
   assert.equal(struct15.headers[1], 'Số phiếu');
   assert.equal(struct15.headers[2], 'Biển số');
 });
+
+test('12. Cho phép chọn trạm cân khi up phiếu lên app', () => {
+  const html = fs.readFileSync(path.join(__dirname, '../src/renderer/index.html'), 'utf8');
+
+  // Kiểm tra ô chọn trạm nhanh trên header phiếu cân
+  assert.ok(html.includes('id="cImp_quick_tram"'), 'Thiếu ô chọn nhanh trạm cân cạnh nút Nhập phiếu cân');
+  // Kiểm tra hộp thoại chọn trạm và kéo thả file
+  assert.ok(html.includes('openCanImportDialog'), 'Thiếu hàm openCanImportDialog');
+  assert.ok(html.includes('id="dlg_imp_tram"'), 'Thiếu chọn trạm trong hộp thoại tải phiếu');
+  assert.ok(html.includes('id="dlg_imp_dropzone"'), 'Thiếu vùng chọn/kéo thả file');
+});
