@@ -13,7 +13,8 @@
     "pretest": "node scripts/check-deps.js",
     "perf": "node scripts/perf.js",
     "acceptance": "node scripts/acceptance-report.cjs",
-    "verify:flow": "node scripts/verify-flow.js"
+    "verify:flow": "node scripts/verify-flow.js",
+    "make:viewer": "node scripts/make-viewer.js"
   },
   "keywords": [],
   "author": "Hoàng Anh Khôi",
