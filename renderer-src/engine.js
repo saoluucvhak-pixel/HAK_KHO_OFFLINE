@@ -1252,7 +1252,7 @@
       headers,
       colDetails,
       suggestedMapping,
-      sampleRows: rawRows.slice(0, Math.min(rawRows.length, 25))
+      sampleRows: rawRows.slice(0, Math.min(rawRows.length, 50))
     };
   }
 

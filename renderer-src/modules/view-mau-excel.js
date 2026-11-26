@@ -219,7 +219,8 @@ function mauExcelPanelHtml() {
     const rawRows = ME_STATE.sampleRows;
     const currentHRow = ME_STATE.headerRow || 1;
     let maxColsPreview = 1;
-    for (let i = 0; i < Math.min(rawRows.length, 14); i++) {
+    const limitRows = Math.min(rawRows.length, Math.max(16, currentHRow + 6));
+    for (let i = 0; i < limitRows; i++) {
       if (rawRows[i] && rawRows[i].length > maxColsPreview) maxColsPreview = rawRows[i].length;
     }
     maxColsPreview = Math.min(maxColsPreview, 16);
@@ -236,7 +237,6 @@ function mauExcelPanelHtml() {
     }
 
     let trRowsHtml = '';
-    const limitRows = Math.min(rawRows.length, 14);
     for (let r = 0; r < limitRows; r++) {
       const rowNum = r + 1;
       const isHeader = rowNum === currentHRow;
@@ -309,6 +309,48 @@ function mauExcelPanelHtml() {
     </div>`;
   }
 
+  // Khung xem nhanh tiêu đề của dòng đang chọn (Live Header Preview)
+  let liveHeaderPreviewHtml = '';
+  if (ME_STATE.wb) {
+    const realHeaders = (ME_STATE.colDetails || []).filter(cd => cd.rawHeader && cd.rawHeader.trim());
+    const curHRow = ME_STATE.headerRow || 1;
+    if (realHeaders.length > 0) {
+      liveHeaderPreviewHtml = `
+      <div id="me_live_header_preview" style="margin-top:12px;padding:12px 14px;background:#f0fdf4;border:1px solid #86efac;border-radius:8px;box-shadow:0 1px 3px rgba(0,0,0,0.04)">
+        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:8px">
+          <div style="font-size:13px;font-weight:700;color:#166534;display:flex;align-items:center;gap:6px">
+            <span>✅ Tiêu đề phát hiện tại Dòng ${curHRow} (${realHeaders.length} cột có chữ):</span>
+          </div>
+          <span style="font-size:12px;color:#15803d;font-weight:600;background:#dcfce7;padding:2px 8px;border-radius:12px">✓ Đã xác định đúng dòng tiêu đề</span>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;max-height:140px;overflow-y:auto;padding:2px 0">
+          ${realHeaders.map(cd => `
+            <span style="display:inline-flex;align-items:center;gap:5px;background:#fff;border:1px solid #bbf7d0;color:#1e293b;padding:4px 9px;border-radius:6px;font-size:12px;box-shadow:0 1px 2px rgba(0,0,0,0.03)">
+              <b style="color:#0284c7">Cột ${cd.letter}:</b>
+              <span style="font-weight:700;color:#0f172a">${esc(cd.rawHeader)}</span>
+              ${cd.sampleStr ? `<span class="muted" style="font-size:11px;color:#64748b" title="Dữ liệu mẫu xe">[VD: ${esc(cd.sampleStr.length > 22 ? cd.sampleStr.slice(0, 22) + '…' : cd.sampleStr)}]</span>` : ''}
+            </span>
+          `).join('')}
+        </div>
+      </div>`;
+    } else {
+      liveHeaderPreviewHtml = `
+      <div id="me_live_header_preview" style="margin-top:12px;padding:12px 14px;background:#fef2f2;border:1px solid #fecaca;border-radius:8px">
+        <div style="font-size:13px;font-weight:700;color:#991b1b;display:flex;align-items:center;gap:6px">
+          <span>⚠️ Dòng ${curHRow} KHÔNG CÓ chữ tiêu đề nào (toàn bộ các ô trên dòng này đều trống)!</span>
+        </div>
+        <div style="font-size:12.5px;color:#b91c1c;margin-top:4px">
+          Dòng này không chứa tên cột. Hãy bấm nút <b>➕</b> để tăng dòng (hoặc <b>➖</b> để lùi dòng), hoặc bấm trực tiếp vào dòng có chữ trong <b>Bảng soi file Excel</b> ngay bên dưới.
+        </div>
+      </div>`;
+    }
+  } else {
+    liveHeaderPreviewHtml = `
+    <div id="me_live_header_preview" style="margin-top:12px;padding:9px 14px;background:#f8fafc;border:1px dashed #cbd5e1;border-radius:6px;font-size:12.5px;color:#64748b">
+      💡 Hãy bấm <b>"Chọn file Excel mẫu…"</b> ở trên để xem trực tiếp các dòng và cột tiêu đề.
+    </div>`;
+  }
+
   return `
   <div class="panel">
     <header>
@@ -378,7 +420,7 @@ function mauExcelPanelHtml() {
           ${ME_STATE.wb ? `<span style="font-size:12px;color:#16a34a;font-weight:600">✓ Đã đọc ${ME_STATE.sheets.length} Sheet, phát hiện ${ME_STATE.headers.length} cột</span>` : ''}
         </div>
 
-        <div class="form" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px">
+        <div class="form" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;align-items:end">
           <div>
             <label for="me_sheet_select">Chọn Sheet</label>
             <select id="me_sheet_select" style="width:100%" ${ME_STATE.sheets.length ? '' : 'disabled'}>
@@ -386,8 +428,15 @@ function mauExcelPanelHtml() {
             </select>
           </div>
           <div>
-            <label for="me_header_row">Dòng tiêu đề (Header row)</label>
-            <input type="number" id="me_header_row" min="1" max="50" value="${ME_STATE.headerRow || 1}" style="width:100%">
+            <label for="me_header_row" style="display:flex;justify-content:space-between;align-items:center">
+              <span>Dòng tiêu đề (Header row)</span>
+              <span class="muted" style="font-size:11.5px;font-weight:normal">Bấm +/- hoặc gõ tay</span>
+            </label>
+            <div style="display:flex;align-items:center;gap:6px">
+              <button type="button" class="btn sm" id="me_btn_hrow_dec" style="padding:6px 12px;font-weight:700;font-size:15px;line-height:1;min-width:38px" title="Giảm 1 dòng (Dòng trước)">➖</button>
+              <input type="number" id="me_header_row" min="1" max="100" value="${ME_STATE.headerRow || 1}" style="width:80px;text-align:center;font-weight:700;font-size:15px;padding:5px 6px">
+              <button type="button" class="btn sm" id="me_btn_hrow_inc" style="padding:6px 12px;font-weight:700;font-size:15px;line-height:1;min-width:38px" title="Tăng 1 dòng (Dòng sau)">➕</button>
+            </div>
           </div>
           <div>
             <label for="me_fallback_unit">Đơn vị dự phòng</label>
@@ -397,6 +446,8 @@ function mauExcelPanelHtml() {
             </select>
           </div>
         </div>
+
+        ${liveHeaderPreviewHtml}
 
         <div style="margin-top:10px">
           <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer">
@@ -563,18 +614,61 @@ function mauExcelBind() {
     toast(`Đã đọc ${struct.headers.length} cột từ dòng ${headerRow}${isTwoRow ? ' (2 dòng)' : ''}. Gợi ý ghép ${mappedN} trường.`);
   }
 
-  // Tự động phân tích lại ngay khi đổi dòng tiêu đề
-  const hRowInp = document.querySelector('#me_header_row');
-  if (hRowInp) {
-    const handleHRow = () => {
-      const v = parseInt(hRowInp.value, 10);
-      if (v && v >= 1 && v !== ME_STATE.headerRow) {
-        ME_STATE.headerRow = v;
+  // Nút tăng giảm dòng tiêu đề
+  const btnHRowDec = document.querySelector('#me_btn_hrow_dec');
+  if (btnHRowDec) {
+    btnHRowDec.onclick = () => {
+      const cur = parseInt(ME_STATE.headerRow, 10) || 1;
+      if (cur > 1) {
+        ME_STATE.headerRow = cur - 1;
+        const inp = document.querySelector('#me_header_row');
+        if (inp) inp.value = ME_STATE.headerRow;
         runInspectStructure(true);
       }
     };
-    hRowInp.oninput = handleHRow;
-    hRowInp.onchange = handleHRow;
+  }
+
+  const btnHRowInc = document.querySelector('#me_btn_hrow_inc');
+  if (btnHRowInc) {
+    btnHRowInc.onclick = () => {
+      const cur = parseInt(ME_STATE.headerRow, 10) || 1;
+      ME_STATE.headerRow = cur + 1;
+      const inp = document.querySelector('#me_header_row');
+      if (inp) inp.value = ME_STATE.headerRow;
+      runInspectStructure(true);
+    };
+  }
+
+  // Tự động phân tích lại khi đổi dòng tiêu đề (nhập tay hoặc gõ phím)
+  const hRowInp = document.querySelector('#me_header_row');
+  if (hRowInp) {
+    let debounceTimer = null;
+    const handleHRow = (force = false) => {
+      const v = parseInt(hRowInp.value, 10);
+      if (v && v >= 1 && v !== ME_STATE.headerRow) {
+        ME_STATE.headerRow = v;
+        if (force) {
+          runInspectStructure(true);
+          const el = document.querySelector('#me_header_row');
+          if (el) { el.focus(); el.select(); }
+        } else {
+          clearTimeout(debounceTimer);
+          debounceTimer = setTimeout(() => {
+            runInspectStructure(true);
+            const el = document.querySelector('#me_header_row');
+            if (el) { el.focus(); el.select(); }
+          }, 400);
+        }
+      }
+    };
+    hRowInp.oninput = () => handleHRow(false);
+    hRowInp.onchange = () => handleHRow(true);
+    hRowInp.onkeydown = e => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        handleHRow(true);
+      }
+    };
   }
 
   // Tự động phân tích lại khi đổi sheet

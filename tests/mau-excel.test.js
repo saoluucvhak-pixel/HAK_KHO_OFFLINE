@@ -532,3 +532,32 @@ test('10. Báo cáo bảng tổng hợp cân hàng chi tiết theo phiếu cân 
   assert.equal(aggKH.list[1].kg, 15000);
   assert.equal(aggKH.list[1].pct, 25);
 });
+
+test('11. Nút tăng giảm dòng tiêu đề (+/-), nhập tay và khung soi trực tiếp tiêu đề dòng đang chọn', () => {
+  const html = fs.readFileSync(path.join(__dirname, '../src/renderer/index.html'), 'utf8');
+
+  // Kiểm tra nút tăng giảm dòng tiêu đề và ô nhập tay
+  assert.ok(html.includes('id="me_btn_hrow_dec"'), 'Thiếu nút giảm 1 dòng (➖)');
+  assert.ok(html.includes('id="me_btn_hrow_inc"'), 'Thiếu nút tăng 1 dòng (➕)');
+  assert.ok(html.includes('id="me_header_row"'), 'Thiếu ô nhập tay dòng tiêu đề');
+  assert.ok(html.includes('id="me_live_header_preview"'), 'Thiếu khung soi trực tiếp tiêu đề dòng đang chọn');
+
+  // Kiểm tra sampleRows mở rộng lên đến 50 dòng
+  const rows = [];
+  for (let i = 1; i <= 35; i++) {
+    if (i === 15) {
+      rows.push(['STT', 'Số phiếu', 'Biển số', 'Ngày cân', 'Khối lượng']);
+    } else {
+      rows.push([i, `P${i}`, `43C-${1000 + i}`, '2026-11-25', 20000 + i * 100]);
+    }
+  }
+  const wb = createWb(rows);
+  const struct15 = E.inspectCanWorkbookStructure(wb, XLSX, {
+    sheetName: 'Sheet1',
+    headerRow: 15
+  });
+  assert.ok(struct15.sampleRows.length >= 35, 'sampleRows phải chứa đủ ít nhất 35 dòng để soi tiêu đề ở dòng 15');
+  assert.equal(struct15.headers[0], 'STT');
+  assert.equal(struct15.headers[1], 'Số phiếu');
+  assert.equal(struct15.headers[2], 'Biển số');
+});
