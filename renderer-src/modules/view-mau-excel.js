@@ -108,9 +108,10 @@ function mauExcelPanelHtml() {
     ME_STATE.headers.map(h => `<option value="${esc(h)}">${esc(h)}</option>`)
   ).join('');
 
+  const mappedTotalCount = Object.values(ME_STATE.mapping || {}).filter(Boolean).length;
   const mappingRows = fields.map(f => {
     const curVal = ME_STATE.mapping[f.key] || '';
-    let selHtml = `<select class="me-col-sel" data-field="${esc(f.key)}" style="width:100%;max-width:260px">
+    let selHtml = `<select class="me-col-sel" data-field="${esc(f.key)}" style="width:100%;max-width:280px;padding:5px 8px;border-radius:6px;border:1px solid ${curVal ? '#3b82f6' : 'var(--border,#cbd5e1)'};background:${curVal ? '#eff6ff' : 'var(--bg-card,#fff)'};font-weight:${curVal ? '600' : 'normal'};color:var(--text,#1e293b)">
       <option value="">— (Không dùng) —</option>`;
     if (ME_STATE.headers.length) {
       ME_STATE.headers.forEach(h => {
@@ -121,10 +122,13 @@ function mauExcelPanelHtml() {
     }
     selHtml += `</select>`;
 
-    return `<tr>
-      <td><b>${esc(f.label)}</b> ${f.req ? '<span class="neg" title="Bắt buộc">*</span>' : ''}</td>
-      <td>${selHtml}</td>
-      <td class="muted" style="font-size:12px">${esc(f.note)}</td>
+    const reqBadge = f.req ? '<span style="color:#ef4444;font-weight:700;margin-left:2px" title="Bắt buộc">*</span>' : '';
+    const noteStyle = f.req ? 'style="font-size:12px;color:#dc2626;font-weight:500"' : 'class="muted" style="font-size:12px"';
+
+    return `<tr style="${curVal ? 'background:rgba(59,130,246,0.03)' : ''}">
+      <td style="padding:8px 10px;vertical-align:middle"><b>${esc(f.label)}</b> ${reqBadge}</td>
+      <td style="padding:8px 10px;vertical-align:middle">${selHtml}</td>
+      <td ${noteStyle} style="padding:8px 10px;vertical-align:middle">${esc(f.note)}</td>
     </tr>`;
   }).join('');
 
@@ -256,10 +260,11 @@ function mauExcelPanelHtml() {
         </h3>
         <p class="muted" style="font-size:12.5px">Mở file Excel phiếu cân mẫu từ máy để đọc cấu trúc cột. File được xử lý ngay trong app và không lưu lên cơ sở dữ liệu.</p>
         
-        <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:12px">
+        <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:12px;padding:8px 12px;background:var(--bg-subtle,#f8fafc);border:1px solid var(--border,#e2e8f0);border-radius:6px">
           <input type="file" id="me_file_input" accept=".xlsx,.xls" style="display:none">
-          <button class="btn pri sm" id="me_btn_pick_file">Chọn file Excel mẫu…</button>
-          <span id="me_file_name_display" style="font-weight:600">${esc(ME_STATE.fileName || 'Chưa chọn file mẫu')}</span>
+          <button class="btn pri sm" id="me_btn_pick_file" style="font-weight:600">Chọn file Excel mẫu…</button>
+          <span id="me_file_name_display" style="font-weight:600;padding:3px 8px;background:var(--bg-card,#fff);border:1px solid var(--border,#cbd5e1);border-radius:4px;font-size:12.5px">📄 ${esc(ME_STATE.fileName || 'Chưa chọn file mẫu')}</span>
+          ${ME_STATE.wb ? `<span style="font-size:12px;color:#16a34a;font-weight:600">✓ Đã đọc ${ME_STATE.sheets.length} Sheet, phát hiện ${ME_STATE.headers.length} cột</span>` : ''}
         </div>
 
         <div class="form" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px">
@@ -289,19 +294,24 @@ function mauExcelPanelHtml() {
           </label>
         </div>
 
-        <div style="margin-top:12px">
+        <div style="margin-top:12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap">
           <button class="btn sm" id="me_btn_inspect" ${ME_STATE.wb ? '' : 'disabled'}>Đọc cấu trúc tiêu đề</button>
-          <button class="btn sm" id="me_btn_autosuggest" ${ME_STATE.headers.length ? '' : 'disabled'}>Gợi ý ghép cột tự động</button>
+          <button class="btn sm" id="me_btn_autosuggest" ${ME_STATE.headers.length ? '' : 'disabled'} style="background:#fef3c7;border:1px solid #fcd34d;color:#92400e;font-weight:600">✨ Gợi ý ghép cột tự động</button>
         </div>
       </div>
 
       <!-- BƯỚC 2: GHÉP CỘT -->
       <div style="border:1px solid var(--border,#cbd5e1);border-radius:8px;padding:14px;margin-bottom:16px;background:var(--bg-card,#fff)">
-        <h3 style="margin-top:0;font-size:15px;display:flex;align-items:center;gap:8px">
-          <span style="background:var(--pri,#0284c7);color:#fff;width:24px;height:24px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:13px;font-weight:700">2</span>
-          Bước 2: Ghép cột
-        </h3>
-        <p class="muted" style="font-size:12.5px">Ghép các trường dữ liệu chuẩn với tên cột trong file Excel. Yêu cầu tối thiểu: <b>Biển số</b>, <b>Ngày cân</b> và <b>Khối lượng hàng</b> (hoặc cả <b>Cân 1</b> và <b>Cân 2</b>).</p>
+        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:8px">
+          <h3 style="margin:0;font-size:15px;display:flex;align-items:center;gap:8px">
+            <span style="background:var(--pri,#0284c7);color:#fff;width:24px;height:24px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:13px;font-weight:700">2</span>
+            Bước 2: Ghép cột
+          </h3>
+          <span style="font-size:12px;background:#ecfdf5;color:#065f46;border:1px solid #a7f3d0;padding:2px 8px;border-radius:12px;font-weight:600">
+            ✓ Đã ghép ${mappedTotalCount} / ${fields.length} trường
+          </span>
+        </div>
+        <p class="muted" style="font-size:12.5px;margin-top:0">Ghép các trường dữ liệu chuẩn với tên cột trong file Excel. Yêu cầu tối thiểu: <b>Biển số</b>, <b>Ngày cân</b> và <b>Khối lượng hàng</b> (hoặc cả <b>Cân 1</b> và <b>Cân 2</b>).</p>
 
         <div style="overflow:auto">
           <table class="g compact">

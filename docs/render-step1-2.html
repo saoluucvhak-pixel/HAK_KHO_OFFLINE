@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Cài đặt - Mẫu nhập Excel Phiếu cân</title>
+<style>
+:root{
+  --bg:#F3F5F8; --panel:#FFFFFF; --ink:#18212F; --ink2:#5E6B7D; --ink3:#8C97A7; --line:#DDE2E9; --line2:#EBEEF3;
+  --pri:#1F5BB5; --pri-h:#184C99; --pri-bg:#EAF1FC; --pri-ink:#174A93;
+  --head:#F7F9FB; --hover:#F2F6FD;
+  --neg:#C2362B; --warn:#A8670A; --pos:#1E7A4F;
+  --f-body:"Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,sans-serif;
+}
+*{box-sizing:border-box}
+body{font:13.5px/1.5 var(--f-body);color:var(--ink);background:var(--bg);margin:0;padding:24px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:8px;margin-bottom:20px;box-shadow:0 1px 3px rgba(0,0,0,0.05)}
+header{padding:14px 20px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between}
+header h2{margin:0;font-size:16px;font-weight:600;color:var(--ink)}
+.pad{padding:20px}
+.step-card{border:1px solid #cbd5e1;border-radius:8px;padding:16px 20px;margin-bottom:20px;background:#fff}
+.step-title{margin-top:0;margin-bottom:8px;font-size:15px;font-weight:600;display:flex;align-items:center;gap:10px}
+.step-num{background:var(--pri);color:#fff;width:24px;height:24px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:13px;font-weight:700}
+.muted{color:var(--ink2);font-size:12.5px}
+.btn{display:inline-flex;align-items:center;justify-content:center;padding:7px 16px;border-radius:6px;font-size:13px;font-weight:500;cursor:pointer;border:1px solid var(--line);background:#fff;color:var(--ink)}
+.btn.pri{background:var(--pri);color:#fff;border-color:var(--pri)}
+.btn.sm{padding:5px 12px;font-size:12.5px}
+.form-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin:14px 0}
+label{display:block;font-size:12.5px;font-weight:600;color:var(--ink2);margin-bottom:5px}
+input,select{width:100%;height:34px;padding:4px 10px;border:1px solid var(--line);border-radius:6px;font-size:13.5px;background:#fff;color:var(--ink)}
+select{appearance:auto}
+table.g{width:100%;border-collapse:collapse;margin-top:10px;font-size:13px}
+table.g th{background:var(--head);text-align:left;font-weight:600;color:var(--ink2);padding:10px 14px;border-bottom:1px solid var(--line)}
+table.g td{padding:10px 14px;border-bottom:1px solid var(--line2);vertical-align:middle}
+table.g tr:last-child td{border-bottom:0}
+.badge{background:#e0f2fe;color:#0369a1;padding:2px 8px;border-radius:4px;font-size:11.5px;font-weight:600}
+.neg-mark{color:var(--neg);font-weight:700}
+.file-pill{display:inline-flex;align-items:center;gap:6px;background:#f1f5f9;border:1px solid #cbd5e1;padding:4px 12px;border-radius:6px;font-weight:600;color:#0f172a}
+</style>
+</head>
+<body>
+
+<div class="panel">
+  <header>
+    <h2>Cài đặt → Mẫu nhập Excel (Tạo cấu hình mẫu mới)</h2>
+    <div>
+      <span class="badge" style="background:#e0f2fe;color:#0284c7;font-size:12px;padding:4px 10px">Chế độ đang dùng: Tự nhận diện (Mặc định)</span>
+    </div>
+  </header>
+  <div class="pad">
+
+    <!-- BƯỚC 1 -->
+    <div class="step-card">
+      <div class="step-title">
+        <span class="step-num">1</span>
+        <span>Bước 1: Chọn file mẫu & Dòng tiêu đề</span>
+      </div>
+      <p class="muted">Mở file Excel phiếu cân mẫu từ máy để đọc cấu trúc cột. File được xử lý ngay trong app và không lưu lên cơ sở dữ liệu.</p>
+      
+      <div style="display:flex;align-items:center;gap:12px;margin:12px 0 16px">
+        <button class="btn pri sm">📁 Chọn file Excel mẫu…</button>
+        <span class="file-pill">📄 PhieuCan_Mau_HungThinh_2026.xlsx</span>
+        <span class="muted" style="color:#16a34a;font-weight:600">✓ Đã nạp thành công vào bộ nhớ</span>
+      </div>
+
+      <div class="form-grid">
+        <div>
+          <label>Chọn Sheet</label>
+          <select><option selected>Sheet1 (Bảng tính chính)</option><option>Sheet2</option></select>
+        </div>
+        <div>
+          <label>Dòng tiêu đề (Header row)</label>
+          <input type="number" value="1" style="font-weight:600">
+        </div>
+        <div>
+          <label>Đơn vị dự phòng</label>
+          <select><option selected>kg (Kilôgam)</option><option>tấn</option></select>
+        </div>
+      </div>
+
+      <div style="margin:10px 0 14px">
+        <label style="display:inline-flex;align-items:center;gap:8px;cursor:pointer;font-weight:normal;color:var(--ink)">
+          <input type="checkbox" style="width:auto;height:auto">
+          <span>Tiêu đề 2 dòng (gộp nội dung dòng 1 và dòng 2)</span>
+        </label>
+      </div>
+
+      <div style="display:flex;gap:10px">
+        <button class="btn sm">🔍 Đọc cấu trúc tiêu đề</button>
+        <button class="btn sm pri" style="background:#0284c7;border-color:#0284c7">✨ Gợi ý ghép cột tự động</button>
+      </div>
+    </div>
+
+    <!-- BƯỚC 2 -->
+    <div class="step-card">
+      <div class="step-title">
+        <span class="step-num">2</span>
+        <span>Bước 2: Ghép cột từ file Excel mẫu</span>
+      </div>
+      <p class="muted">Ghép các trường dữ liệu chuẩn với tên cột trong file Excel. Yêu cầu tối thiểu: <b>Biển số xe</b>, <b>Ngày cân</b> và <b>Khối lượng hàng</b> (hoặc cả <b>Cân 1</b> và <b>Cân 2</b>).</p>
+
+      <table class="g">
+        <thead>
+          <tr>
+            <th style="width:240px">Trường dữ liệu chuẩn</th>
+            <th style="width:340px">Cột trong file Excel mẫu</th>
+            <th>Quy tắc & Ghi chú chuẩn hóa</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><b>Số phiếu cân</b></td>
+            <td>
+              <select style="border-color:#0284c7;font-weight:600;color:#0284c7">
+                <option selected>Mã phiếu</option>
+                <option>Biển số xe</option>
+                <option>Ngày cân</option>
+                <option>KL hàng (kg)</option>
+              </select>
+            </td>
+            <td class="muted"><b>Giữ nguyên số 0 đầu</b> của mã phiếu (VD: 00123)</td>
+          </tr>
+          <tr>
+            <td><b>Biển số xe</b> <span class="neg-mark">*</span></td>
+            <td>
+              <select style="border-color:#0284c7;font-weight:600;color:#0284c7">
+                <option>Mã phiếu</option>
+                <option selected>Biển số xe</option>
+                <option>Ngày cân</option>
+              </select>
+            </td>
+            <td class="muted"><b>Bắt buộc</b> — Dùng nhận diện xe và đối chiếu xuất nhập</td>
+          </tr>
+          <tr>
+            <td><b>Ngày cân</b> <span class="neg-mark">*</span></td>
+            <td>
+              <select style="border-color:#0284c7;font-weight:600;color:#0284c7">
+                <option>Mã phiếu</option>
+                <option selected>Ngày cân</option>
+                <option>Giờ cân</option>
+              </select>
+            </td>
+            <td class="muted"><b>Bắt buộc</b> — Tự động nhận diện chuẩn ISO YYYY-MM-DD</td>
+          </tr>
+          <tr>
+            <td><b>Giờ cân</b></td>
+            <td>
+              <select style="border-color:#0284c7;font-weight:600;color:#0284c7">
+                <option selected>Giờ cân</option>
+                <option>— (Không dùng) —</option>
+              </select>
+            </td>
+            <td class="muted">Giờ phút cân hàng (VD: 08:30)</td>
+          </tr>
+          <tr>
+            <td><b>Ngày & Giờ (chung cột)</b></td>
+            <td>
+              <select>
+                <option selected>— (Không dùng) —</option>
+                <option>Thời gian</option>
+              </select>
+            </td>
+            <td class="muted">Dùng khi file Excel gộp cả ngày và giờ vào chung 1 ô</td>
+          </tr>
+          <tr>
+            <td><b>Khối lượng hàng</b> <span class="neg-mark">*</span></td>
+            <td>
+              <select style="border-color:#0284c7;font-weight:600;color:#0284c7">
+                <option selected>KL hàng (kg)</option>
+                <option>Cân lần 1</option>
+                <option>Cân lần 2</option>
+              </select>
+            </td>
+            <td class="muted"><b>Bắt buộc</b> — <b>Chuẩn hóa về kg</b> (nếu ghi tấn tự động × 1.000)</td>
+          </tr>
+          <tr>
+            <td><b>Cân lần 1 (Tổng xe)</b></td>
+            <td>
+              <select>
+                <option selected>— (Không dùng) —</option>
+                <option>Trọng lượng thô</option>
+              </select>
+            </td>
+            <td class="muted">Dùng tính KL = |Cân 1 - Cân 2| khi file không có cột KL hàng</td>
+          </tr>
+          <tr>
+            <td><b>Cân lần 2 (Tự trọng)</b></td>
+            <td>
+              <select>
+                <option selected>— (Không dùng) —</option>
+                <option>Tự trọng xe</option>
+              </select>
+            </td>
+            <td class="muted">Dùng tính KL = |Cân 1 - Cân 2| khi file không có cột KL hàng</td>
+          </tr>
+          <tr>
+            <td><b>Đơn vị tính</b></td>
+            <td>
+              <select style="border-color:#0284c7;font-weight:600;color:#0284c7">
+                <option selected>ĐVT</option>
+                <option>— (Không dùng) —</option>
+              </select>
+            </td>
+            <td class="muted">Nhận diện kg / tấn (nếu trống dùng đơn vị dự phòng)</td>
+          </tr>
+          <tr>
+            <td><b>Kho hàng / Trạm</b></td>
+            <td>
+              <select style="border-color:#0284c7;font-weight:600;color:#0284c7">
+                <option selected>Kho hàng</option>
+                <option>— (Không dùng) —</option>
+              </select>
+            </td>
+            <td class="muted">Tự động gán mã kho nhận hàng (VD: HAKDN)</td>
+          </tr>
+          <tr>
+            <td><b>Ghi chú</b></td>
+            <td>
+              <select style="border-color:#0284c7;font-weight:600;color:#0284c7">
+                <option selected>Ghi chú</option>
+                <option>— (Không dùng) —</option>
+              </select>
+            </td>
+            <td class="muted">Thông tin loại keo, khách hàng, ghi chú phiếu</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+  </div>
+</div>
+
+</body>
+</html>

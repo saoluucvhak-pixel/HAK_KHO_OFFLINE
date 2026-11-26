@@ -14,7 +14,8 @@
     "perf": "node scripts/perf.js",
     "acceptance": "node scripts/acceptance-report.cjs",
     "verify:flow": "node scripts/verify-flow.js",
-    "make:viewer": "node scripts/make-viewer.js"
+    "make:viewer": "node scripts/make-viewer.js",
+    "capture:step12": "node scripts/capture-step1-2.js"
   },
   "keywords": [],
   "author": "Hoàng Anh Khôi",
