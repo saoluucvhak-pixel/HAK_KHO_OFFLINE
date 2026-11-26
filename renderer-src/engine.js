@@ -1131,19 +1131,22 @@
 
   // ---------- CẤU HÌNH & XỬ LÝ MẪU NHẬP EXCEL TÙY CHỌN (v3.2.5) ----------
   const CANONICAL_CAN_FIELDS = [
-    { key: 'soPhieu', label: 'Số phiếu', required: false, note: 'Giữ nguyên số 0 đầu' },
+    { key: 'tram', label: 'Trạm', required: false, note: 'Trạm cân (nếu để trống lấy theo trạm đang chọn lúc nhập)' },
+    { key: 'soPhieu', label: 'Số phiếu', required: false, note: 'Giữ nguyên số 0 đầu mã phiếu' },
+    { key: 'ngayGhiSo', label: 'Ngày ghi sổ', required: false, note: 'Tùy chọn. Nếu trống tự lấy Ngày cân 2 (hoặc Ngày cân 1)' },
+    { key: 'ngay1', label: 'Ngày cân 1', required: true, note: 'Bắt buộc (hoặc Ngày cân chung)' },
+    { key: 'ngay2', label: 'Ngày cân 2', required: false, note: 'Tùy chọn (ngày xe ra / cân lần 2)' },
+    { key: 'gio', label: 'Giờ cân', required: false, note: 'Tùy chọn (giờ cân 1 hoặc giờ cân 2)' },
     { key: 'bienSo', label: 'Biển số', required: true, note: 'Bắt buộc' },
-    { key: 'ngay', label: 'Ngày cân', required: true, note: 'Bắt buộc (hoặc ngày 1 / ngày 2)' },
-    { key: 'gio', label: 'Giờ cân', required: false, note: 'Tùy chọn (hoặc giờ 1 / giờ 2)' },
-    { key: 'kl', label: 'Khối lượng hàng', required: false, note: 'Bắt buộc có KL hoặc cả Cân 1 + Cân 2' },
-    { key: 'can1', label: 'Cân lần 1', required: false, note: 'Tự tính KL nếu có cả Cân 2' },
-    { key: 'can2', label: 'Cân lần 2', required: false, note: 'Tự tính KL nếu có cả Cân 1' },
-    { key: 'donVi', label: 'Cột đơn vị', required: false, note: 'Nhận diện kg / tấn' },
-    { key: 'kieuCan', label: 'Kiểu cân', required: false, note: 'Phân loại cân' },
-    { key: 'loaiHang', label: 'Loại hàng', required: false, note: 'Mặt hàng' },
-    { key: 'khachHang', label: 'Khách hàng', required: false, note: 'Đối tác' },
-    { key: 'khoHang', label: 'Kho hàng', required: false, note: 'Kho' },
+    { key: 'can1', label: 'Cân lần 1', required: false, note: 'Tổng trọng lượng xe (tự tính KL nếu có Cân 2)' },
+    { key: 'can2', label: 'Cân lần 2', required: false, note: 'Tự trọng xe (tự tính KL nếu có Cân 1)' },
+    { key: 'kl', label: 'KL hàng (kg)', required: false, note: 'Bắt buộc có KL hoặc cả Cân 1 + Cân 2' },
+    { key: 'kieuCan', label: 'Kiểu cân', required: false, note: 'Phân loại cân (cân nhập, cân xuất...)' },
+    { key: 'loaiHang', label: 'Loại hàng', required: false, note: 'Mặt hàng (Dăm keo, vỏ keo...)' },
+    { key: 'khoHang', label: 'Ghi vào kho', required: false, note: 'Kho nhận / kho xuất thực tế' },
+    { key: 'khachHang', label: 'Khách hàng', required: false, note: 'Đối tác / Khách hàng / Nhà cung cấp' },
     { key: 'ghiChu', label: 'Ghi chú', required: false, note: 'Ghi chú thêm' },
+    { key: 'donVi', label: 'Cột đơn vị', required: false, note: 'Nhận diện kg / tấn (nếu trống dùng đơn vị dự phòng)' },
   ];
 
   function colLetter(c) {
@@ -1266,19 +1269,25 @@
       return '';
     };
 
+    m.tram = findCol([/trạm\s*cân|trạm|tram\s*can|tram/i]);
     m.soPhieu = findCol([/số\s*phiếu|mã\s*phiếu|stt\s*phiếu|so\s*phieu|phiếu\s*cân/i, /số\s*ct/i]);
+    m.ngayGhiSo = findCol([/ngày\s*ghi\s*sổ|ngày\s*sổ|ngày\s*hạch\s*toán|ngay\s*ghi\s*so/i]);
+    m.ngay1 = findCol([/ngày\s*cân\s*1|ngày\s*cân\s*lần\s*1|ngày\s*giờ\s*cân\s*1|ngày\s*vào|thời\s*gian\s*cân\s*1|ngày\s*1/i])
+      || findCol([/ngày\s*cân|ngày\s*giờ\s*cân|thời\s*gian\s*cân|ngày/i]);
+    m.ngay = m.ngay1;
+    m.ngay2 = findCol([/ngày\s*cân\s*2|ngày\s*cân\s*lần\s*2|ngày\s*giờ\s*cân\s*2|ngày\s*ra|thời\s*gian\s*cân\s*2|ngày\s*2/i]);
+    m.gio = findCol([/giờ\s*cân|giờ\s*vào|thời\s*gian\s*giờ|giờ\s*1|giờ\s*cân\s*1|giờ/i]);
     m.bienSo = findCol([/biển\s*số|số\s*xe|bks|biển\s*kiểm\s*soát/i]);
-    m.ngay = findCol([/ngày\s*cân|ngày\s*giờ\s*cân|ngày\s*vào|thời\s*gian\s*cân|ngày\s*1|ngày/i]);
-    m.gio = findCol([/giờ\s*cân|giờ\s*vào|thời\s*gian\s*giờ|giờ\s*1|giờ/i]);
-    m.kl = findCol([/kl\s*hàng|khối\s*lượng\s*hàng|trọng\s*lượng\s*hàng|tl\s*hàng|khối\s*lượng\s*tịnh|khối\s*lượng|trọng\s*lượng|net\s*weight/i]);
     m.can1 = findCol([/cân\s*lần\s*1|cân\s*1|tổng\s*trọng|xe\s*\+\s*hàng|trọng\s*lượng\s*1|gross/i]);
     m.can2 = findCol([/cân\s*lần\s*2|cân\s*2|tự\s*trọng|xe\s*không|trọng\s*lượng\s*2|tare/i]);
-    m.donVi = findCol([/đơn\s*vị\s*tính|đvt|đơn\s*vị|unit/i]);
+    m.kl = findCol([/kl\s*hàng\s*\(kg\)|kl\s*hàng|khối\s*lượng\s*hàng|trọng\s*lượng\s*hàng|tl\s*hàng|khối\s*lượng\s*tịnh|khối\s*lượng|trọng\s*lượng|net\s*weight/i]);
     m.kieuCan = findCol([/kiểu\s*cân|loại\s*cân|hình\s*thức\s*cân/i]);
     m.loaiHang = findCol([/loại\s*hàng|tên\s*hàng|hàng\s*hóa|hàng\s*hoá|quy\s*cách/i]);
+    m.khoHang = findCol([/ghi\s*vào\s*kho|ghi\s*vào|vào\s*kho|kho\s*hàng|nơi\s*xuất|kho\s*xuất|kho\s*nhận|kho/i]);
+    m.kho = m.khoHang;
     m.khachHang = findCol([/khách\s*hàng|đối\s*tác|chủ\s*hàng|người\s*giao|đơn\s*vị\s*nhận/i]);
-    m.khoHang = findCol([/kho\s*hàng|nơi\s*xuất|kho\s*xuất|kho\s*nhận|kho/i]);
     m.ghiChu = findCol([/ghi\s*chú|diễn\s*giải|note|chú\s*thích/i]);
+    m.donVi = findCol([/đơn\s*vị\s*tính|đvt|đơn\s*vị|unit/i]);
 
     // Nếu tiêu đề bị trống hoặc chưa tìm ra trường bắt buộc: soi thông minh theo dữ liệu mẫu (colDetails)
     if (Array.isArray(colDetails)) {
@@ -1290,9 +1299,16 @@
         if (c) m.bienSo = c.header;
       }
       // Soi Ngày cân
-      if (!m.ngay) {
-        const c = colDetails.find(cd => !isTaken(cd.header) && cd.samples.some(v => /^\d{4}[-/]\d{1,2}[-/]\d{1,2}|\d{1,2}[-/]\d{1,2}[-/]\d{4}/.test(v)));
-        if (c) m.ngay = c.header;
+      if (!m.ngay1) {
+        const dateCols = colDetails.filter(cd => !isTaken(cd.header) && cd.samples.some(v => /^\d{4}[-/]\d{1,2}[-/]\d{1,2}|\d{1,2}[-/]\d{1,2}[-/]\d{4}/.test(v)));
+        if (dateCols.length >= 2) {
+          m.ngay1 = dateCols[0].header;
+          m.ngay = m.ngay1;
+          if (!m.ngay2) m.ngay2 = dateCols[1].header;
+        } else if (dateCols.length === 1) {
+          m.ngay1 = dateCols[0].header;
+          m.ngay = m.ngay1;
+        }
       }
       // Soi Giờ cân
       if (!m.gio) {
@@ -1405,12 +1421,21 @@
       };
     }
 
+    // Hỗ trợ cả ngay1, ngay, ngayGio, khoHang, kho
+    const colNgay1 = resolvedCols.ngay1 != null ? resolvedCols.ngay1 : (resolvedCols.ngay != null ? resolvedCols.ngay : resolvedCols.ngayGio);
+    const colNgay2 = resolvedCols.ngay2 != null ? resolvedCols.ngay2 : null;
+    const colNgayGhiSo = resolvedCols.ngayGhiSo != null ? resolvedCols.ngayGhiSo : null;
+    const colGio = resolvedCols.gio != null ? resolvedCols.gio : (resolvedCols.gio1 != null ? resolvedCols.gio1 : null);
+    const colGio2 = resolvedCols.gio2 != null ? resolvedCols.gio2 : null;
+    const colKhoHang = resolvedCols.khoHang != null ? resolvedCols.khoHang : resolvedCols.kho;
+    const colTram = resolvedCols.tram != null ? resolvedCols.tram : null;
+
     // Kiểm tra trường bắt buộc
     const hasBienSo = resolvedCols.bienSo != null;
-    const hasNgay = resolvedCols.ngay != null || resolvedCols.ngayGio != null;
+    const hasNgay = colNgay1 != null || colNgay2 != null || colNgayGhiSo != null;
     const hasKl = resolvedCols.kl != null || (resolvedCols.can1 != null && resolvedCols.can2 != null);
     if (!hasBienSo || !hasNgay || !hasKl) {
-      const msg = 'Mẫu thiếu trường bắt buộc: cần Biển số, Ngày cân (hoặc Ngày giờ), và Khối lượng hàng (hoặc Cân 1 + Cân 2).';
+      const msg = 'Mẫu thiếu trường bắt buộc: cần Biển số, Ngày cân (hoặc Ngày cân 1 / Ngày ghi sổ), và KL hàng (kg) (hoặc Cân 1 + Cân 2).';
       return {
         ok: false,
         errorType: 'INCOMPLETE_MAPPING',
@@ -1472,10 +1497,11 @@
       const bsRaw = getCellVal(i, resolvedCols.bienSo);
       const bienSo = bsRaw != null ? String(bsRaw).trim() : '';
 
-      // 3. Ngày giờ cân
-      const ngayRaw = getCellVal(i, resolvedCols.ngay != null ? resolvedCols.ngay : resolvedCols.ngayGio);
-      const gioRaw = getCellVal(i, resolvedCols.gio);
-      const dt = parseDT(ngayRaw, gioRaw);
+      // 3. Ngày và Giờ cân
+      const d1 = parseDT(getCellVal(i, colNgay1), getCellVal(i, colGio));
+      const d2 = parseDT(getCellVal(i, colNgay2), getCellVal(i, colGio2));
+      const dGhiSo = parseDT(getCellVal(i, colNgayGhiSo));
+      const ngayGhiSoVal = dGhiSo.iso || d2.iso || d1.iso || '';
 
       // 4. Đơn vị tính
       const dvRaw = resolvedCols.donVi != null ? String(getCellVal(i, resolvedCols.donVi) || '').trim().toLowerCase() : '';
@@ -1495,20 +1521,22 @@
       else if (can1 != null && can2 != null) kl = Math.abs(can2 - can1);
 
       // 6. Các trường khác
+      const tramVal = colTram != null ? String(getCellVal(i, colTram) || '').trim() : '';
       const kieuCan = resolvedCols.kieuCan != null ? String(getCellVal(i, resolvedCols.kieuCan) || '').trim() : '';
       const loaiHang = resolvedCols.loaiHang != null ? String(getCellVal(i, resolvedCols.loaiHang) || '').trim() : '';
       const khachHang = resolvedCols.khachHang != null ? String(getCellVal(i, resolvedCols.khachHang) || '').trim() : '';
-      const khoHang = resolvedCols.khoHang != null ? String(getCellVal(i, resolvedCols.khoHang) || '').trim() : '';
+      const khoHang = colKhoHang != null ? String(getCellVal(i, colKhoHang) || '').trim() : (template.khoMacDinh || '');
       const ghiChu = resolvedCols.ghiChu != null ? String(getCellVal(i, resolvedCols.ghiChu) || '').trim() : '';
 
       const t = {
+        tram: tramVal || template.tramMacDinh || '',
         soPhieu,
         bienSo,
-        ngay: dt.iso || '',
-        ngay1: dt.iso || '',
-        gio1: dt.time || '',
-        ngay2: dt.iso || '',
-        gio2: dt.time || '',
+        ngay: ngayGhiSoVal,
+        ngay1: d1.iso || d2.iso || '',
+        gio1: d1.time || '',
+        ngay2: d2.iso || '',
+        gio2: d2.time || '',
         can1,
         can2,
         kl,
@@ -1526,7 +1554,7 @@
       let why = null;
       if (isBoCan(bienSo, ghiChu, kieuCan)) why = 'Bỏ cân';
       else if (!bienSo) why = 'Thiếu biển số';
-      else if (!dt.iso) why = 'Không đọc được ngày cân';
+      else if (!t.ngay) why = 'Không đọc được ngày cân';
       else if (!(kl > 0)) why = 'KL hàng bằng 0 hoặc trống';
 
       if (why) {

@@ -162,9 +162,9 @@ async function downloadPhieuCanTemplate(targetTplId) {
 
     const isTan = /tấn|tan|\bt\b/i.test(tpl.fallbackUnit || '');
     const sampleRows = [
-      { soPhieu: '00101', bienSo: '43C-123.45', ngay: todayISO(), gio: '07:45', ngayGio: `${todayISO()} 07:45`, can1: isTan ? 35.0 : 35000, can2: isTan ? 12.0 : 12000, kl: isTan ? 23.0 : 23000, donVi: tpl.fallbackUnit || 'kg', kho: 'Kho HAK', ghiChu: 'Dăm keo ẩm chuẩn' },
-      { soPhieu: '00102', bienSo: '92C-678.90', ngay: todayISO(), gio: '08:30', ngayGio: `${todayISO()} 08:30`, can1: isTan ? 42.0 : 42000, can2: isTan ? 15.5 : 15500, kl: isTan ? 26.5 : 26500, donVi: tpl.fallbackUnit || 'kg', kho: 'Kho HAK', ghiChu: 'Keo cành tròn' },
-      { soPhieu: '00103', bienSo: '76C-088.12', ngay: todayISO(), gio: '09:15', ngayGio: `${todayISO()} 09:15`, can1: isTan ? 38.5 : 38500, can2: isTan ? 13.0 : 13000, kl: isTan ? 25.5 : 25500, donVi: tpl.fallbackUnit || 'kg', kho: 'Kho HAK', ghiChu: 'Gỗ keo nguyên liệu' }
+      { tram: 'Trạm Cân 1', soPhieu: '00101', ngayGhiSo: todayISO(), ngay1: todayISO(), ngay2: todayISO(), ngay: todayISO(), gio: '07:45', gio1: '07:45', gio2: '08:15', ngayGio: `${todayISO()} 07:45`, bienSo: '43C-123.45', can1: isTan ? 35.0 : 35000, can2: isTan ? 12.0 : 12000, kl: isTan ? 23.0 : 23000, kieuCan: 'Cân nhập', loaiHang: 'Dăm keo', khoHang: 'Kho HAK', kho: 'Kho HAK', khachHang: 'Công ty Đại Lộc', ghiChu: 'Dăm keo ẩm chuẩn', donVi: tpl.fallbackUnit || 'kg' },
+      { tram: 'Trạm Cân 1', soPhieu: '00102', ngayGhiSo: todayISO(), ngay1: todayISO(), ngay2: todayISO(), ngay: todayISO(), gio: '08:30', gio1: '08:30', gio2: '09:00', ngayGio: `${todayISO()} 08:30`, bienSo: '92C-678.90', can1: isTan ? 42.0 : 42000, can2: isTan ? 15.5 : 15500, kl: isTan ? 26.5 : 26500, kieuCan: 'Cân nhập', loaiHang: 'Keo cành tròn', khoHang: 'Kho HAK', kho: 'Kho HAK', khachHang: 'Doanh nghiệp Quảng Nam', ghiChu: 'Keo cành tròn', donVi: tpl.fallbackUnit || 'kg' },
+      { tram: 'Trạm Cân 1', soPhieu: '00103', ngayGhiSo: todayISO(), ngay1: todayISO(), ngay2: todayISO(), ngay: todayISO(), gio: '09:15', gio1: '09:15', gio2: '09:45', ngayGio: `${todayISO()} 09:15`, bienSo: '76C-088.12', can1: isTan ? 38.5 : 38500, can2: isTan ? 13.0 : 13000, kl: isTan ? 25.5 : 25500, kieuCan: 'Cân xuất', loaiHang: 'Dăm keo', khoHang: 'Kho HAK', kho: 'Kho HAK', khachHang: 'Công ty Hào Hưng', ghiChu: 'Gỗ keo nguyên liệu', donVi: tpl.fallbackUnit || 'kg' }
     ];
 
     sampleRows.forEach((sr, rIdx) => {

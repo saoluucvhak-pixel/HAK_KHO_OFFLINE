@@ -93,17 +93,22 @@ function mauExcelPanelHtml() {
 
   // HTML cho bảng ghép cột
   const fields = E.CANONICAL_CAN_FIELDS || [
-    { key: 'soPhieu', label: 'Số phiếu cân', req: false, note: 'Giữ nguyên số 0 đầu mã phiếu' },
-    { key: 'bienSo', label: 'Biển số xe', req: true, note: 'Bắt buộc' },
-    { key: 'ngay', label: 'Ngày cân', req: true, note: 'Bắt buộc (hoặc cột Ngày giờ)' },
-    { key: 'gio', label: 'Giờ cân', req: false, note: 'Tùy chọn' },
-    { key: 'ngayGio', label: 'Ngày & Giờ (chung cột)', req: false, note: 'Nếu file gộp cả ngày và giờ' },
-    { key: 'kl', label: 'Khối lượng hàng', req: true, note: 'Bắt buộc nếu không có Cân 1 & Cân 2' },
-    { key: 'can1', label: 'Cân lần 1 (Tổng xe)', req: false, note: 'Dùng tính KL = |Cân 1 - Cân 2|' },
-    { key: 'can2', label: 'Cân lần 2 (Tự trọng)', req: false, note: 'Dùng tính KL = |Cân 1 - Cân 2|' },
-    { key: 'donVi', label: 'Đơn vị tính', req: false, note: 'kg hoặc tấn. Nếu trống dùng đơn vị dự phòng' },
-    { key: 'kho', label: 'Kho hàng / Trạm', req: false, note: 'Tùy chọn' },
-    { key: 'ghiChu', label: 'Ghi chú / Khách hàng / Loại hàng', req: false, note: 'Tùy chọn' }
+    { key: 'tram', label: 'Trạm', required: false, note: 'Trạm cân (nếu để trống lấy theo trạm đang chọn lúc nhập)' },
+    { key: 'soPhieu', label: 'Số phiếu', required: false, note: 'Giữ nguyên số 0 đầu mã phiếu' },
+    { key: 'ngayGhiSo', label: 'Ngày ghi sổ', required: false, note: 'Tùy chọn. Nếu trống tự lấy Ngày cân 2 (hoặc Ngày cân 1)' },
+    { key: 'ngay1', label: 'Ngày cân 1', required: true, note: 'Bắt buộc (hoặc Ngày cân chung)' },
+    { key: 'ngay2', label: 'Ngày cân 2', required: false, note: 'Tùy chọn (ngày xe ra / cân lần 2)' },
+    { key: 'gio', label: 'Giờ cân', required: false, note: 'Tùy chọn (giờ cân 1 hoặc giờ cân 2)' },
+    { key: 'bienSo', label: 'Biển số', required: true, note: 'Bắt buộc' },
+    { key: 'can1', label: 'Cân lần 1', required: false, note: 'Tổng trọng lượng xe (tự tính KL nếu có Cân 2)' },
+    { key: 'can2', label: 'Cân lần 2', required: false, note: 'Tự trọng xe (tự tính KL nếu có Cân 1)' },
+    { key: 'kl', label: 'KL hàng (kg)', required: false, note: 'Bắt buộc có KL hoặc cả Cân 1 + Cân 2' },
+    { key: 'kieuCan', label: 'Kiểu cân', required: false, note: 'Phân loại cân (cân nhập, cân xuất...)' },
+    { key: 'loaiHang', label: 'Loại hàng', required: false, note: 'Mặt hàng (Dăm keo, vỏ keo...)' },
+    { key: 'khoHang', label: 'Ghi vào kho', required: false, note: 'Kho nhận / kho xuất thực tế' },
+    { key: 'khachHang', label: 'Khách hàng', required: false, note: 'Đối tác / Khách hàng / Nhà cung cấp' },
+    { key: 'ghiChu', label: 'Ghi chú', required: false, note: 'Ghi chú thêm' },
+    { key: 'donVi', label: 'Cột đơn vị', required: false, note: 'Nhận diện kg / tấn (nếu trống dùng đơn vị dự phòng)' }
   ];
 
   const headerOpts = ['<option value="">— (Không dùng) —</option>'].concat(
@@ -129,8 +134,9 @@ function mauExcelPanelHtml() {
     }
     selHtml += `</select>`;
 
-    const reqBadge = f.req ? '<span style="color:#ef4444;font-weight:700;margin-left:2px" title="Bắt buộc">*</span>' : '';
-    const noteStyle = f.req ? 'style="font-size:12px;color:#dc2626;font-weight:500"' : 'class="muted" style="font-size:12px"';
+    const isReq = !!(f.req || f.required);
+    const reqBadge = isReq ? '<span style="color:#ef4444;font-weight:700;margin-left:2px" title="Bắt buộc">*</span>' : '';
+    const noteStyle = isReq ? 'style="font-size:12px;color:#dc2626;font-weight:500"' : 'class="muted" style="font-size:12px"';
 
     return `<tr style="${curVal ? 'background:rgba(59,130,246,0.03)' : ''}">
       <td style="padding:8px 10px;vertical-align:middle"><b>${esc(f.label)}</b> ${reqBadge}</td>
@@ -418,7 +424,7 @@ function mauExcelPanelHtml() {
             ✓ Đã ghép ${mappedTotalCount} / ${fields.length} trường
           </span>
         </div>
-        <p class="muted" style="font-size:12.5px;margin-top:0">Ghép các trường dữ liệu chuẩn với tên cột trong file Excel. Yêu cầu tối thiểu: <b>Biển số</b>, <b>Ngày cân</b> và <b>Khối lượng hàng</b> (hoặc cả <b>Cân 1</b> và <b>Cân 2</b>).</p>
+        <p class="muted" style="font-size:12.5px;margin-top:0">Ghép các trường dữ liệu chuẩn với cột trong file Excel (theo đúng thứ tự bảng Phiếu cân). Yêu cầu tối thiểu: <b>Biển số</b>, <b>Ngày cân 1</b> (hoặc Ngày cân) và <b>KL hàng (kg)</b> (hoặc cả <b>Cân 1</b> và <b>Cân 2</b>).</p>
 
         <div style="overflow:auto">
           <table class="g compact">
@@ -656,16 +662,16 @@ function mauExcelBind() {
       if (!name) return toast('Vui lòng nhập tên mẫu cấu hình.');
 
       const mapping = Object.assign({}, ME_STATE.mapping);
-      // Kiểm tra yêu cầu: biển số, ngày, và khối lượng (hoặc cả cân 1 + cân 2)
+      // Kiểm tra yêu cầu: biển số, ngày (ngay1/ngay2/ngayGhiSo/ngay), và khối lượng (hoặc cả cân 1 + cân 2)
       const hasBienSo = !!mapping.bienSo;
-      const hasNgay = !!mapping.ngay || !!mapping.ngayGio;
+      const hasNgay = !!mapping.ngay1 || !!mapping.ngay2 || !!mapping.ngayGhiSo || !!mapping.ngay || !!mapping.ngayGio;
       const hasKl = !!mapping.kl || (!!mapping.can1 && !!mapping.can2);
 
       if (!hasBienSo || !hasNgay || !hasKl) {
         const missing = [];
         if (!hasBienSo) missing.push('Biển số');
-        if (!hasNgay) missing.push('Ngày cân (hoặc Ngày giờ)');
-        if (!hasKl) missing.push('Khối lượng hàng (hoặc cả Cân 1 và Cân 2)');
+        if (!hasNgay) missing.push('Ngày cân 1 (hoặc Ngày cân / Ngày ghi sổ)');
+        if (!hasKl) missing.push('KL hàng (kg) (hoặc cả Cân 1 và Cân 2)');
         return toast(`Chưa ghép đủ các trường bắt buộc: ${missing.join(', ')}.`);
       }
 
