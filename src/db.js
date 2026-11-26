@@ -24,7 +24,7 @@ const TABLES = {
   audit_log: { key: null, cols: ['at', 'action', 'refId', 'detail'] },
 };
 const STATE_OF = { phieu: 'phieu', can_xe: 'canXe', tieu_hao: 'tieuHao', kiem_ke: 'kiemKe', snapshot: 'snapshots', audit_log: 'log' };
-const META_KEYS = ['cfg', 'canMap', 'reviewed', 'theme', 'source', 'company', 'danhMuc', 'users', 'currentUser', 'xacNhanMuon', 'canDoiKhop', 'pivotViews', 'buTruMuon', 'khoaSo', 'luuTru', 'luuTruInfo', 'canTemplates', 'canDefaultTemplate', 'canImportBatches'];
+const META_KEYS = ['cfg', 'canMap', 'reviewed', 'theme', 'source', 'company', 'danhMuc', 'users', 'currentUser', 'xacNhanMuon', 'canDoiKhop', 'pivotViews', 'buTruMuon', 'khoaSo', 'luuTru', 'luuTruChoDon', 'luuTruInfo', 'canTemplates', 'canDefaultTemplate', 'canImportBatches'];
 const snake = c => c.replace(/[A-Z]/g, m => '_' + m.toLowerCase());
 const JSON_COLS = new Set(['canIds', 'phieuIds', 'src', 'data']);
 const BOOL_COLS = new Set(['bdmtTay', 'deleted', 'boQua', 'daHuy', 'slTay']);
@@ -268,6 +268,14 @@ class Store {
     if (!(opt && opt.noBackup)) this.dailyBackup();
     return this.lastSaved.toISOString();
   }
+  finishArchiveRestore(name, lo) {
+    const r = this.db.exec("SELECT value FROM meta WHERE key = 'luuTruChoDon'");
+    const pending = JSON.parse(r[0]?.values[0][0] || 'null');
+    if (!Array.isArray(pending) || !pending.some(e => e?.file === name && e.lo === lo)) {
+      throw new Error('Sổ kho chưa ghi nhận lô đã khôi phục.');
+    }
+    return Archive.removeLo(path.join(this.dir, 'LuuTru'), name, lo);
+  }
   restoreBundle(bundle, label) {
     const backup = this.safetyBackup('khoi-phuc-zip');
     if (!backup) throw new Error('Không tạo được bản sao an toàn trước khi khôi phục: ' + (this.backupError || 'không có tệp SQLite'));
@@ -467,14 +475,18 @@ const Archive = {
   },
   // Bỏ một lô ra khỏi tệp (sau khi khôi phục lô về dữ liệu đang dùng)
   async removeLo(dir, name, lo) {
+    name = safeArchive(name);
+    const file = path.join(dir, name);
+    if (!fs.existsSync(file)) return { removed: true };
     const st = await Archive.read(dir, name);
     const ids = new Set((st.phieu || []).filter(p => p.dot === lo).map(p => p.id));
+    if (!ids.size) return { removed: false };
     st.phieu = st.phieu.filter(p => !ids.has(p.id));
     st.canXe = (st.canXe || []).filter(t => !(t.phieuIds || []).some(i => ids.has(i)));
     st.luuTruInfo = (st.luuTruInfo || []).filter(i => i.lo !== lo);
     const daKP = path.join(dir, 'da_khoi_phuc'); fs.mkdirSync(daKP, { recursive: true });
-    fs.copyFileSync(path.join(dir, safeArchive(name)), path.join(daKP, name.replace(/\.sqlite$/, '') + '-' + Date.now() + '.sqlite'));
-    if (!st.phieu.length) { fs.unlinkSync(path.join(dir, safeArchive(name))); return { removed: true }; }
+    fs.copyFileSync(file, path.join(daKP, name.replace(/\.sqlite$/, '') + '-' + Date.now() + '.sqlite'));
+    if (!st.phieu.length) { fs.unlinkSync(file); return { removed: true }; }
     return Archive.write(dir, name, st, true);
   },
 };

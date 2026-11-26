@@ -10,11 +10,21 @@ function lanNhapDs() {
   const g = new Map(); S.canXe.forEach(t => { const k = lanNhapKey(t), r = g.get(k) || { k, at: t.importedAt || '(không rõ)', trams: new Set(), n: 0, kg: 0, ts: tsNhap(t.importedAt) }; r.trams.add(t.tram); r.n++; r.kg += t.kl || 0; g.set(k, r); });
   return [...g.values()].sort((a, b) => b.ts - a.ts || String(b.k).localeCompare(String(a.k)));
 }
+function phieuKhoCuaPhieuCan(ts) {
+  const pids = new Set(ts.flatMap(t => t.phieuIds || []));
+  return S.phieu.filter(p => pids.has(p.id) && !p.deleted);
+}
+const khoaPhieuKhoTuCan = p => loDong(p.dot) || daKhoa(p.ngay);
+function phieuCanBiKhoa(t, phieuKhoTheoId) {
+  return daKhoa(t.ngay) || (t.phieuIds || []).some(id => {
+    const p = phieuKhoTheoId.get(id);
+    return p && khoaPhieuKhoTuCan(p);
+  });
+}
 function xoaPhieuCan(ids, nhan) {
   const set = new Set(ids), ts = S.canXe.filter(t => set.has(t.id)); if (!ts.length) return toast('Chưa chọn phiếu cân nào.');
-  const pids = new Set(); ts.forEach(t => (t.phieuIds || []).forEach(id => pids.add(id)));
-  const ps = S.phieu.filter(p => pids.has(p.id) && !p.deleted);
-  const khoa = ps.filter(p => loDong(p.dot) || daKhoa(p.ngay));
+  const ps = phieuKhoCuaPhieuCan(ts);
+  const khoa = ps.filter(khoaPhieuKhoTuCan);
   if (khoa.length) return modal('Không xóa được', `<div class="msg err">${khoa.length} phiếu kho tạo từ các phiếu cân này thuộc lô đã đóng hoặc kỳ đã khóa sổ (${[...new Set(khoa.map(p => p.dot + ' ' + dVN(p.ngay)))].slice(0, 5).join(', ')}). Phiếu cân của kỳ / lô đã khóa không xóa được.</div>`);
   { const tk = ts.filter(t => daKhoa(t.ngay)); if (tk.length) return modal('Không xóa được', `<div class="msg err">${tk.length} phiếu cân có ngày thuộc kỳ đã khóa sổ (đến ${dVN(khoaDen())}): ${[...new Set(tk.map(t => t.tram + '/' + t.soPhieu + ' ' + dVN(t.ngay)))].slice(0, 5).join(', ')}. Phiếu cân của kỳ đã khóa (kể cả phiếu chưa ghi sang kho hoặc bị bỏ qua) không xóa được – mở khóa sổ nếu cần sửa.</div>`); }
   const remain = new Map(S.canXe.filter(t => !set.has(t.id)).map(t => [t.id, t]));
@@ -33,9 +43,9 @@ function xoaPhieuCan(ids, nhan) {
     } }]);
 }
 function canPlan(set) {
-  const ts = S.canXe.filter(t => set.has(t.id)), pids = new Set(); ts.forEach(t => (t.phieuIds || []).forEach(id => pids.add(id)));
+  const ts = S.canXe.filter(t => set.has(t.id));
   const remain = new Map(S.canXe.filter(t => !set.has(t.id)).map(t => [t.id, t]));
-  const plan = S.phieu.filter(p => pids.has(p.id) && !p.deleted).map(p => { const left = (p.canIds || []).filter(id => !set.has(id)); return { p, left }; });
+  const plan = phieuKhoCuaPhieuCan(ts).map(p => { const left = (p.canIds || []).filter(id => !set.has(id)); return { p, left }; });
   return { ts, plan, remain };
 }
 function boPhieuCan(set, plan, remain) {
@@ -575,7 +585,7 @@ async function handleCanImport(files, opts = {}) {
   if (!files || !files.length) return;
   const all = [], skipped = [], info = [];
   let tramGuess = (opts && opts.tram) ? String(opts.tram).trim().toUpperCase() : (S.lastImportTram || '');
-  const defId = (opts && opts.templateId && opts.templateId !== 'auto') ? opts.templateId : (S.canDefaultTemplate || 'auto');
+  const defId = opts.templateId || S.canDefaultTemplate || 'auto';
   let curTpl = (defId !== 'auto' && S.canTemplates) ? S.canTemplates.find(t => t.id === defId) : null;
   let appliedTemplate = curTpl ? {
     id: curTpl.id,
@@ -723,10 +733,19 @@ async function handleCanImport(files, opts = {}) {
     snapshotUndo(); const nLog0 = S.log.length, seq0 = logSeq, dau = undo[undo.length - 1];
       let replaced = 0, keptOld = 0;
       if (dec.mode === 'replace' && dec.keys.size) {
-        const olds = [...dec.keys].map(k => haveK.get(k)).filter(Boolean).filter(o => { const lock = S.phieu.some(p => (o.phieuIds || []).includes(p.id) && !p.deleted && loDong(p.dot)); if (lock) { dec.keys.delete(String(o.soPhieu)); keptOld++; } return !lock; });
-        const set = new Set(olds.map(o => o.id)), cp = canPlan(set);
-        boPhieuCan(set, cp.plan, cp.remain); replaced = olds.length;
-        log('THAY_PHIEU_CAN', null, `Thay ${replaced} phiếu cân trùng số: ${olds.slice(0, 20).map(o => o.soPhieu).join(', ')}`, { before: { canXe: cp.ts } });
+        const olds = S.canXe.filter(t => t.tram === tram && dec.keys.has(soK(t.soPhieu)));
+        const phieuKhoTheoId = new Map(phieuKhoCuaPhieuCan(olds).map(p => [p.id, p]));
+        const biKhoa = new Set(olds.filter(t => phieuCanBiKhoa(t, phieuKhoTheoId)).map(t => soK(t.soPhieu)));
+        keptOld = biKhoa.size;
+        // Nếu cùng số có nhiều phiếu (đã dùng Nhập thêm), chỉ bỏ phiếu mà màn hình hiển thị.
+        const theoSo = new Map(olds.map(t => [soK(t.soPhieu), t]));
+        const thay = [...theoSo].filter(([so]) => !biKhoa.has(so)).map(([, t]) => t);
+        if (thay.length) {
+          const set = new Set(thay.map(o => o.id)), cp = canPlan(set);
+          boPhieuCan(set, cp.plan, cp.remain);
+          replaced = thay.length;
+          log('THAY_PHIEU_CAN', null, `Thay ${replaced} phiếu cân trùng số: ${thay.slice(0, 20).map(o => o.soPhieu).join(', ')}`, { before: { canXe: cp.ts } });
+        }
       }
       const dkMethod = Object.fromEntries(S.danhMuc.kho.map(k => [k.ma, k.dkMethod || 'BQ_TT']));
       let doiSo = [], rowsNhap = all;
@@ -762,7 +781,7 @@ async function handleCanImport(files, opts = {}) {
     if (replaced) msg.push(`${replaced} phiếu cũ đã được thay bằng phiếu mới.`);
       if (r.forced) msg.push(`${r.forced} phiếu trùng được nhập thêm (đánh dấu cảnh báo).`);
       if (doiSo.length) msg.push(`${doiSo.length} phiếu trùng số được nhập với số mới (${doiSo.slice(0, 3).map(x => x.cu + ' → ' + x.moi).join(', ')}${doiSo.length > 3 ? ', …' : ''}).`);
-      if (keptOld) msg.push(`${keptOld} phiếu trùng thuộc lô đã đóng nên giữ phiếu cũ.`);
+      if (keptOld) msg.push(`${keptOld} số phiếu trùng thuộc lô đã đóng hoặc kỳ đã khóa sổ nên giữ phiếu cũ.`);
       if (r.dup.length + r.changed.length) msg.push(`${r.dup.length + r.changed.length} phiếu trùng được bỏ qua.`);
       if (r.ignored) msg.push(`${r.ignored} phiếu thuộc kiểu cân "không ghi vào kho".`);
       if (r.changed.length && dec.mode === 'skip' && false) modal('Phiếu cân trùng số nhưng khác khối lượng', `<p>${msg.join(' ')}</p><div class="msg warn">${r.changed.length} phiếu có số phiếu đã tồn tại nhưng KL khác — <b>chưa ghi</b>, cần kiểm tra phiếu gốc:</div>
@@ -770,11 +789,12 @@ async function handleCanImport(files, opts = {}) {
       else toast(msg.join(' '));
     };
     if (!dups.length) return doImport({ mode: 'skip', keys: new Set() });
+    const phieuKhoTheoId = new Map(phieuKhoCuaPhieuCan([...haveK.values()]).map(p => [p.id, p]));
     const dd = modal(`Có ${dups.length} phiếu cân trùng số với phiếu đã nhập`, `<p>Các phiếu dưới đây đã có trong phần mềm (cùng trạm ${esc(tram)}, cùng số phiếu). Mặc định sẽ <b>bỏ qua</b>. Tích chọn phiếu muốn vẫn nhập và chọn cách xử lý:</p>
       <div class="kv" style="margin-bottom:8px"><label><input type="radio" name="dmode" value="replace" checked> <b>Thay phiếu cũ</b> bằng phiếu mới (phiếu kho tự tính lại)</label><span></span><label><input type="radio" name="dmode" value="add"> <b>Nhập thêm</b>, giữ cả hai (đánh dấu cảnh báo trùng)</label><span></span>
         <label><input type="radio" name="dmode" value="suffix"> <b>Đổi số phiếu</b>: thêm hậu tố phía sau số phiếu mới <input id="dsuf" value="-B" maxlength="12" style="width:84px" aria-label="Hậu tố"> <span class="muted">(VD 12345 → 12345-B; dòng giống hệt phiếu đã nhập – cùng biển số, KL – vẫn bị bỏ qua, không nhập đôi)</span></label><span></span></div>
       <div class="tw" style="max-height:340px"><table class="g compact nostick"><thead><tr><th><input type="checkbox" id="dall"></th><th>Số phiếu</th><th>Đã nhập</th><th>File mới</th><th>So sánh</th></tr></thead><tbody>
-      ${dups.map(r0 => { const o = haveK.get(soK(r0.soPhieu)), same = Math.abs((o.kl || 0) - (r0.kl || 0)) < 0.5; return `<tr><td><input type="checkbox" class="dchk" value="${esc(soK(r0.soPhieu))}"></td><td><b>${esc(soK(r0.soPhieu))}</b></td><td>${dVN(o.ngay)} · ${esc(o.bienSo || '')} · ${E.fmt(o.kl, 0)} kg${loDong((S.phieu.find(p => (o.phieuIds || []).includes(p.id)) || {}).dot) ? ' <span class="tag">lô đã đóng</span>' : ''}</td><td>${dVN(r0.ngay1 || r0.ngay2 || '')} · ${esc(r0.bienSo || '')} · ${E.fmt(r0.kl, 0)} kg</td><td>${same ? '<span class="muted">Giống hệt</span>' : '<span class="neg">Khác KL ' + E.fmt((r0.kl || 0) - (o.kl || 0), 0) + ' kg</span>'}</td></tr>`; }).join('')}
+      ${dups.map(r0 => { const o = haveK.get(soK(r0.soPhieu)), same = Math.abs((o.kl || 0) - (r0.kl || 0)) < 0.5; return `<tr><td><input type="checkbox" class="dchk" value="${esc(soK(r0.soPhieu))}"></td><td><b>${esc(soK(r0.soPhieu))}</b></td><td>${dVN(o.ngay)} · ${esc(o.bienSo || '')} · ${E.fmt(o.kl, 0)} kg${phieuCanBiKhoa(o, phieuKhoTheoId) ? ' <span class="tag">lô đã đóng hoặc kỳ đã khóa</span>' : ''}</td><td>${dVN(r0.ngay1 || r0.ngay2 || '')} · ${esc(r0.bienSo || '')} · ${E.fmt(r0.kl, 0)} kg</td><td>${same ? '<span class="muted">Giống hệt</span>' : '<span class="neg">Khác KL ' + E.fmt((r0.kl || 0) - (o.kl || 0), 0) + ' kg</span>'}</td></tr>`; }).join('')}
       </tbody></table></div><p class="muted">${all.length - dups.length} phiếu không trùng sẽ được nhập bình thường.</p>`, [{ label: 'Huỷ nhập' }, { label: 'Bỏ qua tất cả phiếu trùng', fn: () => doImport({ mode: 'skip', keys: new Set() }) },
       { label: 'Nhập', cls: 'pri', fn: x => { const keys = new Set([...x.querySelectorAll('.dchk:checked')].map(c => c.value)), mode = keys.size ? x.querySelector('input[name=dmode]:checked').value : 'skip', hauTo = x.querySelector('#dsuf').value.trim();
         if (mode === 'suffix' && !hauTo) { toast('Nhập hậu tố cho số phiếu mới (VD -B).'); return false; }

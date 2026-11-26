@@ -158,7 +158,7 @@ ipcMain.handle('archive:write', (e, o) => { chk(e); if (!isObj(o)) throw new Err
 ipcMain.handle('archive:read', (e, name) => { chk(e); return Archive.read(ltDir(), name); });
 ipcMain.handle('archive:list', e => { chk(e); return Archive.list(ltDir()); });
 ipcMain.handle('archive:merge', (e, o) => { chk(e); if (!isObj(o) || !Array.isArray(o.names)) throw new Error('Yêu cầu không hợp lệ'); return Archive.merge(ltDir(), o.names, o.target); });
-ipcMain.handle('archive:removeLo', (e, o) => { chk(e); if (!isObj(o)) throw new Error('Yêu cầu không hợp lệ'); return Archive.removeLo(ltDir(), o.name, o.lo); });
+ipcMain.handle('archive:removeLo', (e, o) => { chk(e); if (!isObj(o)) throw new Error('Yêu cầu không hợp lệ'); return store.finishArchiveRestore(o.name, o.lo); });
 ipcMain.handle('archive:openDir', e => { chk(e); fs.mkdirSync(ltDir(), { recursive: true }); return shell.openPath(ltDir()); });
 const safeName = n => path.basename(String(n || 'tep')).replace(/[<>:"|?*\x00-\x1f]/g, '_').slice(0, 120);
 ipcMain.handle('file:save', async (e, { defaultName, data, kind }) => {

@@ -27,6 +27,9 @@ jobs:
         with: { node-version: 22 }
       - run: npm ci
       - run: npm run acceptance
+      - name: Measure warehouse save performance on Windows
+        if: github.event_name == 'pull_request'
+        run: npm run perf -- "10000,50000,100000" dist/acceptance/perf.json
       - run: npm run dist
       - name: Verify installers and record hashes
         shell: bash
@@ -60,6 +63,7 @@ jobs:
             dist/SHA256SUMS.txt
             dist/acceptance/acceptance.json
             dist/acceptance/tests.tap
+            dist/acceptance/perf.json
 
       - name: Publish verified Windows installers
         if: (github.event_name == 'push' && github.ref_type == 'tag') || github.event_name == 'workflow_dispatch'

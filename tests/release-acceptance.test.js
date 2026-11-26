@@ -71,12 +71,120 @@ test('DGL kiểm tra cả lô hiện tại của vế đối ứng và lô đị
 test('lưu trữ dừng trước sao lưu và tạo tệp khi giao dịch hiện tại chưa ghi được', async () => {
   const calls = [];
   const archive = new Function('ltKiemTra', 'kiemTraBaoToan', 'doiSoatNhanh', 'saveNow', 'window',
-    'let dirty; ' + section('async function thucHienLuuTru(', '// Lưu trữ cả năm:') + 'return thucHienLuuTru;')(
+    'let dirty, ltDangDoiTep = false; const ltChoDon = () => null; ' + section('async function thucHienLuuTru(', '// Lưu trữ cả năm:') + 'return thucHienLuuTru;')(
     () => ({ loi: [] }), () => ({}), () => ({}),
     async () => ({ ok: false, error: 'lỗi thử nghiệm' }),
     { native: { backupNow: () => calls.push('backup'), archiveWrite: () => calls.push('archive') } });
   assert.deepEqual(await archive('L1', true), { ok: false, msg: 'Chưa lưu được dữ liệu trước khi tách lô: lỗi thử nghiệm' });
   assert.deepEqual(calls, []);
+});
+
+test('khôi phục lô chỉ dọn tệp sau khi ghi sổ và có thể tiếp tục sau lỗi hoặc khởi động lại', async t => {
+  const fs = require('node:fs'), os = require('node:os');
+  const { Store, Archive } = require('../src/db');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hak-restore-lot-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const archiveDir = path.join(dir, 'LuuTru');
+  const file = 'LuuTru_T_2026.sqlite';
+  const archiveFile = path.join(archiveDir, file);
+  let store = new Store(dir);
+  await store.open();
+  const archiveRows = [{ id: 'a', dot: 'A', mt: 10 }, { id: 'b', dot: 'B', mt: 20 }];
+  await Archive.write(archiveDir, file, { phieu: archiveRows });
+  store.save({ phieu: [], luuTru: [{ lo: 'A', file, nPhieu: 1 }, { lo: 'B', file, nPhieu: 1 }] }, { noBackup: true });
+  assert.throws(() => store.finishArchiveRestore(file, 'A'), /chưa ghi nhận/);
+
+  const load = new Function('S', 'E', 'window', 'confirmReason', 'saveNow', 'log', 'toast',
+    'let ltDangDoiTep = false, XEM_LT = null, dirty; const undo = []; ' +
+    'const esc = String, loOf = () => null, ltBoCoDinh = p => p, save = () => {}, render = () => {}; ' +
+    section('const ltChoDon =', 'const LT_DK =') +
+    section('async function khoiPhucLo(', 'async function xemLuuTru(') + 'return khoiPhucLo;');
+  const messages = [];
+  let confirmations = 0, cleanupCalls = 0, failCleanup = false, failSaveAt = 0;
+  const openFlow = S => {
+    let saves = 0;
+    return load(S, E, { native: {
+      archiveRead: name => Archive.read(archiveDir, name),
+      archiveRemoveLo: ({ name, lo }) => {
+        cleanupCalls++;
+        if (failCleanup) throw new Error('Tệp đang bận');
+        return store.finishArchiveRestore(name, lo);
+      },
+    } }, async () => { confirmations++; return 'Đối chiếu'; }, async () => {
+      if (++saves === failSaveAt) store.flush = () => { throw new Error('Lỗi ghi thử nghiệm'); };
+      try {
+        store.save(S, { noBackup: true, replaceLog: true });
+        return { ok: true };
+      } catch (error) { return { ok: false, error: error.message }; }
+      finally { delete store.flush; }
+    }, (action, id, detail) => S.log.unshift({ action, id, detail }), msg => messages.push(msg));
+  };
+
+  const first = openFlow(store.load());
+  failSaveAt = 1;
+  await first('A');
+  assert.match(messages.at(-1), /Chưa ghi được vào sổ kho/);
+  assert.equal(cleanupCalls, 0);
+  assert.deepEqual((await Archive.read(archiveDir, file)).phieu.map(p => p.id), ['a', 'b']);
+  assert.equal(store.load().phieu.length, 0);
+
+  failSaveAt = 0;
+  failCleanup = true;
+  await first('A');
+  assert.match(messages.at(-1), /Tệp đang bận/);
+  assert.equal(fs.existsSync(archiveFile), true);
+
+  store = new Store(dir);
+  await store.open();
+  assert.deepEqual(store.load().phieu.map(p => p.id), ['a']);
+  assert.equal(store.load().luuTruChoDon[0].lo, 'A');
+  failCleanup = false;
+  failSaveAt = 2;
+  await openFlow(store.load())('A');
+  assert.match(messages.at(-1), /Chưa lưu được trạng thái hoàn tất/);
+  assert.deepEqual((await Archive.read(archiveDir, file)).phieu.map(p => p.id), ['b']);
+  const recoveryDir = path.join(archiveDir, 'da_khoi_phuc');
+  assert.equal(fs.readdirSync(recoveryDir).length, 1);
+
+  store = new Store(dir);
+  await store.open();
+  failSaveAt = 0;
+  await openFlow(store.load())('A');
+  assert.match(messages.at(-1), /Đã khôi phục lô A: 1 phiếu/);
+  assert.deepEqual(store.load().luuTruChoDon, []);
+  assert.deepEqual(store.load().luuTru.map(l => l.lo), ['B']);
+  assert.equal(store.load().log.filter(l => l.action === 'KHOI_PHUC_LO').length, 1);
+  assert.equal(confirmations, 1);
+  assert.equal(fs.readdirSync(recoveryDir).length, 1);
+});
+
+test('thay phiếu cân trùng giữ phiếu cũ trong kỳ khóa và các phiếu kho liên kết đã khóa', () => {
+  const replace = new Function('S', 'tram', 'soK', 'dec', 'loDong', 'daKhoa', 'log', 'bump',
+    'let replaced = 0, keptOld = 0; ' +
+    section('function phieuKhoCuaPhieuCan(', 'function xoaPhieuCan(') +
+    section('function canPlan(', 'function xoaTheoLanNhap(') +
+    section("if (dec.mode === 'replace' && dec.keys.size)", 'const dkMethod =') +
+    'return { replaced, keptOld };');
+  const phieu = [
+    { id: 'p2', ngay: '2026-10-31', dot: 'MO', canIds: ['c2'] },
+    { id: 'p3', ngay: '2026-11-01', dot: 'DONG', canIds: ['c3'] },
+    { id: 'p4', ngay: '2026-11-01', dot: 'MO', canIds: ['c4'] },
+  ];
+  const old = (id, soPhieu, ngay, phieuIds = []) => ({ id, soPhieu, ngay, phieuIds, tram: 'HAK' });
+  const canXe = [
+    old('c1', '001', '2026-10-31'), old('c2', '002', '2026-11-01', ['p2']),
+    old('c3', '003', '2026-11-01', ['p3']), old('c4', '004', '2026-11-01', ['p4']),
+    old('c5', '001', '2026-11-01'),
+  ];
+  const S = { canXe, phieu };
+  const haveK = new Map(canXe.map(t => [t.soPhieu, t]));
+  const actions = [];
+  const result = replace(S, 'HAK', String, { mode: 'replace', keys: new Set(haveK.keys()) },
+    lo => lo === 'DONG', day => day <= '2026-10-31', action => actions.push(action), () => {});
+  assert.deepEqual(result, { replaced: 1, keptOld: 3 });
+  assert.deepEqual(S.canXe.map(t => t.id), ['c1', 'c2', 'c3', 'c5']);
+  assert.deepEqual(S.phieu.filter(p => p.deleted).map(p => p.id), ['p4']);
+  assert.deepEqual(actions, ['HUY', 'THAY_PHIEU_CAN']);
 });
 
 test('sao lưu trước nâng cấp giữ nguyên dữ liệu và chỉ tạo một bản cho mỗi phiên bản', async () => {

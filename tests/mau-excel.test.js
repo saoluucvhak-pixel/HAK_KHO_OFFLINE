@@ -572,3 +572,24 @@ test('12. Cho phép chọn trạm cân khi up phiếu lên app', () => {
   assert.ok(html.includes('id="dlg_imp_tram"'), 'Thiếu chọn trạm trong hộp thoại tải phiếu');
   assert.ok(html.includes('id="dlg_imp_dropzone"'), 'Thiếu vùng chọn/kéo thả file');
 });
+
+test('chọn Tự nhận diện bỏ qua mẫu Excel mặc định của người dùng', async () => {
+  const source = fs.readFileSync(path.join(__dirname, '../renderer-src/modules/phieu-can-nhap.js'), 'utf8');
+  const calls = [];
+  const empty = { ok: true, rows: [], skipped: [] };
+  const handleCanImport = new Function('S', 'E', 'XLSX', 'esc', 'modal',
+    source.slice(source.indexOf('async function handleCanImport('), source.indexOf('function convertFifo(')) +
+    'return handleCanImport;')(
+    { canDefaultTemplate: 'custom', canTemplates: [{ id: 'custom', name: 'Mẫu đã lưu' }] },
+    {
+      parseCanWorkbook: () => { calls.push('auto'); return empty; },
+      parseCanWithTemplate: (_wb, _xlsx, template) => { calls.push(template.id); return empty; },
+    },
+    XLSX, String, () => {});
+  const wb = createWb([['Phiếu cân mẫu']]);
+  const file = { name: 'bang-can.xlsx', arrayBuffer: async () => XLSX.write(wb, { type: 'array', bookType: 'xlsx' }) };
+  await handleCanImport([file], { templateId: 'auto' });
+  await handleCanImport([file]);
+  await handleCanImport([file], { templateId: 'custom' });
+  assert.deepEqual(calls, ['auto', 'custom', 'custom']);
+});
