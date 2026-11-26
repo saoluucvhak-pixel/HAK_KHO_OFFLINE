@@ -21,7 +21,7 @@ let saveTimer = null;
 let dirty = false;
 // ---- Lưu theo thay đổi (v2): so từng dòng với lần lưu trước, chỉ gửi dòng thêm / sửa / xóa ----
 const DELTA_TABLES = { phieu: 'phieu', can_xe: 'canXe', kiem_ke: 'kiemKe', snapshot: 'snapshots' };
-const DELTA_META = ['cfg', 'canMap', 'reviewed', 'theme', 'source', 'company', 'danhMuc', 'users', 'currentUser', 'xacNhanMuon', 'canDoiKhop', 'pivotViews', 'buTruMuon', 'khoaSo', 'luuTru', 'luuTruChoDon', 'canTemplates', 'canDefaultTemplate', 'canImportBatches'];
+const DELTA_META = ['cfg', 'canMap', 'reviewed', 'theme', 'source', 'company', 'danhMuc', 'users', 'currentUser', 'xacNhanMuon', 'canDoiKhop', 'pivotViews', 'buTruMuon', 'khoaSo', 'luuTru', 'luuTruChoDon', 'luuTruGopChoDon', 'canTemplates', 'canDefaultTemplate', 'canImportBatches'];
 let savedSig = null, logSeq = 0, logSavedSeq = 0;
 function sigSnapshot() {
   const sig = { t: {}, m: {}, th: JSON.stringify(S.tieuHao || []) };

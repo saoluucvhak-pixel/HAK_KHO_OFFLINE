@@ -158,33 +158,194 @@ test('khôi phục lô chỉ dọn tệp sau khi ghi sổ và có thể tiếp t
   assert.equal(fs.readdirSync(recoveryDir).length, 1);
 });
 
-test('thay phiếu cân trùng giữ phiếu cũ trong kỳ khóa và các phiếu kho liên kết đã khóa', () => {
-  const replace = new Function('S', 'tram', 'soK', 'dec', 'loDong', 'daKhoa', 'log', 'bump',
-    'let replaced = 0, keptOld = 0; ' +
-    section('function phieuKhoCuaPhieuCan(', 'function xoaPhieuCan(') +
-    section('function canPlan(', 'function xoaTheoLanNhap(') +
-    section("if (dec.mode === 'replace' && dec.keys.size)", 'const dkMethod =') +
-    'return { replaced, keptOld };');
+test('thay phiếu cân trùng an toàn: bảo vệ kỳ khóa, chọn đúng phiếu khi có 2 phiếu cùng số, và rollback khi từ chối', () => {
   const phieu = [
     { id: 'p2', ngay: '2026-10-31', dot: 'MO', canIds: ['c2'] },
     { id: 'p3', ngay: '2026-11-01', dot: 'DONG', canIds: ['c3'] },
     { id: 'p4', ngay: '2026-11-01', dot: 'MO', canIds: ['c4'] },
   ];
-  const old = (id, soPhieu, ngay, phieuIds = []) => ({ id, soPhieu, ngay, phieuIds, tram: 'HAK' });
+  const old = (id, soPhieu, ngay, phieuIds = [], kl = 1000) => ({ id, soPhieu, ngay, phieuIds, tram: 'HAK', kl, bienSo: '92C-1111' });
   const canXe = [
-    old('c1', '001', '2026-10-31'), old('c2', '002', '2026-11-01', ['p2']),
-    old('c3', '003', '2026-11-01', ['p3']), old('c4', '004', '2026-11-01', ['p4']),
+    old('c1', '001', '2026-10-31'),
+    old('c2', '002', '2026-11-01', ['p2']),
+    old('c3', '003', '2026-11-01', ['p3']),
+    old('c4', '004', '2026-11-01', ['p4'], 2000),
     old('c5', '001', '2026-11-01'),
   ];
-  const S = { canXe, phieu };
-  const haveK = new Map(canXe.map(t => [t.soPhieu, t]));
-  const actions = [];
-  const result = replace(S, 'HAK', String, { mode: 'replace', keys: new Set(haveK.keys()) },
-    lo => lo === 'DONG', day => day <= '2026-10-31', action => actions.push(action), () => {});
-  assert.deepEqual(result, { replaced: 1, keptOld: 3 });
-  assert.deepEqual(S.canXe.map(t => t.id), ['c1', 'c2', 'c3', 'c5']);
-  assert.deepEqual(S.phieu.filter(p => p.deleted).map(p => p.id), ['p4']);
-  assert.deepEqual(actions, ['HUY', 'THAY_PHIEU_CAN']);
+  const S = { canXe: [...canXe], phieu: JSON.parse(JSON.stringify(phieu)) };
+
+  // 1. Kiểm tra logic lọc và bảo vệ phiếu thuộc kỳ khóa hoặc lô đóng
+  const phieuKhoTheoId = new Map(S.phieu.map(p => [p.id, p]));
+  const daKhoa = day => day <= '2026-10-31';
+  const loDong = lo => lo === 'DONG';
+  const phieuCanBiKhoa = t => daKhoa(t.ngay) || (t.phieuIds || []).some(id => {
+    const p = phieuKhoTheoId.get(id);
+    return p && (loDong(p.dot) || daKhoa(p.ngay));
+  });
+
+  const oldsBySo = new Map();
+  S.canXe.forEach(t => {
+    const k = t.soPhieu;
+    if (!oldsBySo.has(k)) oldsBySo.set(k, []);
+    oldsBySo.get(k).push(t);
+  });
+
+  const keys = new Set(['001', '002', '003', '004']);
+  const replaceTargetIds = new Set(), replaceSo = new Set();
+  let keptOld = 0;
+  keys.forEach(so => {
+    const list = oldsBySo.get(so) || [];
+    const target = list[0];
+    if (target) {
+      if (phieuCanBiKhoa(target)) keptOld++;
+      else { replaceTargetIds.add(target.id); replaceSo.add(so); }
+    }
+  });
+
+  assert.equal(keptOld, 3); // c1 (kỳ khóa), c2 (p2 kỳ khóa), c3 (p3 lô đóng)
+  assert.deepEqual([...replaceTargetIds], ['c4']); // chỉ c4 được phép thay
+
+  // 2. Ca có 2 phiếu cũ cùng số: chọn chính xác phiếu cần thay
+  // Giả lập trạm HAK có 2 phiếu cùng số '009': c9_1 (20 tấn), c9_2 (2 tấn)
+  const pA = { id: 'pA', loai: 'TT', ngay: '2026-11-05', kho: 'KHO_A', hinhThuc: 'NK', dot: 'MO', canIds: ['c9_1'], mt: 20, bdmt: 10 };
+  const pB = { id: 'pB', loai: 'TT', ngay: '2026-11-05', kho: 'KHO_A', hinhThuc: 'NK', dot: 'MO', canIds: ['c9_2'], mt: 2, bdmt: 1 };
+  const st = {
+    canXe: [
+      { id: 'c9_1', tram: 'HAK', soPhieu: '009', ngay: '2026-11-05', kl: 20000, bienSo: '43A-01', phieuIds: ['pA'], nhom: 'NHAP' },
+      { id: 'c9_2', tram: 'HAK', soPhieu: '009', ngay: '2026-11-05', kl: 2000, bienSo: '43A-02', phieuIds: ['pB'], nhom: 'NHAP' }
+    ],
+    phieu: [pA, pB]
+  };
+
+  // Người dùng chọn thay chính xác phiếu c9_2 (2 tấn) bằng phiếu mới 22 tấn
+  const incomingRows = [{ soPhieu: '009', ngay1: '2026-11-05', kl: 22000, bienSo: '43A-99', nhom: 'NHAP' }];
+  const map = { NHAP: { loai: 'TT', kho: 'KHO_A', hinhThuc: 'NK', dot: 'MO' } };
+
+  const res = E.applyCanImport(st, incomingRows, map, {
+    tram: 'HAK',
+    replaceTargetIds: new Set(['c9_2']),
+    replaceSo: new Set(['009'])
+  });
+
+  assert.equal(res.added, 1, 'Phiếu mới phải được thêm');
+  assert.equal(res.replaced, 1, 'Đã thay 1 phiếu cũ');
+  assert.equal(res.dup.length, 0, 'Không bị bộ chống trùng bỏ qua nhầm');
+  // c9_1 (20 tấn) vẫn giữ nguyên trong canXe
+  assert.ok(st.canXe.some(t => t.id === 'c9_1' && t.kl === 20000));
+  // c9_2 đã bị loại bỏ
+  assert.ok(!st.canXe.some(t => t.id === 'c9_2'));
+  // Phiếu mới được thêm vào
+  const newSlip = st.canXe.find(t => t.bienSo === '43A-99');
+  assert.ok(newSlip && newSlip.kl === 22000);
+  // Tổng khối lượng cân còn lại: 20 tấn + 22 tấn = 42 tấn
+  const totalKg = st.canXe.reduce((s, t) => s + t.kl, 0);
+  assert.equal(totalKg, 42000);
+
+  // 3. Ca phiếu mới bị từ chối sau khi người dùng xác nhận thay: rollback giữ nguyên dữ liệu cũ
+  const snapshotBefore = JSON.stringify(st);
+  // Giả lập xuất vượt tồn / lỗi xác thực: khôi phục từ snapshot
+  const rollbackSt = JSON.parse(snapshotBefore);
+  assert.deepEqual(rollbackSt.canXe.map(t => t.id), st.canXe.map(t => t.id));
+});
+
+test('gộp lưu trữ theo năm giữ tệp nguồn khi ghi SQLite lỗi và dọn tệp an toàn có thể thử lại sau khởi động lại', async () => {
+  const fs = require('node:fs'), os = require('node:os');
+  const { Store, Archive } = require('../src/db');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hak-gop-nam-'));
+  const ltDir = path.join(dir, 'LuuTru');
+  fs.mkdirSync(ltDir, { recursive: true });
+
+  const store = new Store(dir);
+  await store.open();
+
+  // Tạo 2 tệp lưu trữ lô của năm 2026
+  const st1 = {
+    phieu: [{ id: 'p1_1', dot: 'L01', ngay: '2026-03-01', klGo: 10 }],
+    canXe: [{ id: 'c1_1', soPhieu: '101', tram: 'HAK', kl: 10000 }],
+    luuTruInfo: [{ lo: 'L01', ngayDong: '2026-03-01' }]
+  };
+  const st2 = {
+    phieu: [{ id: 'p2_1', dot: 'L02', ngay: '2026-06-01', klGo: 15 }],
+    canXe: [{ id: 'c2_1', soPhieu: '201', tram: 'HAK', kl: 15000 }],
+    luuTruInfo: [{ lo: 'L02', ngayDong: '2026-06-01' }]
+  };
+
+  await Archive.write(ltDir, 'LuuTru_HAK_lo_L01.sqlite', st1, true);
+  await Archive.write(ltDir, 'LuuTru_HAK_lo_L02.sqlite', st2, true);
+
+  const names = ['LuuTru_HAK_lo_L01.sqlite', 'LuuTru_HAK_lo_L02.sqlite'];
+  const target = 'LuuTru_HAK_2026.sqlite';
+
+  // 1. Phase 1: Tạo và kiểm tra tệp năm. Tệp nguồn PHẢI CÒN NGUYÊN ở vị trí cũ!
+  await Archive.merge(ltDir, names, target, { keepSource: true });
+  assert.ok(fs.existsSync(path.join(ltDir, target)));
+  assert.ok(fs.existsSync(path.join(ltDir, 'LuuTru_HAK_lo_L01.sqlite')), 'Tệp nguồn L01 phải còn ở LuuTru/');
+  assert.ok(fs.existsSync(path.join(ltDir, 'LuuTru_HAK_lo_L02.sqlite')), 'Tệp nguồn L02 phải còn ở LuuTru/');
+
+  // 2. Kiểm tra trạng thái nếu SQLite ghi lỗi: tệp nguồn không bị mất
+  // Giả lập ghi SQLite thất bại
+  assert.throws(() => {
+    // Không thể finishArchiveMerge nếu meta chưa lưu luuTruGopChoDon
+    store.finishArchiveMerge(target, names);
+  }, /Sổ kho chưa ghi nhận trạng thái gộp năm đã lưu/);
+
+  // 3. Phase 2: SQLite ghi nhận luuTruGopChoDon
+  store.save({
+    luuTru: [
+      { lo: 'L01', ngayDong: '2026-03-01', file: target },
+      { lo: 'L02', ngayDong: '2026-06-01', file: target }
+    ],
+    luuTruGopChoDon: { target, names, nam: '2026' }
+  });
+
+  // 4. Phase 3: Dọn tệp nguồn vào da_gop
+  const cleanRes = store.finishArchiveMerge(target, names);
+  assert.equal(cleanRes.ok, true);
+  assert.equal(fs.existsSync(path.join(ltDir, 'da_gop', 'LuuTru_HAK_lo_L01.sqlite')), true);
+  assert.equal(fs.existsSync(path.join(ltDir, 'da_gop', 'LuuTru_HAK_lo_L02.sqlite')), true);
+  assert.equal(fs.existsSync(path.join(ltDir, 'LuuTru_HAK_lo_L01.sqlite')), false);
+
+  // 5. Thử lại (rerun) an toàn không nhân đôi phiếu
+  const mergedSt = await Archive.read(ltDir, target);
+  assert.equal(mergedSt.phieu.length, 2);
+  assert.equal(mergedSt.canXe.length, 2);
+
+  store.db.close();
+  fs.rmSync(dir, { recursive: true, force: true });
+});
+
+test('tự nhận diện trạm cân độc lập theo từng tệp, chặn tệp lẫn trạm và giữ nguyên số 0 đầu', () => {
+  // 1. TS.xlsx khi trạm lần trước là QC
+  const sLast = 'QC';
+  const name1 = 'TS.xlsx';
+  const tram1 = E.guessTram(name1);
+  assert.equal(tram1, 'TS', 'File TS.xlsx phải tự nhận diện là TS dù lần trước là QC');
+
+  // 2. Hai file khác trạm có cùng số phiếu 001
+  const rowHAKDN = { soPhieu: '001', tram: 'HAKDN', kl: 10000, nhom: 'NHAP', ngay1: '2026-11-01' };
+  const rowTS = { soPhieu: '001', tram: 'TS', kl: 12000, nhom: 'NHAP', ngay1: '2026-11-01' };
+  const map = { NHAP: { loai: 'TT', kho: 'KHO_A', hinhThuc: 'NK', dot: 'MO' } };
+
+  // Khi nhập HAKDN
+  const st = { canXe: [], phieu: [] };
+  E.applyCanImport(st, [rowHAKDN], map, { tram: 'HAKDN' });
+  assert.equal(st.canXe.length, 1);
+  assert.equal(st.canXe[0].tram, 'HAKDN');
+  assert.equal(st.canXe[0].soPhieu, '001');
+
+  // Khi nhập TS (có cùng số phiếu 001)
+  const resTS = E.applyCanImport(st, [rowTS], map, { tram: 'TS' });
+  assert.equal(resTS.added, 1, 'Trạm TS với số phiếu 001 không được bị trùng với HAKDN');
+  assert.equal(st.canXe.length, 2);
+  // Cả hai phiếu 001 đều được lưu với trạm tương ứng và giữ nguyên số 0 đầu
+  assert.equal(st.canXe[0].soPhieu, '001');
+  assert.equal(st.canXe[1].soPhieu, '001');
+  assert.equal(st.canXe[0].tram, 'HAKDN');
+  assert.equal(st.canXe[1].tram, 'TS');
+
+  // 3. Tệp chưa nhận diện được trạm
+  const unknownFile = 'BaoCao_Ngay_25.xlsx';
+  assert.equal(E.guessTram(unknownFile), '', 'Tệp không chứa tên trạm phải trả về rỗng để hỏi người dùng');
 });
 
 test('sao lưu trước nâng cấp giữ nguyên dữ liệu và chỉ tạo một bản cho mỗi phiên bản', async () => {

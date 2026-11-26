@@ -1725,16 +1725,34 @@
   function applyCanImport(st, rows, map, opts) {
     const tram = code(opts.tram), basis = opts.dateBasis === '2' ? '2' : '1';
     const soK = v => String(v == null ? '' : v).trim();
+    const replaceTargetIds = opts.replaceTargetIds ? new Set(opts.replaceTargetIds) : new Set();
+    const replaceSo = opts.replaceSo ? new Set([...opts.replaceSo].map(soK)) : new Set();
+    const touched = new Set();
+    const replacedSlips = [];
+    if (replaceTargetIds.size) {
+      const toRemove = st.canXe.filter(t => replaceTargetIds.has(t.id));
+      for (const old of toRemove) {
+        replacedSlips.push(old);
+        for (const p of st.phieu) {
+          if (p.canIds && p.canIds.includes(old.id)) {
+            p.canIds = p.canIds.filter(id => id !== old.id);
+            touched.add(p);
+          }
+        }
+      }
+      st.canXe = st.canXe.filter(t => !replaceTargetIds.has(t.id));
+    }
     const have = new Map(st.canXe.map(t => [`${t.tram}|${soK(t.soPhieu)}`, t]));
-    const res = { added: 0, dup: [], changed: [], ignored: 0, phieuNew: [], phieuUpd: new Set() };
-    const touched = new Set(), chiMucGoc = chiMucSoGoc(st.canXe);
+    const res = { added: 0, dup: [], changed: [], ignored: 0, phieuNew: [], phieuUpd: new Set(), replaced: replacedSlips.length, replacedSlips };
+    const chiMucGoc = chiMucSoGoc(st.canXe);
     const mk = p => `${p}-${Date.now().toString(36)}-${(canSeq++).toString(36)}_${Math.random().toString(36).slice(2, 5)}`; // bộ đếm dùng chung mọi lần nhập: hai lần nhập trong cùng một mili giây không sinh trùng mã
     for (const r of rows) {
       const key = `${tram}|${soK(r.soPhieu)}`, ex = have.get(key);
-      const daCo = chiMucGoc.size ? daNhapDuoiSoKhac(chiMucGoc, tram, r) : null; // đã nhập trước đó nhưng đã đổi số phiếu
+      const isReplace = replaceSo.has(soK(r.soPhieu));
+      const daCo = (!isReplace && chiMucGoc.size) ? daNhapDuoiSoKhac(chiMucGoc, tram, r) : null; // đã nhập trước đó nhưng đã đổi số phiếu
       if (daCo) { res.dup.push({ old: daCo, now: r }); continue; }
       const force = ex && opts.forceAdd && opts.forceAdd.has(soK(r.soPhieu));
-      if (ex && !force) { (cungLuotCan(ex, r) ? res.dup : res.changed).push({ old: ex, now: r }); continue; }
+      if (ex && !force && !isReplace) { (cungLuotCan(ex, r) ? res.dup : res.changed).push({ old: ex, now: r }); continue; }
       const ngay = opts.dateFixed || (basis === '2' ? (r.ngay2 || r.ngay1) : (r.ngay1 || r.ngay2)); // ngày ghi sổ: cân 1 / cân 2 / ngày tự chọn
       const t = Object.assign({}, r, { id: mk('CAN'), tram, ngay, phieuIds: [], importedAt: opts.at || '', importId: opts.importId || undefined, templateId: opts.templateId || undefined, templateName: opts.templateName || undefined });
       if (force) { t.trungVoi = ex.id; res.forced = (res.forced || 0) + 1; }
@@ -1757,7 +1775,14 @@
       }
     }
     const byId = new Map(st.canXe.map(t => [t.id, t]));
-    for (const p of touched) recalcFromCan(p, byId);
+    for (const p of touched) {
+      if (!p.canIds || !p.canIds.length) {
+        p.deleted = true;
+        p.deletedReason = 'Thay phiếu cân cũ';
+      } else {
+        recalcFromCan(p, byId);
+      }
+    }
     res.phieuUpd = [...res.phieuUpd].filter(p => !res.phieuNew.includes(p));
     return res;
   }

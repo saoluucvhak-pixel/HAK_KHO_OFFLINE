@@ -24,7 +24,7 @@ const TABLES = {
   audit_log: { key: null, cols: ['at', 'action', 'refId', 'detail'] },
 };
 const STATE_OF = { phieu: 'phieu', can_xe: 'canXe', tieu_hao: 'tieuHao', kiem_ke: 'kiemKe', snapshot: 'snapshots', audit_log: 'log' };
-const META_KEYS = ['cfg', 'canMap', 'reviewed', 'theme', 'source', 'company', 'danhMuc', 'users', 'currentUser', 'xacNhanMuon', 'canDoiKhop', 'pivotViews', 'buTruMuon', 'khoaSo', 'luuTru', 'luuTruChoDon', 'luuTruInfo', 'canTemplates', 'canDefaultTemplate', 'canImportBatches'];
+const META_KEYS = ['cfg', 'canMap', 'reviewed', 'theme', 'source', 'company', 'danhMuc', 'users', 'currentUser', 'xacNhanMuon', 'canDoiKhop', 'pivotViews', 'buTruMuon', 'khoaSo', 'luuTru', 'luuTruChoDon', 'luuTruGopChoDon', 'luuTruInfo', 'canTemplates', 'canDefaultTemplate', 'canImportBatches'];
 const snake = c => c.replace(/[A-Z]/g, m => '_' + m.toLowerCase());
 const JSON_COLS = new Set(['canIds', 'phieuIds', 'src', 'data']);
 const BOOL_COLS = new Set(['bdmtTay', 'deleted', 'boQua', 'daHuy', 'slTay']);
@@ -276,6 +276,14 @@ class Store {
     }
     return Archive.removeLo(path.join(this.dir, 'LuuTru'), name, lo);
   }
+  finishArchiveMerge(target, names) {
+    const r = this.db.exec("SELECT value FROM meta WHERE key = 'luuTruGopChoDon'");
+    const pending = JSON.parse(r[0]?.values[0][0] || 'null');
+    if (!pending || pending.target !== target) {
+      throw new Error('Sổ kho chưa ghi nhận trạng thái gộp năm đã lưu.');
+    }
+    return Archive.cleanupMerged(path.join(this.dir, 'LuuTru'), names && names.length ? names : (pending.names || []));
+  }
   restoreBundle(bundle, label) {
     const backup = this.safetyBackup('khoi-phuc-zip');
     if (!backup) throw new Error('Không tạo được bản sao an toàn trước khi khôi phục: ' + (this.backupError || 'không có tệp SQLite'));
@@ -456,22 +464,50 @@ const Archive = {
     }
     return out.sort((a, b) => a.name.localeCompare(b.name));
   },
-  // Gộp nhiều tệp (theo lô) thành một tệp (theo năm); tệp nguồn chuyển vào LuuTru/da_gop
-  async merge(dir, names, target) {
+  // Gộp nhiều tệp (theo lô) thành một tệp (theo năm); tệp nguồn giữ nguyên khi opt.keepSource = true cho tới khi SQLite xác nhận đã lưu
+  async merge(dir, names, target, opt = {}) {
     target = safeArchive(target); names = names.map(safeArchive).filter(n => n !== target);
-    const parts = []; if (fs.existsSync(path.join(dir, target))) parts.push(await Archive.read(dir, target));
-    for (const n of names) parts.push(await Archive.read(dir, n));
+    const parts = [];
+    const targetFile = path.join(dir, target);
+    if (fs.existsSync(targetFile)) parts.push(await Archive.read(dir, target));
+    for (const n of names) {
+      const p = path.join(dir, n);
+      if (fs.existsSync(p)) parts.push(await Archive.read(dir, n));
+    }
+    if (!parts.length) throw new Error('Không tìm thấy tệp nguồn để gộp.');
     const st = Object.assign({}, parts[parts.length - 1]);
     const uniq = (k, key) => { const m = new Map(); parts.forEach(p => (p[k] || []).forEach(o => m.set(key(o), o))); return [...m.values()]; };
     st.phieu = uniq('phieu', o => o.id); st.canXe = uniq('canXe', o => o.id); st.snapshots = uniq('snapshots', o => o.id); st.kiemKe = uniq('kiemKe', o => o.id);
     st.tieuHao = uniq('tieuHao', o => o.thang + '|' + o.dot); st.log = [].concat(...parts.map(p => p.log || []));
     st.luuTruInfo = uniq('luuTruInfo', o => o.lo);
-    const sum = parts.reduce((a, p) => { const t = tongTep(p); a.phieu += t.phieu; a.canXe += t.canXe; return a; }, { phieu: 0, canXe: 0 });
-    if (sum.phieu !== st.phieu.length || sum.canXe !== st.canXe.length) throw new Error('Các tệp có phiếu trùng mã – không gộp.');
+    const phieuIdsByFile = parts.map(p => new Set((p.phieu || []).map(o => o.id)));
+    for (let i = 0; i < parts.length; i++) {
+      for (let j = i + 1; j < parts.length; j++) {
+        if (i === 0 && fs.existsSync(targetFile)) continue;
+        for (const id of phieuIdsByFile[i]) {
+          if (phieuIdsByFile[j].has(id)) throw new Error('Các tệp có phiếu trùng mã – không gộp.');
+        }
+      }
+    }
     const r = await Archive.write(dir, target, st, true);
-    const done = path.join(dir, 'da_gop'); fs.mkdirSync(done, { recursive: true });
-    names.forEach(n => fs.renameSync(path.join(dir, n), path.join(done, n)));
+    if (!opt.keepSource) {
+      Archive.cleanupMerged(dir, names);
+    }
     return r;
+  },
+  cleanupMerged(dir, names) {
+    const done = path.join(dir, 'da_gop');
+    fs.mkdirSync(done, { recursive: true });
+    const moved = [];
+    for (const n of names) {
+      const name = safeArchive(n);
+      const src = path.join(dir, name);
+      if (fs.existsSync(src)) {
+        fs.renameSync(src, path.join(done, name));
+        moved.push(name);
+      }
+    }
+    return { ok: true, moved };
   },
   // Bỏ một lô ra khỏi tệp (sau khi khôi phục lô về dữ liệu đang dùng)
   async removeLo(dir, name, lo) {

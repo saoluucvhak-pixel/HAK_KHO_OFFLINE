@@ -19,6 +19,7 @@ contextBridge.exposeInMainWorld('native', {
   archiveRead: n => ipcRenderer.invoke('archive:read', n),
   archiveList: () => ipcRenderer.invoke('archive:list'),
   archiveMerge: o => ipcRenderer.invoke('archive:merge', o),
+  archiveCleanupMerged: o => ipcRenderer.invoke('archive:cleanupMerged', o),
   archiveRemoveLo: o => ipcRenderer.invoke('archive:removeLo', o),
   archiveOpenDir: () => ipcRenderer.invoke('archive:openDir'),
   openDataDir: () => ipcRenderer.invoke('app:openDataDir'),

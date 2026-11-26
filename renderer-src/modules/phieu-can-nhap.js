@@ -584,7 +584,7 @@ if (typeof window !== 'undefined') window.openCanImportDialog = openCanImportDia
 async function handleCanImport(files, opts = {}) {
   if (!files || !files.length) return;
   const all = [], skipped = [], info = [];
-  let tramGuess = (opts && opts.tram) ? String(opts.tram).trim().toUpperCase() : (S.lastImportTram || '');
+  const explicitTram = (opts && opts.tram) ? String(opts.tram).trim().toUpperCase() : '';
   const defId = opts.templateId || S.canDefaultTemplate || 'auto';
   let curTpl = (defId !== 'auto' && S.canTemplates) ? S.canTemplates.find(t => t.id === defId) : null;
   let appliedTemplate = curTpl ? {
@@ -596,6 +596,7 @@ async function handleCanImport(files, opts = {}) {
     mapping: Object.assign({}, curTpl.mapping)
   } : { id: 'auto', name: 'Tự nhận diện' };
 
+  const parsedFiles = [];
   for (const f of files) {
     try {
       const wb = XLSX.read(await f.arrayBuffer(), { type: 'array' });
@@ -662,14 +663,57 @@ async function handleCanImport(files, opts = {}) {
         info.push(`<div class="msg err">${esc(f.name)}: ${esc(r.error || r.message || 'không nhận ra bảng phiếu cân')}</div>`);
         continue;
       }
-      if (tramGuess) {
-        (r.rows || []).forEach(row => { if (!row.tram) row.tram = tramGuess; });
+
+      let fTram = explicitTram || r.tramGuess || E.guessTram(f.name);
+      if (!fTram) {
+        // Tự nhận diện không ra trạm: yêu cầu người dùng xác nhận trạm cân cho file này
+        fTram = await new Promise(resolve => {
+          const d = modal(`Xác nhận trạm cân cho file: ${esc(f.name)}`, `
+            <p>File <b>${esc(f.name)}</b> chưa tự nhận diện được trạm cân. Vui lòng chọn trạm cân cho tệp này:</p>
+            <div class="form">
+              <label for="w_f_tram">Trạm cân</label>
+              <select id="w_f_tram">${tramOptions('', { blank: '— Chọn trạm cân —' })}</select>
+            </div>
+          `, [
+            { label: 'Bỏ qua file này', fn: () => resolve('') },
+            { label: 'Xác nhận trạm', cls: 'pri', fn: dd => {
+              const t = dd.querySelector('#w_f_tram').value.trim().toUpperCase();
+              if (!t) { toast('Vui lòng chọn trạm cân.'); return false; }
+              resolve(t);
+            }}
+          ]);
+          d.style.width = 'min(480px,96vw)';
+        });
       }
-      all.push(...r.rows); skipped.push(...r.skipped); tramGuess = tramGuess || r.tramGuess;
-      if (tramGuess) S.lastImportTram = tramGuess;
-      info.push(`<div class="kv"><span>${esc(f.name)}</span><b>${r.rows.length} phiếu hợp lệ${r.skipped.length ? `, bỏ ${r.skipped.length}` : ''} <span class="muted" style="font-weight:normal">(${esc(appliedTemplate.name)})</span></b></div>`);
+      if (!fTram) {
+        info.push(`<div class="msg warn">${esc(f.name)}: Bỏ qua do chưa xác nhận trạm cân.</div>`);
+        continue;
+      }
+
+      (r.rows || []).forEach(row => { row.tram = fTram; });
+      parsedFiles.push({ file: f.name, tram: fTram, rows: r.rows, skipped: r.skipped, tplName: appliedTemplate.name });
     } catch (e) { info.push(`<div class="msg err">${esc(f.name)}: ${esc(e.message)}</div>`); }
   }
+
+  // Nếu có nhiều file thuộc nhiều trạm khác nhau: chặn xác nhận và yêu cầu tách lượt nhập
+  const distinctTrams = [...new Set(parsedFiles.map(pf => pf.tram))];
+  if (distinctTrams.length > 1) {
+    const listHtml = parsedFiles.map(pf => `<li><b>${esc(pf.file)}</b>: Trạm <b>${esc(pf.tram)}</b> (${pf.rows.length} phiếu)</li>`).join('');
+    modal('Phát hiện nhiều trạm cân trong một lượt nhập', `
+      <div class="msg err">Một lượt nhập chỉ hỗ trợ một trạm cân. Các tệp đã chọn thuộc các trạm cân khác nhau:</div>
+      <ul style="margin:10px 0 14px 20px">${listHtml}</ul>
+      <p>Vui lòng tách riêng và nhập từng file (hoặc nhóm file cùng trạm cân) để đảm bảo dữ liệu kho và đối soát chính xác.</p>
+    `, [{ label: 'Đóng' }]);
+    return false;
+  }
+
+  const tramGuess = distinctTrams[0] || '';
+  for (const pf of parsedFiles) {
+    all.push(...pf.rows);
+    skipped.push(...pf.skipped);
+    info.push(`<div class="kv"><span>${esc(pf.file)}</span><b>${pf.rows.length} phiếu hợp lệ (Trạm ${esc(pf.tram)})${pf.skipped.length ? `, bỏ ${pf.skipped.length}` : ''} <span class="muted" style="font-weight:normal">(${esc(pf.tplName)})</span></b></div>`);
+  }
+  if (tramGuess) S.lastImportTram = tramGuess;
   if (!all.length) return modal('Không có phiếu cân để nhập', info.join('') + (skipped.length ? `<p>${skipped.length} dòng bị bỏ (bỏ cân, KL = 0…).</p>` : ''));
   const L = lists(), khos = [...new Set([...L.kho, 'HAKDN', 'TS'])];
   const groups = new Map();
@@ -727,31 +771,48 @@ async function handleCanImport(files, opts = {}) {
     let nKhoa = 0; for (let i = all.length - 1; i >= 0; i--) if (daKhoa(ngayRow(all[i]))) { all.splice(i, 1); nKhoa++; }
     if (nKhoa && !all.length) { toast(`Tất cả phiếu cân có ngày trong kỳ đã khóa sổ (đến ${dVN(khoaDen())}) – không nhập.`); return false; }
     const soK = v => String(v == null ? '' : v).trim();
-    const haveK = new Map(S.canXe.filter(t => t.tram === tram).map(t => [soK(t.soPhieu), t]));
-    const chiMucGoc = E.chiMucSoGoc(S.canXe), dups = all.filter(r0 => haveK.has(soK(r0.soPhieu)) && !E.daNhapDuoiSoKhac(chiMucGoc, tram, r0)); // dòng đã nhập dưới số khác (đã đổi số) tự bỏ qua, không hỏi
+    const oldsBySo = new Map();
+    for (const t of S.canXe) {
+      if (t.tram === tram) {
+        const k = soK(t.soPhieu);
+        if (!oldsBySo.has(k)) oldsBySo.set(k, []);
+        oldsBySo.get(k).push(t);
+      }
+    }
+    const chiMucGoc = E.chiMucSoGoc(S.canXe), dups = all.filter(r0 => oldsBySo.has(soK(r0.soPhieu)) && !E.daNhapDuoiSoKhac(chiMucGoc, tram, r0)); // dòng đã nhập dưới số khác (đã đổi số) tự bỏ qua, không hỏi
     const doImport = dec => {
-    snapshotUndo(); const nLog0 = S.log.length, seq0 = logSeq, dau = undo[undo.length - 1];
+      snapshotUndo(); const nLog0 = S.log.length, seq0 = logSeq, dau = undo[undo.length - 1];
       let replaced = 0, keptOld = 0;
-      if (dec.mode === 'replace' && dec.keys.size) {
-        const olds = S.canXe.filter(t => t.tram === tram && dec.keys.has(soK(t.soPhieu)));
-        const phieuKhoTheoId = new Map(phieuKhoCuaPhieuCan(olds).map(p => [p.id, p]));
-        const biKhoa = new Set(olds.filter(t => phieuCanBiKhoa(t, phieuKhoTheoId)).map(t => soK(t.soPhieu)));
-        keptOld = biKhoa.size;
-        // Nếu cùng số có nhiều phiếu (đã dùng Nhập thêm), chỉ bỏ phiếu mà màn hình hiển thị.
-        const theoSo = new Map(olds.map(t => [soK(t.soPhieu), t]));
-        const thay = [...theoSo].filter(([so]) => !biKhoa.has(so)).map(([, t]) => t);
-        if (thay.length) {
-          const set = new Set(thay.map(o => o.id)), cp = canPlan(set);
-          boPhieuCan(set, cp.plan, cp.remain);
-          replaced = thay.length;
-          log('THAY_PHIEU_CAN', null, `Thay ${replaced} phiếu cân trùng số: ${thay.slice(0, 20).map(o => o.soPhieu).join(', ')}`, { before: { canXe: cp.ts } });
-        }
+      const replaceTargetIds = new Set(), replaceSo = new Set();
+      if (dec.mode === 'replace' && dec.keys && dec.keys.size) {
+        const phieuKhoTheoId = new Map(phieuKhoCuaPhieuCan(S.canXe.filter(t => t.tram === tram)).map(p => [p.id, p]));
+        dec.keys.forEach(so => {
+          const targetId = dec.replaceTargetMap ? dec.replaceTargetMap.get(so) : (oldsBySo.get(so)?.[0]?.id);
+          const old = S.canXe.find(t => t.id === targetId);
+          if (old) {
+            if (phieuCanBiKhoa(old, phieuKhoTheoId)) {
+              keptOld++;
+            } else {
+              replaceTargetIds.add(old.id);
+              replaceSo.add(so);
+            }
+          }
+        });
       }
       const dkMethod = Object.fromEntries(S.danhMuc.kho.map(k => [k.ma, k.dkMethod || 'BQ_TT']));
       let doiSo = [], rowsNhap = all;
-      if (dec.mode === 'suffix' && dec.keys.size) { const kq = E.doiSoPhieuHauTo(all, S.canXe.filter(t => t.tram === tram).map(t => t.soPhieu), dec.keys, dec.hauTo, S.canXe.filter(t => t.tram === tram)); rowsNhap = kq.rows; doiSo = kq.doi; }
+      if (dec.mode === 'suffix' && dec.keys.size) {
+        const kq = E.doiSoPhieuHauTo(all, S.canXe.filter(t => t.tram === tram).map(t => t.soPhieu), dec.keys, dec.hauTo, S.canXe.filter(t => t.tram === tram));
+        rowsNhap = kq.rows; doiSo = kq.doi;
+      }
       const batchImportId = uid('IMP');
-      const r = E.applyCanImport(S, rowsNhap, map, { tram, dateBasis: basis, dateFixed: fxDate || null, at: nowStr(), importId: batchImportId, templateId: appliedTemplate.id, templateName: appliedTemplate.name, dkMethod, forceAdd: dec.mode === 'add' ? dec.keys : null });
+      const r = E.applyCanImport(S, rowsNhap, map, {
+        tram, dateBasis: basis, dateFixed: fxDate || null, at: nowStr(),
+        importId: batchImportId, templateId: appliedTemplate.id, templateName: appliedTemplate.name,
+        dkMethod, forceAdd: dec.mode === 'add' ? dec.keys : null,
+        replaceTargetIds, replaceSo
+      });
+      replaced = r.replaced || 0;
       { // xuất vượt tồn: mô phỏng CẢ lượt nhập (phiếu mới, phiếu kho được cộng thêm, phiếu cũ bị thay, vế trung chuyển) theo kho và ngày, tới kg
         const md = cfg().xuatVuot || (cfg().chanXuatAm === false ? 'KHONG' : 'CANH_BAO');
         const vv = md === 'KHONG' ? [] : E.xuatVuotCongDon(JSON.parse(dau).phieu, S.phieu, S.tieuHao);
@@ -763,6 +824,7 @@ async function handleCanImport(files, opts = {}) {
           return false;
         }
       }
+      if (replaced) log('THAY_PHIEU_CAN', null, `Thay ${replaced} phiếu cân trùng số: ${(r.replacedSlips || []).slice(0, 20).map(o => o.soPhieu).join(', ')}`);
       if (doiSo.length) log('DOI_SO_PHIEU_CAN', null, `Nhập ${doiSo.length} phiếu cân trùng số bằng cách thêm hậu tố "${dec.hauTo}": ${doiSo.slice(0, 20).map(x => x.cu + ' → ' + x.moi).join(', ')}`);
       Object.entries(map).forEach(([k, m]) => { S.canMap[k] = Object.assign({}, m); delete S.canMap[k].doKho; });
       if (!S.canImportBatches) S.canImportBatches = {};
@@ -778,7 +840,7 @@ async function handleCanImport(files, opts = {}) {
       save(); location.hash = 'phieu-can'; render();
       const msg = [`Đã nhập ${r.added} phiếu cân: tạo ${r.phieuNew.length} phiếu kho, cập nhật ${r.phieuUpd.length}.`];
       if (nKhoa) msg.push(`${nKhoa} phiếu cân có ngày trong kỳ đã khóa sổ (đến ${dVN(khoaDen())}) không được nhập.`);
-    if (replaced) msg.push(`${replaced} phiếu cũ đã được thay bằng phiếu mới.`);
+      if (replaced) msg.push(`${replaced} phiếu cũ đã được thay bằng phiếu mới.`);
       if (r.forced) msg.push(`${r.forced} phiếu trùng được nhập thêm (đánh dấu cảnh báo).`);
       if (doiSo.length) msg.push(`${doiSo.length} phiếu trùng số được nhập với số mới (${doiSo.slice(0, 3).map(x => x.cu + ' → ' + x.moi).join(', ')}${doiSo.length > 3 ? ', …' : ''}).`);
       if (keptOld) msg.push(`${keptOld} số phiếu trùng thuộc lô đã đóng hoặc kỳ đã khóa sổ nên giữ phiếu cũ.`);
@@ -789,16 +851,42 @@ async function handleCanImport(files, opts = {}) {
       else toast(msg.join(' '));
     };
     if (!dups.length) return doImport({ mode: 'skip', keys: new Set() });
-    const phieuKhoTheoId = new Map(phieuKhoCuaPhieuCan([...haveK.values()]).map(p => [p.id, p]));
+    const phieuKhoTheoId = new Map(phieuKhoCuaPhieuCan(S.canXe.filter(t => t.tram === tram)).map(p => [p.id, p]));
     const dd = modal(`Có ${dups.length} phiếu cân trùng số với phiếu đã nhập`, `<p>Các phiếu dưới đây đã có trong phần mềm (cùng trạm ${esc(tram)}, cùng số phiếu). Mặc định sẽ <b>bỏ qua</b>. Tích chọn phiếu muốn vẫn nhập và chọn cách xử lý:</p>
       <div class="kv" style="margin-bottom:8px"><label><input type="radio" name="dmode" value="replace" checked> <b>Thay phiếu cũ</b> bằng phiếu mới (phiếu kho tự tính lại)</label><span></span><label><input type="radio" name="dmode" value="add"> <b>Nhập thêm</b>, giữ cả hai (đánh dấu cảnh báo trùng)</label><span></span>
         <label><input type="radio" name="dmode" value="suffix"> <b>Đổi số phiếu</b>: thêm hậu tố phía sau số phiếu mới <input id="dsuf" value="-B" maxlength="12" style="width:84px" aria-label="Hậu tố"> <span class="muted">(VD 12345 → 12345-B; dòng giống hệt phiếu đã nhập – cùng biển số, KL – vẫn bị bỏ qua, không nhập đôi)</span></label><span></span></div>
       <div class="tw" style="max-height:340px"><table class="g compact nostick"><thead><tr><th><input type="checkbox" id="dall"></th><th>Số phiếu</th><th>Đã nhập</th><th>File mới</th><th>So sánh</th></tr></thead><tbody>
-      ${dups.map(r0 => { const o = haveK.get(soK(r0.soPhieu)), same = Math.abs((o.kl || 0) - (r0.kl || 0)) < 0.5; return `<tr><td><input type="checkbox" class="dchk" value="${esc(soK(r0.soPhieu))}"></td><td><b>${esc(soK(r0.soPhieu))}</b></td><td>${dVN(o.ngay)} · ${esc(o.bienSo || '')} · ${E.fmt(o.kl, 0)} kg${phieuCanBiKhoa(o, phieuKhoTheoId) ? ' <span class="tag">lô đã đóng hoặc kỳ đã khóa</span>' : ''}</td><td>${dVN(r0.ngay1 || r0.ngay2 || '')} · ${esc(r0.bienSo || '')} · ${E.fmt(r0.kl, 0)} kg</td><td>${same ? '<span class="muted">Giống hệt</span>' : '<span class="neg">Khác KL ' + E.fmt((r0.kl || 0) - (o.kl || 0), 0) + ' kg</span>'}</td></tr>`; }).join('')}
+      ${dups.map(r0 => {
+        const so = soK(r0.soPhieu);
+        const matching = oldsBySo.get(so) || [];
+        let daNhapHtml = '';
+        if (matching.length === 1) {
+          const o = matching[0];
+          daNhapHtml = `${dVN(o.ngay)} · ${esc(o.bienSo || '')} · ${E.fmt(o.kl, 0)} kg${phieuCanBiKhoa(o, phieuKhoTheoId) ? ' <span class="tag">lô đã đóng hoặc kỳ đã khóa</span>' : ''}`;
+        } else {
+          daNhapHtml = `<div style="display:flex;flex-direction:column;gap:3px"><span class="badge" style="background:#fef3c7;color:#92400e;font-size:11px;align-self:flex-start">Có ${matching.length} phiếu cũ cùng số</span>
+            <select class="d-pick-old" data-so="${esc(so)}" style="max-width:270px;font-size:12px;padding:3px 6px">
+              ${matching.map(o => `<option value="${esc(o.id)}">${dVN(o.ngay)} · ${esc(o.bienSo || '—')} · ${E.fmt(o.kl, 0)} kg${phieuCanBiKhoa(o, phieuKhoTheoId) ? ' (khóa)' : ''}</option>`).join('')}
+            </select></div>`;
+        }
+        const o0 = matching[0] || {};
+        const same = Math.abs((o0.kl || 0) - (r0.kl || 0)) < 0.5;
+        const compHtml = matching.length > 1 ? '<span class="muted">Chọn phiếu thay thế</span>' : (same ? '<span class="muted">Giống hệt</span>' : '<span class="neg">Khác KL ' + E.fmt((r0.kl || 0) - (o0.kl || 0), 0) + ' kg</span>');
+        return `<tr><td><input type="checkbox" class="dchk" value="${esc(so)}"></td><td><b>${esc(so)}</b></td><td>${daNhapHtml}</td><td>${dVN(r0.ngay1 || r0.ngay2 || '')} · ${esc(r0.bienSo || '')} · ${E.fmt(r0.kl, 0)} kg</td><td>${compHtml}</td></tr>`;
+      }).join('')}
       </tbody></table></div><p class="muted">${all.length - dups.length} phiếu không trùng sẽ được nhập bình thường.</p>`, [{ label: 'Huỷ nhập' }, { label: 'Bỏ qua tất cả phiếu trùng', fn: () => doImport({ mode: 'skip', keys: new Set() }) },
-      { label: 'Nhập', cls: 'pri', fn: x => { const keys = new Set([...x.querySelectorAll('.dchk:checked')].map(c => c.value)), mode = keys.size ? x.querySelector('input[name=dmode]:checked').value : 'skip', hauTo = x.querySelector('#dsuf').value.trim();
+      { label: 'Nhập', cls: 'pri', fn: x => {
+        const keys = new Set([...x.querySelectorAll('.dchk:checked')].map(c => c.value));
+        const mode = keys.size ? x.querySelector('input[name=dmode]:checked').value : 'skip';
+        const hauTo = x.querySelector('#dsuf').value.trim();
         if (mode === 'suffix' && !hauTo) { toast('Nhập hậu tố cho số phiếu mới (VD -B).'); return false; }
-        return doImport({ mode, keys, hauTo }); } }]);
+        const replaceTargetMap = new Map();
+        keys.forEach(so => {
+          const sel = x.querySelector(`.d-pick-old[data-so="${CSS.escape(so)}"]`);
+          if (sel) replaceTargetMap.set(so, sel.value);
+        });
+        return doImport({ mode, keys, hauTo, replaceTargetMap });
+      }}]);
     dd.style.width = 'min(860px,96vw)';
     dd.querySelector('#dsuf').onfocus = () => { dd.querySelector('input[name=dmode][value=suffix]').checked = true; };
     dd.querySelector('#dall').onchange = e => dd.querySelectorAll('.dchk').forEach(c => (c.checked = e.target.checked));
