@@ -43,6 +43,7 @@ function resetMeEditor() {
     isTwoRowHeader: false,
     fallbackUnit: 'kg',
     headers: [],
+    colDetails: [],
     sampleRows: [],
     mapping: {},
     testResult: null
@@ -109,12 +110,17 @@ function mauExcelPanelHtml() {
     ME_STATE.headers.map(h => `<option value="${esc(h)}">${esc(h)}</option>`)
   ).join('');
 
+  const colDetails = ME_STATE.colDetails || [];
   const mappedTotalCount = Object.values(ME_STATE.mapping || {}).filter(Boolean).length;
   const mappingRows = fields.map(f => {
     const curVal = ME_STATE.mapping[f.key] || '';
-    let selHtml = `<select class="me-col-sel" data-field="${esc(f.key)}" style="width:100%;max-width:280px;padding:5px 8px;border-radius:6px;border:1px solid ${curVal ? '#3b82f6' : 'var(--border,#cbd5e1)'};background:${curVal ? '#eff6ff' : 'var(--bg-card,#fff)'};font-weight:${curVal ? '600' : 'normal'};color:var(--text,#1e293b)">
+    let selHtml = `<select class="me-col-sel" data-field="${esc(f.key)}" style="width:100%;max-width:320px;padding:6px 10px;border-radius:6px;border:1px solid ${curVal ? '#3b82f6' : 'var(--border,#cbd5e1)'};background:${curVal ? '#eff6ff' : 'var(--bg-card,#fff)'};font-weight:${curVal ? '600' : 'normal'};color:var(--text,#1e293b)">
       <option value="">— (Không dùng) —</option>`;
-    if (ME_STATE.headers.length) {
+    if (colDetails.length) {
+      colDetails.forEach(cd => {
+        selHtml += `<option value="${esc(cd.header)}" ${cd.header === curVal ? 'selected' : ''}>${esc(cd.display)}</option>`;
+      });
+    } else if (ME_STATE.headers.length) {
       ME_STATE.headers.forEach(h => {
         selHtml += `<option value="${esc(h)}" ${h === curVal ? 'selected' : ''}>${esc(h)}</option>`;
       });
@@ -199,6 +205,102 @@ function mauExcelPanelHtml() {
       </table></div>
       ${tr.rows.length > 6 ? `<div class="muted" style="font-size:12px;margin-top:4px">Hiển thị 6 / ${tr.rows.length} phiếu đã chuẩn hóa.</div>` : ''}`;
     }
+  }
+
+  // Bảng soi trực tiếp các dòng đầu của file Excel mẫu
+  let excelPreviewHtml = '';
+  if (ME_STATE.wb && Array.isArray(ME_STATE.sampleRows) && ME_STATE.sampleRows.length) {
+    const rawRows = ME_STATE.sampleRows;
+    const currentHRow = ME_STATE.headerRow || 1;
+    let maxColsPreview = 1;
+    for (let i = 0; i < Math.min(rawRows.length, 14); i++) {
+      if (rawRows[i] && rawRows[i].length > maxColsPreview) maxColsPreview = rawRows[i].length;
+    }
+    maxColsPreview = Math.min(maxColsPreview, 16);
+
+    function getLetter(idx) {
+      let s = '', t = idx;
+      while (t >= 0) { s = String.fromCharCode((t % 26) + 65) + s; t = Math.floor(t / 26) - 1; }
+      return s;
+    }
+
+    let thColsHtml = '';
+    for (let c = 0; c < maxColsPreview; c++) {
+      thColsHtml += `<th style="padding:6px 10px;text-align:center;border:1px solid #cbd5e1;background:#e2e8f0;font-weight:700">Cột ${getLetter(c)}</th>`;
+    }
+
+    let trRowsHtml = '';
+    const limitRows = Math.min(rawRows.length, 14);
+    for (let r = 0; r < limitRows; r++) {
+      const rowNum = r + 1;
+      const isHeader = rowNum === currentHRow;
+      const isTwoRowSecond = ME_STATE.isTwoRowHeader && rowNum === currentHRow + 1;
+      const rowData = rawRows[r] || [];
+
+      let badgeHtml = '';
+      let rowStyle = '';
+      if (isHeader) {
+        badgeHtml = `<span style="background:#0284c7;color:#fff;font-weight:700;padding:2px 8px;border-radius:4px;font-size:11px;display:inline-block">📌 DÒNG TIÊU ĐỀ</span>`;
+        rowStyle = 'background:#eff6ff;font-weight:700;border:2px solid #0284c7;';
+      } else if (isTwoRowSecond) {
+        badgeHtml = `<span style="background:#0369a1;color:#fff;padding:2px 6px;border-radius:4px;font-size:11px;display:inline-block">📌 DÒNG TIÊU ĐỀ 2</span>`;
+        rowStyle = 'background:#f0f9ff;font-weight:600;';
+      } else if (rowNum > currentHRow && rowNum <= currentHRow + 3) {
+        badgeHtml = `<span style="color:#64748b;font-size:11px">Dữ liệu xe ${rowNum - currentHRow}</span>`;
+        rowStyle = 'background:#fff;';
+      } else {
+        badgeHtml = `<button class="btn xs me-btn-pick-hrow" data-row="${rowNum}" style="font-size:11px;padding:2px 7px;cursor:pointer">Chọn dòng này</button>`;
+        rowStyle = 'background:#fff;';
+      }
+
+      let cellsHtml = '';
+      for (let c = 0; c < maxColsPreview; c++) {
+        const val = rowData[c] != null ? String(rowData[c]).trim() : '';
+        const cellStyle = isHeader ? 'background:#e0f2fe;color:#0369a1;font-weight:600;' : '';
+        cellsHtml += `<td style="padding:5px 8px;border:1px solid #e2e8f0;max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;${cellStyle}" title="${esc(val)}">${esc(val || '—')}</td>`;
+      }
+
+      trRowsHtml += `
+      <tr class="me-preview-tr" data-row="${rowNum}" style="${rowStyle};cursor:pointer" title="Bấm để chọn dòng ${rowNum} làm dòng tiêu đề">
+        <td style="padding:5px 8px;text-align:center;font-weight:700;border:1px solid #e2e8f0;white-space:nowrap;background:#f8fafc">
+          Dòng ${rowNum}
+        </td>
+        <td style="padding:5px 8px;text-align:center;border:1px solid #e2e8f0;white-space:nowrap">
+          ${badgeHtml}
+        </td>
+        ${cellsHtml}
+      </tr>`;
+    }
+
+    excelPreviewHtml = `
+    <div style="margin-top:14px;border:1px solid #94a3b8;border-radius:8px;background:#f8fafc;padding:12px;box-shadow:0 1px 3px rgba(0,0,0,0.05)">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;flex-wrap:wrap;gap:8px">
+        <div style="font-size:13px;font-weight:700;color:#0f172a;display:flex;align-items:center;gap:6px">
+          <span>📋 Bảng soi các dòng thực tế trong file Excel (Sheet: <b style="color:#0284c7">${esc(ME_STATE.selectedSheet)}</b>)</span>
+        </div>
+        <div style="font-size:12px;color:#0284c7;font-weight:600">
+          💡 Mẹo: Bấm trực tiếp vào bất kỳ dòng nào bên dưới để chọn dòng đó làm Tiêu đề!
+        </div>
+      </div>
+      <div style="max-height:280px;overflow:auto;background:#fff;border:1px solid #cbd5e1;border-radius:6px">
+        <table class="g compact" style="font-size:12px;margin:0;width:100%;border-collapse:collapse">
+          <thead>
+            <tr style="position:sticky;top:0;z-index:3">
+              <th style="padding:6px 10px;text-align:center;width:80px;border:1px solid #cbd5e1;background:#cbd5e1;color:#1e293b;font-weight:700">Dòng #</th>
+              <th style="padding:6px 10px;text-align:center;width:130px;border:1px solid #cbd5e1;background:#cbd5e1;color:#1e293b;font-weight:700">Trạng thái / Chọn</th>
+              ${thColsHtml}
+            </tr>
+          </thead>
+          <tbody>
+            ${trRowsHtml}
+          </tbody>
+        </table>
+      </div>
+      <div style="font-size:11.5px;color:#64748b;margin-top:6px;display:flex;justify-content:space-between">
+        <span>Đang hiển thị các dòng đầu và ${maxColsPreview} cột đầu của file. Dòng được tô màu xanh 📌 là dòng tiêu đề đang được chọn.</span>
+        <span>${rawRows.length} dòng tổng cộng trong Sheet</span>
+      </div>
+    </div>`;
   }
 
   return `
@@ -301,6 +403,8 @@ function mauExcelPanelHtml() {
           <button class="btn sm" id="me_btn_inspect" ${ME_STATE.wb ? '' : 'disabled'}>Đọc cấu trúc tiêu đề</button>
           <button class="btn sm" id="me_btn_autosuggest" ${ME_STATE.headers.length ? '' : 'disabled'} style="background:#fef3c7;border:1px solid #fcd34d;color:#92400e;font-weight:600">✨ Gợi ý ghép cột tự động</button>
         </div>
+
+        ${excelPreviewHtml}
       </div>
 
       <!-- BƯỚC 2: GHÉP CỘT -->
@@ -421,15 +525,18 @@ function mauExcelBind() {
 
   function runInspectStructure(autoSuggest = false) {
     if (!ME_STATE.wb) return;
-    const headerRow = parseInt(document.querySelector('#me_header_row').value, 10) || 1;
-    const isTwoRow = document.querySelector('#me_two_row_header').checked;
+    const hInp = document.querySelector('#me_header_row');
+    const headerRow = parseInt(hInp ? hInp.value : ME_STATE.headerRow, 10) || 1;
+    const twoRowEl = document.querySelector('#me_two_row_header');
+    const isTwoRow = twoRowEl ? twoRowEl.checked : ME_STATE.isTwoRowHeader;
     const sheetSelect = document.querySelector('#me_sheet_select');
     const selectedSheet = sheetSelect ? sheetSelect.value : ME_STATE.selectedSheet;
 
     ME_STATE.headerRow = headerRow;
     ME_STATE.isTwoRowHeader = isTwoRow;
     ME_STATE.selectedSheet = selectedSheet;
-    ME_STATE.fallbackUnit = document.querySelector('#me_fallback_unit').value || 'kg';
+    const fbEl = document.querySelector('#me_fallback_unit');
+    if (fbEl) ME_STATE.fallbackUnit = fbEl.value || 'kg';
 
     const struct = E.inspectCanWorkbookStructure(ME_STATE.wb, XLSX, {
       sheetName: selectedSheet,
@@ -437,16 +544,64 @@ function mauExcelBind() {
       isTwoRowHeader: isTwoRow
     });
 
-    ME_STATE.headers = struct.headers;
-    ME_STATE.sampleRows = struct.sampleRows;
+    ME_STATE.headers = struct.headers || [];
+    ME_STATE.colDetails = struct.colDetails || [];
+    ME_STATE.sampleRows = struct.sampleRows || [];
 
     if (autoSuggest || !Object.keys(ME_STATE.mapping).length) {
-      ME_STATE.mapping = E.suggestCanMapping(struct.headers);
+      ME_STATE.mapping = E.suggestCanMapping(struct.headers, struct.colDetails);
     }
 
     render();
-    toast(`Đã đọc ${struct.headers.length} cột từ dòng ${headerRow}${isTwoRow ? ' (2 dòng)' : ''}.`);
+    const mappedN = Object.values(ME_STATE.mapping || {}).filter(Boolean).length;
+    toast(`Đã đọc ${struct.headers.length} cột từ dòng ${headerRow}${isTwoRow ? ' (2 dòng)' : ''}. Gợi ý ghép ${mappedN} trường.`);
   }
+
+  // Tự động phân tích lại ngay khi đổi dòng tiêu đề
+  const hRowInp = document.querySelector('#me_header_row');
+  if (hRowInp) {
+    const handleHRow = () => {
+      const v = parseInt(hRowInp.value, 10);
+      if (v && v >= 1 && v !== ME_STATE.headerRow) {
+        ME_STATE.headerRow = v;
+        runInspectStructure(true);
+      }
+    };
+    hRowInp.oninput = handleHRow;
+    hRowInp.onchange = handleHRow;
+  }
+
+  // Tự động phân tích lại khi đổi sheet
+  const sheetSelect = document.querySelector('#me_sheet_select');
+  if (sheetSelect) {
+    sheetSelect.onchange = () => {
+      ME_STATE.selectedSheet = sheetSelect.value;
+      runInspectStructure(true);
+    };
+  }
+
+  // Tự động phân tích khi bật/tắt tiêu đề 2 dòng
+  const twoRowCheck = document.querySelector('#me_two_row_header');
+  if (twoRowCheck) {
+    twoRowCheck.onchange = () => {
+      ME_STATE.isTwoRowHeader = twoRowCheck.checked;
+      runInspectStructure(true);
+    };
+  }
+
+  // Bấm vào bất kỳ dòng nào trong bảng soi Excel để chọn làm dòng tiêu đề
+  document.querySelectorAll('.me-preview-tr, .me-btn-pick-hrow').forEach(el => {
+    el.onclick = e => {
+      e.stopPropagation();
+      const r = parseInt(el.dataset.row, 10);
+      if (r && r >= 1) {
+        ME_STATE.headerRow = r;
+        const inp = document.querySelector('#me_header_row');
+        if (inp) inp.value = r;
+        runInspectStructure(true);
+      }
+    };
+  });
 
   const btnInspect = document.querySelector('#me_btn_inspect');
   if (btnInspect) btnInspect.onclick = () => runInspectStructure(false);
@@ -454,9 +609,10 @@ function mauExcelBind() {
   const btnAutoSuggest = document.querySelector('#me_btn_autosuggest');
   if (btnAutoSuggest) btnAutoSuggest.onclick = () => {
     if (!ME_STATE.headers.length) return toast('Hãy chọn file mẫu và đọc tiêu đề trước.');
-    ME_STATE.mapping = E.suggestCanMapping(ME_STATE.headers);
+    ME_STATE.mapping = E.suggestCanMapping(ME_STATE.headers, ME_STATE.colDetails);
     render();
-    toast('Đã tự động gợi ý ghép cột.');
+    const mappedN = Object.values(ME_STATE.mapping || {}).filter(Boolean).length;
+    toast(`Đã tự động gợi ý ghép ${mappedN} trường.`);
   };
 
   // Thay đổi chọn cột trong bước 2

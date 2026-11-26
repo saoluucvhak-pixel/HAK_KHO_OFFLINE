@@ -98,6 +98,84 @@ table.g tr:last-child td{border-bottom:0}
         <button class="btn sm">🔍 Đọc cấu trúc tiêu đề</button>
         <button class="btn sm pri" style="background:#0284c7;border-color:#0284c7">✨ Gợi ý ghép cột tự động</button>
       </div>
+
+      <!-- BẢNG SOI CÁC DÒNG EXCEL THỰC TẾ -->
+      <div style="margin-top:16px;border:1px solid #94a3b8;border-radius:8px;background:#f8fafc;padding:12px;box-shadow:0 1px 3px rgba(0,0,0,0.05)">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;flex-wrap:wrap;gap:8px">
+          <div style="font-size:13px;font-weight:700;color:#0f172a;display:flex;align-items:center;gap:6px">
+            <span>📋 Bảng soi các dòng thực tế trong file Excel (Sheet: <b style="color:#0284c7">Báo cáo danh sách các lượt xe đ...</b>)</span>
+          </div>
+          <div style="font-size:12px;color:#0284c7;font-weight:600">
+            💡 Mẹo: Bấm trực tiếp vào bất kỳ dòng nào bên dưới để chọn dòng đó làm Tiêu đề!
+          </div>
+        </div>
+        <div style="max-height:260px;overflow:auto;background:#fff;border:1px solid #cbd5e1;border-radius:6px">
+          <table class="g compact" style="font-size:12px;margin:0;width:100%;border-collapse:collapse">
+            <thead>
+              <tr style="position:sticky;top:0;z-index:3;background:#cbd5e1">
+                <th style="padding:6px 10px;text-align:center;width:75px;border:1px solid #cbd5e1;color:#1e293b;font-weight:700">Dòng #</th>
+                <th style="padding:6px 10px;text-align:center;width:130px;border:1px solid #cbd5e1;color:#1e293b;font-weight:700">Trạng thái / Chọn</th>
+                <th style="padding:6px 10px;text-align:center;border:1px solid #cbd5e1;background:#e2e8f0;font-weight:700">Cột A</th>
+                <th style="padding:6px 10px;text-align:center;border:1px solid #cbd5e1;background:#e2e8f0;font-weight:700">Cột B</th>
+                <th style="padding:6px 10px;text-align:center;border:1px solid #cbd5e1;background:#e2e8f0;font-weight:700">Cột C</th>
+                <th style="padding:6px 10px;text-align:center;border:1px solid #cbd5e1;background:#e2e8f0;font-weight:700">Cột D</th>
+                <th style="padding:6px 10px;text-align:center;border:1px solid #cbd5e1;background:#e2e8f0;font-weight:700">Cột E</th>
+                <th style="padding:6px 10px;text-align:center;border:1px solid #cbd5e1;background:#e2e8f0;font-weight:700">Cột F</th>
+                <th style="padding:6px 10px;text-align:center;border:1px solid #cbd5e1;background:#e2e8f0;font-weight:700">Cột G</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td style="text-align:center;font-weight:700;border:1px solid #e2e8f0;background:#f8fafc">Dòng 1</td>
+                <td style="text-align:center;border:1px solid #e2e8f0"><button class="btn xs" style="font-size:11px;padding:2px 7px">Chọn dòng này</button></td>
+                <td colspan="7" style="border:1px solid #e2e8f0;font-weight:700;color:#1e293b">CÔNG TY CỔ PHẦN CÂN ĐIỆN TỬ - TRẠM CÂN TỰ ĐỘNG</td>
+              </tr>
+              <tr>
+                <td style="text-align:center;font-weight:700;border:1px solid #e2e8f0;background:#f8fafc">Dòng 2</td>
+                <td style="text-align:center;border:1px solid #e2e8f0"><button class="btn xs" style="font-size:11px;padding:2px 7px">Chọn dòng này</button></td>
+                <td colspan="7" style="border:1px solid #e2e8f0;font-weight:700;color:#0284c7">BÁO CÁO DANH SÁCH CÁC LƯỢT XE ĐÃ CÂN</td>
+              </tr>
+              <tr style="background:#eff6ff;font-weight:700;border:2px solid #0284c7">
+                <td style="text-align:center;font-weight:700;border:1px solid #e2e8f0;background:#dbeafe">Dòng 6</td>
+                <td style="text-align:center;border:1px solid #e2e8f0"><span class="badge" style="background:#0284c7;color:#fff;font-weight:700;padding:2px 8px;border-radius:4px;font-size:11px">📌 DÒNG TIÊU ĐỀ</span></td>
+                <td style="padding:5px 8px;border:1px solid #cbd5e1;background:#e0f2fe;color:#0369a1">STT</td>
+                <td style="padding:5px 8px;border:1px solid #cbd5e1;background:#e0f2fe;color:#0369a1">Số phiếu</td>
+                <td style="padding:5px 8px;border:1px solid #cbd5e1;background:#e0f2fe;color:#0369a1">Biển số</td>
+                <td style="padding:5px 8px;border:1px solid #cbd5e1;background:#e0f2fe;color:#0369a1">Ngày cân</td>
+                <td style="padding:5px 8px;border:1px solid #cbd5e1;background:#e0f2fe;color:#0369a1">Giờ cân</td>
+                <td style="padding:5px 8px;border:1px solid #cbd5e1;background:#e0f2fe;color:#0369a1">KL hàng</td>
+                <td style="padding:5px 8px;border:1px solid #cbd5e1;background:#e0f2fe;color:#0369a1">ĐVT</td>
+              </tr>
+              <tr>
+                <td style="text-align:center;font-weight:700;border:1px solid #e2e8f0;background:#f8fafc">Dòng 7</td>
+                <td style="text-align:center;border:1px solid #e2e8f0"><span style="color:#64748b;font-size:11px">Dữ liệu xe 1</span></td>
+                <td style="padding:5px 8px;border:1px solid #e2e8f0">1</td>
+                <td style="padding:5px 8px;border:1px solid #e2e8f0;font-weight:600">00124</td>
+                <td style="padding:5px 8px;border:1px solid #e2e8f0;font-weight:600">43C-123.45</td>
+                <td style="padding:5px 8px;border:1px solid #e2e8f0">2026-11-25</td>
+                <td style="padding:5px 8px;border:1px solid #e2e8f0">07:30</td>
+                <td style="padding:5px 8px;border:1px solid #e2e8f0;font-weight:600">24,500</td>
+                <td style="padding:5px 8px;border:1px solid #e2e8f0">kg</td>
+              </tr>
+              <tr>
+                <td style="text-align:center;font-weight:700;border:1px solid #e2e8f0;background:#f8fafc">Dòng 8</td>
+                <td style="text-align:center;border:1px solid #e2e8f0"><span style="color:#64748b;font-size:11px">Dữ liệu xe 2</span></td>
+                <td style="padding:5px 8px;border:1px solid #e2e8f0">2</td>
+                <td style="padding:5px 8px;border:1px solid #e2e8f0;font-weight:600">00125</td>
+                <td style="padding:5px 8px;border:1px solid #e2e8f0;font-weight:600">92C-678.90</td>
+                <td style="padding:5px 8px;border:1px solid #e2e8f0">2026-11-25</td>
+                <td style="padding:5px 8px;border:1px solid #e2e8f0">08:15</td>
+                <td style="padding:5px 8px;border:1px solid #e2e8f0;font-weight:600">26,800</td>
+                <td style="padding:5px 8px;border:1px solid #e2e8f0">kg</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div style="font-size:11.5px;color:#64748b;margin-top:6px;display:flex;justify-content:space-between">
+          <span>Dòng được tô màu xanh 📌 là dòng tiêu đề đang được chọn. Bấm bất kỳ dòng nào để chọn nhanh dòng đó làm tiêu đề!</span>
+          <span>22 cột trong Sheet</span>
+        </div>
+      </div>
     </div>
 
     <!-- BƯỚC 2 -->
@@ -121,10 +199,10 @@ table.g tr:last-child td{border-bottom:0}
             <td><b>Số phiếu cân</b></td>
             <td>
               <select style="border-color:#0284c7;font-weight:600;color:#0284c7">
-                <option selected>Mã phiếu</option>
-                <option>Biển số xe</option>
-                <option>Ngày cân</option>
-                <option>KL hàng (kg)</option>
+                <option selected>Cột B: Số phiếu [VD: 00124]</option>
+                <option>Cột C: Biển số [VD: 43C-123.45]</option>
+                <option>Cột D: Ngày cân [VD: 2026-11-25]</option>
+                <option>Cột F: KL hàng [VD: 24,500]</option>
               </select>
             </td>
             <td class="muted"><b>Giữ nguyên số 0 đầu</b> của mã phiếu (VD: 00123)</td>
@@ -133,9 +211,9 @@ table.g tr:last-child td{border-bottom:0}
             <td><b>Biển số xe</b> <span class="neg-mark">*</span></td>
             <td>
               <select style="border-color:#0284c7;font-weight:600;color:#0284c7">
-                <option>Mã phiếu</option>
-                <option selected>Biển số xe</option>
-                <option>Ngày cân</option>
+                <option selected>Cột C: Biển số xe [VD: 43C-123.45]</option>
+                <option>Cột B: Số phiếu [VD: 00124]</option>
+                <option>Cột D: Ngày cân [VD: 2026-11-25]</option>
               </select>
             </td>
             <td class="muted"><b>Bắt buộc</b> — Dùng nhận diện xe và đối chiếu xuất nhập</td>
@@ -144,9 +222,9 @@ table.g tr:last-child td{border-bottom:0}
             <td><b>Ngày cân</b> <span class="neg-mark">*</span></td>
             <td>
               <select style="border-color:#0284c7;font-weight:600;color:#0284c7">
-                <option>Mã phiếu</option>
-                <option selected>Ngày cân</option>
-                <option>Giờ cân</option>
+                <option selected>Cột D: Ngày cân [VD: 2026-11-25]</option>
+                <option>Cột B: Số phiếu [VD: 00124]</option>
+                <option>Cột E: Giờ cân [VD: 07:30]</option>
               </select>
             </td>
             <td class="muted"><b>Bắt buộc</b> — Tự động nhận diện chuẩn ISO YYYY-MM-DD</td>
@@ -155,7 +233,7 @@ table.g tr:last-child td{border-bottom:0}
             <td><b>Giờ cân</b></td>
             <td>
               <select style="border-color:#0284c7;font-weight:600;color:#0284c7">
-                <option selected>Giờ cân</option>
+                <option selected>Cột E: Giờ cân [VD: 07:30]</option>
                 <option>— (Không dùng) —</option>
               </select>
             </td>

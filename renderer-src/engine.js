@@ -1146,6 +1146,16 @@
     { key: 'ghiChu', label: 'Ghi chú', required: false, note: 'Ghi chú thêm' },
   ];
 
+  function colLetter(c) {
+    let s = '';
+    let t = c;
+    while (t >= 0) {
+      s = String.fromCharCode((t % 26) + 65) + s;
+      t = Math.floor(t / 26) - 1;
+    }
+    return s;
+  }
+
   function inspectCanWorkbookStructure(wb, XLSX, opt = {}) {
     const sheetNames = wb.SheetNames || [];
     if (!sheetNames.length) return { ok: false, errorType: 'EMPTY_WORKBOOK', message: 'Tệp không có sheet nào.' };
@@ -1161,7 +1171,7 @@
       for (let i = 0; i < Math.min(rawRows.length, 25); i++) {
         const r = rawRows[i] || [];
         const normTexts = r.filter(v => v != null).map(norm);
-        const matches = normTexts.filter(t => Object.values(CAN_COLS).some(names => names.includes(t)) || /số\s*phiếu|biển\s*số|ngày|khối\s*lượng/i.test(t));
+        const matches = normTexts.filter(t => Object.values(CAN_COLS).some(names => names.includes(t)) || /số\s*phiếu|mã\s*phiếu|biển\s*số|số\s*xe|ngày|thời\s*gian|khối\s*lượng|trọng\s*lượng|cân|net|tare|gross|khách\s*hàng|loại\s*hàng/i.test(t));
         if (matches.length >= 2) { suggestedHeaderRow = i + 1; break; }
       }
     }
@@ -1170,24 +1180,65 @@
     const twoRowHeader = !!(opt.isTwoRowHeader || opt.twoRowHeader);
     const row1 = rawRows[hr] || [];
     const row2 = twoRowHeader && rawRows[hr + 1] ? rawRows[hr + 1] : [];
-    const maxCols = Math.max(row1.length, row2.length);
+    let maxCols = Math.max(row1.length, row2.length);
+    for (let i = 0; i < Math.min(rawRows.length, 25); i++) {
+      if (rawRows[i] && rawRows[i].length > maxCols) maxCols = rawRows[i].length;
+    }
 
     const headers = [];
+    const colDetails = [];
+    const startDataRow = twoRowHeader ? hr + 2 : hr + 1;
+
     let lastH1 = '';
     for (let c = 0; c < maxCols; c++) {
       let h1 = row1[c] != null ? String(row1[c]).trim() : '';
+      let hName = '';
       if (twoRowHeader) {
         if (h1) lastH1 = h1;
         else if (lastH1 && row2[c] != null) h1 = lastH1;
         const h2 = row2[c] != null ? String(row2[c]).trim() : '';
-        if (h1 && h2) headers.push(h1 === h2 ? h1 : `${h1} - ${h2}`);
-        else headers.push(h1 || h2 || `Cột ${c + 1}`);
+        if (h1 && h2) hName = h1 === h2 ? h1 : `${h1} - ${h2}`;
+        else hName = h1 || h2 || '';
       } else {
-        headers.push(h1 || `Cột ${c + 1}`);
+        hName = h1;
       }
+
+      const letter = colLetter(c);
+      const standardColName = hName || `Cột ${letter}`;
+      headers.push(standardColName);
+
+      // Lấy 2-3 giá trị mẫu từ các dòng dữ liệu bên dưới
+      const samples = [];
+      for (let r = startDataRow; r < Math.min(rawRows.length, startDataRow + 6); r++) {
+        const val = rawRows[r] ? rawRows[r][c] : null;
+        if (val != null && String(val).trim() !== '') {
+          samples.push(String(val).trim());
+          if (samples.length >= 2) break;
+        }
+      }
+      const sampleStr = samples.join(', ');
+      let display = `Cột ${letter}`;
+      if (hName) {
+        display += `: ${hName}`;
+      } else {
+        display += ` (Trống tiêu đề)`;
+      }
+      if (sampleStr) {
+        display += ` [VD: ${sampleStr.length > 25 ? sampleStr.slice(0, 25) + '…' : sampleStr}]`;
+      }
+
+      colDetails.push({
+        index: c,
+        letter,
+        header: standardColName,
+        rawHeader: hName,
+        display,
+        sampleStr,
+        samples
+      });
     }
 
-    const suggestedMapping = suggestCanMapping(headers);
+    const suggestedMapping = suggestCanMapping(headers, colDetails);
 
     return {
       ok: true,
@@ -1196,12 +1247,13 @@
       totalRows,
       suggestedHeaderRow,
       headers,
+      colDetails,
       suggestedMapping,
       sampleRows: rawRows.slice(0, Math.min(rawRows.length, 25))
     };
   }
 
-  function suggestCanMapping(headers) {
+  function suggestCanMapping(headers, colDetails) {
     const m = {};
     if (!Array.isArray(headers)) return m;
     const findCol = regexes => {
@@ -1227,6 +1279,51 @@
     m.khachHang = findCol([/khách\s*hàng|đối\s*tác|chủ\s*hàng|người\s*giao|đơn\s*vị\s*nhận/i]);
     m.khoHang = findCol([/kho\s*hàng|nơi\s*xuất|kho\s*xuất|kho\s*nhận|kho/i]);
     m.ghiChu = findCol([/ghi\s*chú|diễn\s*giải|note|chú\s*thích/i]);
+
+    // Nếu tiêu đề bị trống hoặc chưa tìm ra trường bắt buộc: soi thông minh theo dữ liệu mẫu (colDetails)
+    if (Array.isArray(colDetails)) {
+      const isTaken = colHeader => Object.values(m).includes(colHeader);
+
+      // Soi Biển số xe
+      if (!m.bienSo) {
+        const c = colDetails.find(cd => !isTaken(cd.header) && cd.samples.some(v => /\b\d{2}[A-ZĐ\s\-]+[\d\.\-]+\b/i.test(v)));
+        if (c) m.bienSo = c.header;
+      }
+      // Soi Ngày cân
+      if (!m.ngay) {
+        const c = colDetails.find(cd => !isTaken(cd.header) && cd.samples.some(v => /^\d{4}[-/]\d{1,2}[-/]\d{1,2}|\d{1,2}[-/]\d{1,2}[-/]\d{4}/.test(v)));
+        if (c) m.ngay = c.header;
+      }
+      // Soi Giờ cân
+      if (!m.gio) {
+        const c = colDetails.find(cd => !isTaken(cd.header) && cd.samples.some(v => /^\d{1,2}:\d{2}(:\d{2})?$/.test(v)));
+        if (c) m.gio = c.header;
+      }
+      // Soi Khối lượng hàng (số nguyên từ 500 đến 150000)
+      if (!m.kl && (!m.can1 || !m.can2)) {
+        const numCols = colDetails.filter(cd => !isTaken(cd.header) && cd.samples.some(v => {
+          const n = Number(String(v).replace(/,/g, ''));
+          return !isNaN(n) && n >= 500 && n <= 150000;
+        }));
+        if (numCols.length === 1) {
+          m.kl = numCols[0].header;
+        } else if (numCols.length >= 2) {
+          m.can1 = numCols[0].header;
+          m.can2 = numCols[1].header;
+          if (numCols[2]) m.kl = numCols[2].header;
+        }
+      }
+      // Soi Số phiếu
+      if (!m.soPhieu) {
+        const c = colDetails.find(cd => !isTaken(cd.header) && cd.samples.some(v => /^0\d+|^PC[-_]|\b\d{4,8}\b/.test(v)));
+        if (c) m.soPhieu = c.header;
+      }
+      // Soi Đơn vị
+      if (!m.donVi) {
+        const c = colDetails.find(cd => !isTaken(cd.header) && cd.samples.some(v => /^(kg|tấn|tan|t)$/i.test(v)));
+        if (c) m.donVi = c.header;
+      }
+    }
 
     return m;
   }
@@ -1269,6 +1366,11 @@
       const nh = norm(h);
       if (headerIndexMap.has(nh)) duplicateHeaders.add(nh);
       else headerIndexMap.set(nh, idx);
+
+      const letKey = norm(`Cột ${colLetter(idx)}`);
+      if (!headerIndexMap.has(letKey)) headerIndexMap.set(letKey, idx);
+      const numKey = norm(`Cột ${idx + 1}`);
+      if (!headerIndexMap.has(numKey)) headerIndexMap.set(numKey, idx);
     });
 
     const mapping = template.mapping || {};

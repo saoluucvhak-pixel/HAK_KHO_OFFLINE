@@ -427,3 +427,54 @@ test('8. File Excel mẫu tải về tự động đổi cấu trúc và cột t
   assert.ok(wsStd);
   assert.equal(wsStd.getRow(1).getCell(1).value, 'Số phiếu');
 });
+
+test('9. Bảng soi dòng Excel, kèm dữ liệu mẫu trong cột và tự động ghép theo nội dung khi tiêu đề trống', () => {
+  // Giả lập file trạm cân giống của người dùng:
+  // Dòng 1-6: Thông tin tiêu đề công ty, ghi chú, khoảng trắng
+  // Dòng 7: Dòng tiêu đề bị trống một số ô hoặc người dùng chọn nhầm dòng 7 trống
+  // Dòng 8: Dòng dữ liệu thực tế: STT, Số phiếu 00124, Biển số 43C-123.45, Ngày 2026-11-25, Giờ 07:30, KL 24500
+  const rows = [
+    ['CÔNG TY CỔ PHẦN CÂN ĐIỆN TỬ'],
+    ['BÁO CÁO DANH SÁCH CÁC LƯỢT XE ĐÃ CÂN'],
+    ['Từ ngày: 25/11/2026 Đến ngày: 25/11/2026'],
+    [],
+    [],
+    ['Số phiếu', 'Biển số', 'Ngày cân', 'Giờ cân', 'Trọng lượng hàng', 'Đơn vị tính'],
+    [null, null, null, null, null, null], // Dòng 7 trống ô tiêu đề
+    ['00124', '43C-123.45', '2026-11-25', '07:30', 24500, 'kg']
+  ];
+
+  const wb = createWb(rows);
+
+  // 1. Kiểm tra khi chọn dòng 7 (trống ô tiêu đề):
+  const struct7 = E.inspectCanWorkbookStructure(wb, XLSX, {
+    sheetName: 'Sheet1',
+    headerRow: 7
+  });
+
+  // Có colDetails hiển thị rõ chữ cái cột và dữ liệu mẫu [VD: ...]
+  assert.ok(struct7.colDetails.length >= 6);
+  assert.equal(struct7.colDetails[0].letter, 'A');
+  assert.match(struct7.colDetails[0].display, /Cột A.*VD: 00124/);
+  assert.match(struct7.colDetails[1].display, /Cột B.*VD: 43C-123.45/);
+  assert.match(struct7.colDetails[4].display, /Cột E.*VD: 24500/);
+
+  // Gợi ý thông minh tự động soi theo dữ liệu mẫu:
+  assert.equal(struct7.suggestedMapping.soPhieu, 'Cột A');
+  assert.equal(struct7.suggestedMapping.bienSo, 'Cột B');
+  assert.equal(struct7.suggestedMapping.ngay, 'Cột C');
+  assert.equal(struct7.suggestedMapping.gio, 'Cột D');
+  assert.equal(struct7.suggestedMapping.kl, 'Cột E');
+  assert.equal(struct7.suggestedMapping.donVi, 'Cột F');
+
+  // 2. Kiểm tra khi chọn dòng 6 (dòng có tiêu đề chuẩn):
+  const struct6 = E.inspectCanWorkbookStructure(wb, XLSX, {
+    sheetName: 'Sheet1',
+    headerRow: 6
+  });
+
+  assert.equal(struct6.suggestedMapping.soPhieu, 'Số phiếu');
+  assert.equal(struct6.suggestedMapping.bienSo, 'Biển số');
+  assert.equal(struct6.suggestedMapping.ngay, 'Ngày cân');
+  assert.equal(struct6.suggestedMapping.kl, 'Trọng lượng hàng');
+});
