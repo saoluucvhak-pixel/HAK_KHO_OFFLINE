@@ -2,7 +2,7 @@
 // ---------- Cài đặt ----------
 // Các nhóm cài đặt chia theo tab: mọi tab đều dựng sẵn trong trang (tab không chọn chỉ ẩn) nên các nút / ô giữ nguyên mã và không phải dựng lại khi đổi tab
 const CAIDAT = { tab: '' };
-const CAIDAT_TABS = [['quytac', 'Quy tắc & tính toán'], ['saoluu', 'Sao lưu & dữ liệu'], ['luutru', 'Lưu trữ lô / năm'], ['dongbo', 'Gửi báo cáo & Web App'], ['donvi', 'Đơn vị & người dùng']];
+const CAIDAT_TABS = [['quytac', 'Quy tắc & tính toán'], ['mauexcel', 'Mẫu nhập Excel'], ['saoluu', 'Sao lưu & dữ liệu'], ['luutru', 'Lưu trữ lô / năm'], ['dongbo', 'Gửi báo cáo & Web App'], ['donvi', 'Đơn vị & người dùng']];
 function caiDatTab(id) { // chuyển tab (không dựng lại trang); nhớ tab cuối trong phiên làm việc
   if (!CAIDAT_TABS.some(t => t[0] === id)) id = CAIDAT_TABS[0][0];
   CAIDAT.tab = id; try { sessionStorage.setItem('hak_cd_tab', id); } catch (e) { /* không có bộ nhớ phiên: bỏ qua */ }
@@ -79,10 +79,11 @@ VIEWS['cai-dat'] = {
         <button class="btn" id="c_fifo">Áp dụng cách tính độ khô cho phiếu đã có…</button> <button class="btn" id="c_tinhlai">↻ Tính lại phiếu chênh lệch</button> <button class="btn" id="c_donxoa" title="Xóa hẳn các phiếu đã xóa mềm">Dọn phiếu đã xóa…</button></div></div>`;
     const pane = (id, html) => `<section class="cdpane" data-pane="${id}" ${id === cur ? '' : 'hidden'}>${html}</section>`;
     return `<div class="tabs" role="tablist" id="cd_tabs" aria-label="Nhóm cài đặt">${CAIDAT_TABS.map(([id, t]) => `<a href="#cai-dat" role="tab" data-tab="${id}" class="${id === cur ? 'on' : ''}" aria-selected="${id === cur}">${t}</a>`).join('')}</div>`
-      + pane('quytac', pQuyTac + pDoKho) + pane('saoluu', pSaoLuu + pTrenMay + pThuMuc) + pane('luutru', ltPanel()) + pane('dongbo', gbcCaiDatHtml()) + pane('donvi', pNguoiDung + pDonVi);
+      + pane('quytac', pQuyTac + pDoKho) + pane('mauexcel', typeof mauExcelPanelHtml === 'function' ? mauExcelPanelHtml() : '') + pane('saoluu', pSaoLuu + pTrenMay + pThuMuc) + pane('luutru', ltPanel()) + pane('dongbo', gbcCaiDatHtml()) + pane('donvi', pNguoiDung + pDonVi);
   },
   bind() {
     ltBind();
+    if (typeof mauExcelBind === 'function') mauExcelBind();
     document.querySelectorAll('#cd_tabs a').forEach(a => { a.onclick = e => { e.preventDefault(); caiDatTab(a.dataset.tab); }; });
     $('#c_save').onclick = () => {
       const n = s => E.toNum($(s).value);

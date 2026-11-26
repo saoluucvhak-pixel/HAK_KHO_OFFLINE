@@ -1129,6 +1129,331 @@
     return { ok: false, rows: [], skipped: [] };
   }
 
+  // ---------- CẤU HÌNH & XỬ LÝ MẪU NHẬP EXCEL TÙY CHỌN (v3.2.5) ----------
+  const CANONICAL_CAN_FIELDS = [
+    { key: 'soPhieu', label: 'Số phiếu', required: false, note: 'Giữ nguyên số 0 đầu' },
+    { key: 'bienSo', label: 'Biển số', required: true, note: 'Bắt buộc' },
+    { key: 'ngay', label: 'Ngày cân', required: true, note: 'Bắt buộc (hoặc ngày 1 / ngày 2)' },
+    { key: 'gio', label: 'Giờ cân', required: false, note: 'Tùy chọn (hoặc giờ 1 / giờ 2)' },
+    { key: 'kl', label: 'Khối lượng hàng', required: false, note: 'Bắt buộc có KL hoặc cả Cân 1 + Cân 2' },
+    { key: 'can1', label: 'Cân lần 1', required: false, note: 'Tự tính KL nếu có cả Cân 2' },
+    { key: 'can2', label: 'Cân lần 2', required: false, note: 'Tự tính KL nếu có cả Cân 1' },
+    { key: 'donVi', label: 'Cột đơn vị', required: false, note: 'Nhận diện kg / tấn' },
+    { key: 'kieuCan', label: 'Kiểu cân', required: false, note: 'Phân loại cân' },
+    { key: 'loaiHang', label: 'Loại hàng', required: false, note: 'Mặt hàng' },
+    { key: 'khachHang', label: 'Khách hàng', required: false, note: 'Đối tác' },
+    { key: 'khoHang', label: 'Kho hàng', required: false, note: 'Kho' },
+    { key: 'ghiChu', label: 'Ghi chú', required: false, note: 'Ghi chú thêm' },
+  ];
+
+  function inspectCanWorkbookStructure(wb, XLSX, opt = {}) {
+    const sheetNames = wb.SheetNames || [];
+    if (!sheetNames.length) return { ok: false, errorType: 'EMPTY_WORKBOOK', message: 'Tệp không có sheet nào.' };
+    const sheetName = (opt.sheetName && sheetNames.includes(opt.sheetName)) ? opt.sheetName : sheetNames[0];
+    const ws = wb.Sheets[sheetName];
+    if (!ws) return { ok: false, errorType: 'EMPTY_SHEET', message: `Sheet "${sheetName}" không tồn tại.` };
+
+    const rawRows = XLSX.utils.sheet_to_json(ws, { header: 1, raw: true, defval: null, blankrows: true }) || [];
+    const totalRows = rawRows.length;
+
+    let suggestedHeaderRow = opt.headerRow || 1;
+    if (!opt.headerRow) {
+      for (let i = 0; i < Math.min(rawRows.length, 25); i++) {
+        const r = rawRows[i] || [];
+        const normTexts = r.filter(v => v != null).map(norm);
+        const matches = normTexts.filter(t => Object.values(CAN_COLS).some(names => names.includes(t)) || /số\s*phiếu|biển\s*số|ngày|khối\s*lượng/i.test(t));
+        if (matches.length >= 2) { suggestedHeaderRow = i + 1; break; }
+      }
+    }
+
+    const hr = Math.max(0, suggestedHeaderRow - 1);
+    const twoRowHeader = !!(opt.isTwoRowHeader || opt.twoRowHeader);
+    const row1 = rawRows[hr] || [];
+    const row2 = twoRowHeader && rawRows[hr + 1] ? rawRows[hr + 1] : [];
+    const maxCols = Math.max(row1.length, row2.length);
+
+    const headers = [];
+    let lastH1 = '';
+    for (let c = 0; c < maxCols; c++) {
+      let h1 = row1[c] != null ? String(row1[c]).trim() : '';
+      if (twoRowHeader) {
+        if (h1) lastH1 = h1;
+        else if (lastH1 && row2[c] != null) h1 = lastH1;
+        const h2 = row2[c] != null ? String(row2[c]).trim() : '';
+        if (h1 && h2) headers.push(h1 === h2 ? h1 : `${h1} - ${h2}`);
+        else headers.push(h1 || h2 || `Cột ${c + 1}`);
+      } else {
+        headers.push(h1 || `Cột ${c + 1}`);
+      }
+    }
+
+    const suggestedMapping = suggestCanMapping(headers);
+
+    return {
+      ok: true,
+      sheetNames,
+      sheetName,
+      totalRows,
+      suggestedHeaderRow,
+      headers,
+      suggestedMapping,
+      sampleRows: rawRows.slice(0, Math.min(rawRows.length, 25))
+    };
+  }
+
+  function suggestCanMapping(headers) {
+    const m = {};
+    if (!Array.isArray(headers)) return m;
+    const findCol = regexes => {
+      for (const h of headers) {
+        const s = norm(h);
+        for (const reg of regexes) {
+          if (reg.test(s)) return h;
+        }
+      }
+      return '';
+    };
+
+    m.soPhieu = findCol([/số\s*phiếu|mã\s*phiếu|stt\s*phiếu|so\s*phieu|phiếu\s*cân/i, /số\s*ct/i]);
+    m.bienSo = findCol([/biển\s*số|số\s*xe|bks|biển\s*kiểm\s*soát/i]);
+    m.ngay = findCol([/ngày\s*cân|ngày\s*giờ\s*cân|ngày\s*vào|thời\s*gian\s*cân|ngày\s*1|ngày/i]);
+    m.gio = findCol([/giờ\s*cân|giờ\s*vào|thời\s*gian\s*giờ|giờ\s*1|giờ/i]);
+    m.kl = findCol([/kl\s*hàng|khối\s*lượng\s*hàng|trọng\s*lượng\s*hàng|tl\s*hàng|khối\s*lượng\s*tịnh|khối\s*lượng|trọng\s*lượng|net\s*weight/i]);
+    m.can1 = findCol([/cân\s*lần\s*1|cân\s*1|tổng\s*trọng|xe\s*\+\s*hàng|trọng\s*lượng\s*1|gross/i]);
+    m.can2 = findCol([/cân\s*lần\s*2|cân\s*2|tự\s*trọng|xe\s*không|trọng\s*lượng\s*2|tare/i]);
+    m.donVi = findCol([/đơn\s*vị\s*tính|đvt|đơn\s*vị|unit/i]);
+    m.kieuCan = findCol([/kiểu\s*cân|loại\s*cân|hình\s*thức\s*cân/i]);
+    m.loaiHang = findCol([/loại\s*hàng|tên\s*hàng|hàng\s*hóa|hàng\s*hoá|quy\s*cách/i]);
+    m.khachHang = findCol([/khách\s*hàng|đối\s*tác|chủ\s*hàng|người\s*giao|đơn\s*vị\s*nhận/i]);
+    m.khoHang = findCol([/kho\s*hàng|nơi\s*xuất|kho\s*xuất|kho\s*nhận|kho/i]);
+    m.ghiChu = findCol([/ghi\s*chú|diễn\s*giải|note|chú\s*thích/i]);
+
+    return m;
+  }
+
+  function parseCanWithTemplate(wb, XLSX, template, fileName = '') {
+    if (!template) return { ok: false, errorType: 'NO_TEMPLATE', error: 'Chưa có cấu hình mẫu.', message: 'Chưa có cấu hình mẫu.' };
+    const sheetNames = wb.SheetNames || [];
+    if (!sheetNames.length) return { ok: false, errorType: 'EMPTY_WORKBOOK', error: 'Tệp không có dữ liệu bảng tính.', message: 'Tệp không có dữ liệu bảng tính.' };
+    const sheetName = (template.sheetName && sheetNames.includes(template.sheetName)) ? template.sheetName : sheetNames[0];
+    const ws = wb.Sheets[sheetName];
+    if (!ws) return { ok: false, errorType: 'EMPTY_SHEET', error: `Sheet "${sheetName}" không tồn tại.`, message: `Sheet "${sheetName}" không tồn tại.` };
+
+    const rawRows = XLSX.utils.sheet_to_json(ws, { header: 1, raw: true, defval: null, blankrows: true }) || [];
+    const hr = Math.max(0, (template.headerRow || 1) - 1);
+    if (hr >= rawRows.length) return { ok: false, errorType: 'INVALID_HEADER_ROW', error: `Dòng tiêu đề (${template.headerRow}) vượt quá số dòng trong bảng (${rawRows.length}).`, message: `Dòng tiêu đề (${template.headerRow}) vượt quá số dòng trong bảng (${rawRows.length}).` };
+
+    const twoRowHeader = !!(template.isTwoRowHeader || template.twoRowHeader);
+    const row1 = rawRows[hr] || [];
+    const row2 = twoRowHeader && rawRows[hr + 1] ? rawRows[hr + 1] : [];
+    const maxCols = Math.max(row1.length, row2.length);
+
+    const headers = [];
+    let lastH1 = '';
+    for (let c = 0; c < maxCols; c++) {
+      let h1 = row1[c] != null ? String(row1[c]).trim() : '';
+      if (twoRowHeader) {
+        if (h1) lastH1 = h1;
+        else if (lastH1 && row2[c] != null) h1 = lastH1;
+        const h2 = row2[c] != null ? String(row2[c]).trim() : '';
+        if (h1 && h2) headers.push(h1 === h2 ? h1 : `${h1} - ${h2}`);
+        else headers.push(h1 || h2 || `Cột ${c + 1}`);
+      } else {
+        headers.push(h1 || `Cột ${c + 1}`);
+      }
+    }
+
+    const headerIndexMap = new Map();
+    const duplicateHeaders = new Set();
+    headers.forEach((h, idx) => {
+      const nh = norm(h);
+      if (headerIndexMap.has(nh)) duplicateHeaders.add(nh);
+      else headerIndexMap.set(nh, idx);
+    });
+
+    const mapping = template.mapping || {};
+    const missingHeaders = [];
+    const dupMappedHeaders = [];
+    const resolvedCols = {};
+
+    for (const [field, colName] of Object.entries(mapping)) {
+      if (!colName) continue;
+      const ncol = norm(colName);
+      if (!headerIndexMap.has(ncol)) {
+        missingHeaders.push({ field, header: colName });
+      } else if (duplicateHeaders.has(ncol)) {
+        dupMappedHeaders.push({ field, header: colName });
+      } else {
+        resolvedCols[field] = headerIndexMap.get(ncol);
+      }
+    }
+
+    if (missingHeaders.length > 0 || dupMappedHeaders.length > 0) {
+      const msg = `Tiêu đề file không khớp với mẫu "${template.name || template.ten || 'đã chọn'}".` +
+        (missingHeaders.length ? ` Thiếu cột: ${missingHeaders.map(m => m.header).join(', ')}.` : '') +
+        (dupMappedHeaders.length ? ` Trùng tiêu đề cột: ${dupMappedHeaders.map(d => d.header).join(', ')}.` : '');
+      return {
+        ok: false,
+        errorType: 'HEADER_MISMATCH',
+        error: msg,
+        message: msg,
+        missingHeaders,
+        duplicateHeaders: dupMappedHeaders,
+        availableHeaders: headers
+      };
+    }
+
+    // Kiểm tra trường bắt buộc
+    const hasBienSo = resolvedCols.bienSo != null;
+    const hasNgay = resolvedCols.ngay != null || resolvedCols.ngayGio != null;
+    const hasKl = resolvedCols.kl != null || (resolvedCols.can1 != null && resolvedCols.can2 != null);
+    if (!hasBienSo || !hasNgay || !hasKl) {
+      const msg = 'Mẫu thiếu trường bắt buộc: cần Biển số, Ngày cân (hoặc Ngày giờ), và Khối lượng hàng (hoặc Cân 1 + Cân 2).';
+      return {
+        ok: false,
+        errorType: 'INCOMPLETE_MAPPING',
+        error: msg,
+        message: msg
+      };
+    }
+
+    const startRow = twoRowHeader ? hr + 2 : hr + 1;
+    const getCellVal = (rIdx, cIdx) => {
+      if (cIdx == null) return null;
+      const ref = XLSX.utils.encode_cell({ r: rIdx, c: cIdx });
+      const cell = ws[ref];
+      if (!cell) return null;
+      if (cell.w !== undefined && cell.w !== null && String(cell.w).trim() !== '') return cell.w;
+      return cell.v !== undefined && cell.v !== null ? cell.v : null;
+    };
+
+    const out = [], skipped = [], warnings = [];
+    let declaredTotalKg = null;
+    const donViMacDinh = (template.fallbackUnit || template.donViMacDinh || 'kg').toLowerCase();
+
+    for (let i = startRow; i < rawRows.length; i++) {
+      const rowValues = rawRows[i];
+      if (!rowValues || !rowValues.length) continue;
+      const rowNum = i + 1; // 1-based Excel row
+      const firstVal = rowValues.find(v => v != null && String(v).trim() !== '');
+      const firstText = norm(firstVal || '');
+
+      // Dòng tổng cộng / công bố
+      if (/^tổng cộng|^tổng số|^cộng\b|^tổng\b/i.test(firstText)) {
+        let rawTot = resolvedCols.kl != null ? toNum(getCellVal(i, resolvedCols.kl), true) : null;
+        if (rawTot == null) {
+          for (let c = 0; c < rowValues.length; c++) {
+            const num = toNum(getCellVal(i, c), true);
+            if (num != null && num > 0) { rawTot = num; break; }
+          }
+        }
+        if (rawTot != null) {
+          const isTan = /tấn|tan|\bt\b/i.test(donViMacDinh);
+          declaredTotalKg = Math.round(rawTot * (isTan ? 1000 : 1));
+        }
+        break;
+      }
+
+      // Dòng ngày ký / người ký ở cuối bảng
+      if (/^(người lập|thủ kho|kế toán|ban giám đốc|ngày \d{1,2} tháng \d{1,2}|xác nhận|chữ ký)/i.test(firstText)) {
+        break;
+      }
+
+      // Bỏ qua dòng trống
+      if (rowValues.every(v => v == null || String(v).trim() === '')) continue;
+
+      // 1. Số phiếu: giữ nguyên số 0 đầu
+      const soRaw = getCellVal(i, resolvedCols.soPhieu);
+      const soPhieu = soRaw != null ? String(soRaw).trim() : '';
+
+      // 2. Biển số
+      const bsRaw = getCellVal(i, resolvedCols.bienSo);
+      const bienSo = bsRaw != null ? String(bsRaw).trim() : '';
+
+      // 3. Ngày giờ cân
+      const ngayRaw = getCellVal(i, resolvedCols.ngay != null ? resolvedCols.ngay : resolvedCols.ngayGio);
+      const gioRaw = getCellVal(i, resolvedCols.gio);
+      const dt = parseDT(ngayRaw, gioRaw);
+
+      // 4. Đơn vị tính
+      const dvRaw = resolvedCols.donVi != null ? String(getCellVal(i, resolvedCols.donVi) || '').trim().toLowerCase() : '';
+      let isTan = false;
+      if (dvRaw) isTan = /tấn|tan|\bt\b/i.test(dvRaw);
+      else isTan = /tấn|tan|\bt\b/i.test(donViMacDinh);
+      const factor = isTan ? 1000 : 1;
+
+      // 5. Khối lượng
+      let can1 = resolvedCols.can1 != null ? toNum(getCellVal(i, resolvedCols.can1), true) : null;
+      let can2 = resolvedCols.can2 != null ? toNum(getCellVal(i, resolvedCols.can2), true) : null;
+      let kl = resolvedCols.kl != null ? toNum(getCellVal(i, resolvedCols.kl), true) : null;
+
+      if (can1 != null) can1 = Math.round(can1 * factor);
+      if (can2 != null) can2 = Math.round(can2 * factor);
+      if (kl != null) kl = Math.round(kl * factor);
+      else if (can1 != null && can2 != null) kl = Math.abs(can2 - can1);
+
+      // 6. Các trường khác
+      const kieuCan = resolvedCols.kieuCan != null ? String(getCellVal(i, resolvedCols.kieuCan) || '').trim() : '';
+      const loaiHang = resolvedCols.loaiHang != null ? String(getCellVal(i, resolvedCols.loaiHang) || '').trim() : '';
+      const khachHang = resolvedCols.khachHang != null ? String(getCellVal(i, resolvedCols.khachHang) || '').trim() : '';
+      const khoHang = resolvedCols.khoHang != null ? String(getCellVal(i, resolvedCols.khoHang) || '').trim() : '';
+      const ghiChu = resolvedCols.ghiChu != null ? String(getCellVal(i, resolvedCols.ghiChu) || '').trim() : '';
+
+      const t = {
+        soPhieu,
+        bienSo,
+        ngay: dt.iso || '',
+        ngay1: dt.iso || '',
+        gio1: dt.time || '',
+        ngay2: dt.iso || '',
+        gio2: dt.time || '',
+        can1,
+        can2,
+        kl,
+        donVi: isTan ? 'tấn' : 'kg',
+        kieuCan,
+        loaiHang,
+        khachHang,
+        khoHang,
+        ghiChu,
+        nhom: kieuCan || loaiHang || '(không ghi kiểu cân)',
+        src: { file: fileName || '', sheet: sheetName, row: rowNum },
+        excelRow: rowNum
+      };
+
+      let why = null;
+      if (isBoCan(bienSo, ghiChu, kieuCan)) why = 'Bỏ cân';
+      else if (!bienSo) why = 'Thiếu biển số';
+      else if (!dt.iso) why = 'Không đọc được ngày cân';
+      else if (!(kl > 0)) why = 'KL hàng bằng 0 hoặc trống';
+
+      if (why) {
+        skipped.push(Object.assign(t, { why }));
+        if (why !== 'Bỏ cân') warnings.push({ row: rowNum, excelRow: rowNum, why, msg: why, soPhieu, bienSo });
+      } else {
+        out.push(t);
+      }
+    }
+
+    const totalKg = out.reduce((acc, r) => acc + (r.kl || 0), 0);
+    const diffTotalKg = declaredTotalKg != null ? totalKg - declaredTotalKg : null;
+    const title = rawRows.slice(0, hr).map(r => (r || []).filter(v => v != null).join(' ')).join(' ').slice(0, 200);
+
+    return {
+      ok: true,
+      sheet: sheetName,
+      rows: out,
+      skipped,
+      warnings,
+      totalKg,
+      declaredTotalKg,
+      diffTotalKg,
+      validCount: out.length,
+      tramGuess: guessTram((fileName || '') + ' ' + title),
+      title
+    };
+  }
+
   // Kiểm tra phiếu cân đã lưu
   function canIssues(canXe) {
     const iss = [], seen = new Map();
@@ -1281,7 +1606,7 @@
       const force = ex && opts.forceAdd && opts.forceAdd.has(soK(r.soPhieu));
       if (ex && !force) { (cungLuotCan(ex, r) ? res.dup : res.changed).push({ old: ex, now: r }); continue; }
       const ngay = opts.dateFixed || (basis === '2' ? (r.ngay2 || r.ngay1) : (r.ngay1 || r.ngay2)); // ngày ghi sổ: cân 1 / cân 2 / ngày tự chọn
-      const t = Object.assign({}, r, { id: mk('CAN'), tram, ngay, phieuIds: [], importedAt: opts.at || '', importId: opts.importId || undefined });
+      const t = Object.assign({}, r, { id: mk('CAN'), tram, ngay, phieuIds: [], importedAt: opts.at || '', importId: opts.importId || undefined, templateId: opts.templateId || undefined, templateName: opts.templateName || undefined });
       if (force) { t.trungVoi = ex.id; res.forced = (res.forced || 0) + 1; }
       delete t.nhom; t.nhom = r.nhom;
       st.canXe.push(t); have.set(key, t); res.added++;
@@ -1767,7 +2092,7 @@
     return [...g.values()].sort((a, b) => b.ngay.localeCompare(a.ngay) || b.ma.localeCompare(a.ma));
   }
 
-  const api = { gbcVenhWeb, dcamTrungChenh, dcamDoiChieuChenh, HE_THONG_NGUON, HE_THONG_HT, laHeThong, dcamTonLo, dcamKiemLuuTru, dcamMaMoi, dcamDoiSoatCap, dcamChanKhoa, dcamGhiAnToan, dcamHuyAnToan, xuatVuotCongDon, cungLuotCan, dcamTan, dcamKg, dcamMa, dcamIdN, dcamIdG, dcamIsVe, dcamCacVe, dcamTon, dcamKiemTra, dcamDaXuLy, dcamDungVe, dcamGhi, dcamHuy, dcamToanVen, dcamDanhSach, DCAM_HT, xuatBan, tauOf, parseChungThu, matchDoiTac, doiSoatLo, chotKhoLech, pairIndex, doiChieuCap, goiYGhepCap, xuLyChenhLechCap, soSanhDoiTac, r2, r6, toNum, toISO, kyOf, fmt, DEFAULT_CFG, calc, thMap, effBdmt, isActive, thNxt, sumRows, pivot, bckk, nxtHT, runningBalance, validate, pairInternal, diff, parseWorkbook, toSheetsAOA, srcRow, resolve, canDoiXuatBan, canDoiTrungChuyen, capTrungChuyen, HINH_THUC, tonKho, dinhMucVanChuyen, parseCanWorkbook, canIssues, applyCanImport, recalcFromCan, guessTram, keHoachDoiSoHauTo, chiMucSoGoc, daNhapDuoiSoKhac, canXeChuaCo, goiYSoPhieuCan, doiSoPhieuCan, doiSoPhieuHauTo, amSauNgay, ssnGiaTri, ssnGom, ssnTinh, ssnTomTat, ssnThamKhao, SSN_TOMTAT, SSN_MUA };
+  const api = { gbcVenhWeb, dcamTrungChenh, dcamDoiChieuChenh, HE_THONG_NGUON, HE_THONG_HT, laHeThong, dcamTonLo, dcamKiemLuuTru, dcamMaMoi, dcamDoiSoatCap, dcamChanKhoa, dcamGhiAnToan, dcamHuyAnToan, xuatVuotCongDon, cungLuotCan, dcamTan, dcamKg, dcamMa, dcamIdN, dcamIdG, dcamIsVe, dcamCacVe, dcamTon, dcamKiemTra, dcamDaXuLy, dcamDungVe, dcamGhi, dcamHuy, dcamToanVen, dcamDanhSach, DCAM_HT, xuatBan, tauOf, parseChungThu, matchDoiTac, doiSoatLo, chotKhoLech, pairIndex, doiChieuCap, goiYGhepCap, xuLyChenhLechCap, soSanhDoiTac, r2, r6, toNum, toISO, kyOf, fmt, DEFAULT_CFG, calc, thMap, effBdmt, isActive, thNxt, sumRows, pivot, bckk, nxtHT, runningBalance, validate, pairInternal, diff, parseWorkbook, toSheetsAOA, srcRow, resolve, canDoiXuatBan, canDoiTrungChuyen, capTrungChuyen, HINH_THUC, tonKho, dinhMucVanChuyen, parseCanWorkbook, canIssues, applyCanImport, recalcFromCan, guessTram, keHoachDoiSoHauTo, chiMucSoGoc, daNhapDuoiSoKhac, canXeChuaCo, goiYSoPhieuCan, doiSoPhieuCan, doiSoPhieuHauTo, amSauNgay, ssnGiaTri, ssnGom, ssnTinh, ssnTomTat, ssnThamKhao, SSN_TOMTAT, SSN_MUA, CANONICAL_CAN_FIELDS, inspectCanWorkbookStructure, suggestCanMapping, parseCanWithTemplate };
   // Định mức hao hụt vận chuyển: mỗi lần bốc xếp (chở rời kho) hao cfg.haoHutVanChuyen (% BDMT), tính trên BDMT phiếu.
   // Áp dụng cho phiếu xuất TC (trung chuyển), TTXB (trung chuyển xuất bán) và phiếu xuất cho mượn (MUON_*).
   const VC_HINH_THUC = ['TC', 'TTXB', 'MUON_DN', 'MUON_QS', 'MUON_QC', 'MUON_DH'];

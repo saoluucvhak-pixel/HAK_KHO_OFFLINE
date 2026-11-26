@@ -1,6 +1,6 @@
 // Mô-đun: core-state. Build ghép vào app.js tại dấu «MODULE:core-state» (cùng phạm vi IIFE của app.js, đúng vị trí cũ nên thứ tự nạp không đổi).
 // ================= STATE & LƯU TRỮ (IndexedDB) =================
-let S = { phieu: [], tieuHao: [], kiemKe: [], snapshots: [], log: [], reviewed: {}, cfg: {}, source: null, theme: 'light', canXe: [], canMap: {} };
+let S = { phieu: [], tieuHao: [], kiemKe: [], snapshots: [], log: [], reviewed: {}, cfg: {}, source: null, theme: 'light', canXe: [], canMap: {}, canTemplates: [], canDefaultTemplate: 'auto', canImportBatches: {} };
 const undo = [];
 const DB = {
   db: null,
@@ -21,7 +21,7 @@ let saveTimer = null;
 let dirty = false;
 // ---- Lưu theo thay đổi (v2): so từng dòng với lần lưu trước, chỉ gửi dòng thêm / sửa / xóa ----
 const DELTA_TABLES = { phieu: 'phieu', can_xe: 'canXe', kiem_ke: 'kiemKe', snapshot: 'snapshots' };
-const DELTA_META = ['cfg', 'canMap', 'reviewed', 'theme', 'source', 'company', 'danhMuc', 'users', 'currentUser', 'xacNhanMuon', 'canDoiKhop', 'pivotViews', 'buTruMuon', 'khoaSo', 'luuTru'];
+const DELTA_META = ['cfg', 'canMap', 'reviewed', 'theme', 'source', 'company', 'danhMuc', 'users', 'currentUser', 'xacNhanMuon', 'canDoiKhop', 'pivotViews', 'buTruMuon', 'khoaSo', 'luuTru', 'canTemplates', 'canDefaultTemplate', 'canImportBatches'];
 let savedSig = null, logSeq = 0, logSavedSeq = 0;
 function sigSnapshot() {
   const sig = { t: {}, m: {}, th: JSON.stringify(S.tieuHao || []) };

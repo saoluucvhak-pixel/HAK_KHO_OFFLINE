@@ -24,7 +24,7 @@ const TABLES = {
   audit_log: { key: null, cols: ['at', 'action', 'refId', 'detail'] },
 };
 const STATE_OF = { phieu: 'phieu', can_xe: 'canXe', tieu_hao: 'tieuHao', kiem_ke: 'kiemKe', snapshot: 'snapshots', audit_log: 'log' };
-const META_KEYS = ['cfg', 'canMap', 'reviewed', 'theme', 'source', 'company', 'danhMuc', 'users', 'currentUser', 'xacNhanMuon', 'canDoiKhop', 'pivotViews', 'buTruMuon', 'khoaSo', 'luuTru', 'luuTruInfo'];
+const META_KEYS = ['cfg', 'canMap', 'reviewed', 'theme', 'source', 'company', 'danhMuc', 'users', 'currentUser', 'xacNhanMuon', 'canDoiKhop', 'pivotViews', 'buTruMuon', 'khoaSo', 'luuTru', 'luuTruInfo', 'canTemplates', 'canDefaultTemplate', 'canImportBatches'];
 const snake = c => c.replace(/[A-Z]/g, m => '_' + m.toLowerCase());
 const JSON_COLS = new Set(['canIds', 'phieuIds', 'src', 'data']);
 const BOOL_COLS = new Set(['bdmtTay', 'deleted', 'boQua', 'daHuy', 'slTay']);

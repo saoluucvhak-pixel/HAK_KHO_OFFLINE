@@ -1,0 +1,334 @@
+// tests/mau-excel.test.js
+// Kiểm thử tính năng Cài đặt → Mẫu nhập Excel
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const vm = require('vm');
+
+function getXlsxLib() {
+  try {
+    return require('xlsx');
+  } catch (e) {
+    const html = fs.readFileSync(path.join(__dirname, '../src/renderer/index.html'), 'utf8');
+    const m = html.match(/<script>(\/\*! xlsx\.js[\s\S]*?)<\/script>\s*<script>/);
+    if (!m) throw new Error('Không tìm thấy xlsx.js nhúng trong index.html');
+    const sandbox = { window: {}, self: {}, global: {}, console };
+    sandbox.global = sandbox;
+    sandbox.window = sandbox;
+    vm.createContext(sandbox);
+    vm.runInContext(m[1], sandbox);
+    return sandbox.XLSX || sandbox.window.XLSX;
+  }
+}
+
+const XLSX = getXlsxLib();
+const E = require('../renderer-src/engine.js');
+const { Store } = require('../src/db.js');
+
+// Helper tạo workbook XLSX trong bộ nhớ
+function createWb(rows, sheetName = 'Sheet1') {
+  const ws = XLSX.utils.aoa_to_sheet(rows);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, sheetName);
+  return wb;
+}
+
+test('1. Tiêu đề hai dòng: gộp đúng tiêu đề, trích xuất dữ liệu chuẩn xác', () => {
+  const rows = [
+    ['Thông tin phiếu', null, 'Phương tiện', 'Thời gian cân', null, 'Khối lượng hàng'],
+    ['Số phiếu', 'Loại hàng', 'Biển số', 'Ngày cân', 'Giờ cân', 'KL (kg)'],
+    ['00125', 'Dăm keo', '43C-12345', '2026-11-20', '08:30', 25400],
+    ['00126', 'Dăm keo', '92H-67890', '2026-11-20', '09:15', 30200]
+  ];
+  const wb = createWb(rows);
+
+  const struct = E.inspectCanWorkbookStructure(wb, XLSX, {
+    sheetName: 'Sheet1',
+    headerRow: 1,
+    isTwoRowHeader: true
+  });
+
+  assert.ok(struct.headers.includes('Thông tin phiếu - Số phiếu'));
+  assert.ok(struct.headers.includes('Phương tiện - Biển số'));
+  assert.ok(struct.headers.includes('Khối lượng hàng - KL (kg)'));
+
+  const template = {
+    name: 'Mẫu 2 dòng',
+    sheetName: 'Sheet1',
+    headerRow: 1,
+    isTwoRowHeader: true,
+    fallbackUnit: 'kg',
+    mapping: {
+      soPhieu: 'Thông tin phiếu - Số phiếu',
+      loaiHang: 'Thông tin phiếu - Loại hàng',
+      bienSo: 'Phương tiện - Biển số',
+      ngay: 'Thời gian cân - Ngày cân',
+      gio: 'Thời gian cân - Giờ cân',
+      kl: 'Khối lượng hàng - KL (kg)'
+    }
+  };
+
+  const res = E.parseCanWithTemplate(wb, XLSX, template, 'test-2dong.xlsx');
+  assert.equal(res.ok, true);
+  assert.equal(res.rows.length, 2);
+  assert.equal(res.rows[0].soPhieu, '00125');
+  assert.equal(res.rows[0].bienSo, '43C-12345');
+  assert.equal(res.rows[0].ngay, '2026-11-20');
+  assert.equal(res.rows[0].gio1, '08:30');
+  assert.equal(res.rows[0].kl, 25400);
+  assert.equal(res.totalKg, 55600);
+});
+
+test('2. Đổi thứ tự cột: ghép theo tên tiêu đề đã lưu để vẫn nhập đúng', () => {
+  // Thứ tự đảo ngược: KL hàng, Ghi chú, Biển số, Số phiếu, Ngày cân
+  const rows = [
+    ['Khối lượng tịnh', 'Ghi chú xe', 'Biển số xe', 'Mã phiếu cân', 'Ngày giờ cân'],
+    [18500, 'Xe ưu tiên', '76C-11223', '0089', '2026-11-21 10:00'],
+    [21000, 'Hàng xá', '76C-44556', '0090', '2026-11-21 11:30']
+  ];
+  const wb = createWb(rows);
+
+  const template = {
+    name: 'Mẫu đảo cột',
+    sheetName: 'Sheet1',
+    headerRow: 1,
+    isTwoRowHeader: false,
+    fallbackUnit: 'kg',
+    mapping: {
+      soPhieu: 'Mã phiếu cân',
+      bienSo: 'Biển số xe',
+      ngayGio: 'Ngày giờ cân',
+      kl: 'Khối lượng tịnh',
+      ghiChu: 'Ghi chú xe'
+    }
+  };
+
+  const res = E.parseCanWithTemplate(wb, XLSX, template, 'test-daocot.xlsx');
+  assert.equal(res.ok, true);
+  assert.equal(res.rows.length, 2);
+  assert.equal(res.rows[0].soPhieu, '0089');
+  assert.equal(res.rows[0].bienSo, '76C-11223');
+  assert.equal(res.rows[0].ngay, '2026-11-21');
+  assert.equal(res.rows[0].gio1, '10:00');
+  assert.equal(res.rows[0].kl, 18500);
+  assert.equal(res.rows[0].ghiChu, 'Xe ưu tiên');
+});
+
+test('3. Thiếu hoặc trùng tiêu đề đã ghép: báo rõ lỗi và danh sách cột lỗi', () => {
+  // Ca 3a: Thiếu tiêu đề đã ghép
+  const rowsA = [
+    ['Số phiếu', 'Biển số xe', 'Ngày cân'], // Thiếu cột 'KL hàng'
+    ['P01', '43C-001', '2026-11-22']
+  ];
+  const wbA = createWb(rowsA);
+  const tplA = {
+    name: 'Mẫu A',
+    headerRow: 1,
+    mapping: {
+      soPhieu: 'Số phiếu',
+      bienSo: 'Biển số xe',
+      ngay: 'Ngày cân',
+      kl: 'KL hàng' // cột này không có trong rowsA
+    }
+  };
+  const resA = E.parseCanWithTemplate(wbA, XLSX, tplA, 'thieu-cot.xlsx');
+  assert.equal(resA.ok, false);
+  assert.equal(resA.errorType, 'HEADER_MISMATCH');
+  assert.ok(resA.error.includes('Thiếu cột: KL hàng'));
+  assert.equal(resA.missingHeaders[0].field, 'kl');
+
+  // Ca 3b: Trùng tiêu đề đã ghép
+  const rowsB = [
+    ['Số phiếu', 'Biển số', 'Biển số', 'Ngày cân', 'Khối lượng'], // Trùng 2 cột 'Biển số'
+    ['P02', '43C-01', '43C-02', '2026-11-22', 20000]
+  ];
+  const wbB = createWb(rowsB);
+  const tplB = {
+    name: 'Mẫu B',
+    headerRow: 1,
+    mapping: {
+      soPhieu: 'Số phiếu',
+      bienSo: 'Biển số',
+      ngay: 'Ngày cân',
+      kl: 'Khối lượng'
+    }
+  };
+  const resB = E.parseCanWithTemplate(wbB, XLSX, tplB, 'trung-cot.xlsx');
+  assert.equal(resB.ok, false);
+  assert.equal(resB.errorType, 'HEADER_MISMATCH');
+  assert.ok(resB.error.includes('Trùng tiêu đề cột: Biển số'));
+});
+
+test('4. Chuẩn hóa đơn vị kg/tấn: nhận diện từ cột và fallbackUnit', () => {
+  // Ca 4a: File có cột đơn vị ghi "tấn" và khối lượng là số tấn
+  const rowsTan = [
+    ['Số phiếu', 'Biển số', 'Ngày cân', 'Khối lượng', 'ĐVT'],
+    ['P001', '43C-999', '2026-11-23', 24.5, 'tấn'],
+    ['P002', '43C-888', '2026-11-23', 30.25, 'TẤN']
+  ];
+  const wbTan = createWb(rowsTan);
+  const tplTan = {
+    name: 'Mẫu ĐVT',
+    headerRow: 1,
+    fallbackUnit: 'kg',
+    mapping: { soPhieu: 'Số phiếu', bienSo: 'Biển số', ngay: 'Ngày cân', kl: 'Khối lượng', donVi: 'ĐVT' }
+  };
+  const resTan = E.parseCanWithTemplate(wbTan, XLSX, tplTan);
+  assert.equal(resTan.ok, true);
+  assert.equal(resTan.rows[0].kl, 24500); // 24.5 tấn -> 24500 kg
+  assert.equal(resTan.rows[1].kl, 30250); // 30.25 tấn -> 30250 kg
+  assert.equal(resTan.totalKg, 54750);
+
+  // Ca 4b: File không có cột đơn vị nhưng fallbackUnit = 'tấn'
+  const rowsFbTan = [
+    ['Số phiếu', 'Biển số', 'Ngày cân', 'Khối lượng'],
+    ['P003', '43C-777', '2026-11-23', 15.6]
+  ];
+  const wbFbTan = createWb(rowsFbTan);
+  const tplFbTan = {
+    name: 'Mẫu Fallback Tấn',
+    headerRow: 1,
+    fallbackUnit: 'tấn',
+    mapping: { soPhieu: 'Số phiếu', bienSo: 'Biển số', ngay: 'Ngày cân', kl: 'Khối lượng' }
+  };
+  const resFbTan = E.parseCanWithTemplate(wbFbTan, XLSX, tplFbTan);
+  assert.equal(resFbTan.ok, true);
+  assert.equal(resFbTan.rows[0].kl, 15600); // 15.6 tấn -> 15600 kg
+
+  // Ca 4c: Tính KL từ Cân 1 và Cân 2 (|Can1 - Can2|)
+  const rowsCan12 = [
+    ['Số phiếu', 'Biển số', 'Ngày cân', 'Tổng xe (Cân 1)', 'Tự trọng (Cân 2)'],
+    ['P004', '43C-555', '2026-11-23', 35000, 12000]
+  ];
+  const wbCan12 = createWb(rowsCan12);
+  const tplCan12 = {
+    name: 'Mẫu Cân 1 2',
+    headerRow: 1,
+    fallbackUnit: 'kg',
+    mapping: { soPhieu: 'Số phiếu', bienSo: 'Biển số', ngay: 'Ngày cân', can1: 'Tổng xe (Cân 1)', can2: 'Tự trọng (Cân 2)' }
+  };
+  const resCan12 = E.parseCanWithTemplate(wbCan12, XLSX, tplCan12);
+  assert.equal(resCan12.ok, true);
+  assert.equal(resCan12.rows[0].kl, 23000); // 35000 - 12000 = 23000 kg
+});
+
+test('5. Dòng ngày ký ở cuối bảng và đối chiếu tổng công bố', () => {
+  const rows = [
+    ['Số phiếu', 'Biển số', 'Ngày cân', 'Khối lượng hàng (kg)'],
+    ['P101', '43C-111', '2026-11-24', 20000],
+    ['P102', '43C-222', '2026-11-24', 30000],
+    ['Tổng cộng', null, null, 50000], // Dòng tổng công bố
+    ['Ngày 24 tháng 11 năm 2026', null, null, null], // Dòng ngày ký
+    ['Người lập phiếu', null, 'Thủ kho', null] // Dòng chữ ký
+  ];
+  const wb = createWb(rows);
+
+  const tpl = {
+    name: 'Mẫu có chữ ký cuối',
+    headerRow: 1,
+    fallbackUnit: 'kg',
+    mapping: { soPhieu: 'Số phiếu', bienSo: 'Biển số', ngay: 'Ngày cân', kl: 'Khối lượng hàng (kg)' }
+  };
+
+  const res = E.parseCanWithTemplate(wb, XLSX, tpl);
+  assert.equal(res.ok, true);
+  // Chỉ 2 dòng phiếu thực tế được thu thập (bỏ dòng tổng cộng và dòng chữ ký)
+  assert.equal(res.rows.length, 2);
+  assert.equal(res.totalKg, 50000);
+  assert.equal(res.declaredTotalKg, 50000);
+  assert.equal(res.diffTotalKg, 0); // Khớp hoàn toàn, chênh lệch = 0
+});
+
+test('6. Giữ nguyên số 0 đầu của mã phiếu cân', () => {
+  const rows = [
+    ['Số phiếu', 'Biển số xe', 'Ngày cân', 'Khối lượng'],
+    ['000042', '43C-0001', '2026-11-25', 10000],
+    ['010240', '43C-0002', '2026-11-25', 12000]
+  ];
+  const wb = createWb(rows);
+
+  const tpl = {
+    name: 'Mẫu mã 0 đầu',
+    headerRow: 1,
+    fallbackUnit: 'kg',
+    mapping: { soPhieu: 'Số phiếu', bienSo: 'Biển số xe', ngay: 'Ngày cân', kl: 'Khối lượng' }
+  };
+
+  const res = E.parseCanWithTemplate(wb, XLSX, tpl);
+  assert.equal(res.ok, true);
+  assert.strictEqual(res.rows[0].soPhieu, '000042');
+  assert.strictEqual(res.rows[1].soPhieu, '010240');
+});
+
+test('7. Lưu trữ, tải lại app và cấu hình đợt cũ (Persistence & App reload)', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hak-test-mau-'));
+  const st1 = new Store(dir);
+  await st1.open();
+
+  const sampleTpl1 = {
+    id: 'tpl_hungthinh',
+    name: 'Mẫu Cân Hưng Thịnh',
+    headerRow: 2,
+    isTwoRowHeader: false,
+    fallbackUnit: 'kg',
+    mapping: { soPhieu: 'Số', bienSo: 'Xe', ngay: 'Ngày', kl: 'KL' },
+    updatedAt: '2026-11-26 10:00:00'
+  };
+
+  const sampleTpl2 = {
+    id: 'tpl_quangnam',
+    name: 'Mẫu Cân Quảng Nam',
+    headerRow: 1,
+    isTwoRowHeader: true,
+    fallbackUnit: 'tấn',
+    mapping: { soPhieu: 'Mã', bienSo: 'Biển số', ngay: 'Thời gian', kl: 'Khối lượng' },
+    updatedAt: '2026-11-26 11:00:00'
+  };
+
+  const initialBatch = {
+    importId: 'IMP-001',
+    template: Object.assign({}, sampleTpl1),
+    importedAt: '2026-11-26 10:30:00',
+    files: ['can-xe-01.xlsx'],
+    rowsCount: 15
+  };
+
+  // Lưu trạng thái
+  st1.save({
+    phieu: [],
+    canXe: [],
+    tieuHao: [],
+    kiemKe: [],
+    snapshots: [],
+    log: [],
+    canTemplates: [sampleTpl1, sampleTpl2],
+    canDefaultTemplate: 'tpl_hungthinh',
+    canImportBatches: { 'IMP-001': initialBatch }
+  });
+
+  // Giả lập đóng và tải lại app (mở Store mới trên cùng thư mục CSDL)
+  const st2 = new Store(dir);
+  await st2.open();
+  const loaded = st2.load();
+
+  assert.equal(loaded.canDefaultTemplate, 'tpl_hungthinh');
+  assert.equal(loaded.canTemplates.length, 2);
+  assert.equal(loaded.canTemplates[0].name, 'Mẫu Cân Hưng Thịnh');
+  assert.equal(loaded.canTemplates[1].name, 'Mẫu Cân Quảng Nam');
+  assert.deepEqual(loaded.canImportBatches['IMP-001'].template.id, 'tpl_hungthinh');
+
+  // Đổi mẫu mặc định sang tpl_quangnam
+  loaded.canDefaultTemplate = 'tpl_quangnam';
+  st2.save(loaded);
+
+  // Mở lại lần 3: kiểm tra đợt cũ IMP-001 vẫn giữ nguyên snapshot của tpl_hungthinh
+  const st3 = new Store(dir);
+  await st3.open();
+  const reloaded = st3.load();
+
+  assert.equal(reloaded.canDefaultTemplate, 'tpl_quangnam');
+  assert.equal(reloaded.canImportBatches['IMP-001'].template.id, 'tpl_hungthinh');
+  assert.equal(reloaded.canImportBatches['IMP-001'].template.name, 'Mẫu Cân Hưng Thịnh');
+});

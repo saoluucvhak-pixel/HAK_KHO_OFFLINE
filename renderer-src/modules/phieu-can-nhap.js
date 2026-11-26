@@ -313,15 +313,22 @@ VIEWS['phieu-can'] = {
     CF.lim = CF.lim || 500; const shown = rows.slice(0, CF.lim);
     // chỉ giữ trong phần chọn những phiếu đang nằm trong bộ lọc hiện tại: đổi bộ lọc không để lại phiếu đã chọn mà không nhìn thấy (xóa / đổi số nhầm)
     CF.ids = rows.map(t => t.id); { const ok = new Set(CF.ids); CF.sel = new Set([...CF.sel].filter(id => ok.has(id))); }
+    const curBatch = CF.lan && S.canImportBatches ? S.canImportBatches[CF.lan] : null;
+    const batchBar = curBatch ? `
+      <div style="margin:8px 14px;padding:8px 12px;background:var(--bg-subtle,#f1f5f9);border-radius:6px;font-size:12.5px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px">
+        <span>Đợt nhập <b>${esc(curBatch.importId || CF.lan)}</b> (${esc(curBatch.importedAt || '')}) · Cấu hình đã dùng: <b>${esc(curBatch.template ? curBatch.template.name : 'Tự nhận diện')}</b> ${curBatch.template && curBatch.template.headerRow ? `(Dòng ${curBatch.template.headerRow}, ${curBatch.template.fallbackUnit || 'kg'})` : ''}</span>
+        <button class="btn sm" id="cBatchDetails">Xem cấu hình mẫu của đợt này</button>
+      </div>` : '';
     return `${sfTopBar('phieu-can')}<div class="panel"><header><h2>Phiếu cân đã nhập</h2><span class="hint">Mỗi phiếu cân chỉ nhập một lần (theo trạm cân + số phiếu). Phiếu kho được gom theo ngày.</span><button class="btn" id="cTpl" title="Tải file Excel mẫu nhập liệu chuẩn (Ctrl+Shift+T)">📥 Tải file Excel mẫu</button><button class="btn pri" id="cImp">Nhập phiếu cân</button></header>
     <div class="bar-f"><input type="search" id="cq" placeholder="Số phiếu, biển số, khách hàng…" value="${esc(CF.q)}">
       ${sel('ctram', trams, CF.tram, 'Mọi trạm cân')}${sel('cnhom', nhoms, CF.nhom, 'Mọi kiểu cân')}
       <select id="cqdate" title="Chọn nhanh khoảng ngày" style="max-width:130px"><option value="">Khoảng ngày…</option><option value="today">Hôm nay</option><option value="yesterday">Hôm qua</option><option value="7days">7 ngày qua</option><option value="this_month">Tháng này</option><option value="last_month">Tháng trước</option></select>
-      <select id="clan" title="Lọc theo thời điểm nhập file" style="max-width:290px"><option value="">Mọi lần nhập</option>${lanDs.slice(0, 300).map(r => `<option value="${esc(r.k)}" ${r.k === CF.lan ? 'selected' : ''}>${esc(r.at)} · ${esc([...r.trams].join(', '))} · ${r.n} phiếu · ${E.fmt(r.kg / 1000, 1)} tấn</option>`).join('')}</select>
+      <select id="clan" title="Lọc theo thời điểm nhập file" style="max-width:290px"><option value="">Mọi lần nhập</option>${lanDs.slice(0, 300).map(r => `<option value="${esc(r.k)}" ${r.k === CF.lan ? 'selected' : ''}>${esc(r.at)} · ${esc([...r.trams].join(', '))}${S.canImportBatches && S.canImportBatches[r.k] && S.canImportBatches[r.k].template ? ' · [' + esc(S.canImportBatches[r.k].template.name) + ']' : ''} · ${r.n} phiếu · ${E.fmt(r.kg / 1000, 1)} tấn</option>`).join('')}</select>
       <label>Từ <input type="date" id="cfrom" value="${CF.from}"></label><label>đến <input type="date" id="cto" value="${CF.to}"></label>
       <select id="conly"><option value="">Tất cả</option><option value="loi" ${CF.only === 'loi' ? 'selected' : ''}>Có cảnh báo (${ci.length})</option><option value="boqua" ${CF.only === 'boqua' ? 'selected' : ''}>Không ghi vào kho</option></select>
       <span style="flex:1"></span><span class="muted">${rows.length} phiếu · ${E.fmt(tong / 1000, 2)} tấn</span>
       <button class="btn sm" id="cSuf" ${CF.sel.size ? '' : 'disabled'} title="Thêm hậu tố phía sau số phiếu của các phiếu cân đã tích chọn">Thêm hậu tố cho ${CF.sel.size || ''} phiếu đã chọn</button><button class="btn sm danger" id="cDel" ${CF.sel.size ? '' : 'disabled'}>Xóa ${CF.sel.size || ''} phiếu cân đã chọn</button><button class="btn sm" id="cDelLan">Xóa theo lần nhập…</button></div>
+    ${batchBar}
     <div class="tw"><table class="g"><thead><tr><th><input type="checkbox" id="cAll" title="Chọn tất cả ${rows.length.toLocaleString('vi-VN')} phiếu đang lọc (kể cả phiếu chưa hiện)" ${rows.length && CF.sel.size === rows.length ? 'checked' : ''}></th><th></th><th>Trạm</th><th>Số phiếu</th><th>Ngày ghi sổ</th><th>Ngày cân 1</th><th>Ngày cân 2</th><th>Giờ cân</th><th>Biển số</th><th class="num">Cân lần 1</th><th class="num">Cân lần 2</th><th class="num">KL hàng (kg)</th><th>Kiểu cân</th><th>Loại hàng</th><th>Ghi vào kho</th></tr></thead><tbody>
     ${shown.map(t => { const is = cim.get(t.id); const ps = (t.phieuIds || []).map(id => pm.get(id)).filter(Boolean);
       return `<tr class="${CF.sel.has(t.id) ? 'sel' : ''}"><td><input type="checkbox" class="cchk" data-cid="${t.id}" ${CF.sel.has(t.id) ? 'checked' : ''}></td><td>${is ? `<span class="dot ${is[0].level}" title="${esc(is.map(i => i.msg).join('\n'))}"></span>` : ''}</td><td>${esc(t.tram)}</td><td>${esc(t.soPhieu)}${t.soPhieuGoc ? ` <span class="muted" title="Số phiếu gốc">(gốc ${esc(t.soPhieuGoc)})</span>` : ''} <a href="#" class="muted" data-dsp="${t.id}" title="Đổi số phiếu cân (VD thêm hậu tố khi trùng số)">Đổi số</a></td><td>${t.ngay}</td><td>${t.ngay1 || ''}</td><td>${t.ngay2 || ''}</td><td>${esc(t.gio1)}${t.gio2 ? '–' + esc(t.gio2) : ''}</td><td title="${esc(t.khachHang)}">${esc(t.bienSo)}</td>
@@ -352,6 +359,25 @@ VIEWS['phieu-can'] = {
     $('#cDel').onclick = () => xoaPhieuCan([...CF.sel]);
     $('#cSuf').onclick = () => doiSoHangLoatUI([...CF.sel]);
     $('#cDelLan').onclick = xoaTheoLanNhap;
+    const bBtn = $('#cBatchDetails');
+    if (bBtn && curBatch) {
+      bBtn.onclick = () => {
+        const tpl = curBatch.template || { name: 'Tự nhận diện' };
+        const mapHtml = tpl.mapping ? Object.entries(tpl.mapping).filter(([_, h]) => h).map(([f, h]) => `<li><b>${esc(f)}</b> → ${esc(h)}</li>`).join('') : '<li>Tự nhận diện theo từ khóa hệ thống</li>';
+        modal(`Cấu hình mẫu đợt nhập ${esc(curBatch.importId || '')}`, `
+          <div class="kv">
+            <span>Thời điểm nhập</span><b>${esc(curBatch.importedAt || '—')}</b>
+            <span>Tên mẫu áp dụng</span><b>${esc(tpl.name || 'Tự nhận diện')}</b>
+            <span>Dòng tiêu đề</span><b>Dòng ${tpl.headerRow || 1}${tpl.isTwoRowHeader ? ' (2 dòng)' : ''}</b>
+            <span>Đơn vị dự phòng</span><b>${esc(tpl.fallbackUnit || 'kg')}</b>
+            <span>File nguồn</span><b>${esc((curBatch.files || []).join(', ') || '—')}</b>
+          </div>
+          <h4 style="margin:10px 0 4px">Cách ghép cột đã lưu cùng đợt:</h4>
+          <ul>${mapHtml}</ul>
+          <p class="muted" style="font-size:12px">Cấu hình này được lưu cố định cùng đợt nhập, không thay đổi ngay cả khi mẫu mặc định hệ thống thay đổi sau này.</p>
+        `, [{ label: 'Đóng' }]);
+      };
+    }
     const cm = $('#cmore'); if (cm) cm.onclick = () => { CF.lim += 500; render(); };
   },
 };
@@ -361,13 +387,85 @@ async function handleCanImport(files) {
   if (!files || !files.length) return;
   const all = [], skipped = [], info = [];
   let tramGuess = '';
+  const defId = S.canDefaultTemplate || 'auto';
+  let curTpl = (defId !== 'auto' && S.canTemplates) ? S.canTemplates.find(t => t.id === defId) : null;
+  let appliedTemplate = curTpl ? {
+    id: curTpl.id,
+    name: curTpl.name,
+    headerRow: curTpl.headerRow,
+    isTwoRowHeader: curTpl.isTwoRowHeader,
+    fallbackUnit: curTpl.fallbackUnit,
+    mapping: Object.assign({}, curTpl.mapping)
+  } : { id: 'auto', name: 'Tự nhận diện' };
+
   for (const f of files) {
     try {
       const wb = XLSX.read(await f.arrayBuffer(), { type: 'array' });
-      const r = E.parseCanWorkbook(wb, XLSX, f.name);
-      if (!r.ok) { info.push(`<div class="msg err">${esc(f.name)}: không nhận ra bảng phiếu cân (cần các cột Số phiếu, Ngày cân, KL hàng).</div>`); continue; }
+      let r = curTpl ? E.parseCanWithTemplate(wb, XLSX, curTpl, f.name) : E.parseCanWorkbook(wb, XLSX, f.name);
+
+      if (!r.ok) {
+        // Hỏi người dùng xử lý khi không đọc được:
+        const tpls = (S.canTemplates || []).map(t => `<option value="${esc(t.id)}" ${curTpl && curTpl.id === t.id ? 'selected' : ''}>${esc(t.name)}</option>`).join('');
+        const userChoice = await new Promise(resolve => {
+          const d = modal(`Không đọc được file: ${esc(f.name)}`, `
+            <div class="msg err"><b>Vấn đề phát hiện:</b> ${esc(r.error || r.message || 'Không nhận diện được định dạng file.')}</div>
+            <p>Mẫu đang áp dụng: <b>${esc(curTpl ? curTpl.name : 'Tự nhận diện')}</b></p>
+            <div class="form">
+              <label for="w_sw_tpl">Chọn mẫu khác để thử lại:</label>
+              <select id="w_sw_tpl">
+                <option value="auto" ${!curTpl ? 'selected' : ''}>Tự nhận diện (Mặc định hệ thống)</option>
+                ${tpls}
+              </select>
+            </div>
+            <p class="muted" style="font-size:12.5px">Bạn có thể chọn mẫu khác, chuyển sang "Tự nhận diện", hoặc sang mục "Cài đặt → Mẫu nhập Excel" để sửa cách ghép cột.</p>
+          `, [
+            { label: 'Hủy nhập file này', fn: () => resolve({ act: 'skip' }) },
+            { label: 'Sửa cách ghép (Mở Cài đặt)', fn: () => { moCaiDat('mauexcel'); resolve({ act: 'cancel' }); } },
+            { label: 'Chuyển sang Tự nhận diện', fn: () => resolve({ act: 'auto' }) },
+            { label: 'Đọc lại với mẫu đã chọn', cls: 'pri', fn: dd => {
+              const sel = dd.querySelector('#w_sw_tpl').value;
+              resolve({ act: 'retry', sel });
+            }}
+          ]);
+          d.style.width = 'min(580px,96vw)';
+        });
+
+        if (userChoice.act === 'cancel') {
+          return; // Hủy toàn bộ đợt nhập, giữ nguyên dữ liệu đang có
+        } else if (userChoice.act === 'auto') {
+          curTpl = null;
+          appliedTemplate = { id: 'auto', name: 'Tự nhận diện' };
+          r = E.parseCanWorkbook(wb, XLSX, f.name);
+        } else if (userChoice.act === 'retry') {
+          if (userChoice.sel === 'auto') {
+            curTpl = null;
+            appliedTemplate = { id: 'auto', name: 'Tự nhận diện' };
+            r = E.parseCanWorkbook(wb, XLSX, f.name);
+          } else {
+            curTpl = (S.canTemplates || []).find(t => t.id === userChoice.sel);
+            if (curTpl) {
+              appliedTemplate = {
+                id: curTpl.id,
+                name: curTpl.name,
+                headerRow: curTpl.headerRow,
+                isTwoRowHeader: curTpl.isTwoRowHeader,
+                fallbackUnit: curTpl.fallbackUnit,
+                mapping: Object.assign({}, curTpl.mapping)
+              };
+              r = E.parseCanWithTemplate(wb, XLSX, curTpl, f.name);
+            } else {
+              r = E.parseCanWorkbook(wb, XLSX, f.name);
+            }
+          }
+        }
+      }
+
+      if (!r.ok) {
+        info.push(`<div class="msg err">${esc(f.name)}: ${esc(r.error || r.message || 'không nhận ra bảng phiếu cân')}</div>`);
+        continue;
+      }
       all.push(...r.rows); skipped.push(...r.skipped); tramGuess = tramGuess || r.tramGuess;
-      info.push(`<div class="kv"><span>${esc(f.name)}</span><b>${r.rows.length} phiếu hợp lệ${r.skipped.length ? `, bỏ ${r.skipped.length}` : ''}</b></div>`);
+      info.push(`<div class="kv"><span>${esc(f.name)}</span><b>${r.rows.length} phiếu hợp lệ${r.skipped.length ? `, bỏ ${r.skipped.length}` : ''} <span class="muted" style="font-weight:normal">(${esc(appliedTemplate.name)})</span></b></div>`);
     } catch (e) { info.push(`<div class="msg err">${esc(f.name)}: ${esc(e.message)}</div>`); }
   }
   if (!all.length) return modal('Không có phiếu cân để nhập', info.join('') + (skipped.length ? `<p>${skipped.length} dòng bị bỏ (bỏ cân, KL = 0…).</p>` : ''));
@@ -441,7 +539,8 @@ async function handleCanImport(files) {
       const dkMethod = Object.fromEntries(S.danhMuc.kho.map(k => [k.ma, k.dkMethod || 'BQ_TT']));
       let doiSo = [], rowsNhap = all;
       if (dec.mode === 'suffix' && dec.keys.size) { const kq = E.doiSoPhieuHauTo(all, S.canXe.filter(t => t.tram === tram).map(t => t.soPhieu), dec.keys, dec.hauTo, S.canXe.filter(t => t.tram === tram)); rowsNhap = kq.rows; doiSo = kq.doi; }
-      const r = E.applyCanImport(S, rowsNhap, map, { tram, dateBasis: basis, dateFixed: fxDate || null, at: nowStr(), importId: uid('IMP'), dkMethod, forceAdd: dec.mode === 'add' ? dec.keys : null });
+      const batchImportId = uid('IMP');
+      const r = E.applyCanImport(S, rowsNhap, map, { tram, dateBasis: basis, dateFixed: fxDate || null, at: nowStr(), importId: batchImportId, templateId: appliedTemplate.id, templateName: appliedTemplate.name, dkMethod, forceAdd: dec.mode === 'add' ? dec.keys : null });
       { // xuất vượt tồn: mô phỏng CẢ lượt nhập (phiếu mới, phiếu kho được cộng thêm, phiếu cũ bị thay, vế trung chuyển) theo kho và ngày, tới kg
         const md = cfg().xuatVuot || (cfg().chanXuatAm === false ? 'KHONG' : 'CANH_BAO');
         const vv = md === 'KHONG' ? [] : E.xuatVuotCongDon(JSON.parse(dau).phieu, S.phieu, S.tieuHao);
@@ -455,7 +554,16 @@ async function handleCanImport(files) {
       }
       if (doiSo.length) log('DOI_SO_PHIEU_CAN', null, `Nhập ${doiSo.length} phiếu cân trùng số bằng cách thêm hậu tố "${dec.hauTo}": ${doiSo.slice(0, 20).map(x => x.cu + ' → ' + x.moi).join(', ')}`);
       Object.entries(map).forEach(([k, m]) => { S.canMap[k] = Object.assign({}, m); delete S.canMap[k].doKho; });
-      log('NHAP_PHIEU_CAN', null, `${files.map(f => f.name).join(', ')} — trạm ${tram}: ${r.added} phiếu mới, ${r.dup.length} đã có, ${r.changed.length} trùng số khác KL, ${r.phieuNew.length} phiếu kho mới, ${r.phieuUpd.length} phiếu kho cập nhật`);
+      if (!S.canImportBatches) S.canImportBatches = {};
+      S.canImportBatches[batchImportId] = {
+        importId: batchImportId,
+        template: appliedTemplate,
+        importedAt: nowStr(),
+        files: files.map(f => f.name),
+        rowsCount: r.added,
+        tram: tram
+      };
+      log('NHAP_PHIEU_CAN', null, `${files.map(f => f.name).join(', ')} — trạm ${tram}: ${r.added} phiếu mới, ${r.dup.length} đã có, ${r.changed.length} trùng số khác KL, ${r.phieuNew.length} phiếu kho mới, ${r.phieuUpd.length} phiếu kho cập nhật (mẫu: ${appliedTemplate.name})`);
       save(); location.hash = 'phieu-can'; render();
       const msg = [`Đã nhập ${r.added} phiếu cân: tạo ${r.phieuNew.length} phiếu kho, cập nhật ${r.phieuUpd.length}.`];
       if (nKhoa) msg.push(`${nKhoa} phiếu cân có ngày trong kỳ đã khóa sổ (đến ${dVN(khoaDen())}) không được nhập.`);

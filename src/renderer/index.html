@@ -1750,6 +1750,331 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     return { ok: false, rows: [], skipped: [] };
   }
 
+  // ---------- CẤU HÌNH & XỬ LÝ MẪU NHẬP EXCEL TÙY CHỌN (v3.2.5) ----------
+  const CANONICAL_CAN_FIELDS = [
+    { key: 'soPhieu', label: 'Số phiếu', required: false, note: 'Giữ nguyên số 0 đầu' },
+    { key: 'bienSo', label: 'Biển số', required: true, note: 'Bắt buộc' },
+    { key: 'ngay', label: 'Ngày cân', required: true, note: 'Bắt buộc (hoặc ngày 1 / ngày 2)' },
+    { key: 'gio', label: 'Giờ cân', required: false, note: 'Tùy chọn (hoặc giờ 1 / giờ 2)' },
+    { key: 'kl', label: 'Khối lượng hàng', required: false, note: 'Bắt buộc có KL hoặc cả Cân 1 + Cân 2' },
+    { key: 'can1', label: 'Cân lần 1', required: false, note: 'Tự tính KL nếu có cả Cân 2' },
+    { key: 'can2', label: 'Cân lần 2', required: false, note: 'Tự tính KL nếu có cả Cân 1' },
+    { key: 'donVi', label: 'Cột đơn vị', required: false, note: 'Nhận diện kg / tấn' },
+    { key: 'kieuCan', label: 'Kiểu cân', required: false, note: 'Phân loại cân' },
+    { key: 'loaiHang', label: 'Loại hàng', required: false, note: 'Mặt hàng' },
+    { key: 'khachHang', label: 'Khách hàng', required: false, note: 'Đối tác' },
+    { key: 'khoHang', label: 'Kho hàng', required: false, note: 'Kho' },
+    { key: 'ghiChu', label: 'Ghi chú', required: false, note: 'Ghi chú thêm' },
+  ];
+
+  function inspectCanWorkbookStructure(wb, XLSX, opt = {}) {
+    const sheetNames = wb.SheetNames || [];
+    if (!sheetNames.length) return { ok: false, errorType: 'EMPTY_WORKBOOK', message: 'Tệp không có sheet nào.' };
+    const sheetName = (opt.sheetName && sheetNames.includes(opt.sheetName)) ? opt.sheetName : sheetNames[0];
+    const ws = wb.Sheets[sheetName];
+    if (!ws) return { ok: false, errorType: 'EMPTY_SHEET', message: `Sheet "${sheetName}" không tồn tại.` };
+
+    const rawRows = XLSX.utils.sheet_to_json(ws, { header: 1, raw: true, defval: null, blankrows: true }) || [];
+    const totalRows = rawRows.length;
+
+    let suggestedHeaderRow = opt.headerRow || 1;
+    if (!opt.headerRow) {
+      for (let i = 0; i < Math.min(rawRows.length, 25); i++) {
+        const r = rawRows[i] || [];
+        const normTexts = r.filter(v => v != null).map(norm);
+        const matches = normTexts.filter(t => Object.values(CAN_COLS).some(names => names.includes(t)) || /số\s*phiếu|biển\s*số|ngày|khối\s*lượng/i.test(t));
+        if (matches.length >= 2) { suggestedHeaderRow = i + 1; break; }
+      }
+    }
+
+    const hr = Math.max(0, suggestedHeaderRow - 1);
+    const twoRowHeader = !!(opt.isTwoRowHeader || opt.twoRowHeader);
+    const row1 = rawRows[hr] || [];
+    const row2 = twoRowHeader && rawRows[hr + 1] ? rawRows[hr + 1] : [];
+    const maxCols = Math.max(row1.length, row2.length);
+
+    const headers = [];
+    let lastH1 = '';
+    for (let c = 0; c < maxCols; c++) {
+      let h1 = row1[c] != null ? String(row1[c]).trim() : '';
+      if (twoRowHeader) {
+        if (h1) lastH1 = h1;
+        else if (lastH1 && row2[c] != null) h1 = lastH1;
+        const h2 = row2[c] != null ? String(row2[c]).trim() : '';
+        if (h1 && h2) headers.push(h1 === h2 ? h1 : `${h1} - ${h2}`);
+        else headers.push(h1 || h2 || `Cột ${c + 1}`);
+      } else {
+        headers.push(h1 || `Cột ${c + 1}`);
+      }
+    }
+
+    const suggestedMapping = suggestCanMapping(headers);
+
+    return {
+      ok: true,
+      sheetNames,
+      sheetName,
+      totalRows,
+      suggestedHeaderRow,
+      headers,
+      suggestedMapping,
+      sampleRows: rawRows.slice(0, Math.min(rawRows.length, 25))
+    };
+  }
+
+  function suggestCanMapping(headers) {
+    const m = {};
+    if (!Array.isArray(headers)) return m;
+    const findCol = regexes => {
+      for (const h of headers) {
+        const s = norm(h);
+        for (const reg of regexes) {
+          if (reg.test(s)) return h;
+        }
+      }
+      return '';
+    };
+
+    m.soPhieu = findCol([/số\s*phiếu|mã\s*phiếu|stt\s*phiếu|so\s*phieu|phiếu\s*cân/i, /số\s*ct/i]);
+    m.bienSo = findCol([/biển\s*số|số\s*xe|bks|biển\s*kiểm\s*soát/i]);
+    m.ngay = findCol([/ngày\s*cân|ngày\s*giờ\s*cân|ngày\s*vào|thời\s*gian\s*cân|ngày\s*1|ngày/i]);
+    m.gio = findCol([/giờ\s*cân|giờ\s*vào|thời\s*gian\s*giờ|giờ\s*1|giờ/i]);
+    m.kl = findCol([/kl\s*hàng|khối\s*lượng\s*hàng|trọng\s*lượng\s*hàng|tl\s*hàng|khối\s*lượng\s*tịnh|khối\s*lượng|trọng\s*lượng|net\s*weight/i]);
+    m.can1 = findCol([/cân\s*lần\s*1|cân\s*1|tổng\s*trọng|xe\s*\+\s*hàng|trọng\s*lượng\s*1|gross/i]);
+    m.can2 = findCol([/cân\s*lần\s*2|cân\s*2|tự\s*trọng|xe\s*không|trọng\s*lượng\s*2|tare/i]);
+    m.donVi = findCol([/đơn\s*vị\s*tính|đvt|đơn\s*vị|unit/i]);
+    m.kieuCan = findCol([/kiểu\s*cân|loại\s*cân|hình\s*thức\s*cân/i]);
+    m.loaiHang = findCol([/loại\s*hàng|tên\s*hàng|hàng\s*hóa|hàng\s*hoá|quy\s*cách/i]);
+    m.khachHang = findCol([/khách\s*hàng|đối\s*tác|chủ\s*hàng|người\s*giao|đơn\s*vị\s*nhận/i]);
+    m.khoHang = findCol([/kho\s*hàng|nơi\s*xuất|kho\s*xuất|kho\s*nhận|kho/i]);
+    m.ghiChu = findCol([/ghi\s*chú|diễn\s*giải|note|chú\s*thích/i]);
+
+    return m;
+  }
+
+  function parseCanWithTemplate(wb, XLSX, template, fileName = '') {
+    if (!template) return { ok: false, errorType: 'NO_TEMPLATE', error: 'Chưa có cấu hình mẫu.', message: 'Chưa có cấu hình mẫu.' };
+    const sheetNames = wb.SheetNames || [];
+    if (!sheetNames.length) return { ok: false, errorType: 'EMPTY_WORKBOOK', error: 'Tệp không có dữ liệu bảng tính.', message: 'Tệp không có dữ liệu bảng tính.' };
+    const sheetName = (template.sheetName && sheetNames.includes(template.sheetName)) ? template.sheetName : sheetNames[0];
+    const ws = wb.Sheets[sheetName];
+    if (!ws) return { ok: false, errorType: 'EMPTY_SHEET', error: `Sheet "${sheetName}" không tồn tại.`, message: `Sheet "${sheetName}" không tồn tại.` };
+
+    const rawRows = XLSX.utils.sheet_to_json(ws, { header: 1, raw: true, defval: null, blankrows: true }) || [];
+    const hr = Math.max(0, (template.headerRow || 1) - 1);
+    if (hr >= rawRows.length) return { ok: false, errorType: 'INVALID_HEADER_ROW', error: `Dòng tiêu đề (${template.headerRow}) vượt quá số dòng trong bảng (${rawRows.length}).`, message: `Dòng tiêu đề (${template.headerRow}) vượt quá số dòng trong bảng (${rawRows.length}).` };
+
+    const twoRowHeader = !!(template.isTwoRowHeader || template.twoRowHeader);
+    const row1 = rawRows[hr] || [];
+    const row2 = twoRowHeader && rawRows[hr + 1] ? rawRows[hr + 1] : [];
+    const maxCols = Math.max(row1.length, row2.length);
+
+    const headers = [];
+    let lastH1 = '';
+    for (let c = 0; c < maxCols; c++) {
+      let h1 = row1[c] != null ? String(row1[c]).trim() : '';
+      if (twoRowHeader) {
+        if (h1) lastH1 = h1;
+        else if (lastH1 && row2[c] != null) h1 = lastH1;
+        const h2 = row2[c] != null ? String(row2[c]).trim() : '';
+        if (h1 && h2) headers.push(h1 === h2 ? h1 : `${h1} - ${h2}`);
+        else headers.push(h1 || h2 || `Cột ${c + 1}`);
+      } else {
+        headers.push(h1 || `Cột ${c + 1}`);
+      }
+    }
+
+    const headerIndexMap = new Map();
+    const duplicateHeaders = new Set();
+    headers.forEach((h, idx) => {
+      const nh = norm(h);
+      if (headerIndexMap.has(nh)) duplicateHeaders.add(nh);
+      else headerIndexMap.set(nh, idx);
+    });
+
+    const mapping = template.mapping || {};
+    const missingHeaders = [];
+    const dupMappedHeaders = [];
+    const resolvedCols = {};
+
+    for (const [field, colName] of Object.entries(mapping)) {
+      if (!colName) continue;
+      const ncol = norm(colName);
+      if (!headerIndexMap.has(ncol)) {
+        missingHeaders.push({ field, header: colName });
+      } else if (duplicateHeaders.has(ncol)) {
+        dupMappedHeaders.push({ field, header: colName });
+      } else {
+        resolvedCols[field] = headerIndexMap.get(ncol);
+      }
+    }
+
+    if (missingHeaders.length > 0 || dupMappedHeaders.length > 0) {
+      const msg = `Tiêu đề file không khớp với mẫu "${template.name || template.ten || 'đã chọn'}".` +
+        (missingHeaders.length ? ` Thiếu cột: ${missingHeaders.map(m => m.header).join(', ')}.` : '') +
+        (dupMappedHeaders.length ? ` Trùng tiêu đề cột: ${dupMappedHeaders.map(d => d.header).join(', ')}.` : '');
+      return {
+        ok: false,
+        errorType: 'HEADER_MISMATCH',
+        error: msg,
+        message: msg,
+        missingHeaders,
+        duplicateHeaders: dupMappedHeaders,
+        availableHeaders: headers
+      };
+    }
+
+    // Kiểm tra trường bắt buộc
+    const hasBienSo = resolvedCols.bienSo != null;
+    const hasNgay = resolvedCols.ngay != null || resolvedCols.ngayGio != null;
+    const hasKl = resolvedCols.kl != null || (resolvedCols.can1 != null && resolvedCols.can2 != null);
+    if (!hasBienSo || !hasNgay || !hasKl) {
+      const msg = 'Mẫu thiếu trường bắt buộc: cần Biển số, Ngày cân (hoặc Ngày giờ), và Khối lượng hàng (hoặc Cân 1 + Cân 2).';
+      return {
+        ok: false,
+        errorType: 'INCOMPLETE_MAPPING',
+        error: msg,
+        message: msg
+      };
+    }
+
+    const startRow = twoRowHeader ? hr + 2 : hr + 1;
+    const getCellVal = (rIdx, cIdx) => {
+      if (cIdx == null) return null;
+      const ref = XLSX.utils.encode_cell({ r: rIdx, c: cIdx });
+      const cell = ws[ref];
+      if (!cell) return null;
+      if (cell.w !== undefined && cell.w !== null && String(cell.w).trim() !== '') return cell.w;
+      return cell.v !== undefined && cell.v !== null ? cell.v : null;
+    };
+
+    const out = [], skipped = [], warnings = [];
+    let declaredTotalKg = null;
+    const donViMacDinh = (template.fallbackUnit || template.donViMacDinh || 'kg').toLowerCase();
+
+    for (let i = startRow; i < rawRows.length; i++) {
+      const rowValues = rawRows[i];
+      if (!rowValues || !rowValues.length) continue;
+      const rowNum = i + 1; // 1-based Excel row
+      const firstVal = rowValues.find(v => v != null && String(v).trim() !== '');
+      const firstText = norm(firstVal || '');
+
+      // Dòng tổng cộng / công bố
+      if (/^tổng cộng|^tổng số|^cộng\b|^tổng\b/i.test(firstText)) {
+        let rawTot = resolvedCols.kl != null ? toNum(getCellVal(i, resolvedCols.kl), true) : null;
+        if (rawTot == null) {
+          for (let c = 0; c < rowValues.length; c++) {
+            const num = toNum(getCellVal(i, c), true);
+            if (num != null && num > 0) { rawTot = num; break; }
+          }
+        }
+        if (rawTot != null) {
+          const isTan = /tấn|tan|\bt\b/i.test(donViMacDinh);
+          declaredTotalKg = Math.round(rawTot * (isTan ? 1000 : 1));
+        }
+        break;
+      }
+
+      // Dòng ngày ký / người ký ở cuối bảng
+      if (/^(người lập|thủ kho|kế toán|ban giám đốc|ngày \d{1,2} tháng \d{1,2}|xác nhận|chữ ký)/i.test(firstText)) {
+        break;
+      }
+
+      // Bỏ qua dòng trống
+      if (rowValues.every(v => v == null || String(v).trim() === '')) continue;
+
+      // 1. Số phiếu: giữ nguyên số 0 đầu
+      const soRaw = getCellVal(i, resolvedCols.soPhieu);
+      const soPhieu = soRaw != null ? String(soRaw).trim() : '';
+
+      // 2. Biển số
+      const bsRaw = getCellVal(i, resolvedCols.bienSo);
+      const bienSo = bsRaw != null ? String(bsRaw).trim() : '';
+
+      // 3. Ngày giờ cân
+      const ngayRaw = getCellVal(i, resolvedCols.ngay != null ? resolvedCols.ngay : resolvedCols.ngayGio);
+      const gioRaw = getCellVal(i, resolvedCols.gio);
+      const dt = parseDT(ngayRaw, gioRaw);
+
+      // 4. Đơn vị tính
+      const dvRaw = resolvedCols.donVi != null ? String(getCellVal(i, resolvedCols.donVi) || '').trim().toLowerCase() : '';
+      let isTan = false;
+      if (dvRaw) isTan = /tấn|tan|\bt\b/i.test(dvRaw);
+      else isTan = /tấn|tan|\bt\b/i.test(donViMacDinh);
+      const factor = isTan ? 1000 : 1;
+
+      // 5. Khối lượng
+      let can1 = resolvedCols.can1 != null ? toNum(getCellVal(i, resolvedCols.can1), true) : null;
+      let can2 = resolvedCols.can2 != null ? toNum(getCellVal(i, resolvedCols.can2), true) : null;
+      let kl = resolvedCols.kl != null ? toNum(getCellVal(i, resolvedCols.kl), true) : null;
+
+      if (can1 != null) can1 = Math.round(can1 * factor);
+      if (can2 != null) can2 = Math.round(can2 * factor);
+      if (kl != null) kl = Math.round(kl * factor);
+      else if (can1 != null && can2 != null) kl = Math.abs(can2 - can1);
+
+      // 6. Các trường khác
+      const kieuCan = resolvedCols.kieuCan != null ? String(getCellVal(i, resolvedCols.kieuCan) || '').trim() : '';
+      const loaiHang = resolvedCols.loaiHang != null ? String(getCellVal(i, resolvedCols.loaiHang) || '').trim() : '';
+      const khachHang = resolvedCols.khachHang != null ? String(getCellVal(i, resolvedCols.khachHang) || '').trim() : '';
+      const khoHang = resolvedCols.khoHang != null ? String(getCellVal(i, resolvedCols.khoHang) || '').trim() : '';
+      const ghiChu = resolvedCols.ghiChu != null ? String(getCellVal(i, resolvedCols.ghiChu) || '').trim() : '';
+
+      const t = {
+        soPhieu,
+        bienSo,
+        ngay: dt.iso || '',
+        ngay1: dt.iso || '',
+        gio1: dt.time || '',
+        ngay2: dt.iso || '',
+        gio2: dt.time || '',
+        can1,
+        can2,
+        kl,
+        donVi: isTan ? 'tấn' : 'kg',
+        kieuCan,
+        loaiHang,
+        khachHang,
+        khoHang,
+        ghiChu,
+        nhom: kieuCan || loaiHang || '(không ghi kiểu cân)',
+        src: { file: fileName || '', sheet: sheetName, row: rowNum },
+        excelRow: rowNum
+      };
+
+      let why = null;
+      if (isBoCan(bienSo, ghiChu, kieuCan)) why = 'Bỏ cân';
+      else if (!bienSo) why = 'Thiếu biển số';
+      else if (!dt.iso) why = 'Không đọc được ngày cân';
+      else if (!(kl > 0)) why = 'KL hàng bằng 0 hoặc trống';
+
+      if (why) {
+        skipped.push(Object.assign(t, { why }));
+        if (why !== 'Bỏ cân') warnings.push({ row: rowNum, excelRow: rowNum, why, msg: why, soPhieu, bienSo });
+      } else {
+        out.push(t);
+      }
+    }
+
+    const totalKg = out.reduce((acc, r) => acc + (r.kl || 0), 0);
+    const diffTotalKg = declaredTotalKg != null ? totalKg - declaredTotalKg : null;
+    const title = rawRows.slice(0, hr).map(r => (r || []).filter(v => v != null).join(' ')).join(' ').slice(0, 200);
+
+    return {
+      ok: true,
+      sheet: sheetName,
+      rows: out,
+      skipped,
+      warnings,
+      totalKg,
+      declaredTotalKg,
+      diffTotalKg,
+      validCount: out.length,
+      tramGuess: guessTram((fileName || '') + ' ' + title),
+      title
+    };
+  }
+
   // Kiểm tra phiếu cân đã lưu
   function canIssues(canXe) {
     const iss = [], seen = new Map();
@@ -1902,7 +2227,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
       const force = ex && opts.forceAdd && opts.forceAdd.has(soK(r.soPhieu));
       if (ex && !force) { (cungLuotCan(ex, r) ? res.dup : res.changed).push({ old: ex, now: r }); continue; }
       const ngay = opts.dateFixed || (basis === '2' ? (r.ngay2 || r.ngay1) : (r.ngay1 || r.ngay2)); // ngày ghi sổ: cân 1 / cân 2 / ngày tự chọn
-      const t = Object.assign({}, r, { id: mk('CAN'), tram, ngay, phieuIds: [], importedAt: opts.at || '', importId: opts.importId || undefined });
+      const t = Object.assign({}, r, { id: mk('CAN'), tram, ngay, phieuIds: [], importedAt: opts.at || '', importId: opts.importId || undefined, templateId: opts.templateId || undefined, templateName: opts.templateName || undefined });
       if (force) { t.trungVoi = ex.id; res.forced = (res.forced || 0) + 1; }
       delete t.nhom; t.nhom = r.nhom;
       st.canXe.push(t); have.set(key, t); res.added++;
@@ -2388,7 +2713,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     return [...g.values()].sort((a, b) => b.ngay.localeCompare(a.ngay) || b.ma.localeCompare(a.ma));
   }
 
-  const api = { gbcVenhWeb, dcamTrungChenh, dcamDoiChieuChenh, HE_THONG_NGUON, HE_THONG_HT, laHeThong, dcamTonLo, dcamKiemLuuTru, dcamMaMoi, dcamDoiSoatCap, dcamChanKhoa, dcamGhiAnToan, dcamHuyAnToan, xuatVuotCongDon, cungLuotCan, dcamTan, dcamKg, dcamMa, dcamIdN, dcamIdG, dcamIsVe, dcamCacVe, dcamTon, dcamKiemTra, dcamDaXuLy, dcamDungVe, dcamGhi, dcamHuy, dcamToanVen, dcamDanhSach, DCAM_HT, xuatBan, tauOf, parseChungThu, matchDoiTac, doiSoatLo, chotKhoLech, pairIndex, doiChieuCap, goiYGhepCap, xuLyChenhLechCap, soSanhDoiTac, r2, r6, toNum, toISO, kyOf, fmt, DEFAULT_CFG, calc, thMap, effBdmt, isActive, thNxt, sumRows, pivot, bckk, nxtHT, runningBalance, validate, pairInternal, diff, parseWorkbook, toSheetsAOA, srcRow, resolve, canDoiXuatBan, canDoiTrungChuyen, capTrungChuyen, HINH_THUC, tonKho, dinhMucVanChuyen, parseCanWorkbook, canIssues, applyCanImport, recalcFromCan, guessTram, keHoachDoiSoHauTo, chiMucSoGoc, daNhapDuoiSoKhac, canXeChuaCo, goiYSoPhieuCan, doiSoPhieuCan, doiSoPhieuHauTo, amSauNgay, ssnGiaTri, ssnGom, ssnTinh, ssnTomTat, ssnThamKhao, SSN_TOMTAT, SSN_MUA };
+  const api = { gbcVenhWeb, dcamTrungChenh, dcamDoiChieuChenh, HE_THONG_NGUON, HE_THONG_HT, laHeThong, dcamTonLo, dcamKiemLuuTru, dcamMaMoi, dcamDoiSoatCap, dcamChanKhoa, dcamGhiAnToan, dcamHuyAnToan, xuatVuotCongDon, cungLuotCan, dcamTan, dcamKg, dcamMa, dcamIdN, dcamIdG, dcamIsVe, dcamCacVe, dcamTon, dcamKiemTra, dcamDaXuLy, dcamDungVe, dcamGhi, dcamHuy, dcamToanVen, dcamDanhSach, DCAM_HT, xuatBan, tauOf, parseChungThu, matchDoiTac, doiSoatLo, chotKhoLech, pairIndex, doiChieuCap, goiYGhepCap, xuLyChenhLechCap, soSanhDoiTac, r2, r6, toNum, toISO, kyOf, fmt, DEFAULT_CFG, calc, thMap, effBdmt, isActive, thNxt, sumRows, pivot, bckk, nxtHT, runningBalance, validate, pairInternal, diff, parseWorkbook, toSheetsAOA, srcRow, resolve, canDoiXuatBan, canDoiTrungChuyen, capTrungChuyen, HINH_THUC, tonKho, dinhMucVanChuyen, parseCanWorkbook, canIssues, applyCanImport, recalcFromCan, guessTram, keHoachDoiSoHauTo, chiMucSoGoc, daNhapDuoiSoKhac, canXeChuaCo, goiYSoPhieuCan, doiSoPhieuCan, doiSoPhieuHauTo, amSauNgay, ssnGiaTri, ssnGom, ssnTinh, ssnTomTat, ssnThamKhao, SSN_TOMTAT, SSN_MUA, CANONICAL_CAN_FIELDS, inspectCanWorkbookStructure, suggestCanMapping, parseCanWithTemplate };
   // Định mức hao hụt vận chuyển: mỗi lần bốc xếp (chở rời kho) hao cfg.haoHutVanChuyen (% BDMT), tính trên BDMT phiếu.
   // Áp dụng cho phiếu xuất TC (trung chuyển), TTXB (trung chuyển xuất bán) và phiếu xuất cho mượn (MUON_*).
   const VC_HINH_THUC = ['TC', 'TTXB', 'MUON_DN', 'MUON_QS', 'MUON_QC', 'MUON_DH'];
@@ -2629,7 +2954,7 @@ const LV = { CAO: 'Cao', TRUNG_BINH: 'Trung bình', THAP: 'Thấp' };
 
 // Mô-đun: core-state. Build ghép vào app.js tại dấu «MODULE:core-state» (cùng phạm vi IIFE của app.js, đúng vị trí cũ nên thứ tự nạp không đổi).
 // ================= STATE & LƯU TRỮ (IndexedDB) =================
-let S = { phieu: [], tieuHao: [], kiemKe: [], snapshots: [], log: [], reviewed: {}, cfg: {}, source: null, theme: 'light', canXe: [], canMap: {} };
+let S = { phieu: [], tieuHao: [], kiemKe: [], snapshots: [], log: [], reviewed: {}, cfg: {}, source: null, theme: 'light', canXe: [], canMap: {}, canTemplates: [], canDefaultTemplate: 'auto', canImportBatches: {} };
 const undo = [];
 const DB = {
   db: null,
@@ -2650,7 +2975,7 @@ let saveTimer = null;
 let dirty = false;
 // ---- Lưu theo thay đổi (v2): so từng dòng với lần lưu trước, chỉ gửi dòng thêm / sửa / xóa ----
 const DELTA_TABLES = { phieu: 'phieu', can_xe: 'canXe', kiem_ke: 'kiemKe', snapshot: 'snapshots' };
-const DELTA_META = ['cfg', 'canMap', 'reviewed', 'theme', 'source', 'company', 'danhMuc', 'users', 'currentUser', 'xacNhanMuon', 'canDoiKhop', 'pivotViews', 'buTruMuon', 'khoaSo', 'luuTru'];
+const DELTA_META = ['cfg', 'canMap', 'reviewed', 'theme', 'source', 'company', 'danhMuc', 'users', 'currentUser', 'xacNhanMuon', 'canDoiKhop', 'pivotViews', 'buTruMuon', 'khoaSo', 'luuTru', 'canTemplates', 'canDefaultTemplate', 'canImportBatches'];
 let savedSig = null, logSeq = 0, logSavedSeq = 0;
 function sigSnapshot() {
   const sig = { t: {}, m: {}, th: JSON.stringify(S.tieuHao || []) };
@@ -6071,11 +6396,649 @@ VIEWS['nhat-ky'] = {
   }, bind: bindRowOpen,
 };
 
+// Mô-đun: view-mau-excel. Build ghép vào app.js tại dấu «MODULE:view-mau-excel».
+// ================= CÀI ĐẶT → MẪU NHẬP EXCEL PHIẾU CÂN =================
+
+let ME_STATE = {
+  editingId: null, // null nếu đang tạo mới, hoặc id mẫu đang sửa
+  wb: null,        // file Excel mẫu giữ trong bộ nhớ (không lưu DB)
+  fileName: '',
+  sheets: [],
+  selectedSheet: '',
+  headerRow: 1,
+  isTwoRowHeader: false,
+  fallbackUnit: 'kg',
+  headers: [],     // danh sách tiêu đề cột đọc được từ file mẫu
+  sampleRows: [],
+  mapping: {},     // canonicalField -> headerName
+  testResult: null // kết quả đọc thử từ E.parseCanWithTemplate
+};
+
+function getCanTemplates() {
+  if (!Array.isArray(S.canTemplates)) S.canTemplates = [];
+  return S.canTemplates;
+}
+
+function getDefaultCanTemplateId() {
+  return S.canDefaultTemplate || 'auto';
+}
+
+function getDefaultCanTemplate() {
+  const defId = getDefaultCanTemplateId();
+  if (defId === 'auto') return { id: 'auto', name: 'Tự nhận diện (Mặc định hệ thống)' };
+  const t = getCanTemplates().find(x => x.id === defId);
+  return t || { id: 'auto', name: 'Tự nhận diện (Mặc định hệ thống)' };
+}
+
+function resetMeEditor() {
+  ME_STATE = {
+    editingId: null,
+    wb: null,
+    fileName: '',
+    sheets: [],
+    selectedSheet: '',
+    headerRow: 1,
+    isTwoRowHeader: false,
+    fallbackUnit: 'kg',
+    headers: [],
+    sampleRows: [],
+    mapping: {},
+    testResult: null
+  };
+}
+
+function loadTemplateToEdit(tplId) {
+  const tpl = getCanTemplates().find(t => t.id === tplId);
+  if (!tpl) return;
+  ME_STATE.editingId = tpl.id;
+  ME_STATE.headerRow = tpl.headerRow || 1;
+  ME_STATE.isTwoRowHeader = !!tpl.isTwoRowHeader;
+  ME_STATE.fallbackUnit = tpl.fallbackUnit || 'kg';
+  ME_STATE.selectedSheet = tpl.sheetName || '';
+  ME_STATE.mapping = Object.assign({}, tpl.mapping || {});
+  ME_STATE.testResult = null;
+  // File mẫu giữ trên máy người dùng nên khi sửa lại, người dùng chọn lại file nếu muốn đọc thử
+}
+
+function mauExcelPanelHtml() {
+  const templates = getCanTemplates();
+  const defId = getDefaultCanTemplateId();
+  const defTpl = getDefaultCanTemplate();
+
+  const tplRows = templates.map(t => {
+    const isDef = t.id === defId;
+    const mappedCount = Object.values(t.mapping || {}).filter(Boolean).length;
+    return `<tr>
+      <td><b>${esc(t.name)}</b>${isDef ? ' <span class="badge" style="background:#0284c7;color:#fff;padding:2px 7px;border-radius:4px;font-size:11px;font-weight:600">Đang dùng mặc định</span>' : ''}</td>
+      <td>Dòng ${t.headerRow || 1}${t.isTwoRowHeader ? ' (2 dòng)' : ''}</td>
+      <td>${esc(t.fallbackUnit || 'kg')}</td>
+      <td>${mappedCount} trường</td>
+      <td class="muted" style="font-size:12px">${esc(t.updatedAt || '—')}</td>
+      <td style="white-space:nowrap;text-align:right">
+        ${!isDef ? `<button class="btn sm me-btn-setdef" data-id="${esc(t.id)}">Đặt mặc định</button> ` : ''}
+        <button class="btn sm me-btn-edit" data-id="${esc(t.id)}">Sửa</button>
+        <button class="btn sm me-btn-clone" data-id="${esc(t.id)}">Sao chép</button>
+        <button class="btn sm danger me-btn-del" data-id="${esc(t.id)}">Xóa</button>
+      </td>
+    </tr>`;
+  }).join('');
+
+  const isEditing = !!ME_STATE.editingId;
+  const curTpl = isEditing ? templates.find(t => t.id === ME_STATE.editingId) : null;
+  const formTitle = isEditing ? `Sửa mẫu: ${esc(curTpl ? curTpl.name : '')}` : 'Tạo cấu hình mẫu mới';
+
+  // HTML cho bảng ghép cột
+  const fields = E.CANONICAL_CAN_FIELDS || [
+    { key: 'soPhieu', label: 'Số phiếu cân', req: false, note: 'Giữ nguyên số 0 đầu mã phiếu' },
+    { key: 'bienSo', label: 'Biển số xe', req: true, note: 'Bắt buộc' },
+    { key: 'ngay', label: 'Ngày cân', req: true, note: 'Bắt buộc (hoặc cột Ngày giờ)' },
+    { key: 'gio', label: 'Giờ cân', req: false, note: 'Tùy chọn' },
+    { key: 'ngayGio', label: 'Ngày & Giờ (chung cột)', req: false, note: 'Nếu file gộp cả ngày và giờ' },
+    { key: 'kl', label: 'Khối lượng hàng', req: true, note: 'Bắt buộc nếu không có Cân 1 & Cân 2' },
+    { key: 'can1', label: 'Cân lần 1 (Tổng xe)', req: false, note: 'Dùng tính KL = |Cân 1 - Cân 2|' },
+    { key: 'can2', label: 'Cân lần 2 (Tự trọng)', req: false, note: 'Dùng tính KL = |Cân 1 - Cân 2|' },
+    { key: 'donVi', label: 'Đơn vị tính', req: false, note: 'kg hoặc tấn. Nếu trống dùng đơn vị dự phòng' },
+    { key: 'kho', label: 'Kho hàng / Trạm', req: false, note: 'Tùy chọn' },
+    { key: 'ghiChu', label: 'Ghi chú / Khách hàng / Loại hàng', req: false, note: 'Tùy chọn' }
+  ];
+
+  const headerOpts = ['<option value="">— (Không dùng) —</option>'].concat(
+    ME_STATE.headers.map(h => `<option value="${esc(h)}">${esc(h)}</option>`)
+  ).join('');
+
+  const mappingRows = fields.map(f => {
+    const curVal = ME_STATE.mapping[f.key] || '';
+    let selHtml = `<select class="me-col-sel" data-field="${esc(f.key)}" style="width:100%;max-width:260px">
+      <option value="">— (Không dùng) —</option>`;
+    if (ME_STATE.headers.length) {
+      ME_STATE.headers.forEach(h => {
+        selHtml += `<option value="${esc(h)}" ${h === curVal ? 'selected' : ''}>${esc(h)}</option>`;
+      });
+    } else if (curVal) {
+      selHtml += `<option value="${esc(curVal)}" selected>${esc(curVal)} (đã lưu)</option>`;
+    }
+    selHtml += `</select>`;
+
+    return `<tr>
+      <td><b>${esc(f.label)}</b> ${f.req ? '<span class="neg" title="Bắt buộc">*</span>' : ''}</td>
+      <td>${selHtml}</td>
+      <td class="muted" style="font-size:12px">${esc(f.note)}</td>
+    </tr>`;
+  }).join('');
+
+  // Đọc thử kết quả
+  let testHtml = '';
+  if (ME_STATE.testResult) {
+    const tr = ME_STATE.testResult;
+    if (!tr.ok) {
+      testHtml = `<div class="msg err"><b>Không đọc được:</b> ${esc(tr.error)}</div>`;
+    } else {
+      const diffStr = tr.declaredTotalKg != null
+        ? (tr.diffTotalKg === 0 ? '<b style="color:var(--ok,#16a34a)">Khớp hoàn toàn (0 kg)</b>' : `<b class="neg">${tr.diffTotalKg > 0 ? '+' : ''}${tr.diffTotalKg.toLocaleString()} kg</b>`)
+        : '<span class="muted">File không có dòng tổng công bố</span>';
+
+      testHtml = `
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin-bottom:12px">
+        <div style="background:var(--bg-card,#f8fafc);padding:10px 14px;border:1px solid var(--border,#e2e8f0);border-radius:6px">
+          <div class="muted" style="font-size:12px">Số phiếu hợp lệ</div>
+          <div style="font-size:20px;font-weight:700">${tr.rows.length}</div>
+        </div>
+        <div style="background:var(--bg-card,#f8fafc);padding:10px 14px;border:1px solid var(--border,#e2e8f0);border-radius:6px">
+          <div class="muted" style="font-size:12px">Tổng khối lượng</div>
+          <div style="font-size:20px;font-weight:700">${(tr.totalKg / 1000).toFixed(2)} tấn</div>
+          <div class="muted" style="font-size:11px">${tr.totalKg.toLocaleString()} kg</div>
+        </div>
+        <div style="background:var(--bg-card,#f8fafc);padding:10px 14px;border:1px solid var(--border,#e2e8f0);border-radius:6px">
+          <div class="muted" style="font-size:12px">Tổng công bố trong file</div>
+          <div style="font-size:15px;font-weight:600">${tr.declaredTotalKg != null ? (tr.declaredTotalKg / 1000).toFixed(2) + ' tấn' : '—'}</div>
+          <div style="font-size:12px;margin-top:2px">Chênh lệch: ${diffStr}</div>
+        </div>
+        <div style="background:var(--bg-card,#f8fafc);padding:10px 14px;border:1px solid var(--border,#e2e8f0);border-radius:6px">
+          <div class="muted" style="font-size:12px">Cảnh báo / Dòng bỏ qua</div>
+          <div style="font-size:20px;font-weight:700;color:${tr.warnings.length ? '#d97706' : 'inherit'}">${tr.warnings.length}</div>
+        </div>
+      </div>`;
+
+      if (tr.warnings.length) {
+        testHtml += `<details style="margin-bottom:12px"><summary style="cursor:pointer;color:#d97706;font-weight:600">Xem ${tr.warnings.length} cảnh báo kèm số dòng Excel</summary>
+          <div style="max-height:160px;overflow:auto;margin-top:6px;border:1px solid var(--border,#e2e8f0);border-radius:4px;padding:6px 10px;font-size:12.5px">
+            ${tr.warnings.map(w => `<div style="padding:2px 0"><span class="badge" style="background:#fef3c7;color:#92400e;padding:1px 5px;border-radius:3px">Dòng Excel ${w.excelRow}</span> ${esc(w.msg)}</div>`).join('')}
+          </div>
+        </details>`;
+      }
+
+      const previewRows = tr.rows.slice(0, 6);
+      testHtml += `<div style="overflow:auto"><table class="g compact" style="font-size:12.5px">
+        <thead>
+          <tr>
+            <th>Số phiếu</th><th>Biển số</th><th>Ngày cân</th><th>Giờ</th>
+            <th class="num">Cân 1 (kg)</th><th class="num">Cân 2 (kg)</th><th class="num">KL hàng (kg)</th>
+            <th>Kho</th><th>Ghi chú</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${previewRows.map(r => `<tr>
+            <td><b>${esc(r.soPhieu)}</b></td>
+            <td>${esc(r.bienSo)}</td>
+            <td>${esc(r.ngay)}</td>
+            <td>${esc(r.gio || '—')}</td>
+            <td class="num">${r.can1 != null ? r.can1.toLocaleString() : '—'}</td>
+            <td class="num">${r.can2 != null ? r.can2.toLocaleString() : '—'}</td>
+            <td class="num"><b>${r.kl != null ? r.kl.toLocaleString() : '—'}</b></td>
+            <td>${esc(r.kho || '—')}</td>
+            <td>${esc(r.ghiChu || '—')}</td>
+          </tr>`).join('')}
+        </tbody>
+      </table></div>
+      ${tr.rows.length > 6 ? `<div class="muted" style="font-size:12px;margin-top:4px">Hiển thị 6 / ${tr.rows.length} phiếu đã chuẩn hóa.</div>` : ''}`;
+    }
+  }
+
+  return `
+  <div class="panel">
+    <header>
+      <h2>Mẫu nhập Excel phiếu cân</h2>
+      <div>
+        <button class="btn sm ${defId === 'auto' ? 'pri' : ''}" id="me_btn_auto_def">Tự nhận diện (Mặc định)</button>
+        <button class="btn sm pri" id="me_btn_new">+ Tạo mẫu mới</button>
+      </div>
+    </header>
+    <div class="pad">
+      <div style="margin-bottom:14px;padding:10px 14px;background:var(--bg-subtle,#f1f5f9);border-radius:6px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px">
+        <div>
+          <span>Đang dùng khi nhập phiếu cân: </span>
+          <b>${esc(defTpl.name)}</b>
+          ${defId === 'auto' ? ' <span class="muted">(hệ thống tự động phát hiện cột và đơn vị)</span>' : ''}
+        </div>
+        ${defId !== 'auto' ? `<button class="btn sm" id="me_btn_reset_auto">Chuyển về Tự nhận diện</button>` : ''}
+      </div>
+
+      <p class="muted" style="font-size:13px">
+        Khi nhà cung cấp đổi mẫu phiếu cân (tiêu đề nằm ở dòng khác, đổi thứ tự cột, hoặc cách ghi đơn vị thay đổi),
+        bạn có thể tạo mẫu để app luôn nhập đúng. Chỉ lưu cấu hình (tên mẫu, dòng tiêu đề, ghép cột, đơn vị); file mẫu luôn giữ trên máy bạn.
+      </p>
+
+      <div style="overflow:auto">
+        <table class="g compact">
+          <thead>
+            <tr>
+              <th>Tên mẫu cấu hình</th>
+              <th>Dòng tiêu đề</th>
+              <th>Đơn vị dự phòng</th>
+              <th>Ghép cột</th>
+              <th>Cập nhật lúc</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            ${tplRows || '<tr><td colspan="6" class="empty">Chưa có mẫu cấu hình riêng nào. Đang dùng chế độ "Tự nhận diện".</td></tr>'}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel" id="me_editor_panel">
+    <header>
+      <h2>${formTitle}</h2>
+      ${isEditing ? `<button class="btn sm" id="me_btn_cancel_edit">Đóng sửa</button>` : ''}
+    </header>
+    <div class="pad">
+      <p class="hint">Thực hiện theo các bước theo thứ tự dưới đây để hoàn thiện mẫu:</p>
+
+      <!-- BƯỚC 1: CHỌN FILE MẪU -->
+      <div style="border:1px solid var(--border,#cbd5e1);border-radius:8px;padding:14px;margin-bottom:16px;background:var(--bg-card,#fff)">
+        <h3 style="margin-top:0;font-size:15px;display:flex;align-items:center;gap:8px">
+          <span style="background:var(--pri,#0284c7);color:#fff;width:24px;height:24px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:13px;font-weight:700">1</span>
+          Bước 1: Chọn file mẫu & Dòng tiêu đề
+        </h3>
+        <p class="muted" style="font-size:12.5px">Mở file Excel phiếu cân mẫu từ máy để đọc cấu trúc cột. File được xử lý ngay trong app và không lưu lên cơ sở dữ liệu.</p>
+        
+        <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:12px">
+          <input type="file" id="me_file_input" accept=".xlsx,.xls" style="display:none">
+          <button class="btn pri sm" id="me_btn_pick_file">Chọn file Excel mẫu…</button>
+          <span id="me_file_name_display" style="font-weight:600">${esc(ME_STATE.fileName || 'Chưa chọn file mẫu')}</span>
+        </div>
+
+        <div class="form" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px">
+          <div>
+            <label for="me_sheet_select">Chọn Sheet</label>
+            <select id="me_sheet_select" style="width:100%" ${ME_STATE.sheets.length ? '' : 'disabled'}>
+              ${ME_STATE.sheets.length ? ME_STATE.sheets.map(s => `<option value="${esc(s)}" ${s === ME_STATE.selectedSheet ? 'selected' : ''}>${esc(s)}</option>`).join('') : '<option>— Tự động lấy sheet đầu —</option>'}
+            </select>
+          </div>
+          <div>
+            <label for="me_header_row">Dòng tiêu đề (Header row)</label>
+            <input type="number" id="me_header_row" min="1" max="50" value="${ME_STATE.headerRow || 1}" style="width:100%">
+          </div>
+          <div>
+            <label for="me_fallback_unit">Đơn vị dự phòng</label>
+            <select id="me_fallback_unit" style="width:100%">
+              <option value="kg" ${ME_STATE.fallbackUnit === 'kg' ? 'selected' : ''}>kg (Kilôgam)</option>
+              <option value="tấn" ${ME_STATE.fallbackUnit === 'tấn' ? 'selected' : ''}>tấn</option>
+            </select>
+          </div>
+        </div>
+
+        <div style="margin-top:10px">
+          <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer">
+            <input type="checkbox" id="me_two_row_header" ${ME_STATE.isTwoRowHeader ? 'checked' : ''}>
+            <span>Tiêu đề 2 dòng (gộp nội dung dòng N và dòng N+1)</span>
+          </label>
+        </div>
+
+        <div style="margin-top:12px">
+          <button class="btn sm" id="me_btn_inspect" ${ME_STATE.wb ? '' : 'disabled'}>Đọc cấu trúc tiêu đề</button>
+          <button class="btn sm" id="me_btn_autosuggest" ${ME_STATE.headers.length ? '' : 'disabled'}>Gợi ý ghép cột tự động</button>
+        </div>
+      </div>
+
+      <!-- BƯỚC 2: GHÉP CỘT -->
+      <div style="border:1px solid var(--border,#cbd5e1);border-radius:8px;padding:14px;margin-bottom:16px;background:var(--bg-card,#fff)">
+        <h3 style="margin-top:0;font-size:15px;display:flex;align-items:center;gap:8px">
+          <span style="background:var(--pri,#0284c7);color:#fff;width:24px;height:24px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:13px;font-weight:700">2</span>
+          Bước 2: Ghép cột
+        </h3>
+        <p class="muted" style="font-size:12.5px">Ghép các trường dữ liệu chuẩn với tên cột trong file Excel. Yêu cầu tối thiểu: <b>Biển số</b>, <b>Ngày cân</b> và <b>Khối lượng hàng</b> (hoặc cả <b>Cân 1</b> và <b>Cân 2</b>).</p>
+
+        <div style="overflow:auto">
+          <table class="g compact">
+            <thead>
+              <tr>
+                <th style="width:220px">Trường dữ liệu</th>
+                <th style="width:280px">Cột trong file Excel mẫu</th>
+                <th>Quy tắc & Ghi chú</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${mappingRows}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- BƯỚC 3: ĐỌC THỬ -->
+      <div style="border:1px solid var(--border,#cbd5e1);border-radius:8px;padding:14px;margin-bottom:16px;background:var(--bg-card,#fff)">
+        <h3 style="margin-top:0;font-size:15px;display:flex;align-items:center;gap:8px">
+          <span style="background:var(--pri,#0284c7);color:#fff;width:24px;height:24px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:13px;font-weight:700">3</span>
+          Bước 3: Đọc thử dữ liệu
+        </h3>
+        <p class="muted" style="font-size:12.5px">Kiểm tra kết quả chuẩn hóa dữ liệu, đối chiếu tổng kg và các cảnh báo dòng trước khi lưu mẫu.</p>
+
+        <div style="margin-bottom:12px">
+          <button class="btn pri sm" id="me_btn_test_read" ${ME_STATE.wb ? '' : 'disabled'}>Đọc thử dữ liệu từ file mẫu</button>
+        </div>
+
+        <div id="me_test_output">
+          ${testHtml}
+        </div>
+      </div>
+
+      <!-- BƯỚC 4 & 5: LƯU MẪU & ĐẶT MẶC ĐỊNH -->
+      <div style="border:1px solid var(--border,#cbd5e1);border-radius:8px;padding:14px;background:var(--bg-card,#fff)">
+        <h3 style="margin-top:0;font-size:15px;display:flex;align-items:center;gap:8px">
+          <span style="background:var(--pri,#0284c7);color:#fff;width:24px;height:24px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:13px;font-weight:700">4 & 5</span>
+          Bước 4 & 5: Lưu mẫu và Đặt làm mặc định
+        </h3>
+        
+        <div class="form" style="max-width:540px;margin-bottom:14px">
+          <label for="me_tpl_name">Tên mẫu cấu hình <span class="neg">*</span></label>
+          <input type="text" id="me_tpl_name" placeholder="Ví dụ: Mẫu phiếu cân Nhà cung cấp Hưng Thịnh" value="${esc(curTpl ? curTpl.name : '')}">
+          
+          <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;margin-top:8px">
+            <input type="checkbox" id="me_set_as_default_chk" ${isEditing && curTpl && curTpl.id === defId ? 'checked' : ''}>
+            <span><b>Đặt làm mẫu mặc định</b> khi nhập phiếu cân mới</span>
+          </label>
+        </div>
+
+        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+          <button class="btn pri" id="me_btn_save_template">Lưu mẫu cấu hình</button>
+          ${isEditing ? `<button class="btn" id="me_btn_save_as_new">Lưu thành mẫu mới (Bản sao)</button>` : ''}
+          <button class="btn" id="me_btn_reset_editor">Làm lại</button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+  `;
+}
+
+function mauExcelBind() {
+  const panel = document.querySelector('#me_editor_panel');
+  if (!panel) return;
+
+  // Chọn file
+  const fInp = document.querySelector('#me_file_input');
+  const btnPick = document.querySelector('#me_btn_pick_file');
+  if (btnPick && fInp) {
+    btnPick.onclick = () => fInp.click();
+    fInp.onchange = async e => {
+      const file = e.target.files[0];
+      if (!file) return;
+      try {
+        const ab = await file.arrayBuffer();
+        ME_STATE.wb = XLSX.read(ab, { type: 'array' });
+        ME_STATE.fileName = file.name;
+        ME_STATE.sheets = ME_STATE.wb.SheetNames || [];
+        ME_STATE.selectedSheet = ME_STATE.sheets[0] || '';
+        document.querySelector('#me_file_name_display').textContent = file.name;
+
+        // Tự động phân tích
+        runInspectStructure(true);
+      } catch (err) {
+        toast('Lỗi khi đọc file Excel: ' + err.message);
+      }
+    };
+  }
+
+  function runInspectStructure(autoSuggest = false) {
+    if (!ME_STATE.wb) return;
+    const headerRow = parseInt(document.querySelector('#me_header_row').value, 10) || 1;
+    const isTwoRow = document.querySelector('#me_two_row_header').checked;
+    const sheetSelect = document.querySelector('#me_sheet_select');
+    const selectedSheet = sheetSelect ? sheetSelect.value : ME_STATE.selectedSheet;
+
+    ME_STATE.headerRow = headerRow;
+    ME_STATE.isTwoRowHeader = isTwoRow;
+    ME_STATE.selectedSheet = selectedSheet;
+    ME_STATE.fallbackUnit = document.querySelector('#me_fallback_unit').value || 'kg';
+
+    const struct = E.inspectCanWorkbookStructure(ME_STATE.wb, XLSX, {
+      sheetName: selectedSheet,
+      headerRow: headerRow,
+      isTwoRowHeader: isTwoRow
+    });
+
+    ME_STATE.headers = struct.headers;
+    ME_STATE.sampleRows = struct.sampleRows;
+
+    if (autoSuggest || !Object.keys(ME_STATE.mapping).length) {
+      ME_STATE.mapping = E.suggestCanMapping(struct.headers);
+    }
+
+    render();
+    toast(`Đã đọc ${struct.headers.length} cột từ dòng ${headerRow}${isTwoRow ? ' (2 dòng)' : ''}.`);
+  }
+
+  const btnInspect = document.querySelector('#me_btn_inspect');
+  if (btnInspect) btnInspect.onclick = () => runInspectStructure(false);
+
+  const btnAutoSuggest = document.querySelector('#me_btn_autosuggest');
+  if (btnAutoSuggest) btnAutoSuggest.onclick = () => {
+    if (!ME_STATE.headers.length) return toast('Hãy chọn file mẫu và đọc tiêu đề trước.');
+    ME_STATE.mapping = E.suggestCanMapping(ME_STATE.headers);
+    render();
+    toast('Đã tự động gợi ý ghép cột.');
+  };
+
+  // Thay đổi chọn cột trong bước 2
+  document.querySelectorAll('.me-col-sel').forEach(sel => {
+    sel.onchange = e => {
+      const field = e.target.dataset.field;
+      ME_STATE.mapping[field] = e.target.value;
+    };
+  });
+
+  // Đọc thử
+  const btnTestRead = document.querySelector('#me_btn_test_read');
+  if (btnTestRead) {
+    btnTestRead.onclick = () => {
+      if (!ME_STATE.wb) return toast('Chưa chọn file Excel mẫu.');
+      const tplConfig = {
+        sheetName: document.querySelector('#me_sheet_select').value,
+        headerRow: parseInt(document.querySelector('#me_header_row').value, 10) || 1,
+        isTwoRowHeader: document.querySelector('#me_two_row_header').checked,
+        fallbackUnit: document.querySelector('#me_fallback_unit').value || 'kg',
+        mapping: Object.assign({}, ME_STATE.mapping)
+      };
+
+      const res = E.parseCanWithTemplate(ME_STATE.wb, XLSX, tplConfig, ME_STATE.fileName);
+      ME_STATE.testResult = res;
+      render();
+      if (res.ok) {
+        toast(`Đọc thử thành công ${res.rows.length} phiếu (${(res.totalKg / 1000).toFixed(2)} tấn).`);
+      } else {
+        toast('Đọc thử phát hiện lỗi: ' + res.error);
+      }
+    };
+  }
+
+  // Lưu mẫu
+  const btnSave = document.querySelector('#me_btn_save_template');
+  if (btnSave) {
+    btnSave.onclick = () => {
+      const nameInp = document.querySelector('#me_tpl_name');
+      const name = (nameInp ? nameInp.value : '').trim();
+      if (!name) return toast('Vui lòng nhập tên mẫu cấu hình.');
+
+      const mapping = Object.assign({}, ME_STATE.mapping);
+      // Kiểm tra yêu cầu: biển số, ngày, và khối lượng (hoặc cả cân 1 + cân 2)
+      const hasBienSo = !!mapping.bienSo;
+      const hasNgay = !!mapping.ngay || !!mapping.ngayGio;
+      const hasKl = !!mapping.kl || (!!mapping.can1 && !!mapping.can2);
+
+      if (!hasBienSo || !hasNgay || !hasKl) {
+        const missing = [];
+        if (!hasBienSo) missing.push('Biển số');
+        if (!hasNgay) missing.push('Ngày cân (hoặc Ngày giờ)');
+        if (!hasKl) missing.push('Khối lượng hàng (hoặc cả Cân 1 và Cân 2)');
+        return toast(`Chưa ghép đủ các trường bắt buộc: ${missing.join(', ')}.`);
+      }
+
+      const tpls = getCanTemplates();
+      const isDef = document.querySelector('#me_set_as_default_chk').checked;
+
+      const tplId = ME_STATE.editingId || uid('TPL');
+      const tplObj = {
+        id: tplId,
+        name: name,
+        sheetName: document.querySelector('#me_sheet_select') ? document.querySelector('#me_sheet_select').value : '',
+        headerRow: parseInt(document.querySelector('#me_header_row').value, 10) || 1,
+        isTwoRowHeader: document.querySelector('#me_two_row_header').checked,
+        fallbackUnit: document.querySelector('#me_fallback_unit').value || 'kg',
+        mapping: mapping,
+        updatedAt: nowStr()
+      };
+
+      const existingIdx = tpls.findIndex(t => t.id === tplId);
+      if (existingIdx >= 0) {
+        tpls[existingIdx] = tplObj;
+      } else {
+        tpls.push(tplObj);
+      }
+
+      if (isDef) {
+        S.canDefaultTemplate = tplId;
+      }
+
+      log('LUU_MAU_EXCEL', tplId, `Lưu mẫu cấu hình phiếu cân: ${name} (ghép ${Object.values(mapping).filter(Boolean).length} cột)`);
+      save();
+      resetMeEditor();
+      render();
+      toast(`Đã lưu mẫu cấu hình "${name}"${isDef ? ' và đặt làm mặc định' : ''}.`);
+    };
+  }
+
+  // Lưu thành bản sao mới
+  const btnSaveAsNew = document.querySelector('#me_btn_save_as_new');
+  if (btnSaveAsNew) {
+    btnSaveAsNew.onclick = () => {
+      const nameInp = document.querySelector('#me_tpl_name');
+      const baseName = (nameInp ? nameInp.value : '').trim() || 'Mẫu mới';
+      const newName = baseName + ' (Bản sao)';
+      ME_STATE.editingId = null;
+      if (nameInp) nameInp.value = newName;
+      if (btnSave) btnSave.click();
+    };
+  }
+
+  // Reset editor
+  const btnReset = document.querySelector('#me_btn_reset_editor');
+  if (btnReset) btnReset.onclick = () => { resetMeEditor(); render(); };
+
+  const btnCancelEdit = document.querySelector('#me_btn_cancel_edit');
+  if (btnCancelEdit) btnCancelEdit.onclick = () => { resetMeEditor(); render(); };
+
+  // Nút tạo mới ở panel trên
+  const btnNew = document.querySelector('#me_btn_new');
+  if (btnNew) btnNew.onclick = () => {
+    resetMeEditor();
+    render();
+    const p = document.querySelector('#me_editor_panel');
+    if (p) p.scrollIntoView({ behavior: 'smooth' });
+  };
+
+  // Nút chuyển về tự nhận diện
+  const btnAutoDef = document.querySelector('#me_btn_auto_def');
+  if (btnAutoDef) btnAutoDef.onclick = () => {
+    S.canDefaultTemplate = 'auto';
+    log('DAT_MAU_MAC_DINH', null, 'Đặt chế độ Tự nhận diện làm mặc định');
+    save();
+    render();
+    toast('Đã đặt chế độ "Tự nhận diện" làm mặc định.');
+  };
+
+  const btnResetAuto = document.querySelector('#me_btn_reset_auto');
+  if (btnResetAuto) btnResetAuto.onclick = () => {
+    S.canDefaultTemplate = 'auto';
+    log('DAT_MAU_MAC_DINH', null, 'Chuyển về Tự nhận diện');
+    save();
+    render();
+    toast('Đã chuyển về "Tự nhận diện".');
+  };
+
+  // Các nút trên bảng danh sách mẫu
+  document.querySelectorAll('.me-btn-setdef').forEach(b => {
+    b.onclick = () => {
+      const id = b.dataset.id;
+      const t = getCanTemplates().find(x => x.id === id);
+      if (!t) return;
+      S.canDefaultTemplate = id;
+      log('DAT_MAU_MAC_DINH', id, `Đặt mẫu "${t.name}" làm mặc định`);
+      save();
+      render();
+      toast(`Đã đặt mẫu "${t.name}" làm mặc định khi nhập.`);
+    };
+  });
+
+  document.querySelectorAll('.me-btn-edit').forEach(b => {
+    b.onclick = () => {
+      const id = b.dataset.id;
+      loadTemplateToEdit(id);
+      render();
+      const p = document.querySelector('#me_editor_panel');
+      if (p) p.scrollIntoView({ behavior: 'smooth' });
+      toast('Đã nạp cấu hình mẫu vào trình chỉnh sửa. Hãy mở file Excel mẫu nếu muốn đọc thử.');
+    };
+  });
+
+  document.querySelectorAll('.me-btn-clone').forEach(b => {
+    b.onclick = () => {
+      const id = b.dataset.id;
+      const t = getCanTemplates().find(x => x.id === id);
+      if (!t) return;
+      const clone = Object.assign({}, t, {
+        id: uid('TPL'),
+        name: t.name + ' (Bản sao)',
+        updatedAt: nowStr()
+      });
+      getCanTemplates().push(clone);
+      log('SAO_CHEP_MAU_EXCEL', clone.id, `Nhân bản mẫu "${t.name}" -> "${clone.name}"`);
+      save();
+      render();
+      toast(`Đã nhân bản mẫu "${clone.name}".`);
+    };
+  });
+
+  document.querySelectorAll('.me-btn-del').forEach(b => {
+    b.onclick = () => {
+      const id = b.dataset.id;
+      const t = getCanTemplates().find(x => x.id === id);
+      if (!t) return;
+      modal('Xóa mẫu cấu hình', `<p>Bạn có chắc chắn muốn xóa mẫu <b>${esc(t.name)}</b>?</p>`, [
+        { label: 'Hủy' },
+        {
+          label: 'Xóa mẫu',
+          cls: 'danger',
+          fn: () => {
+            S.canTemplates = getCanTemplates().filter(x => x.id !== id);
+            if (S.canDefaultTemplate === id) S.canDefaultTemplate = 'auto';
+            if (ME_STATE.editingId === id) resetMeEditor();
+            log('XOA_MAU_EXCEL', id, `Xóa mẫu "${t.name}"`);
+            save();
+            render();
+            toast(`Đã xóa mẫu "${t.name}".`);
+          }
+        }
+      ]);
+    };
+  });
+}
 // Mô-đun: view-cai-dat. Build ghép vào app.js tại dấu «MODULE:view-cai-dat» (cùng phạm vi IIFE của app.js, đúng vị trí cũ nên thứ tự nạp không đổi).
 // ---------- Cài đặt ----------
 // Các nhóm cài đặt chia theo tab: mọi tab đều dựng sẵn trong trang (tab không chọn chỉ ẩn) nên các nút / ô giữ nguyên mã và không phải dựng lại khi đổi tab
 const CAIDAT = { tab: '' };
-const CAIDAT_TABS = [['quytac', 'Quy tắc & tính toán'], ['saoluu', 'Sao lưu & dữ liệu'], ['luutru', 'Lưu trữ lô / năm'], ['dongbo', 'Gửi báo cáo & Web App'], ['donvi', 'Đơn vị & người dùng']];
+const CAIDAT_TABS = [['quytac', 'Quy tắc & tính toán'], ['mauexcel', 'Mẫu nhập Excel'], ['saoluu', 'Sao lưu & dữ liệu'], ['luutru', 'Lưu trữ lô / năm'], ['dongbo', 'Gửi báo cáo & Web App'], ['donvi', 'Đơn vị & người dùng']];
 function caiDatTab(id) { // chuyển tab (không dựng lại trang); nhớ tab cuối trong phiên làm việc
   if (!CAIDAT_TABS.some(t => t[0] === id)) id = CAIDAT_TABS[0][0];
   CAIDAT.tab = id; try { sessionStorage.setItem('hak_cd_tab', id); } catch (e) { /* không có bộ nhớ phiên: bỏ qua */ }
@@ -6152,10 +7115,11 @@ VIEWS['cai-dat'] = {
         <button class="btn" id="c_fifo">Áp dụng cách tính độ khô cho phiếu đã có…</button> <button class="btn" id="c_tinhlai">↻ Tính lại phiếu chênh lệch</button> <button class="btn" id="c_donxoa" title="Xóa hẳn các phiếu đã xóa mềm">Dọn phiếu đã xóa…</button></div></div>`;
     const pane = (id, html) => `<section class="cdpane" data-pane="${id}" ${id === cur ? '' : 'hidden'}>${html}</section>`;
     return `<div class="tabs" role="tablist" id="cd_tabs" aria-label="Nhóm cài đặt">${CAIDAT_TABS.map(([id, t]) => `<a href="#cai-dat" role="tab" data-tab="${id}" class="${id === cur ? 'on' : ''}" aria-selected="${id === cur}">${t}</a>`).join('')}</div>`
-      + pane('quytac', pQuyTac + pDoKho) + pane('saoluu', pSaoLuu + pTrenMay + pThuMuc) + pane('luutru', ltPanel()) + pane('dongbo', gbcCaiDatHtml()) + pane('donvi', pNguoiDung + pDonVi);
+      + pane('quytac', pQuyTac + pDoKho) + pane('mauexcel', typeof mauExcelPanelHtml === 'function' ? mauExcelPanelHtml() : '') + pane('saoluu', pSaoLuu + pTrenMay + pThuMuc) + pane('luutru', ltPanel()) + pane('dongbo', gbcCaiDatHtml()) + pane('donvi', pNguoiDung + pDonVi);
   },
   bind() {
     ltBind();
+    if (typeof mauExcelBind === 'function') mauExcelBind();
     document.querySelectorAll('#cd_tabs a').forEach(a => { a.onclick = e => { e.preventDefault(); caiDatTab(a.dataset.tab); }; });
     $('#c_save').onclick = () => {
       const n = s => E.toNum($(s).value);
@@ -8473,15 +9437,22 @@ VIEWS['phieu-can'] = {
     CF.lim = CF.lim || 500; const shown = rows.slice(0, CF.lim);
     // chỉ giữ trong phần chọn những phiếu đang nằm trong bộ lọc hiện tại: đổi bộ lọc không để lại phiếu đã chọn mà không nhìn thấy (xóa / đổi số nhầm)
     CF.ids = rows.map(t => t.id); { const ok = new Set(CF.ids); CF.sel = new Set([...CF.sel].filter(id => ok.has(id))); }
+    const curBatch = CF.lan && S.canImportBatches ? S.canImportBatches[CF.lan] : null;
+    const batchBar = curBatch ? `
+      <div style="margin:8px 14px;padding:8px 12px;background:var(--bg-subtle,#f1f5f9);border-radius:6px;font-size:12.5px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px">
+        <span>Đợt nhập <b>${esc(curBatch.importId || CF.lan)}</b> (${esc(curBatch.importedAt || '')}) · Cấu hình đã dùng: <b>${esc(curBatch.template ? curBatch.template.name : 'Tự nhận diện')}</b> ${curBatch.template && curBatch.template.headerRow ? `(Dòng ${curBatch.template.headerRow}, ${curBatch.template.fallbackUnit || 'kg'})` : ''}</span>
+        <button class="btn sm" id="cBatchDetails">Xem cấu hình mẫu của đợt này</button>
+      </div>` : '';
     return `${sfTopBar('phieu-can')}<div class="panel"><header><h2>Phiếu cân đã nhập</h2><span class="hint">Mỗi phiếu cân chỉ nhập một lần (theo trạm cân + số phiếu). Phiếu kho được gom theo ngày.</span><button class="btn" id="cTpl" title="Tải file Excel mẫu nhập liệu chuẩn (Ctrl+Shift+T)">📥 Tải file Excel mẫu</button><button class="btn pri" id="cImp">Nhập phiếu cân</button></header>
     <div class="bar-f"><input type="search" id="cq" placeholder="Số phiếu, biển số, khách hàng…" value="${esc(CF.q)}">
       ${sel('ctram', trams, CF.tram, 'Mọi trạm cân')}${sel('cnhom', nhoms, CF.nhom, 'Mọi kiểu cân')}
       <select id="cqdate" title="Chọn nhanh khoảng ngày" style="max-width:130px"><option value="">Khoảng ngày…</option><option value="today">Hôm nay</option><option value="yesterday">Hôm qua</option><option value="7days">7 ngày qua</option><option value="this_month">Tháng này</option><option value="last_month">Tháng trước</option></select>
-      <select id="clan" title="Lọc theo thời điểm nhập file" style="max-width:290px"><option value="">Mọi lần nhập</option>${lanDs.slice(0, 300).map(r => `<option value="${esc(r.k)}" ${r.k === CF.lan ? 'selected' : ''}>${esc(r.at)} · ${esc([...r.trams].join(', '))} · ${r.n} phiếu · ${E.fmt(r.kg / 1000, 1)} tấn</option>`).join('')}</select>
+      <select id="clan" title="Lọc theo thời điểm nhập file" style="max-width:290px"><option value="">Mọi lần nhập</option>${lanDs.slice(0, 300).map(r => `<option value="${esc(r.k)}" ${r.k === CF.lan ? 'selected' : ''}>${esc(r.at)} · ${esc([...r.trams].join(', '))}${S.canImportBatches && S.canImportBatches[r.k] && S.canImportBatches[r.k].template ? ' · [' + esc(S.canImportBatches[r.k].template.name) + ']' : ''} · ${r.n} phiếu · ${E.fmt(r.kg / 1000, 1)} tấn</option>`).join('')}</select>
       <label>Từ <input type="date" id="cfrom" value="${CF.from}"></label><label>đến <input type="date" id="cto" value="${CF.to}"></label>
       <select id="conly"><option value="">Tất cả</option><option value="loi" ${CF.only === 'loi' ? 'selected' : ''}>Có cảnh báo (${ci.length})</option><option value="boqua" ${CF.only === 'boqua' ? 'selected' : ''}>Không ghi vào kho</option></select>
       <span style="flex:1"></span><span class="muted">${rows.length} phiếu · ${E.fmt(tong / 1000, 2)} tấn</span>
       <button class="btn sm" id="cSuf" ${CF.sel.size ? '' : 'disabled'} title="Thêm hậu tố phía sau số phiếu của các phiếu cân đã tích chọn">Thêm hậu tố cho ${CF.sel.size || ''} phiếu đã chọn</button><button class="btn sm danger" id="cDel" ${CF.sel.size ? '' : 'disabled'}>Xóa ${CF.sel.size || ''} phiếu cân đã chọn</button><button class="btn sm" id="cDelLan">Xóa theo lần nhập…</button></div>
+    ${batchBar}
     <div class="tw"><table class="g"><thead><tr><th><input type="checkbox" id="cAll" title="Chọn tất cả ${rows.length.toLocaleString('vi-VN')} phiếu đang lọc (kể cả phiếu chưa hiện)" ${rows.length && CF.sel.size === rows.length ? 'checked' : ''}></th><th></th><th>Trạm</th><th>Số phiếu</th><th>Ngày ghi sổ</th><th>Ngày cân 1</th><th>Ngày cân 2</th><th>Giờ cân</th><th>Biển số</th><th class="num">Cân lần 1</th><th class="num">Cân lần 2</th><th class="num">KL hàng (kg)</th><th>Kiểu cân</th><th>Loại hàng</th><th>Ghi vào kho</th></tr></thead><tbody>
     ${shown.map(t => { const is = cim.get(t.id); const ps = (t.phieuIds || []).map(id => pm.get(id)).filter(Boolean);
       return `<tr class="${CF.sel.has(t.id) ? 'sel' : ''}"><td><input type="checkbox" class="cchk" data-cid="${t.id}" ${CF.sel.has(t.id) ? 'checked' : ''}></td><td>${is ? `<span class="dot ${is[0].level}" title="${esc(is.map(i => i.msg).join('\n'))}"></span>` : ''}</td><td>${esc(t.tram)}</td><td>${esc(t.soPhieu)}${t.soPhieuGoc ? ` <span class="muted" title="Số phiếu gốc">(gốc ${esc(t.soPhieuGoc)})</span>` : ''} <a href="#" class="muted" data-dsp="${t.id}" title="Đổi số phiếu cân (VD thêm hậu tố khi trùng số)">Đổi số</a></td><td>${t.ngay}</td><td>${t.ngay1 || ''}</td><td>${t.ngay2 || ''}</td><td>${esc(t.gio1)}${t.gio2 ? '–' + esc(t.gio2) : ''}</td><td title="${esc(t.khachHang)}">${esc(t.bienSo)}</td>
@@ -8512,6 +9483,25 @@ VIEWS['phieu-can'] = {
     $('#cDel').onclick = () => xoaPhieuCan([...CF.sel]);
     $('#cSuf').onclick = () => doiSoHangLoatUI([...CF.sel]);
     $('#cDelLan').onclick = xoaTheoLanNhap;
+    const bBtn = $('#cBatchDetails');
+    if (bBtn && curBatch) {
+      bBtn.onclick = () => {
+        const tpl = curBatch.template || { name: 'Tự nhận diện' };
+        const mapHtml = tpl.mapping ? Object.entries(tpl.mapping).filter(([_, h]) => h).map(([f, h]) => `<li><b>${esc(f)}</b> → ${esc(h)}</li>`).join('') : '<li>Tự nhận diện theo từ khóa hệ thống</li>';
+        modal(`Cấu hình mẫu đợt nhập ${esc(curBatch.importId || '')}`, `
+          <div class="kv">
+            <span>Thời điểm nhập</span><b>${esc(curBatch.importedAt || '—')}</b>
+            <span>Tên mẫu áp dụng</span><b>${esc(tpl.name || 'Tự nhận diện')}</b>
+            <span>Dòng tiêu đề</span><b>Dòng ${tpl.headerRow || 1}${tpl.isTwoRowHeader ? ' (2 dòng)' : ''}</b>
+            <span>Đơn vị dự phòng</span><b>${esc(tpl.fallbackUnit || 'kg')}</b>
+            <span>File nguồn</span><b>${esc((curBatch.files || []).join(', ') || '—')}</b>
+          </div>
+          <h4 style="margin:10px 0 4px">Cách ghép cột đã lưu cùng đợt:</h4>
+          <ul>${mapHtml}</ul>
+          <p class="muted" style="font-size:12px">Cấu hình này được lưu cố định cùng đợt nhập, không thay đổi ngay cả khi mẫu mặc định hệ thống thay đổi sau này.</p>
+        `, [{ label: 'Đóng' }]);
+      };
+    }
     const cm = $('#cmore'); if (cm) cm.onclick = () => { CF.lim += 500; render(); };
   },
 };
@@ -8521,13 +9511,85 @@ async function handleCanImport(files) {
   if (!files || !files.length) return;
   const all = [], skipped = [], info = [];
   let tramGuess = '';
+  const defId = S.canDefaultTemplate || 'auto';
+  let curTpl = (defId !== 'auto' && S.canTemplates) ? S.canTemplates.find(t => t.id === defId) : null;
+  let appliedTemplate = curTpl ? {
+    id: curTpl.id,
+    name: curTpl.name,
+    headerRow: curTpl.headerRow,
+    isTwoRowHeader: curTpl.isTwoRowHeader,
+    fallbackUnit: curTpl.fallbackUnit,
+    mapping: Object.assign({}, curTpl.mapping)
+  } : { id: 'auto', name: 'Tự nhận diện' };
+
   for (const f of files) {
     try {
       const wb = XLSX.read(await f.arrayBuffer(), { type: 'array' });
-      const r = E.parseCanWorkbook(wb, XLSX, f.name);
-      if (!r.ok) { info.push(`<div class="msg err">${esc(f.name)}: không nhận ra bảng phiếu cân (cần các cột Số phiếu, Ngày cân, KL hàng).</div>`); continue; }
+      let r = curTpl ? E.parseCanWithTemplate(wb, XLSX, curTpl, f.name) : E.parseCanWorkbook(wb, XLSX, f.name);
+
+      if (!r.ok) {
+        // Hỏi người dùng xử lý khi không đọc được:
+        const tpls = (S.canTemplates || []).map(t => `<option value="${esc(t.id)}" ${curTpl && curTpl.id === t.id ? 'selected' : ''}>${esc(t.name)}</option>`).join('');
+        const userChoice = await new Promise(resolve => {
+          const d = modal(`Không đọc được file: ${esc(f.name)}`, `
+            <div class="msg err"><b>Vấn đề phát hiện:</b> ${esc(r.error || r.message || 'Không nhận diện được định dạng file.')}</div>
+            <p>Mẫu đang áp dụng: <b>${esc(curTpl ? curTpl.name : 'Tự nhận diện')}</b></p>
+            <div class="form">
+              <label for="w_sw_tpl">Chọn mẫu khác để thử lại:</label>
+              <select id="w_sw_tpl">
+                <option value="auto" ${!curTpl ? 'selected' : ''}>Tự nhận diện (Mặc định hệ thống)</option>
+                ${tpls}
+              </select>
+            </div>
+            <p class="muted" style="font-size:12.5px">Bạn có thể chọn mẫu khác, chuyển sang "Tự nhận diện", hoặc sang mục "Cài đặt → Mẫu nhập Excel" để sửa cách ghép cột.</p>
+          `, [
+            { label: 'Hủy nhập file này', fn: () => resolve({ act: 'skip' }) },
+            { label: 'Sửa cách ghép (Mở Cài đặt)', fn: () => { moCaiDat('mauexcel'); resolve({ act: 'cancel' }); } },
+            { label: 'Chuyển sang Tự nhận diện', fn: () => resolve({ act: 'auto' }) },
+            { label: 'Đọc lại với mẫu đã chọn', cls: 'pri', fn: dd => {
+              const sel = dd.querySelector('#w_sw_tpl').value;
+              resolve({ act: 'retry', sel });
+            }}
+          ]);
+          d.style.width = 'min(580px,96vw)';
+        });
+
+        if (userChoice.act === 'cancel') {
+          return; // Hủy toàn bộ đợt nhập, giữ nguyên dữ liệu đang có
+        } else if (userChoice.act === 'auto') {
+          curTpl = null;
+          appliedTemplate = { id: 'auto', name: 'Tự nhận diện' };
+          r = E.parseCanWorkbook(wb, XLSX, f.name);
+        } else if (userChoice.act === 'retry') {
+          if (userChoice.sel === 'auto') {
+            curTpl = null;
+            appliedTemplate = { id: 'auto', name: 'Tự nhận diện' };
+            r = E.parseCanWorkbook(wb, XLSX, f.name);
+          } else {
+            curTpl = (S.canTemplates || []).find(t => t.id === userChoice.sel);
+            if (curTpl) {
+              appliedTemplate = {
+                id: curTpl.id,
+                name: curTpl.name,
+                headerRow: curTpl.headerRow,
+                isTwoRowHeader: curTpl.isTwoRowHeader,
+                fallbackUnit: curTpl.fallbackUnit,
+                mapping: Object.assign({}, curTpl.mapping)
+              };
+              r = E.parseCanWithTemplate(wb, XLSX, curTpl, f.name);
+            } else {
+              r = E.parseCanWorkbook(wb, XLSX, f.name);
+            }
+          }
+        }
+      }
+
+      if (!r.ok) {
+        info.push(`<div class="msg err">${esc(f.name)}: ${esc(r.error || r.message || 'không nhận ra bảng phiếu cân')}</div>`);
+        continue;
+      }
       all.push(...r.rows); skipped.push(...r.skipped); tramGuess = tramGuess || r.tramGuess;
-      info.push(`<div class="kv"><span>${esc(f.name)}</span><b>${r.rows.length} phiếu hợp lệ${r.skipped.length ? `, bỏ ${r.skipped.length}` : ''}</b></div>`);
+      info.push(`<div class="kv"><span>${esc(f.name)}</span><b>${r.rows.length} phiếu hợp lệ${r.skipped.length ? `, bỏ ${r.skipped.length}` : ''} <span class="muted" style="font-weight:normal">(${esc(appliedTemplate.name)})</span></b></div>`);
     } catch (e) { info.push(`<div class="msg err">${esc(f.name)}: ${esc(e.message)}</div>`); }
   }
   if (!all.length) return modal('Không có phiếu cân để nhập', info.join('') + (skipped.length ? `<p>${skipped.length} dòng bị bỏ (bỏ cân, KL = 0…).</p>` : ''));
@@ -8601,7 +9663,8 @@ async function handleCanImport(files) {
       const dkMethod = Object.fromEntries(S.danhMuc.kho.map(k => [k.ma, k.dkMethod || 'BQ_TT']));
       let doiSo = [], rowsNhap = all;
       if (dec.mode === 'suffix' && dec.keys.size) { const kq = E.doiSoPhieuHauTo(all, S.canXe.filter(t => t.tram === tram).map(t => t.soPhieu), dec.keys, dec.hauTo, S.canXe.filter(t => t.tram === tram)); rowsNhap = kq.rows; doiSo = kq.doi; }
-      const r = E.applyCanImport(S, rowsNhap, map, { tram, dateBasis: basis, dateFixed: fxDate || null, at: nowStr(), importId: uid('IMP'), dkMethod, forceAdd: dec.mode === 'add' ? dec.keys : null });
+      const batchImportId = uid('IMP');
+      const r = E.applyCanImport(S, rowsNhap, map, { tram, dateBasis: basis, dateFixed: fxDate || null, at: nowStr(), importId: batchImportId, templateId: appliedTemplate.id, templateName: appliedTemplate.name, dkMethod, forceAdd: dec.mode === 'add' ? dec.keys : null });
       { // xuất vượt tồn: mô phỏng CẢ lượt nhập (phiếu mới, phiếu kho được cộng thêm, phiếu cũ bị thay, vế trung chuyển) theo kho và ngày, tới kg
         const md = cfg().xuatVuot || (cfg().chanXuatAm === false ? 'KHONG' : 'CANH_BAO');
         const vv = md === 'KHONG' ? [] : E.xuatVuotCongDon(JSON.parse(dau).phieu, S.phieu, S.tieuHao);
@@ -8615,7 +9678,16 @@ async function handleCanImport(files) {
       }
       if (doiSo.length) log('DOI_SO_PHIEU_CAN', null, `Nhập ${doiSo.length} phiếu cân trùng số bằng cách thêm hậu tố "${dec.hauTo}": ${doiSo.slice(0, 20).map(x => x.cu + ' → ' + x.moi).join(', ')}`);
       Object.entries(map).forEach(([k, m]) => { S.canMap[k] = Object.assign({}, m); delete S.canMap[k].doKho; });
-      log('NHAP_PHIEU_CAN', null, `${files.map(f => f.name).join(', ')} — trạm ${tram}: ${r.added} phiếu mới, ${r.dup.length} đã có, ${r.changed.length} trùng số khác KL, ${r.phieuNew.length} phiếu kho mới, ${r.phieuUpd.length} phiếu kho cập nhật`);
+      if (!S.canImportBatches) S.canImportBatches = {};
+      S.canImportBatches[batchImportId] = {
+        importId: batchImportId,
+        template: appliedTemplate,
+        importedAt: nowStr(),
+        files: files.map(f => f.name),
+        rowsCount: r.added,
+        tram: tram
+      };
+      log('NHAP_PHIEU_CAN', null, `${files.map(f => f.name).join(', ')} — trạm ${tram}: ${r.added} phiếu mới, ${r.dup.length} đã có, ${r.changed.length} trùng số khác KL, ${r.phieuNew.length} phiếu kho mới, ${r.phieuUpd.length} phiếu kho cập nhật (mẫu: ${appliedTemplate.name})`);
       save(); location.hash = 'phieu-can'; render();
       const msg = [`Đã nhập ${r.added} phiếu cân: tạo ${r.phieuNew.length} phiếu kho, cập nhật ${r.phieuUpd.length}.`];
       if (nKhoa) msg.push(`${nKhoa} phiếu cân có ngày trong kỳ đã khóa sổ (đến ${dVN(khoaDen())}) không được nhập.`);
@@ -9385,7 +10457,7 @@ async function init() {
     if (ok) { const st = await DB.get('state'); if (st) S = Object.assign(S, st); }
     else toast('Trình duyệt không cho lưu dữ liệu cục bộ. Hãy sao lưu ra file thường xuyên.');
   }
-  S.canXe = S.canXe || []; S.canMap = S.canMap || {};
+  S.canXe = S.canXe || []; S.canMap = S.canMap || {}; S.canTemplates = S.canTemplates || []; S.canDefaultTemplate = S.canDefaultTemplate || 'auto'; S.canImportBatches = S.canImportBatches || {};
   if (ensureCatalog()) save();
   if (capSoCT()) { log('CAP_SO_CT', null, 'Cấp số chứng từ cho phiếu cũ'); save(); }
   if (!(S.cfg && S.cfg._boTuDong)) { // bản 2.12: bỏ phiếu chênh lệch / cân bằng tự động – chênh lệch cân đối tay ở màn hình Cân đối

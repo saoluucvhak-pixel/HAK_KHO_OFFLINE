@@ -63,6 +63,7 @@ VIEWS['nhat-ky'] = {
   }, bind: bindRowOpen,
 };
 
+/*__MODULE:view-mau-excel__*/
 /*__MODULE:view-cai-dat__*/
 
 
@@ -172,7 +173,7 @@ async function init() {
     if (ok) { const st = await DB.get('state'); if (st) S = Object.assign(S, st); }
     else toast('Trình duyệt không cho lưu dữ liệu cục bộ. Hãy sao lưu ra file thường xuyên.');
   }
-  S.canXe = S.canXe || []; S.canMap = S.canMap || {};
+  S.canXe = S.canXe || []; S.canMap = S.canMap || {}; S.canTemplates = S.canTemplates || []; S.canDefaultTemplate = S.canDefaultTemplate || 'auto'; S.canImportBatches = S.canImportBatches || {};
   if (ensureCatalog()) save();
   if (capSoCT()) { log('CAP_SO_CT', null, 'Cấp số chứng từ cho phiếu cũ'); save(); }
   if (!(S.cfg && S.cfg._boTuDong)) { // bản 2.12: bỏ phiếu chênh lệch / cân bằng tự động – chênh lệch cân đối tay ở màn hình Cân đối
