@@ -109,6 +109,7 @@ const SF_SCREENS = {
   'tk-do-kho': { obj: () => TKD, def: { kho: '', from: '', to: '' }, dates: { tu: 'from', den: 'to' }, labels: { kho: 'Kho' } },
   'tra-cuu': { obj: () => TC, def: { from: '', to: '' }, dates: { tu: 'from', den: 'to' }, labels: {} },
   'phieu-can': { obj: () => CF, def: { q: '', tram: '', nhom: '', lan: '', from: '', to: '', only: '' }, dates: { tu: 'from', den: 'to' }, labels: { tram: 'Trạm cân', nhom: 'Kiểu cân', lan: 'Lần nhập', only: 'Cảnh báo' } },
+  'bc-can-hang': { obj: () => BCC, def: { q: '', from: '', to: '', tram: '', nhom: '', loaiHang: '', khachHang: '', khoHang: '', minKg: '', maxKg: '', viewMode: 'tonghop', groupBy: 'ngay' }, dates: { tu: 'from', den: 'to' }, labels: { q: 'Tìm', tram: 'Trạm', nhom: 'Kiểu cân', loaiHang: 'Loại hàng', khachHang: 'Khách hàng', khoHang: 'Kho nhận', minKg: 'Min kg', maxKg: 'Max kg', groupBy: 'Gom nhóm' } },
   'so-muon': { obj: () => SM, def: { den: '', lo: '' }, dates: { den: 'den' }, labels: { lo: 'Lô' } },
 };
 const SF_CUR = {};

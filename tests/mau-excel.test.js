@@ -478,3 +478,57 @@ test('9. Bảng soi dòng Excel, kèm dữ liệu mẫu trong cột và tự đ�
   assert.equal(struct6.suggestedMapping.ngay, 'Ngày cân');
   assert.equal(struct6.suggestedMapping.kl, 'Trọng lượng hàng');
 });
+
+test('10. Báo cáo bảng tổng hợp cân hàng chi tiết theo phiếu cân và bộ lọc thông minh', () => {
+  const { assembleApp } = require('../scripts/build-renderer');
+  const src = assembleApp(path.join(__dirname, '../renderer-src'));
+
+  // 1. Kiểm tra đăng ký route và menu điều hướng
+  assert.ok(src.includes("['bc-can-hang', 'Tổng hợp cân hàng']"), 'Thiếu mục bc-can-hang trong NAV');
+  assert.ok(src.includes("VIEWS['bc-can-hang'] ="), 'Thiếu VIEWS[bc-can-hang]');
+  assert.ok(src.includes("'bc-can-hang': { obj: () => BCC"), 'Thiếu đăng ký Smart Filter cho bc-can-hang');
+
+  // 2. Kiểm tra các trường bộ lọc và tính năng
+  assert.ok(src.includes('id="bcc_q"'), 'Thiếu ô tìm kiếm thông minh');
+  assert.ok(src.includes('id="bcc_tram"'), 'Thiếu lọc trạm cân');
+  assert.ok(src.includes('id="bcc_nhom"'), 'Thiếu lọc kiểu cân');
+  assert.ok(src.includes('id="bcc_loai"'), 'Thiếu lọc loại hàng');
+  assert.ok(src.includes('id="bcc_kh"'), 'Thiếu lọc khách hàng');
+  assert.ok(src.includes('id="bcc_kho"'), 'Thiếu lọc kho nhận');
+  assert.ok(src.includes('id="bcc_btn_excel"'), 'Thiếu nút xuất Excel');
+  assert.ok(src.includes('id="bcc_btn_print"'), 'Thiếu nút In / PDF');
+  assert.ok(src.includes('id="bcc_vm_tonghop"'), 'Thiếu nút chuyển bảng tổng hợp');
+  assert.ok(src.includes('id="bcc_vm_chitiet"'), 'Thiếu nút chuyển bảng chi tiết');
+
+  // 3. Kiểm tra logic tổng hợp dữ liệu bccAggregateData
+  const sampleRows = [
+    { id: '1', tram: 'Trạm 1', soPhieu: 'P01', ngay: '2026-11-25', bienSo: '43C-01', kl: 20000, can1: 30000, can2: 10000, khachHang: 'Công ty A', loaiHang: 'Dăm keo' },
+    { id: '2', tram: 'Trạm 1', soPhieu: 'P02', ngay: '2026-11-25', bienSo: '43C-02', kl: 25000, can1: 35000, can2: 10000, khachHang: 'Công ty A', loaiHang: 'Dăm keo' },
+    { id: '3', tram: 'Trạm 2', soPhieu: 'P03', ngay: '2026-11-26', bienSo: '92C-01', kl: 15000, can1: 25000, can2: 10000, khachHang: 'Công ty B', loaiHang: 'Vỏ keo' }
+  ];
+
+  // Trích xuất hàm bccAggregateData từ app
+  const aggFrom = src.indexOf('function bccAggregateData(');
+  const aggTo = src.indexOf('async function bccExportExcel(', aggFrom);
+  const aggCode = src.slice(aggFrom, aggTo);
+  const canDest = () => '';
+  const fnAgg = new Function('canDest', aggCode + '\nreturn bccAggregateData;')(canDest);
+
+  const aggKH = fnAgg(sampleRows, 'khachHang');
+  assert.equal(aggKH.grandXe, 3);
+  assert.equal(aggKH.uniqueXe, 3);
+  assert.equal(aggKH.grandKg, 60000);
+  assert.equal(aggKH.grandTan, 60);
+  assert.equal(aggKH.list.length, 2);
+  // Công ty A có 2 xe, 45,000 kg (75%)
+  assert.equal(aggKH.list[0].key, 'Công ty A');
+  assert.equal(aggKH.list[0].n, 2);
+  assert.equal(aggKH.list[0].kg, 45000);
+  assert.equal(aggKH.list[0].tan, 45);
+  assert.equal(aggKH.list[0].pct, 75);
+  // Công ty B có 1 xe, 15,000 kg (25%)
+  assert.equal(aggKH.list[1].key, 'Công ty B');
+  assert.equal(aggKH.list[1].n, 1);
+  assert.equal(aggKH.list[1].kg, 15000);
+  assert.equal(aggKH.list[1].pct, 25);
+});

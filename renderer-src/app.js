@@ -103,6 +103,8 @@ VIEWS['nhat-ky'] = {
 
 /*__MODULE:phieu-can-nhap__*/
 
+/*__MODULE:view-bc-can-hang__*/
+
 /*__MODULE:import-kho-cu__*/
 
 /*__MODULE:export-du-lieu__*/
