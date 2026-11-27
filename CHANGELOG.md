@@ -1,5 +1,9 @@
 # CHANGELOG
 
+## 3.3.2
+- Khắc phục triệt để lỗi ReferenceError donTepGopNam khiến ứng dụng bị dừng luồng render và trắng màn hình khi khởi chạy sau khi cài đặt.
+- Bổ sung kiểm thử tự động kiểm tra tính toàn vẹn runtime lúc khởi tạo renderer.
+
 ## 3.3.1
 - Chặn đề xuất vét bãi khi một kho trong lô còn tồn âm hoặc thiếu số liệu. Người dùng nhập số kiểm kê thực tế.
 - Radar và Excel đối soát theo ngày ghi sổ, dùng phiếu liên kết và tính một lượt trung chuyển một lần.
