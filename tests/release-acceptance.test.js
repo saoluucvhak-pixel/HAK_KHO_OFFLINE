@@ -733,3 +733,39 @@ test('kéo thả phiếu cân chạy tự nhận diện và không truyền tr�
   panel.ondrop({ preventDefault() {}, dataTransfer: { files: [{ name: 'TS.xlsx' }] } });
   assert.deepEqual(calls, [[[{ name: 'TS.xlsx' }], { templateId: 'auto' }]]);
 });
+
+test('runtime của app.js khởi tạo thành công window.__app mà không gặp lỗi ReferenceError', () => {
+  const fs = require('node:fs');
+  const vm = require('node:vm');
+  const sfApi = require('../renderer-src/smart-filter.js');
+  const indexHtml = fs.readFileSync(path.join(__dirname, '../src/renderer/index.html'), 'utf8');
+  const scriptRegex = /<script>([\s\S]*?)<\/script>/g;
+  let m, scripts = [];
+  while ((m = scriptRegex.exec(indexHtml)) !== null) scripts.push(m[1]);
+  const appScript = scripts[scripts.length - 1];
+  assert.ok(appScript.includes('window.__app ='));
+
+  const beforeInit = appScript.replace(/\ninit\(\);/, '\n// init();');
+  const fakeWindow = { Engine: E, HAKCore: { sf: sfApi }, HakSync: { create: () => ({}) }, native: {} };
+  fakeWindow.window = fakeWindow;
+  const fakeDoc = {
+    querySelector: () => ({ innerHTML: '', textContent: '', appendChild: () => {}, addEventListener: () => {} }),
+    querySelectorAll: () => [],
+    getElementById: () => null,
+    documentElement: { dataset: {} }
+  };
+  const ctx = vm.createContext({
+    window: fakeWindow,
+    document: fakeDoc,
+    localStorage: { getItem: () => null, setItem: () => {} },
+    matchMedia: () => ({ matches: false }),
+    MutationObserver: function() { return { observe: () => {} }; },
+    console, Date, Math, String, Number, Boolean, Array, Object, Set, Map, RegExp, JSON,
+    parseFloat, parseInt, isFinite, isNaN
+  });
+  assert.doesNotThrow(() => {
+    vm.runInContext(beforeInit, ctx);
+  });
+  assert.ok(fakeWindow.__app && typeof fakeWindow.__app === 'object', 'window.__app phải được gán thành công');
+});
+
