@@ -2927,7 +2927,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     const ngayChoKhongNhap = opt.ngayCho ?? 5; // không nhập thêm trong 5 ngày
     const ngayQuaHan = opt.ngayQuaHan ?? 30; // 30 ngày không phát sinh phiếu nhập coi như lô quá hạn
     const thm = thMap(tieuHao);
-    const mo = (danhMucLo || []).filter(l => l.trangThai !== 'DONG');
+    const mo = (danhMucLo || []).filter(l => l.trangThai !== 'DONG' && l.trangThai !== 'KIEM_KE');
     const out = [];
 
     for (const lo of mo) {
@@ -2935,10 +2935,15 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
       if (!ps.length) continue;
 
       let tongNhapMT = 0, tongXuatMT = 0, tonMT = 0, tonBD = 0;
+      const tonTheoKho = new Map();
+      let thieuSoLieu = false;
       let ngayNhapCuoi = null, ngayXuatCuoi = null;
 
       for (const p of ps) {
         const c = calc(p, thm);
+        const thieuBd = p.loai === 'SX' ? p.klGo > 0 && p.doKho == null
+          : p.mt !== 0 && effBdmt(p) == null;
+        if (c.thieuTieuHao || thieuBd) thieuSoLieu = true;
         let nMT = c.nMT + c.sMT, xMT = c.xMT;
         if (p.loai === 'SX' && c.thieuTieuHao && (p.klGo || p.mt)) {
           nMT = nz(p.klGo || p.mt);
@@ -2946,7 +2951,12 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
         tongNhapMT += nMT;
         tongXuatMT += xMT;
         tonMT += nMT - xMT;
-        tonBD += (c.nBD + c.sBD) - c.xBD;
+        const bd = c.nBD + c.sBD - c.xBD;
+        tonBD += bd;
+        const ton = tonTheoKho.get(p.kho) || { mt: 0, bd: 0 };
+        ton.mt += nMT - xMT;
+        ton.bd += bd;
+        tonTheoKho.set(p.kho, ton);
 
         if (nMT > 0) {
           if (!ngayNhapCuoi || p.ngay > ngayNhapCuoi) ngayNhapCuoi = p.ngay;
@@ -2964,10 +2974,11 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
       let lyDoDeXuat = '';
       let quaHanNhap = false;
 
-      // Điều kiện đề xuất đóng lô: Đã có nhập hàng, tồn MT < 5 tấn (hoặc tồn < 0.5% tổng nhập) và không còn nhập mới >= 5 ngày
-      if (tongNhapMT > 10 && tonMT < nguongTonMT && ngayKhongNhap >= ngayChoKhongNhap) {
+      // Kiểm tra riêng từng kho để số dương ở kho khác không che mất tồn âm.
+      const coKhoAm = [...tonTheoKho.values()].some(t => t.mt < -1e-6 || t.bd < -1e-6);
+      if (!thieuSoLieu && !coKhoAm && tongNhapMT > 10 && tonMT < nguongTonMT && ngayKhongNhap >= ngayChoKhongNhap) {
         deXuatDong = true;
-        lyDoDeXuat = `Lô ${lo.ma} đã vét bãi (tồn còn ${fmt(tonMT, 2)} MT / ${fmt(tonBD, 2)} BDMT) và không nhập mới ${ngayKhongNhap} ngày. Đề xuất chốt kiểm kê & đóng lô.`;
+        lyDoDeXuat = `Lô ${lo.ma} còn ${fmt(tonMT, 2)} MT / ${fmt(tonBD, 2)} BDMT theo sổ và không nhập mới ${ngayKhongNhap} ngày. Nên kiểm kê thực tế trước khi đóng lô.`;
       }
 
       // Lô quá hạn sản xuất: không còn nhập gỗ/sản xuất > 30 ngày nhưng vẫn còn mở
@@ -3092,88 +3103,102 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
   }
 
   // Radar đối soát 3 chiều: Phiếu cân <-> Sổ kho <-> Web App
-  function radarDoiSoat3Ben(canXe, phieuKho, dongBoLichSu = [], cfgMap = {}) {
-    const dates = new Set();
-    (canXe || []).forEach(c => { const d = c.ngay2 || c.ngay1 || c.ngay; if (d) dates.add(d); });
-    (phieuKho || []).forEach(p => { if (isActive(p) && p.ngay) dates.add(p.ngay); });
-    (dongBoLichSu || []).forEach(b => { if (b.ngay) dates.add(b.ngay); });
-
-    const sortedDates = [...dates].sort().reverse();
-    const canByDate = new Map();
-    (canXe || []).forEach(c => {
-      const d = c.ngay2 || c.ngay1 || c.ngay;
-      if (!d) return;
-      const r = canByDate.get(d) || { count: 0, klKg: 0 };
-      r.count++;
-      r.klKg += (c.kl || 0);
-      canByDate.set(d, r);
-    });
-
-    const khoByDate = new Map();
-    (phieuKho || []).forEach(p => {
-      if (!isActive(p) || !p.ngay) return;
-      const r = khoByDate.get(p.ngay) || { count: 0, mtNhap: 0, mtXuat: 0, bdmtNhap: 0, bdmtXuat: 0 };
-      r.count++;
-      if (p.loai === 'XK') {
-        r.mtXuat += (p.mt || 0);
-        r.bdmtXuat += (effBdmt(p) || 0);
-      } else {
-        r.mtNhap += (p.mt || 0);
-        r.bdmtNhap += (effBdmt(p) || 0);
+  function radarDoiSoat3Ben(canXe, phieuKho, dongBoLichSu = [], opt = {}) {
+    const slips = (canXe || []).filter(c => !c.boQua && !c.deleted);
+    const slipIds = new Set(slips.map(c => c.id).filter(Boolean));
+    const reverseLinks = new Map();
+    for (const slip of slips) {
+      if (!slip.id) continue;
+      for (const id of slip.phieuIds || []) {
+        if (!reverseLinks.has(id)) reverseLinks.set(id, new Set());
+        reverseLinks.get(id).add(slip.id);
       }
-      khoByDate.set(p.ngay, r);
-    });
+    }
+
+    const ledger = [];
+    const ledgerDate = new Map(), liveLedgerIds = new Set();
+    for (const p of phieuKho || []) {
+      if (!isActive(p) || p.daHuy || p.nguon === 'DAO' || !p.ngay) continue;
+      const links = new Set([...(p.canIds || []), ...(reverseLinks.get(p.id) || [])]);
+      const ids = [...links].filter(id => slipIds.has(id)).sort();
+      if (!ids.length) continue;
+      if (p.id) liveLedgerIds.add(p.id);
+      for (const id of ids) {
+        if (!ledgerDate.has(id)) ledgerDate.set(id, p.ngay);
+      }
+      const mt = nz(p.loai === 'SX' ? p.klGo ?? p.mt : p.mt);
+      const pairedKey = JSON.stringify([p.ngay, p.dot, p.hinhThuc, ids, r6(mt)]);
+      ledger.push({ p, mt, pairedKey });
+    }
+
+    const outboundCount = new Map();
+    for (const { p, pairedKey } of ledger) {
+      if (p.loai === 'XK') outboundCount.set(pairedKey, (outboundCount.get(pairedKey) || 0) + 1);
+    }
+
+    const rows = new Map();
+    const forDate = ngay => {
+      if (!rows.has(ngay)) rows.set(ngay, { canCount: 0, canKg: 0, khoCount: 0, khoNhapMT: 0, khoXuatMT: 0, thieuLienKet: false });
+      return rows.get(ngay);
+    };
+    for (const slip of slips) {
+      const ngay = slip.ngay || ledgerDate.get(slip.id) || slip.ngay1 || slip.ngay2;
+      if (!ngay) continue;
+      const r = forDate(ngay);
+      r.canCount++;
+      r.canKg += nz(slip.kl);
+      if (!ledgerDate.has(slip.id) || (slip.phieuIds || []).some(id => !liveLedgerIds.has(id))) r.thieuLienKet = true;
+    }
+    for (const { p, mt, pairedKey } of ledger) {
+      const outbound = outboundCount.get(pairedKey) || 0;
+      if (p.loai === 'TT' && outbound) {
+        outboundCount.set(pairedKey, outbound - 1);
+        continue;
+      }
+      const r = forDate(p.ngay);
+      r.khoCount++;
+      if (p.loai === 'XK') r.khoXuatMT += mt;
+      else r.khoNhapMT += mt;
+    }
 
     const webByDate = new Map();
-    (dongBoLichSu || []).forEach(b => {
-      if (!b.ngay) return;
-      webByDate.set(b.ngay, b);
-    });
-
-    const matrix = sortedDates.map(ngay => {
-      const can = canByDate.get(ngay) || { count: 0, klKg: 0 };
-      const kho = khoByDate.get(ngay) || { count: 0, mtNhap: 0, mtXuat: 0, bdmtNhap: 0, bdmtXuat: 0 };
-      const web = webByDate.get(ngay) || null;
-
-      const canMT = r2(can.klKg / 1000);
-      const khoTongMT = r2(kho.mtNhap + kho.mtXuat);
-
-      // So sánh phiếu cân vs sổ kho
-      const canVsKhoKhop = Math.abs(canMT - khoTongMT) < 0.05 || (can.count === 0 && kho.count === 0);
-
-      // So sánh sổ kho vs Web App
-      let webKhop = true;
-      let webMsg = 'Chưa gửi Web App';
-      if (web && web.thamSo) {
-        webMsg = `Đã gửi lần ${web.lan} lúc ${web.luc}`;
-        // Nếu đã có tham số lưu, đối chiếu với số hiện tại
-        if (web.daLuu) webMsg += ' (Đã lưu Web)';
+    for (const web of dongBoLichSu || []) {
+      if (!web.ngay) continue;
+      forDate(web.ngay);
+      webByDate.set(web.ngay, web);
+    }
+    const labels = {
+      LECH_CAN: 'Lệch cân/kho',
+      CHUA_GUI_WEB: 'Chưa gửi Web',
+      CHUA_XAC_NHAN_WEB: 'Chưa xác nhận lưu Web',
+      CHUA_DOI_CHIEU_WEB: 'Chưa đối chiếu bản gửi',
+      LECH_WEB: 'Sổ đã đổi so với bản gửi',
+      KHOP_BAN_GUI: 'Khớp bản gửi đã xác nhận',
+    };
+    const matrix = [...rows.keys()].sort().reverse().map(ngay => {
+      const { canCount, canKg, khoCount, khoNhapMT, khoXuatMT, thieuLienKet } = rows.get(ngay);
+      const canMT = r2(canKg / 1000), khoTongMT = r2(khoNhapMT + khoXuatMT);
+      const canVsKhoKhop = !thieuLienKet && Math.abs(canKg / 1000 - khoNhapMT - khoXuatMT) < 0.05;
+      const web = webByDate.get(ngay);
+      let webStatus = 'CHUA_GUI_WEB';
+      if (web) {
+        if (!web.daLuu) webStatus = 'CHUA_XAC_NHAN_WEB';
+        else {
+          const same = web.thamSo ? opt.soSanhBanGui?.(ngay, web.thamSo) : null;
+          webStatus = same == null ? 'CHUA_DOI_CHIEU_WEB' : (same ? 'KHOP_BAN_GUI' : 'LECH_WEB');
+        }
       }
-
-      const trangThai = (!canVsKhoKhop) ? 'LECH_CAN' : (web ? 'HOAN_HAO' : 'CHUA_GUI_WEB');
-
-      const lechTan = r2(Math.abs(canMT - khoTongMT));
+      const webMsg = labels[webStatus];
+      const trangThai = canVsKhoKhop ? webStatus : 'LECH_CAN';
       return {
-        ngay,
-        canCount: can.count,
-        canMT,
-        canXe: { soPhieu: can.count, tongTan: canMT },
-        khoCount: kho.count,
-        khoNhapMT: r2(kho.mtNhap),
-        khoXuatMT: r2(kho.mtXuat),
-        khoTongMT,
-        phieuKho: { soPhieu: kho.count, tongTan: khoTongMT },
-        canVsKhoKhop,
-        khopCanKho: canVsKhoKhop,
-        lechTan,
-        webDaGui: !!web,
-        webMsg,
-        webApp: { trangThai: webMsg },
-        status: { text: trangThai === 'HOAN_HAO' ? 'Khớp 3 bên' : trangThai === 'LECH_CAN' ? 'Lệch cân/kho' : 'Chưa gửi Web' },
-        trangThai
+        ngay, canCount, canMT, canXe: { soPhieu: canCount, tongTan: canMT },
+        khoCount, khoNhapMT: r2(khoNhapMT), khoXuatMT: r2(khoXuatMT), khoTongMT,
+        phieuKho: { soPhieu: khoCount, tongTan: khoTongMT },
+        canVsKhoKhop, khopCanKho: canVsKhoKhop, lechTan: r2(Math.abs(canMT - khoTongMT)),
+        webDaGui: !!web, webMsg, webApp: { trangThai: webMsg },
+        status: { text: labels[trangThai] }, trangThai,
       };
     });
-
     matrix.rows = matrix;
     return matrix;
   }
@@ -6384,28 +6409,21 @@ const RADAR = { thang: '' };
 
 VIEWS['radar-doi-soat'] = {
   html() {
-    const listCan = S.canXe || [];
-    const listKho = RP();
-    const listDongBo = (S.company && S.company.dongBoLichSu) || [];
-
-    const matrix = E.radarDoiSoat3Ben ? E.radarDoiSoat3Ben(listCan, listKho, listDongBo) : [];
+    let matrix = radarKhoHienTai(ngay => ngay.startsWith(RADAR.thang) && !!RADAR.thang);
     const thangs = [...new Set(matrix.map(r => r.ngay.slice(0, 7)))].sort().reverse();
-    if (!RADAR.thang || !thangs.includes(RADAR.thang)) RADAR.thang = thangs[0] || '';
+    if (!RADAR.thang || !thangs.includes(RADAR.thang)) {
+      RADAR.thang = thangs[0] || '';
+      if (RADAR.thang) matrix = radarKhoHienTai(ngay => ngay.startsWith(RADAR.thang));
+    }
 
     const filtered = RADAR.thang ? matrix.filter(r => r.ngay.startsWith(RADAR.thang)) : matrix;
-    const nHoanHao = filtered.filter(r => r.trangThai === 'HOAN_HAO').length;
+    const nHoanHao = filtered.filter(r => r.trangThai === 'KHOP_BAN_GUI').length;
     const nLechCan = filtered.filter(r => r.trangThai === 'LECH_CAN').length;
-    const nChuaWeb = filtered.filter(r => r.trangThai === 'CHUA_GUI_WEB').length;
+    const nChuaWeb = filtered.filter(r => !['KHOP_BAN_GUI', 'LECH_CAN'].includes(r.trangThai)).length;
 
     const rowHtml = r => {
-      let stBadge = '';
-      if (r.trangThai === 'HOAN_HAO') {
-        stBadge = `<span class="tag ok" style="font-weight:600">✓ Khớp 3 bên</span>`;
-      } else if (r.trangThai === 'LECH_CAN') {
-        stBadge = `<span class="tag err" style="font-weight:600">⚠️ Lệch cân / kho</span>`;
-      } else {
-        stBadge = `<span class="tag warn">Chưa gửi Web</span>`;
-      }
+      const cls = r.trangThai === 'KHOP_BAN_GUI' ? 'ok' : (['LECH_CAN', 'LECH_WEB'].includes(r.trangThai) ? 'err' : 'warn');
+      const stBadge = '<span class="tag ' + cls + '">' + esc(r.status.text) + '</span>';
 
       const diffCanKho = Math.abs(r.canMT - r.khoTongMT);
       const canClass = diffCanKho > 0.05 ? 'neg' : '';
@@ -6427,13 +6445,13 @@ VIEWS['radar-doi-soat'] = {
           <div class="bar-f">
             <label>Tháng <select id="rd_thang">${thangs.map(m => `<option value="${m}" ${m === RADAR.thang ? 'selected' : ''}>Tháng ${m.slice(5)}/${m.slice(0, 4)}</option>`).join('')}</select></label>
           </div>
-          <span class="hint">Tự động đối chiếu chéo số liệu cân tại trạm, số liệu ghi sổ và số liệu đã gửi sang Web App</span>
+          <span class="hint">Đối chiếu theo ngày ghi sổ với phiếu kho liên kết và bản gửi Web App được lưu trên máy.</span>
         </header>
         <div class="ledger">
           <div><small>Tổng số ngày theo dõi</small><strong>${filtered.length}</strong><em>Tháng ${RADAR.thang}</em></div>
-          <div><small>Khớp hoàn hảo 3 bên</small><strong class="ok">${nHoanHao}</strong><em>Ngày khớp số liệu</em></div>
-          <div><small>Lệch Cân ↔ Sổ kho</small><strong class="${nLechCan ? 'neg' : ''}">${nLechCan}</strong><em>Cần kiểm tra xe cân dở</em></div>
-          <div><small>Chưa gửi Web App</small><strong class="${nChuaWeb ? 'warn' : ''}">${nChuaWeb}</strong><em>Bấm gửi báo cáo ngày</em></div>
+          <div><small>Khớp bản gửi đã xác nhận</small><strong class="ok">${nHoanHao}</strong><em>Theo lịch sử xác nhận trên máy</em></div>
+          <div><small>Lệch Cân ↔ Sổ kho</small><strong class="${nLechCan ? 'neg' : ''}">${nLechCan}</strong><em>Kiểm tra khối lượng và liên kết phiếu</em></div>
+          <div><small>Cần đối chiếu Web App</small><strong class="${nChuaWeb ? 'warn' : ''}">${nChuaWeb}</strong><em>Thiếu xác nhận hoặc số liệu đã đổi</em></div>
         </div>
         <div class="tw">
           <table class="g compact">
@@ -8875,6 +8893,15 @@ function gbcKhac(a, b) { // các mục khác nhau giữa 2 bộ số liệu đã
   keys.forEach(k => { const x = a[k], y = b[k], nx = parseFloat(x), ny = parseFloat(y), so = x != null && y != null && isFinite(nx) && isFinite(ny) && /^-?[\d.]+$/.test(String(x)) && /^-?[\d.]+$/.test(String(y)); if (so ? Math.abs(nx - ny) > 0.0049 : String(x ?? '') !== String(y ?? '')) out.push({ k, truoc: x, nay: y }); });
   return out;
 }
+function radarKhoHienTai(shouldCompare = () => true) {
+  const cf = gbcCfg();
+  const history = gbcLichSu().filter(row => row.donVi === cf.donVi);
+  return E.radarDoiSoat3Ben(S.canXe, RP(), history, {
+    soSanhBanGui: (ngay, thamSo) => shouldCompare(ngay)
+      ? gbcKhac(thamSo, gbcThamSo(cf, ngay, gbcTinh(ngay, cf.map))).length === 0
+      : null,
+  });
+}
 const gbcSoTxt = x => (x == null ? '—' : isFinite(parseFloat(x)) && /^-?[\d.]+$/.test(String(x)) ? f2(parseFloat(x)) : esc(String(x)));
 function gbcXemLan(r) {
   const rows = Object.entries(r.thamSo).map(([k, v]) => `<tr><td>${esc(gbcNhan(k))}</td><td class="num">${gbcSoTxt(v)}</td></tr>`).join('');
@@ -9875,12 +9902,11 @@ VIEWS['dong-lo'] = {
     const cdtc = E.canDoiTrungChuyen(list, cfg()).filter(r => r.dot === lo.ma && r.st === 'CHUA_TAO');
     const dcs = list.filter(p => E.isActive(p) && p.dot === lo.ma && (cfg().dcCodes || []).includes(p.hinhThuc));
     const others = (S.danhMuc.lo || []).filter(l => l.ma !== lo.ma && l.trangThai !== 'DONG').map(l => l.ma);
-    const healthList = E.danhGiaSucKhoeLo ? E.danhGiaSucKhoeLo(list, S.tieuHao, S.danhMuc.lo || []) : [];
+    const healthList = E.danhGiaSucKhoeLo ? E.danhGiaSucKhoeLo(list, S.tieuHao, S.danhMuc.lo || [], { today: todayISO() }) : [];
     const healthLo = healthList.find(h => h.ma === lo.ma);
     const deXuatBanner = healthLo && healthLo.deXuatDong ? `
       <div class="pad"><div class="msg ok" style="display:flex;align-items:center;justify-content:space-between;gap:12px">
         <div><b>💡 Trợ lý quản trị lô:</b> ${esc(healthLo.lyDoDeXuat)}</div>
-        <button class="btn sm pri" type="button" onclick="document.querySelector('#dl_ngay').value='${healthLo.ngayXuatCuoi || todayISO()}';document.querySelectorAll('.dl_bd').forEach(i=>i.value='0');">Áp dụng số kiểm kê 0 (vét bãi)</button>
       </div></div>
     ` : '';
     return `<div class="panel"><header><h2>Kiểm kê và đóng lô</h2>${sel('dl_lo', los.map(l => l.ma), DL.lo)}<button class="btn sm" id="dl_x" title="Xuất Excel báo cáo đóng lô, đơn vị kg (mẫu báo cáo)">Xuất Excel (kg)</button><span class="hint">Trạng thái: <b>${lo.trangThai === 'KIEM_KE' ? 'Đang chờ duyệt đóng lô' : 'Đang mở'}</b> · mở từ ${dVN(lo.ngayMo)}</span></header>
@@ -10668,7 +10694,7 @@ VIEWS['phieu-can'] = {
         <span>Đợt nhập <b>${esc(curBatch.importId || CF.lan)}</b> (${esc(curBatch.importedAt || '')}) · Cấu hình đã dùng: <b>${esc(curBatch.template ? curBatch.template.name : 'Tự nhận diện')}</b> ${curBatch.template && curBatch.template.headerRow ? `(Dòng ${curBatch.template.headerRow}, ${curBatch.template.fallbackUnit || 'kg'})` : ''}</span>
         <button class="btn sm" id="cBatchDetails">Xem cấu hình mẫu của đợt này</button>
       </div>` : '';
-    return `${sfTopBar('phieu-can')}<div class="panel" id="can_drop_zone"><header><h2>Phiếu cân đã nhập</h2><span class="hint">Mỗi phiếu cân chỉ nhập một lần (theo trạm cân + số phiếu). Phiếu kho được gom theo ngày.</span><a href="#bc-can-hang" class="btn" title="Mở bảng tổng hợp cân hàng chi tiết và bộ lọc thông minh">📊 Báo cáo tổng hợp cân</a><button class="btn" id="cTpl" title="Tải file Excel mẫu nhập liệu chuẩn (Ctrl+Shift+T)">📥 Tải file Excel mẫu</button><div style="display:inline-flex;align-items:center;gap:6px"><select id="cImp_quick_tram" style="padding:6px 9px;border-radius:6px;font-size:12.5px;font-weight:700;max-width:180px;border:1.5px solid #0284c7;background:#f0f9ff;color:#0369a1" title="Chọn sẵn trạm cân để tải phiếu">${tramOptions(S.lastImportTram || CF.tram || '', { blank: '— Chọn trạm cân up phiếu —' })}</select><button class="btn pri" id="cImp" title="Tải file Excel phiếu cân lên ứng dụng">⬆️ Nhập phiếu cân</button></div></header>
+    return `${sfTopBar('phieu-can')}<div class="panel" id="can_drop_zone"><header><h2>Phiếu cân đã nhập</h2><span class="hint">Mỗi phiếu cân chỉ nhập một lần (theo trạm cân + số phiếu). Phiếu kho được gom theo ngày.</span><a href="#bc-can-hang" class="btn" title="Mở bảng tổng hợp cân hàng chi tiết và bộ lọc thông minh">📊 Báo cáo tổng hợp cân</a><button class="btn" id="cTpl" title="Tải file Excel mẫu nhập liệu chuẩn (Ctrl+Shift+T)">📥 Tải file Excel mẫu</button><div style="display:inline-flex;align-items:center;gap:6px"><select id="cImp_quick_tram" style="padding:6px 9px;border-radius:6px;font-size:12.5px;font-weight:700;max-width:180px;border:1.5px solid #0284c7;background:#f0f9ff;color:#0369a1" title="Chọn sẵn trạm cân để tải phiếu">${tramOptions(CF.tramNhap || '', { blank: '— Tự nhận diện trạm —' })}</select><button class="btn pri" id="cImp" title="Tải file Excel phiếu cân lên ứng dụng">⬆️ Nhập phiếu cân</button></div></header>
     <div class="bar-f"><input type="search" id="cq" placeholder="Số phiếu, biển số, khách hàng…" value="${esc(CF.q)}">
       ${sel('ctram', trams, CF.tram, 'Mọi trạm cân')}${sel('cnhom', nhoms, CF.nhom, 'Mọi kiểu cân')}
       <select id="cqdate" title="Chọn nhanh khoảng ngày" style="max-width:130px"><option value="">Khoảng ngày…</option><option value="today">Hôm nay</option><option value="yesterday">Hôm qua</option><option value="7days">7 ngày qua</option><option value="this_month">Tháng này</option><option value="last_month">Tháng trước</option></select>
@@ -10691,12 +10717,12 @@ VIEWS['phieu-can'] = {
     const selQ = $('#cImp_quick_tram');
     if (selQ) {
       selQ.onchange = e => {
-        S.lastImportTram = e.target.value;
+        CF.tramNhap = e.target.value;
       };
     }
     $('#cImp').onclick = () => {
       const qVal = $('#cImp_quick_tram') ? $('#cImp_quick_tram').value : '';
-      openCanImportDialog(qVal || S.lastImportTram || CF.tram || '');
+      openCanImportDialog(qVal);
     };
     const re = () => render();
     $('#cq').oninput = e => { CF.q = e.target.value; clearTimeout(this.t); this.t = setTimeout(() => { re(); const i = $('#cq'); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }, 250); };
@@ -10749,8 +10775,7 @@ VIEWS['phieu-can'] = {
         if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) {
           const files = [...e.dataTransfer.files].filter(f => /\.(xlsx|xlsm|xls)$/i.test(f.name));
           if (!files.length) return toast('Vui lòng kéo thả các tệp Excel (.xlsx, .xls).');
-          const qVal = $('#cImp_quick_tram') ? $('#cImp_quick_tram').value : '';
-          handleCanImport(files, { tram: qVal || S.lastImportTram || '', templateId: S.canDefaultTemplate || 'auto' });
+          handleCanImport(files, { templateId: S.canDefaultTemplate || 'auto' });
         }
       };
     }
@@ -10759,7 +10784,6 @@ VIEWS['phieu-can'] = {
 
 // ================= HỘP THOẠI CHỌN TRẠM CÂN & TẢI PHIẾU LÊN APP =================
 function openCanImportDialog(preselectedTram = '') {
-  const initialTram = preselectedTram || (typeof CF !== 'undefined' ? CF.tram : '') || S.lastImportTram || '';
   const defTplId = S.canDefaultTemplate || 'auto';
   const tpls = (S.canTemplates || []).map(t => `<option value="${esc(t.id)}" ${t.id === defTplId ? 'selected' : ''}>${esc(t.name)} (Dòng ${t.headerRow || 1}, ${t.fallbackUnit || 'kg'})</option>`).join('');
 
@@ -10772,7 +10796,7 @@ function openCanImportDialog(preselectedTram = '') {
     <div class="form" style="margin-bottom:14px">
       <label for="dlg_imp_tram" style="font-weight:700;font-size:13.5px">1. Chọn Trạm cân tiếp nhận</label>
       <select id="dlg_imp_tram" style="font-size:14px;font-weight:700;padding:8px 10px;width:100%;border-radius:6px;border:1.5px solid #0284c7;background:#f0f9ff;color:#0369a1">
-        ${tramOptions(initialTram, { blank: '— Tự nhận diện theo file / trạm —' })}
+        ${tramOptions(preselectedTram, { blank: '— Tự nhận diện theo file / trạm —' })}
       </select>
 
       <label for="dlg_imp_tpl" style="font-weight:700;font-size:13.5px;margin-top:10px">2. Mẫu cấu hình Excel áp dụng</label>
@@ -10965,6 +10989,14 @@ async function handleCanImport(files, opts = {}) {
     return false;
   }
 
+  const mismatch = explicitTram && parsedFiles.find(f => f.detectedTram && f.detectedTram !== explicitTram);
+  if (mismatch) {
+    modal('Trạm cân của tệp khác trạm đã chọn',
+      '<p>' + esc(mismatch.file) + ' nhận diện trạm <b>' + esc(mismatch.detectedTram) + '</b>. Trạm đã chọn là <b>' +
+      esc(explicitTram) + '</b>. Kiểm tra tệp rồi chọn đúng trạm hoặc dùng Tự nhận diện.</p>');
+    return false;
+  }
+
   const tramGuess = distinctTrams[0] || '';
   for (const pf of parsedFiles) {
     all.push(...pf.rows);
@@ -11026,6 +11058,7 @@ async function handleCanImport(files, opts = {}) {
     const tram = d.querySelector('#w_tram').value.trim().toUpperCase();
     const err = [];
     if (!tram) err.push('Chưa nhập trạm cân.');
+    if ([...distinctDetected].some(code => code !== tram)) err.push('Trạm đã chọn không khớp với trạm nhận diện trong tệp.');
     const map = {};
     d.querySelectorAll('#w_map tbody tr').forEach(tr => {
       const q = c => tr.querySelector(c).value.trim();
@@ -12144,7 +12177,7 @@ function exportExcel(what) {
     ];
     add('DongChay_VatTu', flowAoa, [22, 25, 18, 18, 30]);
 
-    const radar = E.radarDoiSoat3Ben ? E.radarDoiSoat3Ben(S.canXe, RP(), S.dongBoLichSu || [], S.cfg) : null;
+    const radar = radarKhoHienTai();
     const radarAoa = [
       ['RADAR ĐỐI SOÁT 3 CHIỀU: TRẠM CÂN <-> SỔ KHO <-> WEB APP'],
       ['Ngày', 'Trạm cân (Phiếu)', 'Trạm cân (Tấn)', 'Sổ kho (Phiếu)', 'Sổ kho (Tấn)', 'Chênh lệch KL (Tấn)', 'Web App (Trạng thái)', 'Khớp Cân-Kho', 'Đánh giá chung']

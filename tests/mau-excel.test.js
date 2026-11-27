@@ -613,6 +613,9 @@ test('tự nhận diện trạm từ từng tệp và chặn lượt nhập có 
   const ts = await read([file('TS')], { tram: '' });
   assert.equal(ts.tramGuess, 'TS');
   assert.equal(ts.all[0].soPhieu, '001');
+  assert.equal(await read([file('TS')], { tram: 'QC' }), false);
+  assert.match(shown.at(-1).title, /khác trạm đã chọn/);
+  assert.match(shown.at(-1).body, /TS[.]xlsx.*TS.*QC/);
   for (const tram of ['', 'QC']) {
     assert.equal(await read([file('HAKDN'), file('TS')], { tram }), false);
     assert.match(shown.at(-1).title, /nhiều trạm/);

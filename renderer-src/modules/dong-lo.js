@@ -30,12 +30,11 @@ VIEWS['dong-lo'] = {
     const cdtc = E.canDoiTrungChuyen(list, cfg()).filter(r => r.dot === lo.ma && r.st === 'CHUA_TAO');
     const dcs = list.filter(p => E.isActive(p) && p.dot === lo.ma && (cfg().dcCodes || []).includes(p.hinhThuc));
     const others = (S.danhMuc.lo || []).filter(l => l.ma !== lo.ma && l.trangThai !== 'DONG').map(l => l.ma);
-    const healthList = E.danhGiaSucKhoeLo ? E.danhGiaSucKhoeLo(list, S.tieuHao, S.danhMuc.lo || []) : [];
+    const healthList = E.danhGiaSucKhoeLo ? E.danhGiaSucKhoeLo(list, S.tieuHao, S.danhMuc.lo || [], { today: todayISO() }) : [];
     const healthLo = healthList.find(h => h.ma === lo.ma);
     const deXuatBanner = healthLo && healthLo.deXuatDong ? `
       <div class="pad"><div class="msg ok" style="display:flex;align-items:center;justify-content:space-between;gap:12px">
         <div><b>💡 Trợ lý quản trị lô:</b> ${esc(healthLo.lyDoDeXuat)}</div>
-        <button class="btn sm pri" type="button" onclick="document.querySelector('#dl_ngay').value='${healthLo.ngayXuatCuoi || todayISO()}';document.querySelectorAll('.dl_bd').forEach(i=>i.value='0');">Áp dụng số kiểm kê 0 (vét bãi)</button>
       </div></div>
     ` : '';
     return `<div class="panel"><header><h2>Kiểm kê và đóng lô</h2>${sel('dl_lo', los.map(l => l.ma), DL.lo)}<button class="btn sm" id="dl_x" title="Xuất Excel báo cáo đóng lô, đơn vị kg (mẫu báo cáo)">Xuất Excel (kg)</button><span class="hint">Trạng thái: <b>${lo.trangThai === 'KIEM_KE' ? 'Đang chờ duyệt đóng lô' : 'Đang mở'}</b> · mở từ ${dVN(lo.ngayMo)}</span></header>
