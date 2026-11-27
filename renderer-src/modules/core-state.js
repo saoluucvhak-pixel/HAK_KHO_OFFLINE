@@ -136,6 +136,7 @@ const UNDO_KEYS = ['phieu', 'tieuHao', 'kiemKe', 'canXe', 'danhMuc', 'buTruMuon'
 const UNDO_MAX = 30;
 function snapshotUndo() { const o = {}; UNDO_KEYS.forEach(k => (o[k] = S[k] === undefined ? null : S[k]));undo.push(JSON.stringify(o)); if (undo.length > UNDO_MAX) undo.shift(); }
 function doUndo() {
+  if (dangGhiPhieuCan) return;
   const u = undo.pop(); if (!u) return toast('Không còn thao tác để hoàn tác.');
   Object.assign(S, JSON.parse(u)); log('HOAN_TAC', null, 'Hoàn tác thao tác gần nhất'); save(); render(); toast('Đã hoàn tác.');
 }

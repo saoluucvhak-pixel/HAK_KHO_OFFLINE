@@ -157,7 +157,7 @@ async function init() {
     } catch (e) { toast('Không đọc được dữ liệu: ' + e.message); }
     window.native.onMenu(cmd => {
       if ($('#dlg').open && cmd !== 'backup-now') return;
-      if (cmd === 'import-can') $('#fImport').click();
+      if (cmd === 'import-can') openCanImportDialog();
       else if (cmd === 'export') S.phieu.length ? exportExcel('all') : toast('Chưa có số liệu để xuất.');
       else if (cmd === 'backup-now') saveNow().then(() => window.native.backupNow()).then(n => toast('Đã sao lưu: ' + n)).catch(e => toastLong('Sao lưu thất bại: ' + (e.message || e), 'warn'));
       else if (cmd === 'backup-full') backupFull();
@@ -263,7 +263,7 @@ async function init() {
   applyTheme();
   $('#bImport').onclick = () => (typeof openCanImportDialog === 'function' ? openCanImportDialog() : $('#fImport').click());
   $('#uSel').onchange = e => { S.currentUser = e.target.value; log('DOI_NGUOI_DUNG', null, e.target.value); save(); render(); };
-  $('#fImport').onchange = e => { handleCanImport([...e.target.files], { tram: S.lastImportTram || (typeof CF !== 'undefined' ? CF.tram : '') }); e.target.value = ''; };
+  $('#fImport').onchange = e => { handleCanImport([...e.target.files]); e.target.value = ''; };
   $('#fKho').onchange = e => { importMode = 'main'; handleKhoImport(e.target.files[0]); e.target.value = ''; };
   $('#fRestore').onchange = e => { restore(e.target.files[0]); e.target.value = ''; };
   $('#fKiem').onchange = e => { kiemTraFile(e.target.files[0]); e.target.value = ''; };

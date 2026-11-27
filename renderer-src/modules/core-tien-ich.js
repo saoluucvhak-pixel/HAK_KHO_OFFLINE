@@ -10,11 +10,14 @@ function modal(title, body, buttons) {
   (buttons || [{ label: 'Đóng' }]).forEach(b => {
     const el = document.createElement('button'); el.className = 'btn ' + (b.cls || ''); el.textContent = b.label;
     // D-1: chống bấm đúp & khóa gửi đúp dùng chung (v3.2.2). Khóa tất cả nút (disabled + loading text) ngay khi người dùng bấm Lưu/Nhập; trả false hoặc lỗi -> mở lại, hộp thoại giữ nguyên.
+    if (b.id) el.id = b.id;
+    el.disabled = !!b.disabled;
     el.onclick = async () => {
       if (d.dataset.busy || el.dataset.busy) return;
       el.dataset.busy = '1'; d.dataset.busy = '1';
       const nhan = el.textContent; let khoa = false;
-      const allBtns = (ft && ft.children) || [];
+      const allBtns = Array.from(ft.children);
+      const wasDisabled = allBtns.map(btn => btn.disabled);
       try {
         if (b.fn) {
           khoa = true;
@@ -27,13 +30,14 @@ function modal(title, body, buttons) {
       } finally {
         delete d.dataset.busy; delete el.dataset.busy;
         if (khoa) {
-          for (let i = 0; i < allBtns.length; i++) allBtns[i].disabled = false;
+          for (let i = 0; i < allBtns.length; i++) allBtns[i].disabled = wasDisabled[i];
           el.textContent = nhan;
         }
       }
     };
     ft.appendChild(el);
   });
+  d.oncancel = e => { if (d.dataset.busy) e.preventDefault(); };
   d.showModal();
   const first = d.querySelector('input,select,textarea'); if (first) first.focus();
   return d;

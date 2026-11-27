@@ -155,6 +155,10 @@ async function khoiPhucLo(ma) {
   let choDon = ltChoDon(ma);
   const e = (S.luuTru || []).find(x => x.lo === ma);
   if (!choDon && !e) return;
+  const merge = S.luuTruGopChoDon;
+  if (merge && (merge.target === e?.file || merge.names.includes(e?.file))) {
+    return toast('Hãy hoàn tất gộp năm trước khi khôi phục lô.');
+  }
   const state = S;
   const r0 = choDon ? null : await confirmReason('Khôi phục lô ' + ma, `Đưa ${e.nPhieu} phiếu của lô từ tệp ${esc(e.file)} trở lại dữ liệu đang dùng (lô vẫn ở trạng thái đã đóng; muốn sửa thì Mở lại lô sau đó). Lý do:`);
   if (ltDangDoiTep || XEM_LT || S !== state || (!choDon && (!r0 || !(S.luuTru || []).includes(e)))) return;
@@ -215,85 +219,53 @@ async function xemLuuTru(file) {
   } catch (e) { if (XEM_LT) { S = XEM_LT.giu; XEM_LT = null; dataVer++; resolvedCache = null; issuesCache = null; render(); } toast('Không mở được tệp lưu trữ: ' + e.message); }
 }
 function thoatXemLT() { if (!XEM_LT) return; S = XEM_LT.giu; XEM_LT = null; dataVer++; resolvedCache = null; issuesCache = null; location.hash = 'cai-dat?tab=luutru'; render(); }
-async function donTepGopNam() {
-  if (!S.luuTruGopChoDon || ltDangDoiTep) return;
-  ltDangDoiTep = true;
-  try {
-    const { names, target, nam } = S.luuTruGopChoDon;
-    if (window.native && window.native.archiveCleanupMerged) {
-      await window.native.archiveCleanupMerged({ names, target });
-    }
-    delete S.luuTruGopChoDon;
-    dirty = true;
-    await saveNow();
-    render();
-    toast(`Đã hoàn tất dọn tệp nguồn năm ${nam}.`);
-  } catch (e) {
-    toast('Chưa dọn được tệp nguồn: ' + e.message);
-  } finally {
-    ltDangDoiTep = false;
-  }
-}
-
 async function gopNam(nam) {
   if (ltDangDoiTep || XEM_LT) return false;
-  if (S.luuTruGopChoDon && S.luuTruGopChoDon.nam === nam) {
-    return donTepGopNam();
-  }
-  const ds = (S.luuTru || []).filter(e => e.ngayDong.slice(0, 4) === nam && /_lo_/.test(e.file));
-  if (!ds.length) return false;
-  const target = `LuuTru_${ltTat()}_${nam}.sqlite`;
-  const names = [...new Set(ds.map(e => e.file))];
-  if ((S.luuTruChoDon || []).some(e => e.file === target || names.includes(e.file))) {
-    toast('Hãy hoàn tất khôi phục lô trước khi gộp tệp.');
+  const state = S;
+  let op = S.luuTruGopChoDon;
+  if (op && op.nam !== nam) {
+    toast('Hãy hoàn tất gộp năm ' + op.nam + ' trước.');
     return false;
   }
   ltDangDoiTep = true;
   try {
-    // Bước 1: Tạo và kiểm tra tệp năm. Tệp nguồn vẫn ở vị trí cũ!
-    const r = await window.native.archiveMerge({ names, target });
-
-    // Bước 2: Ghi nhận đường dẫn mới vào sổ kho (SQLite)
-    const backupFiles = ds.map(e => ({ e, oldFile: e.file, loObj: loOf(e.lo), oldLoFile: loOf(e.lo)?.luuTru?.file }));
-    ds.forEach(e => { e.file = target; const lo = loOf(e.lo); if (lo && lo.luuTru) lo.luuTru.file = target; });
-    S.luuTruGopChoDon = { target, names, nam, at: nowStr() };
-    log('GOP_LUU_TRU', null, `Gộp ${ds.length} lô năm ${nam} → ${target} (${r.check?.phieu || r.check || 0} phiếu)`);
-    dirty = true;
-    try {
-      await saveNow();
-    } catch (saveErr) {
-      // Ghi SQLite lỗi: Rollback bộ nhớ về nguyên trạng!
-      backupFiles.forEach(({ e, oldFile, loObj, oldLoFile }) => {
-        e.file = oldFile;
-        if (loObj && loObj.luuTru) loObj.luuTru.file = oldLoFile;
-      });
-      delete S.luuTruGopChoDon;
-      throw new Error('Ghi sổ kho thất bại: ' + saveErr.message + '. Tệp nguồn được giữ nguyên.');
-    }
-
-    // Bước 3: Dọn tệp nguồn sau khi SQLite đã xác nhận lưu
-    try {
-      if (window.native && window.native.archiveCleanupMerged) {
-        await window.native.archiveCleanupMerged({ names, target });
+    if (!op) {
+      const ds = (S.luuTru || []).filter(e => e.ngayDong.slice(0, 4) === nam && /_lo_/.test(e.file));
+      if (!ds.length) return false;
+      const target = 'LuuTru_' + ltTat() + '_' + nam + '.sqlite';
+      const names = [...new Set(ds.map(e => e.file))];
+      if ((S.luuTruChoDon || []).some(e => e.file === target || names.includes(e.file))) {
+        throw new Error('Hãy hoàn tất khôi phục lô trước khi gộp tệp.');
       }
-      delete S.luuTruGopChoDon;
+      const r = await window.native.archiveMerge({ names, target });
+      if (S !== state || XEM_LT) return false;
+      op = { nam, names, target, at: nowStr() };
+      ds.forEach(e => { e.file = target; const lo = loOf(e.lo); if (lo && lo.luuTru) lo.luuTru.file = target; });
+      S.luuTruGopChoDon = op;
+      log('GOP_LUU_TRU', null, 'Gộp ' + ds.length + ' lô năm ' + nam + ' → ' + target + ' (' + r.check.phieu + ' phiếu)');
       dirty = true;
-      await saveNow();
-    } catch (cleanErr) {
-      render();
-      toast('Đã ghi sổ kho gộp năm nhưng chưa dọn xong tệp nguồn: ' + cleanErr.message + '. Có thể bấm "Dọn tệp nguồn" để thử lại.');
-      return true;
     }
-
+    const saved = await saveNow();
+    if (!saved.ok) throw new Error('Chưa ghi đường dẫn mới vào sổ: ' + saved.error);
+    if (S !== state || XEM_LT) return false;
+    await window.native.archiveCleanupMerged({ names: op.names, target: op.target });
+    if (S !== state || XEM_LT) return false;
+    delete S.luuTruGopChoDon;
+    dirty = true;
+    const done = await saveNow();
+    if (!done.ok) {
+      state.luuTruGopChoDon = op;
+      if (S === state) dirty = true;
+      throw new Error('Chưa lưu trạng thái hoàn tất: ' + done.error);
+    }
     render();
-    toast(`Đã gộp ${ds.length} lô vào ${target}.`);
+    toast('Đã hoàn tất gộp tệp lưu trữ năm ' + nam + '.');
     return true;
-  } catch (e) {
-    toast('Không gộp được: ' + e.message);
+  } catch (error) {
+    if (op && S === state && !XEM_LT) render();
+    toast('Chưa hoàn tất gộp năm: ' + error.message);
     return false;
-  } finally {
-    ltDangDoiTep = false;
-  }
+  } finally { ltDangDoiTep = false; }
 }
 // Lô lưu trữ từ bản cũ chưa có số theo kho: đọc lại tệp lưu trữ, tính lại tổng theo tháng và chỉ ghi khi khớp số đã lưu
 const ltThieuKho = () => (XEM_LT ? [] : S.luuTru || []).filter(e => Object.values(e.thang || {}).some(o => !o.k || Object.values(o.k).some(z => z.hhc === undefined)));
@@ -343,7 +315,7 @@ function ltPanel() {
 function ltBind() {
   { const b = $('#lt_thoat2'); if (b) b.onclick = thoatXemLT; }
   { const b = $('#lt_dir'); if (b) b.onclick = () => window.native.archiveOpenDir(); }
-  { const b = $('#lt_don_gop'); if (b) b.onclick = donTepGopNam; }
+  { const b = $('#lt_don_gop'); if (b) b.onclick = () => gopNam(S.luuTruGopChoDon.nam); }
   document.querySelectorAll('[data-ltxem]').forEach(b => b.onclick = () => xemLuuTru(b.dataset.ltxem));
   document.querySelectorAll('[data-ltkp]').forEach(b => b.onclick = () => khoiPhucLo(b.dataset.ltkp));
   document.querySelectorAll('[data-ltnam]').forEach(b => b.onclick = () => luuTruNam(b.dataset.ltnam));
