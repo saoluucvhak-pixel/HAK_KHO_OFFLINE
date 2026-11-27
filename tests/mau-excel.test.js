@@ -508,7 +508,7 @@ test('10. Báo cáo bảng tổng hợp cân hàng chi tiết theo phiếu cân 
   ];
 
   // Trích xuất hàm bccAggregateData từ app
-  const aggFrom = src.indexOf('function bccAggregateData(');
+  const aggFrom = src.indexOf('const bccNgayCan');
   const aggTo = src.indexOf('async function bccExportExcel(', aggFrom);
   const aggCode = src.slice(aggFrom, aggTo);
   const canDest = () => '';
@@ -592,4 +592,70 @@ test('chọn Tự nhận diện bỏ qua mẫu Excel mặc định của ngườ
   await handleCanImport([file]);
   await handleCanImport([file], { templateId: 'custom' });
   assert.deepEqual(calls, ['auto', 'custom', 'custom']);
+});
+
+test('tự nhận diện trạm từ từng tệp và chặn lượt nhập có nhiều trạm', async () => {
+  const src = fs.readFileSync(path.join(__dirname, '../renderer-src/modules/phieu-can-nhap.js'), 'utf8');
+  const beforePreview = src.slice(src.indexOf('async function handleCanImport('), src.indexOf('const L = lists(), khos'));
+  const shown = [];
+  const build = new Function('S', 'E', 'XLSX', 'esc', 'modal', 'tramOptions',
+    beforePreview + 'return { tramGuess, parsedFiles, all }; } return handleCanImport;');
+  const read = build({ lastImportTram: 'QC' }, E, XLSX, String, (title, body, buttons) => {
+    shown.push({ title, body });
+    if (title.startsWith('Xác nhận trạm')) buttons[0].fn();
+    return { style: {} };
+  }, () => '');
+  const file = name => ({
+    name: name + '.xlsx',
+    arrayBuffer: async () => XLSX.write(createWb([['Số phiếu', 'Ngày cân 1', 'KL hàng (kg)'], ['001', '03/11/2026', 1000]]),
+      { bookType: 'xlsx', type: 'array' }),
+  });
+  const ts = await read([file('TS')], { tram: '' });
+  assert.equal(ts.tramGuess, 'TS');
+  assert.equal(ts.all[0].soPhieu, '001');
+  for (const tram of ['', 'QC']) {
+    assert.equal(await read([file('HAKDN'), file('TS')], { tram }), false);
+    assert.match(shown.at(-1).title, /nhiều trạm/);
+    assert.match(shown.at(-1).body, /HAKDN[.]xlsx.*HAKDN/);
+    assert.match(shown.at(-1).body, /TS[.]xlsx.*TS/);
+  }
+  await read([file('ChungTu')], { tram: '' });
+  assert.ok(shown.some(m => m.title.includes('Xác nhận trạm cân') && m.title.includes('ChungTu.xlsx')));
+
+});
+
+test('báo cáo cân hàng và Excel lọc đúng mã kho, gom theo ngày cân', async () => {
+  const src = fs.readFileSync(path.join(__dirname, '../renderer-src/modules/view-bc-can-hang.js'), 'utf8');
+  const phieu = new Map([
+    ['p1', { kho: 'KHO-A' }],
+    ['p2', { kho: 'KHO-A2' }],
+    ['p3', { kho: 'KHO-A', deleted: true }],
+  ]);
+  const S = { canXe: [
+    { id: 'x', phieuIds: ['p1'], kl: 1000, ngay: '2026-11-02', ngay1: '2026-11-01' },
+    { id: 'y', phieuIds: ['p2'], khoHang: 'KHO-A', kl: 2000, ngay: '2026-11-01', ngay1: '2026-11-01' },
+    { id: 'z', phieuIds: ['p3'], kl: 3000, ngay: '2026-11-01' },
+    { id: 'w', phieuIds: ['p1'], kl: 4000, ngay: '2026-11-01', ngay2: '2026-11-02' },
+  ] };
+  const ExcelJS = require('exceljs');
+  let exported;
+  const report = new Function('S', 'phieuMap', 'ExcelJS', 'company', 'dVN', 'todayISO', 'canDest', 'document', 'URL', 'toast',
+    src.slice(src.indexOf('const BCC'), src.indexOf("VIEWS['bc-can-hang']")) +
+    'return { BCC, filter: bccGetFilteredRows, aggregate: bccAggregateData, exportExcel: bccExportExcel };')(
+    S, () => phieu, ExcelJS, () => ({ ten: 'HAK', diaChi: '', mst: '' }), String, () => '2026-11-01', () => '',
+    { createElement: () => ({ click() {} }), body: { appendChild() {}, removeChild() {} } },
+    { createObjectURL: blob => { exported = blob; return ''; }, revokeObjectURL() {} }, () => {});
+  Object.assign(report.BCC, { khoHang: 'KHO-A', from: '2026-11-01', to: '2026-11-01' });
+  const selected = report.filter();
+  assert.deepEqual(selected.map(t => t.id), ['x']);
+  assert.deepEqual(report.aggregate(selected, 'ngay').list.map(g => [g.key, g.kg]), [['2026-11-01', 1000]]);
+  assert.deepEqual(report.aggregate(selected, 'khoHang').list.map(g => [g.key, g.kg]), [['KHO-A', 1000]]);
+  await report.exportExcel();
+  const wb = new ExcelJS.Workbook();
+  await wb.xlsx.load(Buffer.from(await exported.arrayBuffer()));
+  assert.match(wb.getWorksheet('Tong_Hop').getCell('A4').value, /ngày cân lần 1/);
+  assert.equal(wb.getWorksheet('Tong_Hop').getCell('B7').value, '2026-11-01');
+  assert.equal(wb.getWorksheet('Tong_Hop').getCell('E7').value, 1000);
+  assert.equal(wb.getWorksheet('Chi_Tiet_Phieu_Can').getCell('K7').value, 1000);
+
 });

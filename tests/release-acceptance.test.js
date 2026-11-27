@@ -348,6 +348,108 @@ test('tự nhận diện trạm cân độc lập theo từng tệp, chặn tệ
   assert.equal(E.guessTram(unknownFile), '', 'Tệp không chứa tên trạm phải trả về rỗng để hỏi người dùng');
 });
 
+test('thay đúng phiếu cân trùng và giữ sổ nguyên vẹn khi không thể thay', async () => {
+  const open = new Function('initial', 'E', 'oldId', 'incoming', 'failSave',
+    'let S = initial, dangGhiPhieuCan = false, logSeq = 0, dirty = false, dataVer = 0, resolvedCache, issuesCache; ' +
+    'const tram = "HAK", soK = String, XEM_LT = null, all = [incoming], nKhoa = 0, d = null, oldsBySo = new Map(), ' +
+    'map = { NK: { loai: "TT", hinhThuc: "NTP", kho: "HAK", dot: "MO" } }, basis = "1", fxDate = "", ' +
+    'appliedTemplate = { id: "auto", name: "Tự nhận diện" }, files = [{ name: "can.xlsx" }], location = {}, ' +
+    'cfg = () => ({ xuatVuot: "KHONG" }), render = () => {}, toast = () => {}, bump = () => {}, ' +
+    'uid = () => "IMP1", nowStr = () => "", loDong = lo => lo === "DONG", daKhoa = day => !!day && day <= "2026-10-31", ' +
+    'mapKey = (group, station) => JSON.stringify([station, group]), snapshotUndo = () => {}, save = () => { dirty = true; }, ' +
+    'saveNow = async () => dirty && failSave ? { ok: false, error: "Lỗi ghi thử nghiệm" } : { ok: true }, ' +
+    'log = (action, id, detail) => S.log.unshift({ action, id, detail, _n: ++logSeq }); ' +
+    section('function phieuKhoCuaPhieuCan(', 'function xoaPhieuCan(') +
+    section('function canPlan(', 'function xoaTheoLanNhap(') +
+    section('const doImport = async dec =>', 'if (!dups.length)') +
+    'return { run: () => doImport({ mode: "replace", keys: new Set(["001"]), replaceTargetMap: new Map([[incoming.soPhieu, oldId]]) }), state: () => S };');
+  const make = () => ({
+    canXe: [
+      { id: 'old1', soPhieu: '001', tram: 'HAK', ngay: '2026-11-01', kl: 1000, phieuIds: ['p1'] },
+      { id: 'old2', soPhieu: '001', tram: 'HAK', ngay: '2026-11-02', kl: 2000, phieuIds: ['p2'], trungVoi: 'old1' },
+    ],
+    phieu: [
+      { id: 'p1', ngay: '2026-11-01', dot: 'MO', canIds: ['old1'], mt: 1 },
+      { id: 'p2', ngay: '2026-11-02', dot: 'MO', canIds: ['old2'], mt: 2 },
+    ],
+    canMap: {}, danhMuc: { kho: [] }, log: [], tieuHao: [],
+  });
+  const incoming = { soPhieu: '001', ngay1: '2026-11-03', kl: 3000, nhom: 'NK' };
+  const ok = open(make(), E, 'old2', incoming, false);
+  await ok.run();
+  assert.deepEqual(ok.state().canXe.map(t => [t.soPhieu, t.kl]), [['001', 1000], ['001', 3000]]);
+  assert.equal(ok.state().phieu.find(p => p.id === 'p2').deleted, true);
+  assert.equal(ok.state().phieu.filter(p => !p.deleted).reduce((n, p) => n + p.mt, 0), 4);
+  assert.equal(ok.state().log.filter(l => l.action === 'THAY_PHIEU_CAN').length, 1);
+  for (const blocked of ['save', 'duplicate', 'date', 'linked-date', 'closed-lot']) {
+    const initial = make();
+    if (blocked === 'date') initial.canXe[1].ngay = '2026-10-31';
+    if (blocked === 'linked-date') initial.phieu[1].ngay = '2026-10-31';
+    if (blocked === 'closed-lot') initial.phieu[1].dot = 'DONG';
+    const row = blocked === 'duplicate' ? { ...incoming, kl: 1000 } : incoming;
+    const flow = open(initial, E, 'old2', row, blocked === 'save');
+    assert.equal(await flow.run(), false, blocked);
+    assert.deepEqual(flow.state(), initial, blocked);
+    assert.equal(flow.state().phieu.find(p => p.id === 'p2').deleted, undefined, blocked);
+    assert.equal(flow.state().log.length, 0, blocked);
+  }
+});
+
+test('gộp năm giữ tệp nguồn đến khi ghi sổ và tiếp tục được sau gián đoạn', async t => {
+  const fs = require('node:fs'), os = require('node:os');
+  const { Store, Archive } = require('../src/db');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hak-merge-year-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const archiveDir = path.join(dir, 'LuuTru'), target = 'LuuTru_T_2026.sqlite';
+  const refs = ['A', 'B'].map(lo => ({ lo, ngayDong: '2026-11-01', file: 'LuuTru_T_lo_' + lo + '.sqlite' }));
+  let store = new Store(dir);
+  await store.open();
+  for (const e of refs) await Archive.write(archiveDir, e.file, { phieu: [{ id: e.lo, dot: e.lo, mt: 10 }] });
+  store.save({ phieu: [], luuTru: refs }, { noBackup: true });
+  assert.throws(() => store.finishArchiveMerge(target, refs.map(e => e.file)), /chưa ghi nhận/);
+  const build = new Function('S', 'window', 'saveNow', 'toast',
+    'let dirty, ltDangDoiTep = false; const XEM_LT = null, ltTat = () => "T", loOf = () => null, nowStr = () => "", ' +
+    'log = (action, id, detail) => S.log.unshift({ action, id, detail }), render = () => {}; ' +
+    section('async function gopNam(', '// Lô lưu trữ từ bản cũ') + 'return gopNam;');
+  let failSave = true, failCleanup = false;
+  const messages = [];
+  const open = S => build(S, { native: {
+    archiveMerge: ({ names, target }) => Archive.merge(archiveDir, names, target, { keepSource: true }),
+    archiveCleanupMerged: async ({ target: name, names }) => {
+      if (failCleanup) {
+        Archive.cleanupMerged(archiveDir, [refs[0].file]);
+        throw new Error('Gián đoạn sau khi chuyển tệp đầu');
+      }
+      return store.finishArchiveMerge(name, names);
+    },
+  } }, async () => {
+    if (failSave) store.flush = () => { throw new Error('Lỗi ghi thử nghiệm'); };
+    try { store.save(S, { noBackup: true, replaceLog: true }); return { ok: true }; }
+    catch (e) { return { ok: false, error: e.message }; }
+    finally { delete store.flush; }
+  }, msg => messages.push(msg));
+  const sourceExists = e => fs.existsSync(path.join(archiveDir, e.file));
+  assert.equal(await open(store.load())('2026'), false);
+  assert.match(messages.at(-1), /Chưa ghi đường dẫn/);
+  assert.ok(refs.every(sourceExists));
+  store = new Store(dir); await store.open();
+  assert.deepEqual(store.load().luuTru.map(e => e.file), refs.map(e => e.file));
+  failSave = false; failCleanup = true;
+  assert.equal(await open(store.load())('2026'), false);
+  assert.match(messages.at(-1), /Gián đoạn/);
+  assert.equal(sourceExists(refs[0]), false);
+  assert.equal(sourceExists(refs[1]), true);
+  store = new Store(dir); await store.open();
+  assert.equal(store.load().luuTruGopChoDon.target, target);
+  failCleanup = false;
+  assert.equal(await open(store.load())('2026'), true);
+  assert.deepEqual(store.load().luuTru.map(e => e.file), [target, target]);
+  assert.equal(store.load().luuTruGopChoDon, null);
+  assert.deepEqual((await Archive.read(archiveDir, target)).phieu.map(p => [p.id, p.mt]), [['A', 10], ['B', 10]]);
+  assert.equal(store.load().log.filter(l => l.action === 'GOP_LUU_TRU').length, 1);
+  assert.ok(refs.every(e => !sourceExists(e)));
+});
+
 test('sao lưu trước nâng cấp giữ nguyên dữ liệu và chỉ tạo một bản cho mỗi phiên bản', async () => {
   const fs = require('node:fs'), os = require('node:os');
   const { Store } = require('../src/db');

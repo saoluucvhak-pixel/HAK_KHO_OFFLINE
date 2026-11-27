@@ -282,7 +282,13 @@ class Store {
     if (!pending || pending.target !== target) {
       throw new Error('Sổ kho chưa ghi nhận trạng thái gộp năm đã lưu.');
     }
-    return Archive.cleanupMerged(path.join(this.dir, 'LuuTru'), names && names.length ? names : (pending.names || []));
+    const expected = pending.names || [];
+    if (names && (names.length !== expected.length || names.some(name => !expected.includes(name)))) {
+      throw new Error('Danh sách tệp nguồn không khớp sổ kho.');
+    }
+    const dir = path.join(this.dir, 'LuuTru');
+    if (!fs.existsSync(path.join(dir, safeArchive(target)))) throw new Error('Không tìm thấy tệp năm đã ghi sổ.');
+    return Archive.cleanupMerged(dir, expected);
   }
   restoreBundle(bundle, label) {
     const backup = this.safetyBackup('khoi-phuc-zip');
@@ -467,12 +473,35 @@ const Archive = {
   // Gộp nhiều tệp (theo lô) thành một tệp (theo năm); tệp nguồn giữ nguyên khi opt.keepSource = true cho tới khi SQLite xác nhận đã lưu
   async merge(dir, names, target, opt = {}) {
     target = safeArchive(target); names = names.map(safeArchive).filter(n => n !== target);
-    const parts = [];
     const targetFile = path.join(dir, target);
-    if (fs.existsSync(targetFile)) parts.push(await Archive.read(dir, target));
-    for (const n of names) {
-      const p = path.join(dir, n);
-      if (fs.existsSync(p)) parts.push(await Archive.read(dir, n));
+    const existing = fs.existsSync(targetFile) ? await Archive.read(dir, target) : null;
+    const parts = existing ? [existing] : [];
+    const keys = { phieu: row => row.id, canXe: row => row.id, snapshots: row => row.id,
+      kiemKe: row => row.id, tieuHao: row => row.thang + '|' + row.dot, luuTruInfo: row => row.lo };
+    const indices = opt.keepSource && existing ? Object.entries(keys).map(([key, getId]) => [
+      key, getId, new Map((existing[key] || []).map(row => [getId(row), JSON.stringify(row)])),
+    ]) : [];
+    const seenRows = new Set();
+    for (const name of names) {
+      const part = await Archive.read(dir, name);
+      for (const [key, getId] of Object.entries({ phieu: keys.phieu, canXe: keys.canXe })) {
+        for (const row of part[key] || []) {
+          const id = key + '|' + getId(row);
+          if (seenRows.has(id)) throw new Error('Các tệp nguồn có phiếu trùng mã – không gộp.');
+          seenRows.add(id);
+        }
+      }
+      const alreadyMerged = indices.length && part.phieu.length && indices.every(([key, getId, index]) =>
+        (part[key] || []).every(row => index.get(getId(row)) === JSON.stringify(row)));
+      if (alreadyMerged) continue;
+      if (indices.some(([key, getId, index]) => (key === 'phieu' || key === 'canXe') &&
+          (part[key] || []).some(row => index.has(getId(row))))) {
+        throw new Error('Dữ liệu tệp năm trùng mã nhưng không khớp với tệp nguồn.');
+      }
+      parts.push(part);
+    }
+    if (opt.keepSource && existing && parts.length === 1) {
+      return { file: target, size: fs.statSync(targetFile).size, check: tongTep(existing) };
     }
     if (!parts.length) throw new Error('Không tìm thấy tệp nguồn để gộp.');
     const st = Object.assign({}, parts[parts.length - 1]);
@@ -480,15 +509,6 @@ const Archive = {
     st.phieu = uniq('phieu', o => o.id); st.canXe = uniq('canXe', o => o.id); st.snapshots = uniq('snapshots', o => o.id); st.kiemKe = uniq('kiemKe', o => o.id);
     st.tieuHao = uniq('tieuHao', o => o.thang + '|' + o.dot); st.log = [].concat(...parts.map(p => p.log || []));
     st.luuTruInfo = uniq('luuTruInfo', o => o.lo);
-    const phieuIdsByFile = parts.map(p => new Set((p.phieu || []).map(o => o.id)));
-    for (let i = 0; i < parts.length; i++) {
-      for (let j = i + 1; j < parts.length; j++) {
-        if (i === 0 && fs.existsSync(targetFile)) continue;
-        for (const id of phieuIdsByFile[i]) {
-          if (phieuIdsByFile[j].has(id)) throw new Error('Các tệp có phiếu trùng mã – không gộp.');
-        }
-      }
-    }
     const r = await Archive.write(dir, target, st, true);
     if (!opt.keepSource) {
       Archive.cleanupMerged(dir, names);

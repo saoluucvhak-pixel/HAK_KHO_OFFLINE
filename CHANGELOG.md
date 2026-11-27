@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## 3.2.6
+- Báo cáo cân hàng lọc đúng mã kho, dùng ngày cân lần 1 để lọc và gom nhóm trên màn hình lẫn Excel.
+- Giữ nguyên phiếu cũ và nhật ký khi ghi lượt nhập phiếu cân thất bại.
+- Giữ tệp nguồn đến khi SQLite xác nhận đã lưu đường dẫn mới. Có thể hoàn tất gộp năm sau khi mở lại.
+- Hiển thị mã nguồn Web App trong Cài đặt, thêm kiểm tra lệch bì và thông tin liên kết trung chuyển.
+
 ## 3.2.4
 - Khôi phục ZIP báo hoàn tất sau khi ghi SQLite và các tệp phụ. Nếu ghi lỗi, hoàn tác các tệp vừa thêm.
 - Kiểm tra SHA-256 khi sao lưu chứng thư PDF, kể cả khi tệp thay đổi nhưng giữ nguyên kích thước.

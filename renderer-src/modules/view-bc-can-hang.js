@@ -19,7 +19,7 @@ const BCC = {
 };
 
 const BCC_GROUP_LABELS = {
-  ngay: 'Theo Ngày cân',
+  ngay: 'Theo ngày cân lần 1',
   khachHang: 'Theo Khách hàng / Đối tác',
   loaiHang: 'Theo Loại hàng hóa',
   tram: 'Theo Trạm cân',
@@ -28,6 +28,14 @@ const BCC_GROUP_LABELS = {
   khoHang: 'Theo Kho nhận / Ghi vào kho'
 };
 
+const bccNgayCan = t => t.ngay1 || t.ngay2 || t.ngay || '';
+function bccKho(t) {
+  const phieu = phieuMap();
+  const ids = t.phieuIds || [];
+  if (!ids.length) return t.khoHang ? [t.khoHang] : [];
+  return [...new Set(ids.map(id => phieu.get(id))
+    .filter(p => p && !p.deleted && !p.daHuy && p.kho).map(p => p.kho))].sort();
+}
 function bccGetFilteredRows() {
   let rows = (S.canXe || []).slice();
 
@@ -40,8 +48,8 @@ function bccGetFilteredRows() {
   }
 
   // 2. Lọc khoảng ngày
-  if (BCC.from) rows = rows.filter(t => (t.ngay || t.ngay1 || t.ngay2 || '') >= BCC.from);
-  if (BCC.to) rows = rows.filter(t => (t.ngay || t.ngay1 || t.ngay2 || '') <= BCC.to);
+  if (BCC.from) rows = rows.filter(t => bccNgayCan(t) >= BCC.from);
+  if (BCC.to) rows = rows.filter(t => bccNgayCan(t) <= BCC.to);
 
   // 3. Trạm cân
   if (BCC.tram) rows = rows.filter(t => t.tram === BCC.tram);
@@ -60,7 +68,7 @@ function bccGetFilteredRows() {
     if (BCC.khoHang === '__BO_QUA__') {
       rows = rows.filter(t => t.boQua);
     } else {
-      rows = rows.filter(t => !t.boQua && (t.khoHang === BCC.khoHang || canDest(t).includes(BCC.khoHang)));
+      rows = rows.filter(t => !t.boQua && bccKho(t).includes(BCC.khoHang));
     }
   }
 
@@ -85,9 +93,9 @@ function bccAggregateData(rows, groupField) {
   for (const t of rows) {
     let key = '';
     if (groupField === 'ngay') {
-      key = t.ngay || t.ngay1 || t.ngay2 || '(Chưa có ngày)';
+      key = bccNgayCan(t) || '(Chưa có ngày)';
     } else if (groupField === 'khoHang') {
-      key = t.boQua ? 'Bỏ qua (Không ghi kho)' : (canDest(t) || t.khoHang || '(Chưa ghi kho)');
+      key = t.boQua ? 'Bỏ qua (Không ghi kho)' : (bccKho(t).join(' + ') || '(Chưa ghi kho)');
     } else if (groupField === 'kieuCan') {
       key = t.kieuCan || t.nhom || '(Chưa phân loại)';
     } else {
@@ -174,7 +182,7 @@ async function bccExportExcel() {
   ws1.addRow([cty.ten.toUpperCase()]);
   ws1.addRow([cty.diaChi + ' · MST: ' + cty.mst]);
   ws1.addRow([`BẢNG TỔNG HỢP CÂN HÀNG (${BCC_GROUP_LABELS[BCC.groupBy] || 'TỔNG HỢP'}). Đơn vị tính: kg & tấn`]);
-  const timeDesc = (BCC.from && BCC.to) ? `Từ ngày ${dVN(BCC.from)} đến ngày ${dVN(BCC.to)}` : (BCC.from ? `Từ ngày ${dVN(BCC.from)}` : (BCC.to ? `Đến ngày ${dVN(BCC.to)}` : 'Toàn bộ thời gian'));
+  const timeDesc = ((BCC.from && BCC.to) ? `Từ ngày ${dVN(BCC.from)} đến ngày ${dVN(BCC.to)}` : (BCC.from ? `Từ ngày ${dVN(BCC.from)}` : (BCC.to ? `Đến ngày ${dVN(BCC.to)}` : 'Toàn bộ thời gian'))) + ' · Lọc theo ngày cân lần 1 (thiếu thì dùng ngày cân lần 2, rồi ngày ghi sổ)';
   ws1.addRow([timeDesc + ` · Tổng cộng: ${agg.grandXe.toLocaleString('vi-VN')} lượt cân · ${agg.grandTan.toLocaleString('vi-VN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} tấn`]);
   ws1.addRow([]);
 
@@ -401,7 +409,7 @@ VIEWS['bc-can-hang'] = {
       <div style="display:flex;align-items:center;gap:6px">
         <span class="muted" style="font-size:13px;font-weight:600">Gom nhóm theo:</span>
         <select id="bcc_group_by" style="padding:5px 10px;border-radius:6px;border:1px solid var(--border,#cbd5e1);font-weight:600">
-          <option value="ngay" ${BCC.groupBy === 'ngay' ? 'selected' : ''}>Theo Ngày cân</option>
+          <option value="ngay" ${BCC.groupBy === 'ngay' ? 'selected' : ''}>Theo ngày cân lần 1</option>
           <option value="khachHang" ${BCC.groupBy === 'khachHang' ? 'selected' : ''}>Theo Khách hàng / Đối tác</option>
           <option value="loaiHang" ${BCC.groupBy === 'loaiHang' ? 'selected' : ''}>Theo Loại hàng</option>
           <option value="tram" ${BCC.groupBy === 'tram' ? 'selected' : ''}>Theo Trạm cân</option>
@@ -582,7 +590,7 @@ VIEWS['bc-can-hang'] = {
         </select>
 
         <label style="display:flex;align-items:center;gap:4px;font-size:12.5px">
-          Từ <input type="date" id="bcc_from" value="${BCC.from}" style="padding:4px 8px;border-radius:4px;border:1px solid var(--border,#cbd5e1)">
+          Từ ngày cân <input type="date" id="bcc_from" value="${BCC.from}" style="padding:4px 8px;border-radius:4px;border:1px solid var(--border,#cbd5e1)">
         </label>
         <label style="display:flex;align-items:center;gap:4px;font-size:12.5px">
           đến <input type="date" id="bcc_to" value="${BCC.to}" style="padding:4px 8px;border-radius:4px;border:1px solid var(--border,#cbd5e1)">

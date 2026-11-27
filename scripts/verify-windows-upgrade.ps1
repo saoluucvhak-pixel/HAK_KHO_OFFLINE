@@ -47,7 +47,7 @@ function Open-App($exe, $version) {
   }
 }
 
-$previous = '3.2.3'
+$previous = '3.2.5'
 $version = node -p "require('./package.json').version"
 $old = Download-Setup $previous
 $new = (Resolve-Path "dist/KhoDamKeoHAK-Setup-$version.exe").Path

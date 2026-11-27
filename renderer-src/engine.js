@@ -1773,7 +1773,7 @@
     const replaceTargetIds = opts.replaceTargetIds ? new Set(opts.replaceTargetIds) : new Set();
     const replaceSo = opts.replaceSo ? new Set([...opts.replaceSo].map(soK)) : new Set();
     const touched = new Set();
-    const replacedSlips = [];
+    const replacedSlips = [], acceptedReplacementNos = new Set();
     if (replaceTargetIds.size) {
       const toRemove = st.canXe.filter(t => replaceTargetIds.has(t.id));
       for (const old of toRemove) {
@@ -1788,19 +1788,33 @@
       st.canXe = st.canXe.filter(t => !replaceTargetIds.has(t.id));
     }
     const have = new Map(st.canXe.map(t => [`${t.tram}|${soK(t.soPhieu)}`, t]));
-    const res = { added: 0, dup: [], changed: [], ignored: 0, phieuNew: [], phieuUpd: new Set(), replaced: replacedSlips.length, replacedSlips };
+    const res = { added: 0, dup: [], changed: [], ignored: 0, phieuNew: [], phieuUpd: new Set(), replaced: replacedSlips.length, replacedSlips, acceptedReplacementNos };
     const chiMucGoc = chiMucSoGoc(st.canXe);
     const mk = p => `${p}-${Date.now().toString(36)}-${(canSeq++).toString(36)}_${Math.random().toString(36).slice(2, 5)}`; // bộ đếm dùng chung mọi lần nhập: hai lần nhập trong cùng một mili giây không sinh trùng mã
     for (const r of rows) {
       const key = `${tram}|${soK(r.soPhieu)}`, ex = have.get(key);
-      const isReplace = replaceSo.has(soK(r.soPhieu));
-      const daCo = (!isReplace && chiMucGoc.size) ? daNhapDuoiSoKhac(chiMucGoc, tram, r) : null; // đã nhập trước đó nhưng đã đổi số phiếu
+      const so = soK(r.soPhieu);
+      const isReplace = replaceSo.has(so) && !acceptedReplacementNos.has(so);
+      const same = isReplace && ex && st.canXe.find(t => t.tram === tram && soK(t.soPhieu) === so && cungLuotCan(t, r));
+      if (same) { res.dup.push({ old: same, now: r }); continue; }
+      const daCo = chiMucGoc.size ? daNhapDuoiSoKhac(chiMucGoc, tram, r) : null; // đã nhập trước đó nhưng đã đổi số phiếu
       if (daCo) { res.dup.push({ old: daCo, now: r }); continue; }
       const force = ex && opts.forceAdd && opts.forceAdd.has(soK(r.soPhieu));
       if (ex && !force && !isReplace) { (cungLuotCan(ex, r) ? res.dup : res.changed).push({ old: ex, now: r }); continue; }
       const ngay = opts.dateFixed || (basis === '2' ? (r.ngay2 || r.ngay1) : (r.ngay1 || r.ngay2)); // ngày ghi sổ: cân 1 / cân 2 / ngày tự chọn
       const t = Object.assign({}, r, { id: mk('CAN'), tram, ngay, phieuIds: [], importedAt: opts.at || '', importId: opts.importId || undefined, templateId: opts.templateId || undefined, templateName: opts.templateName || undefined });
       if (force) { t.trungVoi = ex.id; res.forced = (res.forced || 0) + 1; }
+      if (isReplace) {
+        if (ex) t.trungVoi = ex.id;
+        const old = replacedSlips.find(x => soK(x.soPhieu) === so);
+        for (const sibling of st.canXe) {
+          if (old && sibling.trungVoi === old.id) {
+            if (sibling.id === t.trungVoi) delete sibling.trungVoi;
+            else sibling.trungVoi = t.id;
+          }
+        }
+        acceptedReplacementNos.add(so);
+      }
       delete t.nhom; t.nhom = r.nhom;
       st.canXe.push(t); have.set(key, t); res.added++;
       const m = map[r.nhom];

@@ -581,6 +581,7 @@ function openCanImportDialog(preselectedTram = '') {
 if (typeof window !== 'undefined') window.openCanImportDialog = openCanImportDialog;
 
 // ================= NHẬP PHIẾU CÂN =================
+let dangGhiPhieuCan = false;
 async function handleCanImport(files, opts = {}) {
   if (!files || !files.length) return;
   const all = [], skipped = [], info = [];
@@ -664,7 +665,8 @@ async function handleCanImport(files, opts = {}) {
         continue;
       }
 
-      let fTram = explicitTram || r.tramGuess || E.guessTram(f.name);
+      const detectedTram = r.tramGuess || E.guessTram(f.name);
+      let fTram = explicitTram || detectedTram;
       if (!fTram) {
         // Tự nhận diện không ra trạm: yêu cầu người dùng xác nhận trạm cân cho file này
         fTram = await new Promise(resolve => {
@@ -691,14 +693,15 @@ async function handleCanImport(files, opts = {}) {
       }
 
       (r.rows || []).forEach(row => { row.tram = fTram; });
-      parsedFiles.push({ file: f.name, tram: fTram, rows: r.rows, skipped: r.skipped, tplName: appliedTemplate.name });
+      parsedFiles.push({ file: f.name, tram: fTram, detectedTram, rows: r.rows, skipped: r.skipped, tplName: appliedTemplate.name });
     } catch (e) { info.push(`<div class="msg err">${esc(f.name)}: ${esc(e.message)}</div>`); }
   }
 
   // Nếu có nhiều file thuộc nhiều trạm khác nhau: chặn xác nhận và yêu cầu tách lượt nhập
   const distinctTrams = [...new Set(parsedFiles.map(pf => pf.tram))];
-  if (distinctTrams.length > 1) {
-    const listHtml = parsedFiles.map(pf => `<li><b>${esc(pf.file)}</b>: Trạm <b>${esc(pf.tram)}</b> (${pf.rows.length} phiếu)</li>`).join('');
+  const distinctDetected = new Set(parsedFiles.map(pf => pf.detectedTram).filter(Boolean));
+  if (distinctTrams.length > 1 || distinctDetected.size > 1) {
+    const listHtml = parsedFiles.map(pf => `<li><b>${esc(pf.file)}</b>: Trạm <b>${esc(pf.detectedTram || pf.tram)}</b> (${pf.rows.length} phiếu)</li>`).join('');
     modal('Phát hiện nhiều trạm cân trong một lượt nhập', `
       <div class="msg err">Một lượt nhập chỉ hỗ trợ một trạm cân. Các tệp đã chọn thuộc các trạm cân khác nhau:</div>
       <ul style="margin:10px 0 14px 20px">${listHtml}</ul>
@@ -713,7 +716,6 @@ async function handleCanImport(files, opts = {}) {
     skipped.push(...pf.skipped);
     info.push(`<div class="kv"><span>${esc(pf.file)}</span><b>${pf.rows.length} phiếu hợp lệ (Trạm ${esc(pf.tram)})${pf.skipped.length ? `, bỏ ${pf.skipped.length}` : ''} <span class="muted" style="font-weight:normal">(${esc(pf.tplName)})</span></b></div>`);
   }
-  if (tramGuess) S.lastImportTram = tramGuess;
   if (!all.length) return modal('Không có phiếu cân để nhập', info.join('') + (skipped.length ? `<p>${skipped.length} dòng bị bỏ (bỏ cân, KL = 0…).</p>` : ''));
   const L = lists(), khos = [...new Set([...L.kho, 'HAKDN', 'TS'])];
   const groups = new Map();
@@ -723,7 +725,7 @@ async function handleCanImport(files, opts = {}) {
   const guess = (nhom, tram) => {
     const kPair = tram ? (tram + '|' + nhom) : '';
     if (kPair && S.canMap && S.canMap[kPair]) return Object.assign({}, S.canMap[kPair]);
-    if (S.canMap && S.canMap[nhom]) return Object.assign({}, S.canMap[nhom]);
+    if (S.canMap && S.canMap[nhom]) return { ...S.canMap[nhom], kho: tramKho(tram) || S.canMap[nhom].kho };
     const n = nhom.toLowerCase();
     const k0 = tramKho(tram) || (S.danhMuc.kho.some(k => k.ma === tram) ? tram : '');
     if (n.includes('xuất bán') || n.includes('ttxb')) return { loai: 'CHUYEN', hinhThuc: 'TTXB', kho: k0 || cfg().khoNhaMay, khoDen: cfg().khoTrungChuyen, dot: lastDot };
@@ -799,84 +801,112 @@ async function handleCanImport(files, opts = {}) {
       }
     }
     const chiMucGoc = E.chiMucSoGoc(S.canXe), dups = all.filter(r0 => oldsBySo.has(soK(r0.soPhieu)) && !E.daNhapDuoiSoKhac(chiMucGoc, tram, r0)); // dòng đã nhập dưới số khác (đã đổi số) tự bỏ qua, không hỏi
-    const doImport = dec => {
-      snapshotUndo(); const nLog0 = S.log.length, seq0 = logSeq, dau = undo[undo.length - 1];
-      let replaced = 0, keptOld = 0;
-      const replaceTargetIds = new Set(), replaceSo = new Set();
-      if (dec.mode === 'replace' && dec.keys && dec.keys.size) {
-        const phieuKhoTheoId = new Map(phieuKhoCuaPhieuCan(S.canXe.filter(t => t.tram === tram)).map(p => [p.id, p]));
-        dec.keys.forEach(so => {
-          const targetId = dec.replaceTargetMap ? dec.replaceTargetMap.get(so) : (oldsBySo.get(so)?.[0]?.id);
-          const old = S.canXe.find(t => t.id === targetId);
-          if (old) {
-            if (phieuCanBiKhoa(old, phieuKhoTheoId)) {
-              keptOld++;
-            } else {
-              replaceTargetIds.add(old.id);
-              replaceSo.add(so);
-            }
+    const doImport = async dec => {
+      if (dangGhiPhieuCan) return false;
+      dangGhiPhieuCan = true;
+      let before, seq0;
+      const rollback = () => {
+        S = before; logSeq = seq0; dirty = false;
+        dataVer++; resolvedCache = null; issuesCache = null;
+        before = null;
+      };
+      try {
+        const previous = await saveNow();
+        if (!previous.ok || XEM_LT) return false;
+        before = S; seq0 = logSeq;
+        S = structuredClone(S);
+        let replaced = 0;
+        const replaceTargetIds = new Set(), replaceSo = new Set();
+        if (dec.mode === 'replace' && dec.keys && dec.keys.size) {
+          const phieuKhoTheoId = new Map(phieuKhoCuaPhieuCan(S.canXe.filter(t => t.tram === tram)).map(p => [p.id, p]));
+          dec.keys.forEach(so => {
+            const targetId = dec.replaceTargetMap ? dec.replaceTargetMap.get(so) : (oldsBySo.get(so)?.[0]?.id);
+            const old = S.canXe.find(t => t.id === targetId);
+            if (!old || old.tram !== tram || soK(old.soPhieu) !== so) throw new Error('Hãy chọn lại phiếu cũ số ' + so + '.');
+            if (phieuCanBiKhoa(old, phieuKhoTheoId)) throw new Error('Phiếu cũ số ' + so + ' thuộc kỳ khóa sổ hoặc lô đã đóng.');
+            replaceTargetIds.add(old.id);
+            replaceSo.add(so);
+          });
+        }
+        if ([...replaceSo].some(so => all.filter(row => soK(row.soPhieu) === so).length !== 1)) {
+          throw new Error('Có nhiều dòng cùng số trong tệp. Hãy tách lượt để chọn chính xác dòng thay thế.');
+        }
+        const dkMethod = Object.fromEntries(S.danhMuc.kho.map(k => [k.ma, k.dkMethod || 'BQ_TT']));
+        let doiSo = [], rowsNhap = all;
+        if (dec.mode === 'suffix' && dec.keys.size) {
+          const kq = E.doiSoPhieuHauTo(all, S.canXe.filter(t => t.tram === tram).map(t => t.soPhieu), dec.keys, dec.hauTo, S.canXe.filter(t => t.tram === tram));
+          rowsNhap = kq.rows; doiSo = kq.doi;
+        }
+        const batchImportId = uid('IMP');
+        const r = E.applyCanImport(S, rowsNhap, map, {
+          tram, dateBasis: basis, dateFixed: fxDate || null, at: nowStr(),
+          importId: batchImportId, templateId: appliedTemplate.id, templateName: appliedTemplate.name,
+          dkMethod, forceAdd: dec.mode === 'add' ? dec.keys : null,
+          replaceTargetIds, replaceSo
+        });
+        if (r.acceptedReplacementNos.size !== replaceSo.size) {
+          throw new Error('Phiếu mới trùng lượt cân đã có. Toàn bộ lượt nhập đã được hủy.');
+        }
+        replaced = r.replaced || 0;
+        { // xuất vượt tồn: mô phỏng CẢ lượt nhập (phiếu mới, phiếu kho được cộng thêm, phiếu cũ bị thay, vế trung chuyển) theo kho và ngày, tới kg
+          const md = cfg().xuatVuot || (cfg().chanXuatAm === false ? 'KHONG' : 'CANH_BAO');
+          const vv = md === 'KHONG' ? [] : E.xuatVuotCongDon(before.phieu, S.phieu, S.tieuHao);
+          if (vv.length && (md === 'CHAN' || !dec.vuotOk)) {
+            rollback();
+            const ds = vv.map(x => `<li>Kho <b>${esc(x.kho)}</b>, ngày <b>${dVN(x.ngay)}</b>: tồn âm ${E.fmt(x.ton, 3)} MT – vượt thêm <b>${E.fmt(x.vuot * 1000, 0)} kg</b> (${E.fmt(x.vuot, 3)} MT)</li>`).join('');
+            if (md === 'CHAN') { modal('Không nhập được – xuất vượt tồn', `<div class="msg err">Cả lượt nhập làm tồn MT các kho dưới đây âm (cấu hình Xuất vượt tồn: Chặn). Chưa có phiếu cân hay phiếu kho nào được ghi.</div><ul>${ds}</ul><p class="muted">Nhập phiếu nhập hàng về trước, hoặc đổi Cài đặt → Xuất vượt tồn.</p>`); return false; }
+            modal('Cảnh báo xuất vượt tồn', `<div class="msg warn">Cả lượt nhập làm tồn MT các kho dưới đây âm:</div><ul>${ds}</ul><p>Phần vượt tạm dùng độ khô lô gần nhất, chờ hàng về bù. Chưa có gì được ghi – bấm <b>Vẫn nhập</b> nếu muốn tiếp tục.</p>`, [{ label: 'Huỷ' }, { label: 'Vẫn nhập', cls: 'pri', fn: () => doImport(Object.assign({}, dec, { vuotOk: true })) }]);
+            return false;
+          }
+        }
+        if (replaced) log('THAY_PHIEU_CAN', null, `Thay ${replaced} phiếu cân trùng số: ${(r.replacedSlips || []).slice(0, 20).map(o => o.soPhieu).join(', ')}`);
+        if (doiSo.length) log('DOI_SO_PHIEU_CAN', null, `Nhập ${doiSo.length} phiếu cân trùng số bằng cách thêm hậu tố "${dec.hauTo}": ${doiSo.slice(0, 20).map(x => x.cu + ' → ' + x.moi).join(', ')}`);
+        Object.entries(map).forEach(([k, m]) => {
+          S.canMap[k] = Object.assign({}, m);
+          delete S.canMap[k].doKho;
+          if (tram) {
+            S.canMap[tram + '|' + k] = Object.assign({}, m);
+            delete S.canMap[tram + '|' + k].doKho;
           }
         });
+        const fastChecked = d && d.querySelector ? !!d.querySelector('#w_fast')?.checked : (S.cfg && S.cfg.fastTrackImport);
+        S.cfg = Object.assign({}, S.cfg, { fastTrackImport: fastChecked });
+        if (!S.canImportBatches) S.canImportBatches = {};
+        S.canImportBatches[batchImportId] = {
+          importId: batchImportId,
+          template: appliedTemplate,
+          importedAt: nowStr(),
+          files: files.map(f => f.name),
+          rowsCount: r.added,
+          tram: tram
+        };
+        log('NHAP_PHIEU_CAN', null, `${files.map(f => f.name).join(', ')} — trạm ${tram}: ${r.added} phiếu mới, ${r.dup.length} đã có, ${r.changed.length} trùng số khác KL, ${r.phieuNew.length} phiếu kho mới, ${r.phieuUpd.length} phiếu kho cập nhật (mẫu: ${appliedTemplate.name})`);
+        save();
+        const saved = await saveNow();
+        if (!saved.ok) throw new Error(saved.error || 'Không ghi được dữ liệu.');
+        const committed = S;
+        S = before;
+        before = null;
+        try { snapshotUndo(); } finally { S = committed; }
+        S.lastImportTram = tram;
+        location.hash = 'phieu-can'; render();
+        const msg = [`Đã nhập ${r.added} phiếu cân: tạo ${r.phieuNew.length} phiếu kho, cập nhật ${r.phieuUpd.length}.`];
+        if (nKhoa) msg.push(`${nKhoa} phiếu cân có ngày trong kỳ đã khóa sổ (đến ${dVN(khoaDen())}) không được nhập.`);
+        if (replaced) msg.push(`${replaced} phiếu cũ đã được thay bằng phiếu mới.`);
+        if (r.forced) msg.push(`${r.forced} phiếu trùng được nhập thêm (đánh dấu cảnh báo).`);
+        if (doiSo.length) msg.push(`${doiSo.length} phiếu trùng số được nhập với số mới (${doiSo.slice(0, 3).map(x => x.cu + ' → ' + x.moi).join(', ')}${doiSo.length > 3 ? ', …' : ''}).`);
+        if (r.dup.length + r.changed.length) msg.push(`${r.dup.length + r.changed.length} phiếu trùng được bỏ qua.`);
+        if (r.ignored) msg.push(`${r.ignored} phiếu thuộc kiểu cân "không ghi vào kho".`);
+        if (r.changed.length && dec.mode === 'skip' && false) modal('Phiếu cân trùng số nhưng khác khối lượng', `<p>${msg.join(' ')}</p><div class="msg warn">${r.changed.length} phiếu có số phiếu đã tồn tại nhưng KL khác — <b>chưa ghi</b>, cần kiểm tra phiếu gốc:</div>
+          <table class="g"><thead><tr><th>Số phiếu</th><th>Đã nhập</th><th>File mới</th></tr></thead><tbody>${r.changed.map(c => `<tr><td>${esc(c.now.soPhieu)}</td><td>${c.old.ngay} · ${esc(c.old.bienSo)} · ${E.fmt(c.old.kl, 0)} kg</td><td>${c.now.ngay1 || ''} · ${esc(c.now.bienSo)} · ${E.fmt(c.now.kl, 0)} kg</td></tr>`).join('')}</tbody></table>`);
+        else toast(msg.join(' '));
+      } catch (error) {
+        if (before) rollback();
+        toast('Chưa nhập phiếu cân: ' + error.message);
+        return false;
+      } finally {
+        dangGhiPhieuCan = false;
       }
-      const dkMethod = Object.fromEntries(S.danhMuc.kho.map(k => [k.ma, k.dkMethod || 'BQ_TT']));
-      let doiSo = [], rowsNhap = all;
-      if (dec.mode === 'suffix' && dec.keys.size) {
-        const kq = E.doiSoPhieuHauTo(all, S.canXe.filter(t => t.tram === tram).map(t => t.soPhieu), dec.keys, dec.hauTo, S.canXe.filter(t => t.tram === tram));
-        rowsNhap = kq.rows; doiSo = kq.doi;
-      }
-      const batchImportId = uid('IMP');
-      const r = E.applyCanImport(S, rowsNhap, map, {
-        tram, dateBasis: basis, dateFixed: fxDate || null, at: nowStr(),
-        importId: batchImportId, templateId: appliedTemplate.id, templateName: appliedTemplate.name,
-        dkMethod, forceAdd: dec.mode === 'add' ? dec.keys : null,
-        replaceTargetIds, replaceSo
-      });
-      replaced = r.replaced || 0;
-      { // xuất vượt tồn: mô phỏng CẢ lượt nhập (phiếu mới, phiếu kho được cộng thêm, phiếu cũ bị thay, vế trung chuyển) theo kho và ngày, tới kg
-        const md = cfg().xuatVuot || (cfg().chanXuatAm === false ? 'KHONG' : 'CANH_BAO');
-        const vv = md === 'KHONG' ? [] : E.xuatVuotCongDon(JSON.parse(dau).phieu, S.phieu, S.tieuHao);
-        if (vv.length && (md === 'CHAN' || !dec.vuotOk)) {
-          Object.assign(S, JSON.parse(undo.pop())); S.log.splice(0, S.log.length - nLog0); logSeq = seq0; dataVer++; resolvedCache = null; issuesCache = null; // trả lại nguyên trạng: không để phiếu cân / phiếu kho / vế trung chuyển ghi dở
-          const ds = vv.map(x => `<li>Kho <b>${esc(x.kho)}</b>, ngày <b>${dVN(x.ngay)}</b>: tồn âm ${E.fmt(x.ton, 3)} MT – vượt thêm <b>${E.fmt(x.vuot * 1000, 0)} kg</b> (${E.fmt(x.vuot, 3)} MT)</li>`).join('');
-          if (md === 'CHAN') { modal('Không nhập được – xuất vượt tồn', `<div class="msg err">Cả lượt nhập làm tồn MT các kho dưới đây âm (cấu hình Xuất vượt tồn: Chặn). Chưa có phiếu cân hay phiếu kho nào được ghi.</div><ul>${ds}</ul><p class="muted">Nhập phiếu nhập hàng về trước, hoặc đổi Cài đặt → Xuất vượt tồn.</p>`); return false; }
-          modal('Cảnh báo xuất vượt tồn', `<div class="msg warn">Cả lượt nhập làm tồn MT các kho dưới đây âm:</div><ul>${ds}</ul><p>Phần vượt tạm dùng độ khô lô gần nhất, chờ hàng về bù. Chưa có gì được ghi – bấm <b>Vẫn nhập</b> nếu muốn tiếp tục.</p>`, [{ label: 'Huỷ' }, { label: 'Vẫn nhập', cls: 'pri', fn: () => doImport(Object.assign({}, dec, { vuotOk: true })) }]);
-          return false;
-        }
-      }
-      if (replaced) log('THAY_PHIEU_CAN', null, `Thay ${replaced} phiếu cân trùng số: ${(r.replacedSlips || []).slice(0, 20).map(o => o.soPhieu).join(', ')}`);
-      if (doiSo.length) log('DOI_SO_PHIEU_CAN', null, `Nhập ${doiSo.length} phiếu cân trùng số bằng cách thêm hậu tố "${dec.hauTo}": ${doiSo.slice(0, 20).map(x => x.cu + ' → ' + x.moi).join(', ')}`);
-      Object.entries(map).forEach(([k, m]) => {
-        S.canMap[k] = Object.assign({}, m);
-        delete S.canMap[k].doKho;
-        if (tram) {
-          S.canMap[tram + '|' + k] = Object.assign({}, m);
-          delete S.canMap[tram + '|' + k].doKho;
-        }
-      });
-      const fastChecked = d && d.querySelector ? !!d.querySelector('#w_fast')?.checked : (S.cfg && S.cfg.fastTrackImport);
-      S.cfg = Object.assign({}, S.cfg, { fastTrackImport: fastChecked });
-      if (!S.canImportBatches) S.canImportBatches = {};
-      S.canImportBatches[batchImportId] = {
-        importId: batchImportId,
-        template: appliedTemplate,
-        importedAt: nowStr(),
-        files: files.map(f => f.name),
-        rowsCount: r.added,
-        tram: tram
-      };
-      log('NHAP_PHIEU_CAN', null, `${files.map(f => f.name).join(', ')} — trạm ${tram}: ${r.added} phiếu mới, ${r.dup.length} đã có, ${r.changed.length} trùng số khác KL, ${r.phieuNew.length} phiếu kho mới, ${r.phieuUpd.length} phiếu kho cập nhật (mẫu: ${appliedTemplate.name})`);
-      save(); location.hash = 'phieu-can'; render();
-      const msg = [`Đã nhập ${r.added} phiếu cân: tạo ${r.phieuNew.length} phiếu kho, cập nhật ${r.phieuUpd.length}.`];
-      if (nKhoa) msg.push(`${nKhoa} phiếu cân có ngày trong kỳ đã khóa sổ (đến ${dVN(khoaDen())}) không được nhập.`);
-      if (replaced) msg.push(`${replaced} phiếu cũ đã được thay bằng phiếu mới.`);
-      if (r.forced) msg.push(`${r.forced} phiếu trùng được nhập thêm (đánh dấu cảnh báo).`);
-      if (doiSo.length) msg.push(`${doiSo.length} phiếu trùng số được nhập với số mới (${doiSo.slice(0, 3).map(x => x.cu + ' → ' + x.moi).join(', ')}${doiSo.length > 3 ? ', …' : ''}).`);
-      if (keptOld) msg.push(`${keptOld} số phiếu trùng thuộc lô đã đóng hoặc kỳ đã khóa sổ nên giữ phiếu cũ.`);
-      if (r.dup.length + r.changed.length) msg.push(`${r.dup.length + r.changed.length} phiếu trùng được bỏ qua.`);
-      if (r.ignored) msg.push(`${r.ignored} phiếu thuộc kiểu cân "không ghi vào kho".`);
-      if (r.changed.length && dec.mode === 'skip' && false) modal('Phiếu cân trùng số nhưng khác khối lượng', `<p>${msg.join(' ')}</p><div class="msg warn">${r.changed.length} phiếu có số phiếu đã tồn tại nhưng KL khác — <b>chưa ghi</b>, cần kiểm tra phiếu gốc:</div>
-        <table class="g"><thead><tr><th>Số phiếu</th><th>Đã nhập</th><th>File mới</th></tr></thead><tbody>${r.changed.map(c => `<tr><td>${esc(c.now.soPhieu)}</td><td>${c.old.ngay} · ${esc(c.old.bienSo)} · ${E.fmt(c.old.kl, 0)} kg</td><td>${c.now.ngay1 || ''} · ${esc(c.now.bienSo)} · ${E.fmt(c.now.kl, 0)} kg</td></tr>`).join('')}</tbody></table>`);
-      else toast(msg.join(' '));
     };
     if (!dups.length) return doImport({ mode: 'skip', keys: new Set() });
     const phieuKhoTheoId = new Map(phieuKhoCuaPhieuCan(S.canXe.filter(t => t.tram === tram)).map(p => [p.id, p]));
@@ -894,6 +924,7 @@ async function handleCanImport(files, opts = {}) {
         } else {
           daNhapHtml = `<div style="display:flex;flex-direction:column;gap:3px"><span class="badge" style="background:#fef3c7;color:#92400e;font-size:11px;align-self:flex-start">Có ${matching.length} phiếu cũ cùng số</span>
             <select class="d-pick-old" data-so="${esc(so)}" style="max-width:270px;font-size:12px;padding:3px 6px">
+              <option value="">— Chọn phiếu cũ —</option>
               ${matching.map(o => `<option value="${esc(o.id)}">${dVN(o.ngay)} · ${esc(o.bienSo || '—')} · ${E.fmt(o.kl, 0)} kg${phieuCanBiKhoa(o, phieuKhoTheoId) ? ' (khóa)' : ''}</option>`).join('')}
             </select></div>`;
         }
