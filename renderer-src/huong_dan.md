@@ -18,9 +18,9 @@ Phần mềm Kho dăm keo HAK chạy offline trên Windows 10/11 64-bit. Phần 
 > **Khôi phục từ file** thay **toàn bộ** dữ liệu trên máy. Muốn gộp dữ liệu từ máy khác thì dùng **Nhập dữ liệu trao đổi (JSON)** (mục 13).
 
 **Lần đầu mở:**
-1. Vào **Cài đặt & sao lưu → Người dùng**, nhập tên người dùng.
+1. Chọn **Bỏ qua · 1 người sử dụng** để vào thẳng ứng dụng. Thanh trên cùng hiện **None**. Nếu chọn **Sử dụng tài khoản đăng nhập**, hãy tạo tên và mật khẩu. Ứng dụng sẽ yêu cầu đăng nhập ở các lần mở sau.
 2. Vào **Thông tin đơn vị trên báo cáo**, kiểm tra tên công ty, địa chỉ, MST và người ký.
-3. Chọn người đang làm việc ở ô **Người dùng** trên thanh trên cùng. Mọi thao tác đều ghi nhật ký theo tên này.
+3. Đổi chế độ ở **Cài đặt & sao lưu → Đơn vị & tài khoản**. Khi chuyển về một người sử dụng, nhập lại tên đăng nhập và mật khẩu hiện tại.
 
 ### Thư mục lưu dữ liệu, sao lưu an toàn và phục hồi (bản 3.1.33)
 
@@ -68,7 +68,7 @@ Thứ tự xử lý trong một ngày: phiếu nhập → phiếu xuất → phi
 
 [image: Màn hình Tổng quan]
 
-Thanh trên cùng gồm ô **Người dùng**, nút **Nhập phiếu cân**, **Xuất Excel**, **Xuất PDF** (xuất đúng bảng đang xem) và nút đổi giao diện sáng / tối. Menu trái có 4 nhóm:
+Thanh trên cùng hiển thị **Tài khoản** hiện tại, nút **Nhập phiếu cân**, **Xuất Excel**, **Xuất PDF** (xuất đúng bảng đang xem) và nút đổi giao diện sáng / tối. Menu trái có 4 nhóm:
 
 | Nhóm | Mục | Dùng để |
 | --- | --- | --- |
@@ -599,7 +599,7 @@ Lô đang được lô khác dùng làm **lô kế tiếp** trong biên bản ki
 | Phần | Việc |
 | --- | --- |
 | Quy tắc kiểm tra | Khoảng độ khô hợp lệ, chênh độ khô theo lô, ngưỡng DC, dung sai mượn, hàng tồn lâu, xuất vượt tồn (cảnh báo / chặn), chặn ghi sổ khi lỗi mức Cao. Mọi ngưỡng đều sửa được |
-| Người dùng, Thông tin đơn vị | Tên người dùng; tên công ty, địa chỉ, MST, người ký trên báo cáo; **tên viết tắt** (hiện ở thanh trái và câu sổ mượn "… còn mượn / cho mượn"); **tên mẫu độ khô ưu tiên 1, 2** (HAK: ĐN, ĐH; CNHAK: QS, QC; HAKQN: QC, QS) |
+| Đơn vị & tài khoản | Chế độ đăng nhập; tên công ty, địa chỉ, MST, người ký trên báo cáo; **tên viết tắt** (hiện ở thanh trái và câu sổ mượn "… còn mượn / cho mượn"); **tên mẫu độ khô ưu tiên 1, 2** (HAK: ĐN, ĐH; CNHAK: QS, QC; HAKQN: QC, QS) |
 | Công cụ tính lại | **Áp dụng cách tính độ khô cho phiếu đã có…** (xem trước rồi áp dụng); **↻ Tính lại phiếu chênh lệch** |
 | **Dọn phiếu đã xóa…** | Xóa hẳn các phiếu đã xóa mềm cho gọn dữ liệu; nhật ký vẫn giữ. Sao lưu trước khi dọn |
 | Sao lưu và khôi phục | Sao lưu ra file .json, khôi phục, bản sao lưu tự động, mở thư mục dữ liệu |

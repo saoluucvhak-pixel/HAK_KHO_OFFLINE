@@ -2,7 +2,7 @@
 // ---------- Cài đặt ----------
 // Các nhóm cài đặt chia theo tab: mọi tab đều dựng sẵn trong trang (tab không chọn chỉ ẩn) nên các nút / ô giữ nguyên mã và không phải dựng lại khi đổi tab
 const CAIDAT = { tab: '' };
-const CAIDAT_TABS = [['quytac', 'Quy tắc & tính toán'], ['mauexcel', 'Mẫu nhập Excel'], ['saoluu', 'Sao lưu & dữ liệu'], ['luutru', 'Lưu trữ lô / năm'], ['dongbo', 'Gửi báo cáo & Web App'], ['donvi', 'Đơn vị & người dùng']];
+const CAIDAT_TABS = [['quytac', 'Quy tắc & tính toán'], ['mauexcel', 'Mẫu nhập Excel'], ['saoluu', 'Sao lưu & dữ liệu'], ['luutru', 'Lưu trữ lô / năm'], ['dongbo', 'Gửi báo cáo & Web App'], ['donvi', 'Đơn vị & tài khoản']];
 function caiDatTab(id) { // chuyển tab (không dựng lại trang); nhớ tab cuối trong phiên làm việc
   if (!CAIDAT_TABS.some(t => t[0] === id)) id = CAIDAT_TABS[0][0];
   CAIDAT.tab = id; try { sessionStorage.setItem('hak_cd_tab', id); } catch (e) { /* không có bộ nhớ phiên: bỏ qua */ }
@@ -67,10 +67,11 @@ VIEWS['cai-dat'] = {
 `, pTrenMay = `${NATIVE ? `<div class="panel"><header><h2>Bản tự động</h2><button class="btn sm" id="n_open">Mở thư mục dữ liệu</button><button class="btn sm" id="n_bk">Sao lưu ngay</button></header>
         <div class="pad"><div class="kv" id="n_info"><span>File dữ liệu</span><span class="muted">…</span></div></div>
         <div class="bar-f"><label>Bản sao lưu <select id="n_sel" style="min-width:min(560px,60vw)"><option>Đang tải…</option></select></label><button class="btn sm pri" id="n_rb">Khôi phục bản đã chọn</button><button class="btn sm" id="n_chk">Kiểm tra bản đã chọn</button><span class="muted" id="n_cnt"></span></div></div>` : ''}
-`, pNguoiDung = `<div class="panel"><header><h2>Người dùng</h2><span class="hint">3 người dùng; người tạo phiếu không được tự duyệt</span></header><div class="pad"><div class="form">
-        ${[0, 1, 2].map(i => `<label for="us_${i}">Người dùng ${i + 1}</label><input id="us_${i}" value="${esc((S.users || [])[i] ? S.users[i].ten : '')}">`).join('')}
-        <div class="full"><button class="btn pri" id="us_save">Lưu người dùng</button></div></div></div></div>
-`, pDonVi = `<div class="panel"><header><h2>Thông tin đơn vị trên báo cáo</h2></header><div class="pad"><div class="form">
+`, pNguoiDung = NATIVE ? `<div class="panel"><header><h2>Tài khoản đăng nhập</h2></header><div class="pad">
+        <p>Chế độ hiện tại: <b>${access.mode === 'account' ? 'Sử dụng tài khoản đăng nhập' : '1 người sử dụng'}</b></p>
+        <p>Tài khoản: <b>${esc(curUser())}</b></p>
+        <button class="btn pri" id="account_change">${access.mode === 'account' ? 'Chuyển sang 1 người sử dụng…' : 'Sử dụng tài khoản đăng nhập…'}</button></div></div>` : ''
+, pDonVi = `<div class="panel"><header><h2>Thông tin đơn vị trên báo cáo</h2></header><div class="pad"><div class="form">
         ${CO_FIELDS.map(([k, t]) => `<label for="co_${k}">${t}</label><input id="co_${k}" value="${esc(company()[k])}">`).join('')}
         <div class="full"><button class="btn pri" id="co_save">Lưu thông tin</button></div></div></div></div>
 `, pDoKho = `      <div class="panel"><header><h2>Cách tính độ khô theo kho</h2></header><div class="pad">
@@ -101,7 +102,7 @@ VIEWS['cai-dat'] = {
     $('#c_exj').onclick = exportExchange;
     $('#c_imj').onclick = () => $('#fExch').click();
     $('#c_kho').onclick = () => $('#fKho').click();
-    $('#us_save').onclick = () => { S.users = [0, 1, 2].map(i => $('#us_' + i).value.trim()).filter(Boolean).map(ten => ({ ten })); if (!S.users.some(u => u.ten === S.currentUser)) S.currentUser = (S.users[0] || {}).ten; log('CAU_HINH', null, 'Người dùng: ' + S.users.map(u => u.ten).join(', ')); save(); render(); toast('Đã lưu người dùng.'); };
+    if (NATIVE) $('#account_change').onclick = changeAccountMode;
     $('#co_save').onclick = () => { S.company = Object.assign({}, S.company); CO_FIELDS.forEach(([k]) => (S.company[k] = $('#co_' + k).value.trim())); log('CAU_HINH', null, 'Thông tin đơn vị'); save(); brand(); render(); toast('Đã lưu thông tin đơn vị.'); };
     { const ct = $('#c_tinhlai'); if (ct) ct.onclick = () => tinhLaiChenhLech(); }
     { const cx = $('#c_donxoa'); if (cx) cx.onclick = async () => { const n = S.phieu.filter(p => p.deleted).length; if (!n) return toast('Không có phiếu đã xóa.'); const r = await confirmReason('Dọn phiếu đã xóa', `Xóa hẳn ${n} phiếu đã xóa (xóa mềm) khỏi dữ liệu – không khôi phục lại được từ trong phần mềm (nhật ký thao tác vẫn giữ). Nên sao lưu ra file trước. Lý do:`); if (!r) return; S.phieu = S.phieu.filter(p => !p.deleted || (p.chotKho && /^Chốt kho:/.test(p.deletedReason || ''))); log('DON_PHIEU_XOA', null, `Xóa hẳn ${n} phiếu đã xóa: ${r}`); dataVer++; resolvedCache = null; issuesCache = null; save(); render(); toast(`Đã dọn ${n} phiếu đã xóa.`); }; }

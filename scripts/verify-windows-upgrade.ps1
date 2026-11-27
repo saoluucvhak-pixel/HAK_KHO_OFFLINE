@@ -87,4 +87,6 @@ const assert = require('node:assert/strict');
 '@ | node
 
 Remove-Item $settingsFile
-Open-App (Install-Setup $new) $version
+$installed = Install-Setup $new
+Open-App $installed $version
+node ./scripts/verify-windows-account.cjs $installed.FullName
