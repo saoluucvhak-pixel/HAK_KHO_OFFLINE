@@ -4,7 +4,7 @@ const path = require('node:path');
 const E = require('../renderer-src/engine');
 const { assembleApp } = require('../scripts/build-renderer');
 
-const src = assembleApp(path.join(__dirname, '../renderer-src'));
+const src = assembleApp(path.join(__dirname, '../renderer-src')).replace(/\r\n/g, '\n');
 function section(start, end) {
   const from = src.indexOf(start), to = src.indexOf(end, from + start.length);
   assert.ok(from >= 0 && to > from, start);
