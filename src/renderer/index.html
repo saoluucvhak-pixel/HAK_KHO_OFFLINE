@@ -8783,8 +8783,8 @@ function gbcCfg() {
   return { url: c.url || '', donVi, map, webChinhXac };
 }
 function gbcTinh(ngay, map) {
-  const thm = E.thMap(S.tieuHao), cot = {}, tonDau = {}, r = { nhapGo: 0, muonRa: 0, muonVao: 0, soPhieu: 0 };
-  const dc = { mt: 0, ds: [] }; // Điều chỉnh KL: MT thay đổi do phiếu điều chỉnh/cân đối/kiểm kê (không phải sản xuất, mượn, xuất bán)
+  const thm = E.thMap(S.tieuHao), cot = {}, tonDau = {}, r = { nhapGo: 0, damSX: 0, muonRa: 0, muonVao: 0, soPhieu: 0 };
+  const dc = { mt: 0, ds: [] }; // Điều chỉnh KL: MT thay đổi do phiếu điều chỉnh/cân đối/kiểm kê/trung chuyển
   const xb = {}, tatToan = {}; // xuất bán trong ngày + bút toán tất toán (XB/CDXB/KQL) tại kho xuất hàng
   GBC_COT.forEach(([k]) => { if (k) { cot[k] = { mt: 0, bd: 0 }; xb[k] = { mt: 0, bd: 0, n: 0 }; tatToan[k] = { list: [] }; } });
   for (const p of RP()) {
@@ -8793,18 +8793,27 @@ function gbcTinh(ngay, map) {
     if (k) { cot[k].mt += dm; cot[k].bd += db; if (p.ngay < ngay) tonDau[k] = (tonDau[k] || 0) + dm; }
     if (p.ngay !== ngay) continue;
     r.soPhieu++;
-    if (k && GBC_NHOM_DC.includes(nhomHT(p.hinhThuc)) && Math.abs(dm) >= 0.005) { dc.mt += dm; dc.ds.push(p); }
-    if (p.hinhThuc === 'NTP') r.nhapGo += +p.klGo || 0;
-    if (/^MUON/.test(p.hinhThuc || '')) { if (p.loai === 'XK') r.muonRa += c.xMT; else r.muonVao += c.nMT + c.sMT; }
+    const nh = nhomHT(p.hinhThuc);
+    if (p.loai === 'SX' || p.hinhThuc === 'NTP') {
+      r.damSX += (c.nMT + c.sMT);
+      if (p.hinhThuc === 'NTP') r.nhapGo += +p.klGo || 0;
+    }
+    if (nh === 'MUON' || /^MUON/.test(p.hinhThuc || '')) {
+      if (p.loai === 'XK') r.muonRa += c.xMT;
+      else r.muonVao += c.nMT + c.sMT;
+    }
     if ((k === 'tienSa' || k === 'dungQuat') && ['XB', 'CDXB', 'KQL'].includes(p.hinhThuc)) {
       if (p.hinhThuc === 'XB' && p.loai === 'XK') { xb[k].mt += c.xMT; xb[k].bd += c.xBD; xb[k].n++; }
       else tatToan[k].list.push(p);
     }
+    if (k && (GBC_NHOM_DC.includes(nh) || ['CHUYEN_KHO', 'TTXB', 'TRAO_DOI'].includes(nh) || ['TC', 'TT', 'TTXB', 'TĐ'].includes(p.hinhThuc)) && Math.abs(dm) >= 0.005) {
+      dc.mt += dm;
+      dc.ds.push(p);
+    }
   }
   const r2 = v => Math.round(v * 100) / 100;
-  const out = { soPhieu: r.soPhieu, nhapGo: r2(r.nhapGo), muonTra: r2(r.muonRa - r.muonVao), muonRa: r2(r.muonRa), muonVao: r2(r.muonVao), cot: {}, dung: new Set(Object.values(map).filter(Boolean)) };
+  const out = { soPhieu: r.soPhieu, nhapGo: r2(r.nhapGo), damSX: r2(r.damSX), muonTra: r2(r.muonRa - r.muonVao), muonRa: r2(r.muonRa), muonVao: r2(r.muonVao), cot: {}, dung: new Set(Object.values(map).filter(Boolean)) };
   GBC_COT.forEach(([k]) => { if (k) out.cot[k] = { mt: r2(cot[k].mt), bd: r2(cot[k].bd) }; });
-  out.dieuChinh = r2(-dc.mt); out.dieuChinhDs = dc.ds;
   // Tồn kho đầu ngày = tồn MT cuối ngày hôm trước của MỌI cột gửi (gồm Kho Tiên Sa / Dung Quất đang còn hàng): đúng cơ sở của "Đầu kỳ dự kiến" Web App
   // (= Tồn CK hôm trước gồm Cộng MT nhà máy + MT Tiên Sa + MT Dung Quất − MT thực tế đã bán). Trước 3.1.73 chỉ cộng kho nhà máy nên lệch đúng bằng MT kho xuất hàng còn tồn.
   out.tonDauNgay = r2(Object.keys(tonDau).reduce((a, k) => a + (out.dung.has(k) ? (tonDau[k] || 0) : 0), 0));
@@ -8823,6 +8832,14 @@ function gbcTinh(ngay, map) {
       cuoiNgay: out.cot[k], tatToan: tt, ghiChu: ghiChu.slice(0, 300) };
     out.cot[k] = { mt: r2(cot[k].mt + xb[k].mt), bd: r2(cot[k].bd + xb[k].bd) };
   }
+  // TÍNH ĐIỀU CHỈNH KL (cột O trên Web App):
+  // Công thức trên Sheet: Nhập trong kỳ (AJ) = Tồn CK (AI) - Tồn đầu (E) + Mượn/trả (P) + Điều chỉnh KL (O)
+  // Để Nhập trong kỳ ra đúng chuẩn MT dăm sản xuất từ gỗ keo (damSX), bảo toàn định mức khi có trung chuyển kho,
+  // điều chỉnh chênh lệch hoặc hao hụt:
+  const tonCKGui = r2(Object.keys(out.cot).reduce((a, k) => a + (out.dung.has(k) ? (out.cot[k].mt || 0) : 0), 0));
+  const deltaTon = r2(tonCKGui - out.tonDauNgay);
+  out.dieuChinh = r2(out.damSX - deltaTon - out.muonTra);
+  out.dieuChinhDs = dc.ds;
   // Kiểm kê vét bãi: lô có biên bản kiểm kê đúng ngày này (đóng lô), cộng các kho thuộc đơn vị
   const vb = { mt: 0, bd: 0, clMt: 0, clBd: 0, lo: [] };
   (S.danhMuc.lo || []).forEach(l => {
@@ -9035,7 +9052,7 @@ VIEWS['gui-bao-cao'] = {
       ${row('Nhập gỗ keo trong ngày', v.nhapGo, null, 'Tổng KL gỗ keo của phiếu NTP trong ngày')}
       ${row('Mượn / trả', v.muonTra, null, `Cho mượn/trả đi ${f2(v.muonRa)} − nhận mượn/được trả ${f2(v.muonVao)} (dương = hàng ra, âm = hàng vào)`)}
       ${row('Tồn kho đầu ngày (đối chiếu)', v.tonDauNgay, null, 'Tổng tồn MT cuối ngày hôm trước của MỌI kho gửi (kể cả Tiên Sa / Dung Quất còn hàng) = Đầu kỳ dự kiến của Web App; Web App giữ số của nó, số này chỉ để so')}
-      ${row('Điều chỉnh KL (chênh lệch độ ẩm)', v.dieuChinh, null, v.dieuChinhDs.length ? `= −(MT thay đổi do ${v.dieuChinhDs.length} phiếu điều chỉnh / cân đối / kiểm kê: ${esc([...new Set(v.dieuChinhDs.map(p => p.hinhThuc))].join(', '))}) – để "Nhập trong kỳ" trên Web App ra đúng sản lượng, định mức không bị lệch` : 'Không có phiếu điều chỉnh / cân đối / kiểm kê trong ngày')}
+      ${row('Điều chỉnh KL (chênh lệch độ ẩm)', v.dieuChinh, null, v.dieuChinhDs.length ? `= Điều chỉnh bù để "Nhập trong kỳ" trên Web App khớp đúng ${f2(v.damSX)} MT dăm sản xuất (gồm ${v.dieuChinhDs.length} phiếu ${esc([...new Set(v.dieuChinhDs.map(p => p.hinhThuc))].join(', '))}) – bảo toàn định mức khi có trung chuyển kho, hao hụt hoặc điều chỉnh` : (Math.abs(v.dieuChinh) >= 0.005 ? `= Điều chỉnh bù ${f2(v.dieuChinh)} MT để "Nhập trong kỳ" trên Web App khớp đúng ${f2(v.damSX)} MT dăm sản xuất – định mức không bị lệch` : 'Không có chênh lệch / điều chỉnh trong ngày'))}
       </tbody></table>
       <h3 style="margin:16px 0 6px">Cân đối BDMT xuất hàng</h3>
       ${v.candoi ? `<table class="tbl"><tbody>

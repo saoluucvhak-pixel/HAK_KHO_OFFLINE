@@ -7,6 +7,7 @@ Repo Web App: `saoluucvhak-pixel/TH_NHAPKHO_HAK` (Apps Script: `Code.gs`, `Index
 2. **Cân đối BDMT xuất hàng**: Web App tự tính lại BDMT thực tế = MT thực tế × (100 − độ ẩm) / 100. Phần mềm gửi `candoiDoAm` và `candoiMTThucTe` đủ độ chính xác (6 chữ số); Web App **phải giữ đủ chữ số** (bản vá bên dưới), nếu làm tròn 2 số sẽ lệch ≈ MT × 0,00005 (VD bán 3.000 MT độ khô 0,46543: 1.396,29 → 1.396,20, lệch −90 kg khô).
 3. Điều chỉnh MT / BDMT của cân đối từ phần mềm kho được Web App ghi bằng 0 (đã tất toán trong phần mềm bằng phiếu CDXB / kết quả lô).
 4. Phiếu **điều chỉnh âm kho (DCAM)** chỉ chuyển BDMT giữa hai kho (MT không đổi) nên không đổi MT, Điều chỉnh KL hay Tồn đầu ngày gửi sang.
+5. **Trung chuyển dăm & Điều chỉnh KL**: Khi phát sinh trung chuyển dăm đi kho khác hoặc chênh lệch trung chuyển/hao hụt (TC, TT, TTXB, TĐ, CL, HH), phần mềm tự động tính `dieuChinh` bù trừ chính xác phần biến động tồn kho để `Nhập trong kỳ` trên Web App luôn khớp đúng 100% sản lượng dăm sản xuất từ gỗ keo trong ngày (`damSX`), bảo toàn định mức tiêu hao không bị báo vượt chuẩn vô lý.
 
 ## Bản vá Web App (đã gộp vào `main`)
 - `Code.gs` → `layPrefillTuThamSo_`: `candoiDoAm`, `candoiMTThucTe` làm tròn 6 số (các trường khác vẫn 2 số).

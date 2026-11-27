@@ -89,3 +89,55 @@ test('webChinhXac: mặc định true không cảnh báo vênh giả; tắt đi 
   assert.ok(warn.includes('Độ vênh khi gửi'), 'phải có cảnh báo khi webChinhXac = false');
   assert.ok(warn.includes('kg khô'), 'cảnh báo phải nêu rõ số kg khô');
 });
+
+test('Trung chuyển dăm đi kho khác: Điều chỉnh KL tự động bù trừ, bảo toàn Nhập trong kỳ và định mức Web App', () => {
+  // Ngày 1: Nhập gỗ 2000 MT keo (tiêu hao 2%) -> băm ra 1960 MT dăm. Tồn CK = 1960.
+  // Ngày 2: Nhập gỗ 200 MT keo (tiêu hao 2%) -> băm ra 196 MT dăm. Xuất TC 100 MT dăm đi kho khác ngoài đơn vị.
+  const ph = [
+    P({ id: 'n1', kho: 'HAKDN', ngay: '2026-11-01', loai: 'SX', hinhThuc: 'NTP', klGo: 2000, doKho: 0.47 }),
+    P({ id: 'n2', kho: 'HAKDN', ngay: '2026-11-02', loai: 'SX', hinhThuc: 'NTP', klGo: 200, doKho: 0.47 }),
+    P({ id: 'tc1', kho: 'HAKDN', ngay: '2026-11-02', loai: 'XK', hinhThuc: 'TC', mt: 100, doKho: 0.47, doKhoTheo: 'TAY' })
+  ];
+  const { gbcTinh } = mk(ph);
+  const v = gbcTinh('2026-11-02', MAP);
+  assert.equal(v.tonDauNgay, 1960, 'Tồn đầu ngày 2 là 1960 MT');
+  assert.equal(v.cot.hoaNhon.mt, 2056, 'Tồn cuối ngày 2 tại Hòa Nhơn = 1960 + 196 - 100 = 2056 MT');
+  assert.equal(v.damSX, 196, 'Dăm sản xuất thực tế từ gỗ keo trong ngày = 196 MT');
+  assert.equal(v.dieuChinh, 100, 'Điều chỉnh KL phải tự bù +100 MT do xuất TC đi kho khác');
+  // Đối chiếu công thức tính của Google Sheet:
+  // Nhập trong kỳ (AJ) = Tồn CK (AI) - Tồn đầu (E) + Mượn/trả (P) + Điều chỉnh KL (O)
+  const nhapTrongKyWeb = v.cot.hoaNhon.mt - v.tonDauNgay + v.muonTra + v.dieuChinh;
+  assert.equal(nhapTrongKyWeb, v.damSX, 'Nhập trong kỳ trên Web App phải khớp 100% với MT dăm sản xuất thực tế');
+});
+
+test('Trung chuyển dăm có hao hụt / chênh lệch (HH, CL): Nhập trong kỳ trên Web App không bị lệch', () => {
+  // Trường hợp 1: Kho xuất xuất 100 MT, kho nhận nhận 100 MT, có lập phiếu hao hụt vận chuyển 2 MT (HH)
+  const ph1 = [
+    P({ id: 'n1', kho: 'HAKDN', ngay: '2026-11-01', loai: 'SX', hinhThuc: 'NTP', klGo: 2000, doKho: 0.47 }),
+    P({ id: 'n2', kho: 'HAKDN', ngay: '2026-11-02', loai: 'SX', hinhThuc: 'NTP', klGo: 200, doKho: 0.47 }),
+    P({ id: 'tx', kho: 'HAKDN', ngay: '2026-11-02', loai: 'XK', hinhThuc: 'TT', mt: 100, doKho: 0.47, doKhoTheo: 'TAY', pairId: 'tn' }),
+    P({ id: 'tn', kho: 'TS', ngay: '2026-11-02', loai: 'TT', hinhThuc: 'TT', mt: 100, doKho: 0.47, doKhoTheo: 'TAY', pairId: 'tx' }),
+    P({ id: 'hh', kho: 'HAKDN', ngay: '2026-11-02', loai: 'XK', hinhThuc: 'HH', mt: 2, doKho: 0.47, doKhoTheo: 'TAY' })
+  ];
+  const { gbcTinh } = mk(ph1);
+  const v1 = gbcTinh('2026-11-02', MAP);
+  assert.equal(v1.damSX, 196, 'Dăm sản xuất ngày 2 là 196 MT');
+  const tonCK1 = v1.cot.hoaNhon.mt + v1.cot.tienSa.mt;
+  assert.equal(v1.dieuChinh, 2, 'Điều chỉnh KL tự động bù 2 MT hao hụt vận chuyển');
+  const nhapTrongKyWeb1 = tonCK1 - v1.tonDauNgay + v1.muonTra + v1.dieuChinh;
+  assert.equal(nhapTrongKyWeb1, 196, 'Nhập trong kỳ Web App đúng 196 MT, định mức chuẩn xác');
+
+  // Trường hợp 2: Kho xuất xuất 100 MT, kho nhận chỉ nhận 98 MT (hao hụt 2 MT giữa 2 đầu cân)
+  const ph2 = [
+    P({ id: 'n1', kho: 'HAKDN', ngay: '2026-11-01', loai: 'SX', hinhThuc: 'NTP', klGo: 2000, doKho: 0.47 }),
+    P({ id: 'n2', kho: 'HAKDN', ngay: '2026-11-02', loai: 'SX', hinhThuc: 'NTP', klGo: 200, doKho: 0.47 }),
+    P({ id: 'tx', kho: 'HAKDN', ngay: '2026-11-02', loai: 'XK', hinhThuc: 'TT', mt: 100, doKho: 0.47, doKhoTheo: 'TAY', pairId: 'tn' }),
+    P({ id: 'tn', kho: 'TS', ngay: '2026-11-02', loai: 'TT', hinhThuc: 'TT', mt: 98, doKho: 0.47, doKhoTheo: 'TAY', pairId: 'tx' })
+  ];
+  const env2 = mk(ph2);
+  const v2 = env2.gbcTinh('2026-11-02', MAP);
+  assert.equal(v2.dieuChinh, 2, 'Chênh lệch cân 2 đầu 2 MT tự động được bù vào Điều chỉnh KL');
+  const tonCK2 = v2.cot.hoaNhon.mt + v2.cot.tienSa.mt;
+  const nhapTrongKyWeb2 = tonCK2 - v2.tonDauNgay + v2.muonTra + v2.dieuChinh;
+  assert.equal(nhapTrongKyWeb2, 196, 'Nhập trong kỳ Web App đúng 196 MT');
+});
