@@ -116,6 +116,15 @@ function gbcKhac(a, b) { // các mục khác nhau giữa 2 bộ số liệu đã
   keys.forEach(k => { const x = a[k], y = b[k], nx = parseFloat(x), ny = parseFloat(y), so = x != null && y != null && isFinite(nx) && isFinite(ny) && /^-?[\d.]+$/.test(String(x)) && /^-?[\d.]+$/.test(String(y)); if (so ? Math.abs(nx - ny) > 0.0049 : String(x ?? '') !== String(y ?? '')) out.push({ k, truoc: x, nay: y }); });
   return out;
 }
+function radarKhoHienTai(shouldCompare = () => true) {
+  const cf = gbcCfg();
+  const history = gbcLichSu().filter(row => row.donVi === cf.donVi);
+  return E.radarDoiSoat3Ben(S.canXe, RP(), history, {
+    soSanhBanGui: (ngay, thamSo) => shouldCompare(ngay)
+      ? gbcKhac(thamSo, gbcThamSo(cf, ngay, gbcTinh(ngay, cf.map))).length === 0
+      : null,
+  });
+}
 const gbcSoTxt = x => (x == null ? '—' : isFinite(parseFloat(x)) && /^-?[\d.]+$/.test(String(x)) ? f2(parseFloat(x)) : esc(String(x)));
 function gbcXemLan(r) {
   const rows = Object.entries(r.thamSo).map(([k, v]) => `<tr><td>${esc(gbcNhan(k))}</td><td class="num">${gbcSoTxt(v)}</td></tr>`).join('');

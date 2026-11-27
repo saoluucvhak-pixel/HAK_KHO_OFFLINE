@@ -4,28 +4,21 @@ const RADAR = { thang: '' };
 
 VIEWS['radar-doi-soat'] = {
   html() {
-    const listCan = S.canXe || [];
-    const listKho = RP();
-    const listDongBo = (S.company && S.company.dongBoLichSu) || [];
-
-    const matrix = E.radarDoiSoat3Ben ? E.radarDoiSoat3Ben(listCan, listKho, listDongBo) : [];
+    let matrix = radarKhoHienTai(ngay => ngay.startsWith(RADAR.thang) && !!RADAR.thang);
     const thangs = [...new Set(matrix.map(r => r.ngay.slice(0, 7)))].sort().reverse();
-    if (!RADAR.thang || !thangs.includes(RADAR.thang)) RADAR.thang = thangs[0] || '';
+    if (!RADAR.thang || !thangs.includes(RADAR.thang)) {
+      RADAR.thang = thangs[0] || '';
+      if (RADAR.thang) matrix = radarKhoHienTai(ngay => ngay.startsWith(RADAR.thang));
+    }
 
     const filtered = RADAR.thang ? matrix.filter(r => r.ngay.startsWith(RADAR.thang)) : matrix;
-    const nHoanHao = filtered.filter(r => r.trangThai === 'HOAN_HAO').length;
+    const nHoanHao = filtered.filter(r => r.trangThai === 'KHOP_BAN_GUI').length;
     const nLechCan = filtered.filter(r => r.trangThai === 'LECH_CAN').length;
-    const nChuaWeb = filtered.filter(r => r.trangThai === 'CHUA_GUI_WEB').length;
+    const nChuaWeb = filtered.filter(r => !['KHOP_BAN_GUI', 'LECH_CAN'].includes(r.trangThai)).length;
 
     const rowHtml = r => {
-      let stBadge = '';
-      if (r.trangThai === 'HOAN_HAO') {
-        stBadge = `<span class="tag ok" style="font-weight:600">✓ Khớp 3 bên</span>`;
-      } else if (r.trangThai === 'LECH_CAN') {
-        stBadge = `<span class="tag err" style="font-weight:600">⚠️ Lệch cân / kho</span>`;
-      } else {
-        stBadge = `<span class="tag warn">Chưa gửi Web</span>`;
-      }
+      const cls = r.trangThai === 'KHOP_BAN_GUI' ? 'ok' : (['LECH_CAN', 'LECH_WEB'].includes(r.trangThai) ? 'err' : 'warn');
+      const stBadge = '<span class="tag ' + cls + '">' + esc(r.status.text) + '</span>';
 
       const diffCanKho = Math.abs(r.canMT - r.khoTongMT);
       const canClass = diffCanKho > 0.05 ? 'neg' : '';
@@ -47,13 +40,13 @@ VIEWS['radar-doi-soat'] = {
           <div class="bar-f">
             <label>Tháng <select id="rd_thang">${thangs.map(m => `<option value="${m}" ${m === RADAR.thang ? 'selected' : ''}>Tháng ${m.slice(5)}/${m.slice(0, 4)}</option>`).join('')}</select></label>
           </div>
-          <span class="hint">Tự động đối chiếu chéo số liệu cân tại trạm, số liệu ghi sổ và số liệu đã gửi sang Web App</span>
+          <span class="hint">Đối chiếu theo ngày ghi sổ với phiếu kho liên kết và bản gửi Web App được lưu trên máy.</span>
         </header>
         <div class="ledger">
           <div><small>Tổng số ngày theo dõi</small><strong>${filtered.length}</strong><em>Tháng ${RADAR.thang}</em></div>
-          <div><small>Khớp hoàn hảo 3 bên</small><strong class="ok">${nHoanHao}</strong><em>Ngày khớp số liệu</em></div>
-          <div><small>Lệch Cân ↔ Sổ kho</small><strong class="${nLechCan ? 'neg' : ''}">${nLechCan}</strong><em>Cần kiểm tra xe cân dở</em></div>
-          <div><small>Chưa gửi Web App</small><strong class="${nChuaWeb ? 'warn' : ''}">${nChuaWeb}</strong><em>Bấm gửi báo cáo ngày</em></div>
+          <div><small>Khớp bản gửi đã xác nhận</small><strong class="ok">${nHoanHao}</strong><em>Theo lịch sử xác nhận trên máy</em></div>
+          <div><small>Lệch Cân ↔ Sổ kho</small><strong class="${nLechCan ? 'neg' : ''}">${nLechCan}</strong><em>Kiểm tra khối lượng và liên kết phiếu</em></div>
+          <div><small>Cần đối chiếu Web App</small><strong class="${nChuaWeb ? 'warn' : ''}">${nChuaWeb}</strong><em>Thiếu xác nhận hoặc số liệu đã đổi</em></div>
         </div>
         <div class="tw">
           <table class="g compact">

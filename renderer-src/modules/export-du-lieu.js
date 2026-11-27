@@ -71,7 +71,7 @@ function exportExcel(what) {
     ];
     add('DongChay_VatTu', flowAoa, [22, 25, 18, 18, 30]);
 
-    const radar = E.radarDoiSoat3Ben ? E.radarDoiSoat3Ben(S.canXe, RP(), S.dongBoLichSu || [], S.cfg) : null;
+    const radar = radarKhoHienTai();
     const radarAoa = [
       ['RADAR ĐỐI SOÁT 3 CHIỀU: TRẠM CÂN <-> SỔ KHO <-> WEB APP'],
       ['Ngày', 'Trạm cân (Phiếu)', 'Trạm cân (Tấn)', 'Sổ kho (Phiếu)', 'Sổ kho (Tấn)', 'Chênh lệch KL (Tấn)', 'Web App (Trạng thái)', 'Khớp Cân-Kho', 'Đánh giá chung']

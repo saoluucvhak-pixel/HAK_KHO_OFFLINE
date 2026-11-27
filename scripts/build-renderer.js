@@ -12,39 +12,39 @@ function assembleApp(R) {
   return fs.readFileSync(path.join(R, 'app.js'), 'utf8').replace(/\/\*__MODULE:([\w-]+)__\*\//g, (m, n) => { const f = path.join(R, 'modules', n + '.js'); if (!fs.existsSync(f)) throw new Error('Thiếu mô-đun ' + n); return fs.readFileSync(f, 'utf8').replace(/\n$/, ''); });
 }
 module.exports = { assembleApp };
-if (require.main !== module) return;
-
-let xlsx = '';
-try { xlsx = esc(rd(require.resolve('xlsx/dist/xlsx.full.min.js'))); }
-catch (e) {
-  const curHtml = path.join(ROOT, 'src', 'renderer', 'index.html');
-  if (fs.existsSync(curHtml)) {
-    const m = rd(curHtml).match(/<script>(\/\*! xlsx\.js[\s\S]*?)<\/script>\s*<script>/);
-    if (m) xlsx = m[1];
+if (require.main === module) {
+  let xlsx = '';
+  try { xlsx = esc(rd(require.resolve('xlsx/dist/xlsx.full.min.js'))); }
+  catch (e) {
+    const curHtml = path.join(ROOT, 'src', 'renderer', 'index.html');
+    if (fs.existsSync(curHtml)) {
+      const m = rd(curHtml).match(/<script>(\/\*! xlsx\.js[\s\S]*?)<\/script>\s*<script>/);
+      if (m) xlsx = m[1];
+    }
   }
+  const exceljs = esc(rd(require.resolve('exceljs/dist/exceljs.min.js')));
+
+  // Hướng dẫn sử dụng (Markdown → HTML, nhúng hình)
+  const IMGS = {
+    'Màn hình Tổng quan': 'tongquan', 'Phiếu theo nghiệp vụ': 'khoi', 'Lưới Tất cả phiếu': 'luoi',
+    'Sổ mượn / trả / trao đổi': 'somuon', 'Chốt kho và lô đã đóng': 'donglo', 'Kiểm tra tồn kho': 'kiemtra',
+  };
+  let hd = marked.parse(rd(path.join(R, 'huong_dan.md')));
+  hd = hd.replace(/(?:<p>)?(?:&amp;#91;|&#91;|\[)image: (.*?)\\?\](?:<\/p>)?/g, (m, alt) => {
+    const k = IMGS[alt.replace(/\\$/, '').trim()]; if (!k) return '';
+    if (!fs.existsSync(path.join(R, `hd_${k}.jpg`))) return `<figure><figcaption>${alt} (ảnh số liệu nội bộ đã lược bỏ)</figcaption></figure>`;
+    const b64 = fs.readFileSync(path.join(R, `hd_${k}.jpg`)).toString('base64');
+    return `<figure><img alt="${alt}" src="data:image/jpeg;base64,${b64}"><figcaption>${alt}</figcaption></figure>`;
+  });
+  const HD = 'window.HUONG_DAN_HTML=' + JSON.stringify(hd).replace(/<\//g, '<\\/') + ';';
+
+  let html = rd(path.join(R, 'shell.html'));
+  const put = (tag, val) => { html = html.split(tag).join(val); };
+  put('/*__HUONGDAN__*/', HD); put('/*__EXCELJS__*/', exceljs); put('/*__XLSX__*/', xlsx);
+  put('/*__SMARTFILTER__*/', rd(path.join(R, 'smart-filter.js'))); put('/*__ENGINE__*/', rd(path.join(R, 'engine.js'))); put('/*__SYNC__*/', rd(path.join(R, 'sync.js'))); put('/*__SAOLUU__*/', rd(path.join(R, 'saoluu-kiem.js'))); const appSrc = assembleApp(R);
+  put('/*__APP__*/', appSrc);
+  fs.mkdirSync(path.join(ROOT, 'src', 'renderer'), { recursive: true });
+  try { require('./make-webapp-assets'); } catch (e) { /* bỏ qua nếu không có make-webapp-assets */ }
+  fs.writeFileSync(path.join(ROOT, 'src', 'renderer', 'index.html'), html.replace(/\r\n/g, '\n'));
+  console.log('Đã tạo src/renderer/index.html (' + (html.length / 1e6).toFixed(2) + ' MB)');
 }
-const exceljs = esc(rd(require.resolve('exceljs/dist/exceljs.min.js')));
-
-// Hướng dẫn sử dụng (Markdown → HTML, nhúng hình)
-const IMGS = {
-  'Màn hình Tổng quan': 'tongquan', 'Phiếu theo nghiệp vụ': 'khoi', 'Lưới Tất cả phiếu': 'luoi',
-  'Sổ mượn / trả / trao đổi': 'somuon', 'Chốt kho và lô đã đóng': 'donglo', 'Kiểm tra tồn kho': 'kiemtra',
-};
-let hd = marked.parse(rd(path.join(R, 'huong_dan.md')));
-hd = hd.replace(/(?:<p>)?(?:&amp;#91;|&#91;|\[)image: (.*?)\\?\](?:<\/p>)?/g, (m, alt) => {
-  const k = IMGS[alt.replace(/\\$/, '').trim()]; if (!k) return '';
-  if (!fs.existsSync(path.join(R, `hd_${k}.jpg`))) return `<figure><figcaption>${alt} (ảnh số liệu nội bộ đã lược bỏ)</figcaption></figure>`;
-  const b64 = fs.readFileSync(path.join(R, `hd_${k}.jpg`)).toString('base64');
-  return `<figure><img alt="${alt}" src="data:image/jpeg;base64,${b64}"><figcaption>${alt}</figcaption></figure>`;
-});
-const HD = 'window.HUONG_DAN_HTML=' + JSON.stringify(hd).replace(/<\//g, '<\\/') + ';';
-
-let html = rd(path.join(R, 'shell.html'));
-const put = (tag, val) => { html = html.split(tag).join(val); };
-put('/*__HUONGDAN__*/', HD); put('/*__EXCELJS__*/', exceljs); put('/*__XLSX__*/', xlsx);
-put('/*__SMARTFILTER__*/', rd(path.join(R, 'smart-filter.js'))); put('/*__ENGINE__*/', rd(path.join(R, 'engine.js'))); put('/*__SYNC__*/', rd(path.join(R, 'sync.js'))); put('/*__SAOLUU__*/', rd(path.join(R, 'saoluu-kiem.js'))); const appSrc = assembleApp(R);
-put('/*__APP__*/', appSrc);
-fs.mkdirSync(path.join(ROOT, 'src', 'renderer'), { recursive: true });
-try { require('./make-webapp-assets'); } catch (e) { /* bỏ qua nếu không có make-webapp-assets */ }
-fs.writeFileSync(path.join(ROOT, 'src', 'renderer', 'index.html'), html.replace(/\r\n/g, '\n'));
-console.log('Đã tạo src/renderer/index.html (' + (html.length / 1e6).toFixed(2) + ' MB)');

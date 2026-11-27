@@ -2306,7 +2306,7 @@
     const ngayChoKhongNhap = opt.ngayCho ?? 5; // không nhập thêm trong 5 ngày
     const ngayQuaHan = opt.ngayQuaHan ?? 30; // 30 ngày không phát sinh phiếu nhập coi như lô quá hạn
     const thm = thMap(tieuHao);
-    const mo = (danhMucLo || []).filter(l => l.trangThai !== 'DONG');
+    const mo = (danhMucLo || []).filter(l => l.trangThai !== 'DONG' && l.trangThai !== 'KIEM_KE');
     const out = [];
 
     for (const lo of mo) {
@@ -2314,10 +2314,15 @@
       if (!ps.length) continue;
 
       let tongNhapMT = 0, tongXuatMT = 0, tonMT = 0, tonBD = 0;
+      const tonTheoKho = new Map();
+      let thieuSoLieu = false;
       let ngayNhapCuoi = null, ngayXuatCuoi = null;
 
       for (const p of ps) {
         const c = calc(p, thm);
+        const thieuBd = p.loai === 'SX' ? p.klGo > 0 && p.doKho == null
+          : p.mt !== 0 && effBdmt(p) == null;
+        if (c.thieuTieuHao || thieuBd) thieuSoLieu = true;
         let nMT = c.nMT + c.sMT, xMT = c.xMT;
         if (p.loai === 'SX' && c.thieuTieuHao && (p.klGo || p.mt)) {
           nMT = nz(p.klGo || p.mt);
@@ -2325,7 +2330,12 @@
         tongNhapMT += nMT;
         tongXuatMT += xMT;
         tonMT += nMT - xMT;
-        tonBD += (c.nBD + c.sBD) - c.xBD;
+        const bd = c.nBD + c.sBD - c.xBD;
+        tonBD += bd;
+        const ton = tonTheoKho.get(p.kho) || { mt: 0, bd: 0 };
+        ton.mt += nMT - xMT;
+        ton.bd += bd;
+        tonTheoKho.set(p.kho, ton);
 
         if (nMT > 0) {
           if (!ngayNhapCuoi || p.ngay > ngayNhapCuoi) ngayNhapCuoi = p.ngay;
@@ -2343,10 +2353,11 @@
       let lyDoDeXuat = '';
       let quaHanNhap = false;
 
-      // Điều kiện đề xuất đóng lô: Đã có nhập hàng, tồn MT < 5 tấn (hoặc tồn < 0.5% tổng nhập) và không còn nhập mới >= 5 ngày
-      if (tongNhapMT > 10 && tonMT < nguongTonMT && ngayKhongNhap >= ngayChoKhongNhap) {
+      // Kiểm tra riêng từng kho để số dương ở kho khác không che mất tồn âm.
+      const coKhoAm = [...tonTheoKho.values()].some(t => t.mt < -1e-6 || t.bd < -1e-6);
+      if (!thieuSoLieu && !coKhoAm && tongNhapMT > 10 && tonMT < nguongTonMT && ngayKhongNhap >= ngayChoKhongNhap) {
         deXuatDong = true;
-        lyDoDeXuat = `Lô ${lo.ma} đã vét bãi (tồn còn ${fmt(tonMT, 2)} MT / ${fmt(tonBD, 2)} BDMT) và không nhập mới ${ngayKhongNhap} ngày. Đề xuất chốt kiểm kê & đóng lô.`;
+        lyDoDeXuat = `Lô ${lo.ma} còn ${fmt(tonMT, 2)} MT / ${fmt(tonBD, 2)} BDMT theo sổ và không nhập mới ${ngayKhongNhap} ngày. Nên kiểm kê thực tế trước khi đóng lô.`;
       }
 
       // Lô quá hạn sản xuất: không còn nhập gỗ/sản xuất > 30 ngày nhưng vẫn còn mở
@@ -2471,88 +2482,102 @@
   }
 
   // Radar đối soát 3 chiều: Phiếu cân <-> Sổ kho <-> Web App
-  function radarDoiSoat3Ben(canXe, phieuKho, dongBoLichSu = [], cfgMap = {}) {
-    const dates = new Set();
-    (canXe || []).forEach(c => { const d = c.ngay2 || c.ngay1 || c.ngay; if (d) dates.add(d); });
-    (phieuKho || []).forEach(p => { if (isActive(p) && p.ngay) dates.add(p.ngay); });
-    (dongBoLichSu || []).forEach(b => { if (b.ngay) dates.add(b.ngay); });
-
-    const sortedDates = [...dates].sort().reverse();
-    const canByDate = new Map();
-    (canXe || []).forEach(c => {
-      const d = c.ngay2 || c.ngay1 || c.ngay;
-      if (!d) return;
-      const r = canByDate.get(d) || { count: 0, klKg: 0 };
-      r.count++;
-      r.klKg += (c.kl || 0);
-      canByDate.set(d, r);
-    });
-
-    const khoByDate = new Map();
-    (phieuKho || []).forEach(p => {
-      if (!isActive(p) || !p.ngay) return;
-      const r = khoByDate.get(p.ngay) || { count: 0, mtNhap: 0, mtXuat: 0, bdmtNhap: 0, bdmtXuat: 0 };
-      r.count++;
-      if (p.loai === 'XK') {
-        r.mtXuat += (p.mt || 0);
-        r.bdmtXuat += (effBdmt(p) || 0);
-      } else {
-        r.mtNhap += (p.mt || 0);
-        r.bdmtNhap += (effBdmt(p) || 0);
+  function radarDoiSoat3Ben(canXe, phieuKho, dongBoLichSu = [], opt = {}) {
+    const slips = (canXe || []).filter(c => !c.boQua && !c.deleted);
+    const slipIds = new Set(slips.map(c => c.id).filter(Boolean));
+    const reverseLinks = new Map();
+    for (const slip of slips) {
+      if (!slip.id) continue;
+      for (const id of slip.phieuIds || []) {
+        if (!reverseLinks.has(id)) reverseLinks.set(id, new Set());
+        reverseLinks.get(id).add(slip.id);
       }
-      khoByDate.set(p.ngay, r);
-    });
+    }
+
+    const ledger = [];
+    const ledgerDate = new Map(), liveLedgerIds = new Set();
+    for (const p of phieuKho || []) {
+      if (!isActive(p) || p.daHuy || p.nguon === 'DAO' || !p.ngay) continue;
+      const links = new Set([...(p.canIds || []), ...(reverseLinks.get(p.id) || [])]);
+      const ids = [...links].filter(id => slipIds.has(id)).sort();
+      if (!ids.length) continue;
+      if (p.id) liveLedgerIds.add(p.id);
+      for (const id of ids) {
+        if (!ledgerDate.has(id)) ledgerDate.set(id, p.ngay);
+      }
+      const mt = nz(p.loai === 'SX' ? p.klGo ?? p.mt : p.mt);
+      const pairedKey = JSON.stringify([p.ngay, p.dot, p.hinhThuc, ids, r6(mt)]);
+      ledger.push({ p, mt, pairedKey });
+    }
+
+    const outboundCount = new Map();
+    for (const { p, pairedKey } of ledger) {
+      if (p.loai === 'XK') outboundCount.set(pairedKey, (outboundCount.get(pairedKey) || 0) + 1);
+    }
+
+    const rows = new Map();
+    const forDate = ngay => {
+      if (!rows.has(ngay)) rows.set(ngay, { canCount: 0, canKg: 0, khoCount: 0, khoNhapMT: 0, khoXuatMT: 0, thieuLienKet: false });
+      return rows.get(ngay);
+    };
+    for (const slip of slips) {
+      const ngay = slip.ngay || ledgerDate.get(slip.id) || slip.ngay1 || slip.ngay2;
+      if (!ngay) continue;
+      const r = forDate(ngay);
+      r.canCount++;
+      r.canKg += nz(slip.kl);
+      if (!ledgerDate.has(slip.id) || (slip.phieuIds || []).some(id => !liveLedgerIds.has(id))) r.thieuLienKet = true;
+    }
+    for (const { p, mt, pairedKey } of ledger) {
+      const outbound = outboundCount.get(pairedKey) || 0;
+      if (p.loai === 'TT' && outbound) {
+        outboundCount.set(pairedKey, outbound - 1);
+        continue;
+      }
+      const r = forDate(p.ngay);
+      r.khoCount++;
+      if (p.loai === 'XK') r.khoXuatMT += mt;
+      else r.khoNhapMT += mt;
+    }
 
     const webByDate = new Map();
-    (dongBoLichSu || []).forEach(b => {
-      if (!b.ngay) return;
-      webByDate.set(b.ngay, b);
-    });
-
-    const matrix = sortedDates.map(ngay => {
-      const can = canByDate.get(ngay) || { count: 0, klKg: 0 };
-      const kho = khoByDate.get(ngay) || { count: 0, mtNhap: 0, mtXuat: 0, bdmtNhap: 0, bdmtXuat: 0 };
-      const web = webByDate.get(ngay) || null;
-
-      const canMT = r2(can.klKg / 1000);
-      const khoTongMT = r2(kho.mtNhap + kho.mtXuat);
-
-      // So sánh phiếu cân vs sổ kho
-      const canVsKhoKhop = Math.abs(canMT - khoTongMT) < 0.05 || (can.count === 0 && kho.count === 0);
-
-      // So sánh sổ kho vs Web App
-      let webKhop = true;
-      let webMsg = 'Chưa gửi Web App';
-      if (web && web.thamSo) {
-        webMsg = `Đã gửi lần ${web.lan} lúc ${web.luc}`;
-        // Nếu đã có tham số lưu, đối chiếu với số hiện tại
-        if (web.daLuu) webMsg += ' (Đã lưu Web)';
+    for (const web of dongBoLichSu || []) {
+      if (!web.ngay) continue;
+      forDate(web.ngay);
+      webByDate.set(web.ngay, web);
+    }
+    const labels = {
+      LECH_CAN: 'Lệch cân/kho',
+      CHUA_GUI_WEB: 'Chưa gửi Web',
+      CHUA_XAC_NHAN_WEB: 'Chưa xác nhận lưu Web',
+      CHUA_DOI_CHIEU_WEB: 'Chưa đối chiếu bản gửi',
+      LECH_WEB: 'Sổ đã đổi so với bản gửi',
+      KHOP_BAN_GUI: 'Khớp bản gửi đã xác nhận',
+    };
+    const matrix = [...rows.keys()].sort().reverse().map(ngay => {
+      const { canCount, canKg, khoCount, khoNhapMT, khoXuatMT, thieuLienKet } = rows.get(ngay);
+      const canMT = r2(canKg / 1000), khoTongMT = r2(khoNhapMT + khoXuatMT);
+      const canVsKhoKhop = !thieuLienKet && Math.abs(canKg / 1000 - khoNhapMT - khoXuatMT) < 0.05;
+      const web = webByDate.get(ngay);
+      let webStatus = 'CHUA_GUI_WEB';
+      if (web) {
+        if (!web.daLuu) webStatus = 'CHUA_XAC_NHAN_WEB';
+        else {
+          const same = web.thamSo ? opt.soSanhBanGui?.(ngay, web.thamSo) : null;
+          webStatus = same == null ? 'CHUA_DOI_CHIEU_WEB' : (same ? 'KHOP_BAN_GUI' : 'LECH_WEB');
+        }
       }
-
-      const trangThai = (!canVsKhoKhop) ? 'LECH_CAN' : (web ? 'HOAN_HAO' : 'CHUA_GUI_WEB');
-
-      const lechTan = r2(Math.abs(canMT - khoTongMT));
+      const webMsg = labels[webStatus];
+      const trangThai = canVsKhoKhop ? webStatus : 'LECH_CAN';
       return {
-        ngay,
-        canCount: can.count,
-        canMT,
-        canXe: { soPhieu: can.count, tongTan: canMT },
-        khoCount: kho.count,
-        khoNhapMT: r2(kho.mtNhap),
-        khoXuatMT: r2(kho.mtXuat),
-        khoTongMT,
-        phieuKho: { soPhieu: kho.count, tongTan: khoTongMT },
-        canVsKhoKhop,
-        khopCanKho: canVsKhoKhop,
-        lechTan,
-        webDaGui: !!web,
-        webMsg,
-        webApp: { trangThai: webMsg },
-        status: { text: trangThai === 'HOAN_HAO' ? 'Khớp 3 bên' : trangThai === 'LECH_CAN' ? 'Lệch cân/kho' : 'Chưa gửi Web' },
-        trangThai
+        ngay, canCount, canMT, canXe: { soPhieu: canCount, tongTan: canMT },
+        khoCount, khoNhapMT: r2(khoNhapMT), khoXuatMT: r2(khoXuatMT), khoTongMT,
+        phieuKho: { soPhieu: khoCount, tongTan: khoTongMT },
+        canVsKhoKhop, khopCanKho: canVsKhoKhop, lechTan: r2(Math.abs(canMT - khoTongMT)),
+        webDaGui: !!web, webMsg, webApp: { trangThai: webMsg },
+        status: { text: labels[trangThai] }, trangThai,
       };
     });
-
     matrix.rows = matrix;
     return matrix;
   }

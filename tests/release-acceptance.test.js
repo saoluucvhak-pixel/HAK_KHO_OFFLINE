@@ -653,13 +653,13 @@ test('v3.3.0 nghiệm thu 5 tính năng nâng cấp chất lượng cao', async 
   // 3. Nâng cấp 3: Radar Đối Soát 3 Chiều (Trạm cân <-> Sổ kho <-> Web App)
   assert.equal(typeof E.radarDoiSoat3Ben, 'function');
   const canXeData = [
-    { ngay: '2026-11-20', kl: 15000 },
-    { ngay: '2026-11-20', kl: 25000 },
-    { ngay: '2026-11-21', kl: 30000 }
+    { id: 'c20a', ngay: '2026-11-20', kl: 15000 },
+    { id: 'c20b', ngay: '2026-11-20', kl: 25000 },
+    { id: 'c21', ngay: '2026-11-21', kl: 30000 }
   ];
   const phieuKhoData = [
-    { ngay: '2026-11-20', loai: 'TT', mt: 40 }, // 40 tấn = 40.000 kg (Khớp cân xe ngày 20)
-    { ngay: '2026-11-21', loai: 'TT', mt: 28 }  // 28 tấn != 30 tấn (Lệch ngày 21)
+    { ngay: '2026-11-20', loai: 'TT', mt: 40, canIds: ['c20a', 'c20b'] }, // 40 tấn = 40.000 kg (Khớp cân xe ngày 20)
+    { ngay: '2026-11-21', loai: 'TT', mt: 28, canIds: ['c21'] }  // 28 tấn != 30 tấn (Lệch ngày 21)
   ];
   const dongBoData = [
     { ngay: '2026-11-20', status: 'OK', records: 2 }
@@ -687,4 +687,49 @@ test('v3.3.0 nghiệm thu 5 tính năng nâng cấp chất lượng cao', async 
   assert.match(src, /GÓI BÁO CÁO QUẢN TRỊ KHO/);
   assert.match(src, /btn_xuat_executive/);
   assert.match(src, /xuatGoiBaoCaoQuanTri/);
+});
+
+test('trợ lý kiểm kê không đề xuất vét bãi khi có kho âm hoặc thiếu tiêu hao', () => {
+  const lo = [{ ma: 'L', trangThai: 'MO' }];
+  for (const out of [101, 3]) {
+    const phieu = [
+      { loai: 'TT', dot: 'L', kho: 'A', ngay: '2026-11-01', mt: 100, doKho: 0.5 },
+      { loai: 'XK', dot: 'L', kho: 'B', ngay: '2026-11-02', mt: out, doKho: 0.5 },
+      { loai: 'XK', dot: 'L', kho: 'A', ngay: '2026-11-02', mt: 95, doKho: 0.5 },
+    ];
+    assert.equal(E.danhGiaSucKhoeLo(phieu, [], lo, { today: '2026-11-27' })[0].deXuatDong, false);
+  }
+  const sx = [{ loai: 'SX', dot: 'L', kho: 'A', ngay: '2026-11-01', ky: '2026-11', klGo: 100, doKho: 0.5 },
+    { loai: 'XK', dot: 'L', kho: 'A', ngay: '2026-11-02', mt: 98, doKho: 0.5 }];
+  assert.equal(E.danhGiaSucKhoeLo(sx, [], lo, { today: '2026-11-27' })[0].deXuatDong, false);
+});
+
+test('Radar dùng ngày ghi sổ, tính một lượt trung chuyển và phân biệt xác nhận gửi Web', () => {
+  const ngay = '2026-11-20';
+  const c = [{ id: 'c1', ngay, ngay1: ngay, ngay2: '2026-11-21', kl: 10000, phieuIds: ['x', 'n'] }];
+  const kho = [
+    { id: 'x', ngay, loai: 'XK', dot: 'L', hinhThuc: 'TC', mt: 10, canIds: ['c1'] },
+    { id: 'n', ngay, loai: 'TT', dot: 'L', hinhThuc: 'TC', mt: 10, canIds: ['c1'] },
+    { id: 'rieng', ngay, loai: 'TT', mt: 20 },
+  ];
+  const send = { ngay, thamSo: { mt: 999 }, daLuu: 'Đã xác nhận' };
+  const compared = E.radarDoiSoat3Ben(c, kho, [send], { soSanhBanGui: () => false });
+  assert.deepEqual(compared.map(r => [r.ngay, r.canMT, r.khoTongMT, r.trangThai]),
+    [[ngay, 10, 10, 'LECH_WEB']]);
+  assert.equal(E.radarDoiSoat3Ben(c, kho, [{ ...send, daLuu: '' }], { soSanhBanGui: () => true })[0].trangThai, 'CHUA_XAC_NHAN_WEB');
+  assert.equal(E.radarDoiSoat3Ben(c, kho, [send])[0].trangThai, 'CHUA_DOI_CHIEU_WEB');
+  assert.equal(E.radarDoiSoat3Ben(c, kho, [send], { soSanhBanGui: () => true })[0].trangThai, 'KHOP_BAN_GUI');
+  assert.equal(E.radarDoiSoat3Ben(c, [kho[0], { ...kho[1], mt: 9 }], [send])[0].trangThai, 'LECH_CAN');
+  assert.equal(E.radarDoiSoat3Ben(c, [kho[0], { ...kho[1], deleted: true }], [send])[0].trangThai, 'LECH_CAN');
+});
+
+test('kéo thả phiếu cân chạy tự nhận diện và không truyền trạm đã nhớ', () => {
+  const handle = section('pcPanel.ondrop = e =>', '\n    }\n  },');
+  const calls = [];
+  const panel = { style: {} };
+  new Function('pcPanel', 'S', '$', 'handleCanImport', handle)(
+    panel, { lastImportTram: 'QC', canDefaultTemplate: 'auto' }, () => ({ value: 'QC' }),
+    (files, options) => calls.push([files, options]));
+  panel.ondrop({ preventDefault() {}, dataTransfer: { files: [{ name: 'TS.xlsx' }] } });
+  assert.deepEqual(calls, [[[{ name: 'TS.xlsx' }], { templateId: 'auto' }]]);
 });
