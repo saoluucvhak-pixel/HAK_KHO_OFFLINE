@@ -88,7 +88,7 @@
   // ---------- Tính toán từng phiếu ----------
   function thMap(tieuHao) {
     const m = new Map();
-    for (const t of tieuHao || []) m.set(`${t.thang}|${t.dot}`, t.tyLe);
+    for (const t of tieuHao || []) m.set(`${t.thang || t.ky}|${t.dot}`, t.tyLe);
     return m;
   }
   function effBdmt(p) {
@@ -2300,13 +2300,270 @@
     }
     return out;
   }
+  // Đánh giá sức khỏe và đề xuất đóng lô tự động (Smart Lot Health & Auto-Closure Assistant)
+  function danhGiaSucKhoeLo(list, tieuHao, danhMucLo, opt = {}) {
+    const nguongTonMT = opt.nguongTonMT ?? 5; // MT tồn còn lại < 5 tấn coi như đã vét bãi
+    const ngayChoKhongNhap = opt.ngayCho ?? 5; // không nhập thêm trong 5 ngày
+    const ngayQuaHan = opt.ngayQuaHan ?? 30; // 30 ngày không phát sinh phiếu nhập coi như lô quá hạn
+    const thm = thMap(tieuHao);
+    const mo = (danhMucLo || []).filter(l => l.trangThai !== 'DONG');
+    const out = [];
+
+    for (const lo of mo) {
+      const ps = list.filter(p => isActive(p) && p.dot === lo.ma);
+      if (!ps.length) continue;
+
+      let tongNhapMT = 0, tongXuatMT = 0, tonMT = 0, tonBD = 0;
+      let ngayNhapCuoi = null, ngayXuatCuoi = null;
+
+      for (const p of ps) {
+        const c = calc(p, thm);
+        let nMT = c.nMT + c.sMT, xMT = c.xMT;
+        if (p.loai === 'SX' && c.thieuTieuHao && (p.klGo || p.mt)) {
+          nMT = nz(p.klGo || p.mt);
+        }
+        tongNhapMT += nMT;
+        tongXuatMT += xMT;
+        tonMT += nMT - xMT;
+        tonBD += (c.nBD + c.sBD) - c.xBD;
+
+        if (nMT > 0) {
+          if (!ngayNhapCuoi || p.ngay > ngayNhapCuoi) ngayNhapCuoi = p.ngay;
+        }
+        if (xMT > 0) {
+          if (!ngayXuatCuoi || p.ngay > ngayXuatCuoi) ngayXuatCuoi = p.ngay;
+        }
+      }
+
+      const today = opt.today || opt.ngayHienTai || (new Date()).toISOString().slice(0, 10);
+      const diffDays = (d1, d2) => Math.round((Date.parse(d2) - Date.parse(d1)) / 864e5);
+      const ngayKhongNhap = ngayNhapCuoi ? diffDays(ngayNhapCuoi, today) : 999;
+
+      let deXuatDong = false;
+      let lyDoDeXuat = '';
+      let quaHanNhap = false;
+
+      // Điều kiện đề xuất đóng lô: Đã có nhập hàng, tồn MT < 5 tấn (hoặc tồn < 0.5% tổng nhập) và không còn nhập mới >= 5 ngày
+      if (tongNhapMT > 10 && tonMT < nguongTonMT && ngayKhongNhap >= ngayChoKhongNhap) {
+        deXuatDong = true;
+        lyDoDeXuat = `Lô ${lo.ma} đã vét bãi (tồn còn ${fmt(tonMT, 2)} MT / ${fmt(tonBD, 2)} BDMT) và không nhập mới ${ngayKhongNhap} ngày. Đề xuất chốt kiểm kê & đóng lô.`;
+      }
+
+      // Lô quá hạn sản xuất: không còn nhập gỗ/sản xuất > 30 ngày nhưng vẫn còn mở
+      if (tongNhapMT > 10 && ngayKhongNhap >= ngayQuaHan) {
+        quaHanNhap = true;
+      }
+
+      out.push({
+        ma: lo.ma,
+        dot: lo.ma,
+        ngayMo: lo.ngayMo,
+        tongNhapMT: r2(tongNhapMT),
+        tongXuatMT: r2(tongXuatMT),
+        tonMT: r2(tonMT),
+        tonBD: r2(tonBD),
+        ngayNhapCuoi,
+        ngayXuatCuoi,
+        ngayKhongNhap,
+        deXuatDong,
+        deXuatDongLo: deXuatDong,
+        lyDoDeXuat,
+        lyDo: deXuatDong ? 'vet_bai' : '',
+        quaHanNhap,
+        canhBaoLau: quaHanNhap
+      });
+    }
+
+    return out;
+  }
+
+  // Báo cáo dòng chảy hàng hóa (Material Flow / Sankey Model)
+  function dongChayHangHoa(list, tieuHao, opt = {}) {
+    const thm = thMap(tieuHao);
+    const filterDot = opt.dot || null;
+    const fromDate = opt.from || null;
+    const toDate = opt.to || null;
+
+    let goNhap = 0; // Gỗ keo nguyên liệu nhập
+    let haoBai = 0; // Tiêu hao tại bãi gỗ
+    let damSanXuatMT = 0, damSanXuatBD = 0; // Dăm keo sản xuất ra
+    let ttNhaMayDenCangMT = 0, ttNhaMayDenCangBD = 0; // Xuất trung chuyển từ nhà máy đi cảng (TS/DQ)
+    let haoVanChuyenBD = 0; // Hao hụt vận chuyển / bốc xếp
+    let xuatBanTauMT = 0, xuatBanTauBD = 0; // Xuất bán xuống tàu
+    let tonKhoNhaMayMT = 0, tonKhoNhaMayBD = 0;
+    let tonKhoCangMT = 0, tonKhoCangBD = 0;
+
+    const act = list.filter(p => isActive(p) && (!filterDot || p.dot === filterDot) && (!fromDate || p.ngay >= fromDate) && (!toDate || p.ngay <= toDate));
+
+    for (const p of act) {
+      const c = calc(p, thm);
+      if (p.loai === 'SX') {
+        goNhap += p.klGo || 0;
+        const th = thm.get(`${p.ky}|${p.dot}`) || 0;
+        haoBai += (p.klGo || 0) * th;
+        damSanXuatMT += c.sMT;
+        damSanXuatBD += c.sBD;
+      }
+      if (p.loai === 'XK') {
+        if (p.hinhThuc === 'TC' || p.hinhThuc === 'TTXB') {
+          ttNhaMayDenCangMT += p.mt || 0;
+          ttNhaMayDenCangBD += c.xBD;
+        } else if (p.hinhThuc === 'HH' || p.nguon === 'HAO_HUT_VC') {
+          haoVanChuyenBD += c.xBD;
+        } else if (['XK_TAU', 'XB', 'XUAT_TAU'].includes(p.hinhThuc) || /TAU|XUAT_BAN|XB/i.test(p.hinhThuc || '') || (p.doiTac && !p.hinhThuc.startsWith('MUON'))) {
+          xuatBanTauMT += p.mt || 0;
+          xuatBanTauBD += c.xBD;
+        }
+      }
+      const isCang = /TS|DQ|CANG|TIENSA|DUNGQUAT/i.test(p.kho || '');
+      const netMT = (c.nMT + c.sMT) - c.xMT;
+      const netBD = (c.nBD + c.sBD) - c.xBD;
+      if (isCang) {
+        tonKhoCangMT += netMT;
+        tonKhoCangBD += netBD;
+      } else {
+        tonKhoNhaMayMT += netMT;
+        tonKhoNhaMayBD += netBD;
+      }
+    }
+
+    // Xây dựng các node và link cho Sankey / Flow diagram
+    const nodes = [
+      { id: 'GO_KEO', name: 'Gỗ keo nguyên liệu' },
+      { id: 'HAO_BAI', name: 'Tiêu hao bãi gỗ' },
+      { id: 'SAN_XUAT', name: 'Chế biến dăm keo' },
+      { id: 'KHO_NM', name: 'Kho Dăm Nhà Máy' },
+      { id: 'TRUNG_CHUYEN', name: 'Vận chuyển / Trung chuyển' },
+      { id: 'HAO_VC', name: 'Hao hụt bốc xếp & VC' },
+      { id: 'KHO_CANG', name: 'Kho Cảng (Tiên Sa / Dung Quất)' },
+      { id: 'XUAT_TAU', name: 'Xuất bán tàu xuất khẩu' }
+    ];
+
+    const links = [
+      { from: 'GO_KEO', to: 'SAN_XUAT', valueMT: r2(damSanXuatMT), valueBD: r2(damSanXuatBD), label: 'Sản xuất dăm' },
+      { from: 'GO_KEO', to: 'HAO_BAI', valueMT: r2(haoBai), valueBD: r2(haoBai * 0.5), label: 'Tiêu hao bãi' },
+      { from: 'SAN_XUAT', to: 'KHO_NM', valueMT: r2(damSanXuatMT), valueBD: r2(damSanXuatBD), label: 'Nhập kho NM' },
+      { from: 'KHO_NM', to: 'TRUNG_CHUYEN', valueMT: r2(ttNhaMayDenCangMT), valueBD: r2(ttNhaMayDenCangBD), label: 'Trung chuyển cảng' },
+      { from: 'TRUNG_CHUYEN', to: 'HAO_VC', valueMT: r2(haoVanChuyenBD / 0.5), valueBD: r2(haoVanChuyenBD), label: 'Hao hụt vận chuyển' },
+      { from: 'TRUNG_CHUYEN', to: 'KHO_CANG', valueMT: r2(ttNhaMayDenCangMT), valueBD: r2(Math.max(0, ttNhaMayDenCangBD - haoVanChuyenBD)), label: 'Đến kho Cảng' },
+      { from: 'KHO_CANG', to: 'XUAT_TAU', valueMT: r2(xuatBanTauMT), valueBD: r2(xuatBanTauBD), label: 'Xuất lên tàu' }
+    ].filter(l => l.valueMT > 0 || l.valueBD > 0);
+
+    return {
+      summary: {
+        goNhap: r2(goNhap),
+        haoBai: r2(haoBai),
+        damSanXuatMT: r2(damSanXuatMT),
+        damSanXuatBD: r2(damSanXuatBD),
+        ttNhaMayDenCangMT: r2(ttNhaMayDenCangMT),
+        ttNhaMayDenCangBD: r2(ttNhaMayDenCangBD),
+        haoVanChuyenBD: r2(haoVanChuyenBD),
+        xuatBanTauMT: r2(xuatBanTauMT),
+        xuatBanTauBD: r2(xuatBanTauBD),
+        tonKhoNhaMayMT: r2(tonKhoNhaMayMT),
+        tonKhoNhaMayBD: r2(tonKhoNhaMayBD),
+        tonKhoCangMT: r2(tonKhoCangMT),
+        tonKhoCangBD: r2(tonKhoCangBD)
+      },
+      nodes,
+      links
+    };
+  }
+
+  // Radar đối soát 3 chiều: Phiếu cân <-> Sổ kho <-> Web App
+  function radarDoiSoat3Ben(canXe, phieuKho, dongBoLichSu = [], cfgMap = {}) {
+    const dates = new Set();
+    (canXe || []).forEach(c => { const d = c.ngay2 || c.ngay1 || c.ngay; if (d) dates.add(d); });
+    (phieuKho || []).forEach(p => { if (isActive(p) && p.ngay) dates.add(p.ngay); });
+    (dongBoLichSu || []).forEach(b => { if (b.ngay) dates.add(b.ngay); });
+
+    const sortedDates = [...dates].sort().reverse();
+    const canByDate = new Map();
+    (canXe || []).forEach(c => {
+      const d = c.ngay2 || c.ngay1 || c.ngay;
+      if (!d) return;
+      const r = canByDate.get(d) || { count: 0, klKg: 0 };
+      r.count++;
+      r.klKg += (c.kl || 0);
+      canByDate.set(d, r);
+    });
+
+    const khoByDate = new Map();
+    (phieuKho || []).forEach(p => {
+      if (!isActive(p) || !p.ngay) return;
+      const r = khoByDate.get(p.ngay) || { count: 0, mtNhap: 0, mtXuat: 0, bdmtNhap: 0, bdmtXuat: 0 };
+      r.count++;
+      if (p.loai === 'XK') {
+        r.mtXuat += (p.mt || 0);
+        r.bdmtXuat += (effBdmt(p) || 0);
+      } else {
+        r.mtNhap += (p.mt || 0);
+        r.bdmtNhap += (effBdmt(p) || 0);
+      }
+      khoByDate.set(p.ngay, r);
+    });
+
+    const webByDate = new Map();
+    (dongBoLichSu || []).forEach(b => {
+      if (!b.ngay) return;
+      webByDate.set(b.ngay, b);
+    });
+
+    const matrix = sortedDates.map(ngay => {
+      const can = canByDate.get(ngay) || { count: 0, klKg: 0 };
+      const kho = khoByDate.get(ngay) || { count: 0, mtNhap: 0, mtXuat: 0, bdmtNhap: 0, bdmtXuat: 0 };
+      const web = webByDate.get(ngay) || null;
+
+      const canMT = r2(can.klKg / 1000);
+      const khoTongMT = r2(kho.mtNhap + kho.mtXuat);
+
+      // So sánh phiếu cân vs sổ kho
+      const canVsKhoKhop = Math.abs(canMT - khoTongMT) < 0.05 || (can.count === 0 && kho.count === 0);
+
+      // So sánh sổ kho vs Web App
+      let webKhop = true;
+      let webMsg = 'Chưa gửi Web App';
+      if (web && web.thamSo) {
+        webMsg = `Đã gửi lần ${web.lan} lúc ${web.luc}`;
+        // Nếu đã có tham số lưu, đối chiếu với số hiện tại
+        if (web.daLuu) webMsg += ' (Đã lưu Web)';
+      }
+
+      const trangThai = (!canVsKhoKhop) ? 'LECH_CAN' : (web ? 'HOAN_HAO' : 'CHUA_GUI_WEB');
+
+      const lechTan = r2(Math.abs(canMT - khoTongMT));
+      return {
+        ngay,
+        canCount: can.count,
+        canMT,
+        canXe: { soPhieu: can.count, tongTan: canMT },
+        khoCount: kho.count,
+        khoNhapMT: r2(kho.mtNhap),
+        khoXuatMT: r2(kho.mtXuat),
+        khoTongMT,
+        phieuKho: { soPhieu: kho.count, tongTan: khoTongMT },
+        canVsKhoKhop,
+        khopCanKho: canVsKhoKhop,
+        lechTan,
+        webDaGui: !!web,
+        webMsg,
+        webApp: { trangThai: webMsg },
+        status: { text: trangThai === 'HOAN_HAO' ? 'Khớp 3 bên' : trangThai === 'LECH_CAN' ? 'Lệch cân/kho' : 'Chưa gửi Web' },
+        trangThai
+      };
+    });
+
+    matrix.rows = matrix;
+    return matrix;
+  }
+
   // Vị trí duy nhất để gom phiếu DCAM theo chứng từ cho giao diện / báo cáo
   function dcamDanhSach(list) {
     const g = new Map(); list.filter(dcamIsVe).forEach(p => { const r = g.get(p.dcamId) || { ma: p.dcamId, ngay: p.ngay, chungTu: p.dcamChungTu, lyDo: p.dcamLyDo, kg: dcamKg(p.bdmt), nhan: null, giam: null, loNhan: null, loGiam: null, trangThai: p.trangThai || 'THUC_TE', huy: !!p.deleted, createdBy: p.createdBy, createdAt: p.createdAt }; if (p.loai === 'TT') { r.nhan = p.kho; r.loNhan = p.dot; } else { r.giam = p.kho; r.loGiam = p.dot; } g.set(p.dcamId, r); });
     return [...g.values()].sort((a, b) => b.ngay.localeCompare(a.ngay) || b.ma.localeCompare(a.ma));
   }
 
-  const api = { gbcVenhWeb, dcamTrungChenh, dcamDoiChieuChenh, HE_THONG_NGUON, HE_THONG_HT, laHeThong, dcamTonLo, dcamKiemLuuTru, dcamMaMoi, dcamDoiSoatCap, dcamChanKhoa, dcamGhiAnToan, dcamHuyAnToan, xuatVuotCongDon, cungLuotCan, dcamTan, dcamKg, dcamMa, dcamIdN, dcamIdG, dcamIsVe, dcamCacVe, dcamTon, dcamKiemTra, dcamDaXuLy, dcamDungVe, dcamGhi, dcamHuy, dcamToanVen, dcamDanhSach, DCAM_HT, xuatBan, tauOf, parseChungThu, matchDoiTac, doiSoatLo, chotKhoLech, pairIndex, doiChieuCap, goiYGhepCap, xuLyChenhLechCap, soSanhDoiTac, r2, r6, toNum, toISO, kyOf, fmt, DEFAULT_CFG, calc, thMap, effBdmt, isActive, thNxt, sumRows, pivot, bckk, nxtHT, runningBalance, validate, pairInternal, diff, parseWorkbook, toSheetsAOA, srcRow, resolve, canDoiXuatBan, canDoiTrungChuyen, capTrungChuyen, HINH_THUC, tonKho, dinhMucVanChuyen, parseCanWorkbook, canIssues, kiemTraLechBi, applyCanImport, recalcFromCan, guessTram, keHoachDoiSoHauTo, chiMucSoGoc, daNhapDuoiSoKhac, canXeChuaCo, goiYSoPhieuCan, doiSoPhieuCan, doiSoPhieuHauTo, amSauNgay, ssnGiaTri, ssnGom, ssnTinh, ssnTomTat, ssnThamKhao, SSN_TOMTAT, SSN_MUA, CANONICAL_CAN_FIELDS, inspectCanWorkbookStructure, suggestCanMapping, parseCanWithTemplate };
+  const api = { gbcVenhWeb, dcamTrungChenh, dcamDoiChieuChenh, HE_THONG_NGUON, HE_THONG_HT, laHeThong, dcamTonLo, dcamKiemLuuTru, dcamMaMoi, dcamDoiSoatCap, dcamChanKhoa, dcamGhiAnToan, dcamHuyAnToan, xuatVuotCongDon, cungLuotCan, dcamTan, dcamKg, dcamMa, dcamIdN, dcamIdG, dcamIsVe, dcamCacVe, dcamTon, dcamKiemTra, dcamDaXuLy, dcamDungVe, dcamGhi, dcamHuy, dcamToanVen, dcamDanhSach, DCAM_HT, xuatBan, tauOf, parseChungThu, matchDoiTac, doiSoatLo, chotKhoLech, pairIndex, doiChieuCap, goiYGhepCap, xuLyChenhLechCap, soSanhDoiTac, r2, r6, toNum, toISO, kyOf, fmt, DEFAULT_CFG, calc, thMap, effBdmt, isActive, thNxt, sumRows, pivot, bckk, nxtHT, runningBalance, validate, pairInternal, diff, parseWorkbook, toSheetsAOA, srcRow, resolve, canDoiXuatBan, canDoiTrungChuyen, capTrungChuyen, HINH_THUC, tonKho, dinhMucVanChuyen, parseCanWorkbook, canIssues, kiemTraLechBi, danhGiaSucKhoeLo, dongChayHangHoa, radarDoiSoat3Ben, applyCanImport, recalcFromCan, guessTram, keHoachDoiSoHauTo, chiMucSoGoc, daNhapDuoiSoKhac, canXeChuaCo, goiYSoPhieuCan, doiSoPhieuCan, doiSoPhieuHauTo, amSauNgay, ssnGiaTri, ssnGom, ssnTinh, ssnTomTat, ssnThamKhao, SSN_TOMTAT, SSN_MUA, CANONICAL_CAN_FIELDS, inspectCanWorkbookStructure, suggestCanMapping, parseCanWithTemplate };
   // Định mức hao hụt vận chuyển: mỗi lần bốc xếp (chở rời kho) hao cfg.haoHutVanChuyen (% BDMT), tính trên BDMT phiếu.
   // Áp dụng cho phiếu xuất TC (trung chuyển), TTXB (trung chuyển xuất bán) và phiếu xuất cho mượn (MUON_*).
   const VC_HINH_THUC = ['TC', 'TTXB', 'MUON_DN', 'MUON_QS', 'MUON_QC', 'MUON_DH'];

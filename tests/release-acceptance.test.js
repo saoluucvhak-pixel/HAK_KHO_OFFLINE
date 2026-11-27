@@ -608,3 +608,83 @@ test('v3.2.6 nghiệm thu tính năng mới: Web App Code copy, xe dở dang, Ta
   assert.match(src, /tcPair\.dot = old\.dot/);
   assert.match(src, /tcPair\.doKho = old\.doKho/);
 });
+
+test('v3.3.0 nghiệm thu 5 tính năng nâng cấp chất lượng cao', async () => {
+  // 1. Nâng cấp 1: Smart Lot Health & Auto-Closure Assistant
+  assert.equal(typeof E.danhGiaSucKhoeLo, 'function');
+  const phieuLo = [
+    { dot: 'LO_VET', ky: '2026-10', ngay: '2026-10-01', loai: 'SX', klGo: 100, doKho: 0.5 },
+    { dot: 'LO_VET', ky: '2026-10', ngay: '2026-10-10', loai: 'XK', mt: 98, bdmt: 49 }, // còn tồn 2 MT (< 5 MT), ngày cuối 10/10 (cách > 5 ngày)
+    { dot: 'LO_CU', ky: '2026-08', ngay: '2026-08-01', loai: 'SX', klGo: 500, doKho: 0.5 } // ngưng sản xuất > 30 ngày
+  ];
+  const tieuHaoLo = [{ dot: 'LO_VET', ky: '2026-10', tyLe: 0 }, { dot: 'LO_CU', ky: '2026-08', tyLe: 0 }];
+  const danhMucLo = [{ ma: 'LO_VET', trangThai: 'MO' }, { ma: 'LO_CU', trangThai: 'MO' }];
+  const sucKhoe = E.danhGiaSucKhoeLo(phieuLo, tieuHaoLo, danhMucLo, { ngayHienTai: '2026-11-25' });
+  assert.ok(sucKhoe);
+  const itemVet = sucKhoe.find(x => x.dot === 'LO_VET');
+  assert.ok(itemVet);
+  assert.equal(itemVet.deXuatDongLo, true);
+  assert.equal(itemVet.lyDo, 'vet_bai');
+  assert.ok(itemVet.tonMT < 5);
+
+  const itemCu = sucKhoe.find(x => x.dot === 'LO_CU');
+  assert.ok(itemCu);
+  assert.equal(itemCu.canhBaoLau, true);
+
+  // 2. Nâng cấp 2: Visual Material Flow (Sankey Diagram chuỗi cung ứng)
+  assert.equal(typeof E.dongChayHangHoa, 'function');
+  const tieuHao = [{ dot: 'L1', thang: '2026-11', ky: '2026-11', tyLe: 0.05 }]; // 5% tiêu hao bãi
+  const phieuFlow = [
+    { id: 'p1', dot: 'L1', ky: '2026-11', loai: 'SX', kho: 'NM', klGo: 1000, doKho: 0.5, ngay: '2026-11-01' }, // Nhập SX 950 MT dăm
+    { id: 'p2', dot: 'L1', ky: '2026-11', loai: 'XK', kho: 'NM', hinhThuc: 'TC', kieu: 'Xuất trung chuyển', mt: 400, bdmt: 200, ngay: '2026-11-05' },
+    { id: 'p3', dot: 'L1', ky: '2026-11', loai: 'TT', kho: 'CANG_TS', hinhThuc: 'TC', mt: 395, bdmt: 197.5, ngay: '2026-11-05' }, // Nhập Cảng 395 MT
+    { id: 'p4', dot: 'L1', ky: '2026-11', loai: 'XK', kho: 'CANG_TS', hinhThuc: 'HH', mt: 5, bdmt: 2.5, ngay: '2026-11-05' }, // Hao hụt VC 5 MT
+    { id: 'p5', dot: 'L1', ky: '2026-11', loai: 'XK', kho: 'CANG_TS', hinhThuc: 'XB_TAU', mt: 300, bdmt: 150, ngay: '2026-11-10' } // Xuất tàu 300 MT
+  ];
+  const flow = E.dongChayHangHoa(phieuFlow, tieuHao);
+  assert.ok(flow && flow.summary);
+  assert.equal(flow.summary.goNhap, 1000);
+  assert.equal(flow.summary.haoBai, 50);
+  assert.equal(flow.summary.damSanXuatMT, 950);
+  assert.equal(flow.summary.ttNhaMayDenCangMT, 400);
+  assert.equal(flow.summary.tonKhoNhaMayMT, 550);
+  assert.equal(flow.summary.xuatBanTauMT, 300);
+
+  // 3. Nâng cấp 3: Radar Đối Soát 3 Chiều (Trạm cân <-> Sổ kho <-> Web App)
+  assert.equal(typeof E.radarDoiSoat3Ben, 'function');
+  const canXeData = [
+    { ngay: '2026-11-20', kl: 15000 },
+    { ngay: '2026-11-20', kl: 25000 },
+    { ngay: '2026-11-21', kl: 30000 }
+  ];
+  const phieuKhoData = [
+    { ngay: '2026-11-20', loai: 'TT', mt: 40 }, // 40 tấn = 40.000 kg (Khớp cân xe ngày 20)
+    { ngay: '2026-11-21', loai: 'TT', mt: 28 }  // 28 tấn != 30 tấn (Lệch ngày 21)
+  ];
+  const dongBoData = [
+    { ngay: '2026-11-20', status: 'OK', records: 2 }
+  ];
+  const radar = E.radarDoiSoat3Ben(canXeData, phieuKhoData, dongBoData);
+  assert.ok(radar && radar.rows);
+  const row20 = radar.rows.find(r => r.ngay === '2026-11-20');
+  assert.ok(row20);
+  assert.equal(row20.khopCanKho, true);
+  assert.equal(row20.lechTan, 0);
+
+  const row21 = radar.rows.find(r => r.ngay === '2026-11-21');
+  assert.ok(row21);
+  assert.equal(row21.khopCanKho, false);
+  assert.equal(row21.lechTan, 2);
+
+  // 4. Nâng cấp 4: Drag & drop nạp hàng loạt nhiều file Excel phiếu cân
+  assert.match(src, /can_drop_zone/);
+  assert.match(src, /ondragover/);
+  assert.match(src, /ondrop/);
+  assert.match(src, /e\.dataTransfer\.files/);
+
+  // 5. Nâng cấp 5: Executive Summary Pack 1-Click
+  assert.match(src, /what === 'executive'/);
+  assert.match(src, /GÓI BÁO CÁO QUẢN TRỊ KHO/);
+  assert.match(src, /btn_xuat_executive/);
+  assert.match(src, /xuatGoiBaoCaoQuanTri/);
+});

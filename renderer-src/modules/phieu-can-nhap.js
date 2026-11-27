@@ -430,7 +430,7 @@ VIEWS['phieu-can'] = {
         <span>Đợt nhập <b>${esc(curBatch.importId || CF.lan)}</b> (${esc(curBatch.importedAt || '')}) · Cấu hình đã dùng: <b>${esc(curBatch.template ? curBatch.template.name : 'Tự nhận diện')}</b> ${curBatch.template && curBatch.template.headerRow ? `(Dòng ${curBatch.template.headerRow}, ${curBatch.template.fallbackUnit || 'kg'})` : ''}</span>
         <button class="btn sm" id="cBatchDetails">Xem cấu hình mẫu của đợt này</button>
       </div>` : '';
-    return `${sfTopBar('phieu-can')}<div class="panel"><header><h2>Phiếu cân đã nhập</h2><span class="hint">Mỗi phiếu cân chỉ nhập một lần (theo trạm cân + số phiếu). Phiếu kho được gom theo ngày.</span><a href="#bc-can-hang" class="btn" title="Mở bảng tổng hợp cân hàng chi tiết và bộ lọc thông minh">📊 Báo cáo tổng hợp cân</a><button class="btn" id="cTpl" title="Tải file Excel mẫu nhập liệu chuẩn (Ctrl+Shift+T)">📥 Tải file Excel mẫu</button><div style="display:inline-flex;align-items:center;gap:6px"><select id="cImp_quick_tram" style="padding:6px 9px;border-radius:6px;font-size:12.5px;font-weight:700;max-width:180px;border:1.5px solid #0284c7;background:#f0f9ff;color:#0369a1" title="Chọn sẵn trạm cân để tải phiếu">${tramOptions(S.lastImportTram || CF.tram || '', { blank: '— Chọn trạm cân up phiếu —' })}</select><button class="btn pri" id="cImp" title="Tải file Excel phiếu cân lên ứng dụng">⬆️ Nhập phiếu cân</button></div></header>
+    return `${sfTopBar('phieu-can')}<div class="panel" id="can_drop_zone"><header><h2>Phiếu cân đã nhập</h2><span class="hint">Mỗi phiếu cân chỉ nhập một lần (theo trạm cân + số phiếu). Phiếu kho được gom theo ngày.</span><a href="#bc-can-hang" class="btn" title="Mở bảng tổng hợp cân hàng chi tiết và bộ lọc thông minh">📊 Báo cáo tổng hợp cân</a><button class="btn" id="cTpl" title="Tải file Excel mẫu nhập liệu chuẩn (Ctrl+Shift+T)">📥 Tải file Excel mẫu</button><div style="display:inline-flex;align-items:center;gap:6px"><select id="cImp_quick_tram" style="padding:6px 9px;border-radius:6px;font-size:12.5px;font-weight:700;max-width:180px;border:1.5px solid #0284c7;background:#f0f9ff;color:#0369a1" title="Chọn sẵn trạm cân để tải phiếu">${tramOptions(S.lastImportTram || CF.tram || '', { blank: '— Chọn trạm cân up phiếu —' })}</select><button class="btn pri" id="cImp" title="Tải file Excel phiếu cân lên ứng dụng">⬆️ Nhập phiếu cân</button></div></header>
     <div class="bar-f"><input type="search" id="cq" placeholder="Số phiếu, biển số, khách hàng…" value="${esc(CF.q)}">
       ${sel('ctram', trams, CF.tram, 'Mọi trạm cân')}${sel('cnhom', nhoms, CF.nhom, 'Mọi kiểu cân')}
       <select id="cqdate" title="Chọn nhanh khoảng ngày" style="max-width:130px"><option value="">Khoảng ngày…</option><option value="today">Hôm nay</option><option value="yesterday">Hôm qua</option><option value="7days">7 ngày qua</option><option value="this_month">Tháng này</option><option value="last_month">Tháng trước</option></select>
@@ -499,6 +499,23 @@ VIEWS['phieu-can'] = {
       };
     }
     const cm = $('#cmore'); if (cm) cm.onclick = () => { CF.lim += 500; render(); };
+
+    // Kéo - thả file hàng loạt trực tiếp vào màn hình Phiếu cân
+    const pcPanel = $('#can_drop_zone') || document.querySelector('.panel');
+    if (pcPanel) {
+      pcPanel.ondragover = e => { e.preventDefault(); pcPanel.style.outline = '2px dashed #0284c7'; };
+      pcPanel.ondragleave = () => { pcPanel.style.outline = ''; };
+      pcPanel.ondrop = e => {
+        e.preventDefault();
+        pcPanel.style.outline = '';
+        if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) {
+          const files = [...e.dataTransfer.files].filter(f => /\.(xlsx|xlsm|xls)$/i.test(f.name));
+          if (!files.length) return toast('Vui lòng kéo thả các tệp Excel (.xlsx, .xls).');
+          const qVal = $('#cImp_quick_tram') ? $('#cImp_quick_tram').value : '';
+          handleCanImport(files, { tram: qVal || S.lastImportTram || '', templateId: S.canDefaultTemplate || 'auto' });
+        }
+      };
+    }
   },
 };
 

@@ -24,6 +24,75 @@ function exportExcel(what) {
     const lr = p => `${LOAI[p.loai]} ${p.ngay} ${p.kho} ${p.hinhThuc} đợt ${p.dot} ${E.r6(p.loai === 'SX' ? p.klGo : p.mt)}${p.src ? ` (dòng ${p.src.row})` : ''}`;
     add('Chi tiet', [['Loại thay đổi', 'Bản trước', 'Bản sau', 'Diễn giải', 'Ả/h nhập MT', 'Ả/h nhập BDMT', 'Ả/h xuất MT', 'Ả/h xuất BDMT']].concat(r.changes.map(c => [TYPE[c.type], c.a.map(lr).join('\n'), c.b.map(lr).join('\n'), c.note, E.r6(c.imp.nMT), E.r6(c.imp.nBD), E.r6(c.imp.xMT), E.r6(c.imp.xBD)])), [18, 55, 55, 60, 12, 12, 12, 12]);
     fname = `Doi_chieu_${todayISO()}`;
+  } else if (what === 'executive') {
+    const b = E.bckk(RP(), S.tieuHao), g = b.grand;
+    const thmK = E.thMap(S.tieuHao);
+    const sx = RP().filter(p => p.loai === 'SX' && E.isActive(p)).reduce((a, p) => { const c = E.calc(p, thmK); a.mt += c.sMT; a.bd += c.sBD; a.n++; return a; }, { mt: 0, bd: 0, n: 0 });
+    const xb = RP().filter(p => p.loai === 'XK' && E.isActive(p) && !p.canBang && nhomHT(p.hinhThuc) === 'XUAT_BAN').reduce((a, p) => { a.mt += p.mt || 0; a.bd += E.calc(p, thmK).xBD; a.n++; return a; }, { mt: 0, bd: 0, n: 0 });
+    const tc = RP().filter(p => p.loai === 'XK' && E.isActive(p) && kieuOf(p) === 'Xuất trung chuyển').reduce((a, p) => { a.mt += p.mt || 0; a.bd += E.calc(p, thmK).xBD; a.n++; return a; }, { mt: 0, bd: 0, n: 0 });
+    const haoBai = RP().filter(p => p.loai === 'SX' && E.isActive(p)).reduce((a, p) => { const th = thmK.get(`${p.ky}|${p.dot}`); if (th == null) return a; const mt = (p.klGo || 0) * th; a.mt += mt; a.bd += mt * (p.doKho || 0); a.n++; return a; }, { mt: 0, bd: 0, n: 0 });
+    const haoVC = RP().filter(p => p.loai === 'XK' && E.isActive(p) && (p.hinhThuc === 'HH' || p.nguon === 'HAO_HUT_VC')).reduce((a, p) => { a.mt += p.mt || 0; a.bd += E.effBdmt(p) || 0; a.n++; return a; }, { mt: 0, bd: 0, n: 0 });
+    const kk = typeof latestKiemKe === 'function' ? latestKiemKe() : null;
+    const iss = typeof openIssues === 'function' ? openIssues() : [];
+
+    const kpiAoa = [
+      ['GÓI BÁO CÁO QUẢN TRỊ KHO & CHUỖI CUNG ỨNG DĂM GỖ (EXECUTIVE SUMMARY PACK)'],
+      ['Ngày xuất báo cáo:', todayISO(), 'Thời gian:', new Date().toLocaleTimeString('vi-VN')],
+      ['Đơn vị lập biểu:', (typeof company === 'function' && company().ten) || 'CÔNG TY TNHH HOÀNG ANH KHÔI'],
+      [],
+      ['I. CÁC CHỈ SỐ KPI CHÍNH (KEY PERFORMANCE INDICATORS)'],
+      ['Chỉ tiêu', 'Đơn vị', 'Giá trị', 'Ghi chú'],
+      ['Tồn sổ BDMT hiện tại', 'BDMT', E.r6(g.clBD), g.clBD >= 0 ? 'Dương' : 'Âm'],
+      ['Tồn sổ MT hiện tại', 'MT', E.r6(g.clMT), 'Khối lượng tươi thực tế'],
+      ['Tổng nhập sản xuất (SX)', 'MT', E.r6(sx.mt), `${sx.n} phiếu - ${E.r6(sx.bd)} BDMT`],
+      ['Tổng xuất bán tàu (XK)', 'MT', E.r6(xb.mt), `${xb.n} phiếu - ${E.r6(xb.bd)} BDMT`],
+      ['Tổng xuất trung chuyển cảng', 'MT', E.r6(tc.mt), `${tc.n} phiếu - ${E.r6(tc.bd)} BDMT`],
+      ['Tiêu hao bãi nguyên liệu', 'MT', E.r6(haoBai.mt), `${E.r6(haoBai.bd)} BDMT`],
+      ['Hao hụt vận chuyển đường bộ', 'MT', E.r6(haoVC.mt), `${E.r6(haoVC.bd)} BDMT`],
+      ['Lệch kiểm kê bãi', 'BDMT', kk ? E.r6(g.clBD - kk.total) : 'Chưa kiểm kê', kk ? `Kiểm kê ngày ${kk.ngay}: ${E.r6(kk.total)}` : ''],
+      ['Số lượng nghi vấn chưa giải quyết', 'Mục', iss.length, `${iss.filter(i => i.level === 'CAO').length} mức độ cao`],
+    ];
+    add('TongQuan_KPI', kpiAoa, [35, 12, 18, 35]);
+
+    add('NXT_Kho', pivAoa(E.nxtHT(RP(), S.tieuHao), 'Hình thức', 'Đợt'), [15, 12, ...Array(10).fill(15)]);
+
+    const flow = E.dongChayHangHoa ? E.dongChayHangHoa(RP(), S.tieuHao) : null;
+    const flowAoa = [
+      ['BÁO CÁO DÒNG CHẢY HÀNG HÓA VÀ CÂN ĐỐI CHUỖI CUNG ỨNG (SANKEY MATERIAL FLOW)'],
+      ['Chặng lưu chuyển', 'Chỉ tiêu', 'Khối lượng MT', 'Khối lượng BDMT', 'Tỷ lệ / Diễn giải'],
+      ['1. Gỗ nhập bãi', 'Gỗ tươi nhập', flow ? E.r6(flow.summary.goNhap) : 0, '', 'Nguyên liệu đầu vào'],
+      ['1. Gỗ nhập bãi', 'Tiêu hao bãi', flow ? E.r6(flow.summary.haoBai) : 0, '', 'Hao hụt băm dăm bãi gỗ'],
+      ['2. Sản xuất Dăm', 'Dăm thành phẩm', flow ? E.r6(flow.summary.damSanXuatMT) : 0, flow ? E.r6(flow.summary.damSanXuatBD) : 0, 'Sản xuất nhập kho NM'],
+      ['3. Kho Nhà Máy', 'Tồn tại kho NM', flow ? E.r6(flow.summary.tonKhoNhaMayMT) : 0, flow ? E.r6(flow.summary.tonKhoNhaMayBD) : 0, 'Tồn bãi chứa nhà máy'],
+      ['3. Kho Nhà Máy', 'Trung chuyển đi cảng', flow ? E.r6(flow.summary.ttNhaMayDenCangMT) : 0, flow ? E.r6(flow.summary.ttNhaMayDenCangBD) : 0, 'Xuất trung chuyển xe tải'],
+      ['4. Kho Cảng', 'Hao hụt vận chuyển', flow ? E.r6(flow.summary.haoVanChuyenMT) : 0, flow ? E.r6(flow.summary.haoVanChuyenBD) : 0, 'Hao hụt đường bộ'],
+      ['4. Kho Cảng', 'Tồn bãi cảng (TS/DQ)', flow ? E.r6(flow.summary.tonKhoCangMT) : 0, flow ? E.r6(flow.summary.tonKhoCangBD) : 0, 'Tồn sẵn sàng xếp tàu'],
+      ['5. Xuất bán tàu', 'Xuất tàu hoàn tất', flow ? E.r6(flow.summary.xuatBanTauMT) : 0, flow ? E.r6(flow.summary.xuatBanTauBD) : 0, 'Giao cho đối tác']
+    ];
+    add('DongChay_VatTu', flowAoa, [22, 25, 18, 18, 30]);
+
+    const radar = E.radarDoiSoat3Ben ? E.radarDoiSoat3Ben(S.canXe, RP(), S.dongBoLichSu || [], S.cfg) : null;
+    const radarAoa = [
+      ['RADAR ĐỐI SOÁT 3 CHIỀU: TRẠM CÂN <-> SỔ KHO <-> WEB APP'],
+      ['Ngày', 'Trạm cân (Phiếu)', 'Trạm cân (Tấn)', 'Sổ kho (Phiếu)', 'Sổ kho (Tấn)', 'Chênh lệch KL (Tấn)', 'Web App (Trạng thái)', 'Khớp Cân-Kho', 'Đánh giá chung']
+    ];
+    if (radar && radar.rows) {
+      radar.rows.forEach(r => {
+        radarAoa.push([
+          r.ngay,
+          r.canXe.soPhieu,
+          E.r6(r.canXe.tongTan),
+          r.phieuKho.soPhieu,
+          E.r6(r.phieuKho.tongTan),
+          E.r6(r.lechTan),
+          r.webApp.trangThai,
+          r.khopCanKho ? 'Khớp' : 'Lệch',
+          r.status.text
+        ]);
+      });
+    }
+    add('Radar_DoiSoat', radarAoa, [12, 16, 16, 16, 16, 18, 20, 15, 25]);
+    fname = `Bao_cao_quan_tri_ExecutivePack_${todayISO()}`;
   } else {
     const sh = E.toSheetsAOA(RP(), S.tieuHao);
     add('NL_NHAPTT', sh.NL_NHAPTT, [11, 9, 10, 13, 14, 10, 12, 9, 10, 40]);
@@ -40,6 +109,9 @@ function exportExcel(what) {
     if (huy.length) add('Phieu da huy', [['Loại', 'Ngày', 'Đợt', 'Hình thức', 'Kho', 'MT / KL gỗ', 'BDMT', 'Lý do huỷ', 'Dòng Excel gốc']].concat(huy.map(p => [LOAI[p.loai], p.ngay, p.dot, p.hinhThuc, p.kho, p.loai === 'SX' ? p.klGo : p.mt, p.bdmt, p.deletedReason, p.src ? p.src.row : ''])));
   }
   writeXlsx(wb, fname + '.xlsx').then(p => { if (p) { log('XUAT_EXCEL', null, p); save(); } });
+}
+function xuatGoiBaoCaoQuanTri() {
+  exportExcel('executive');
 }
 async function writeXlsx(wb, name) {
   if (!NATIVE) { XLSX.writeFile(wb, name); return name; }

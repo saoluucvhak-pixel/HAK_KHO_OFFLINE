@@ -49,6 +49,7 @@ const LV = { CAO: 'Cao', TRUNG_BINH: 'Trung bình', THAP: 'Thấp' };
 /*__MODULE:view-kiem-ke__*/
 
 /*__MODULE:view-nghi-van__*/
+/*__MODULE:view-radar-doi-soat__*/
 
 /*__MODULE:view-doi-chieu__*/
 
