@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## 3.3.1
+- Chặn đề xuất vét bãi khi một kho trong lô còn tồn âm hoặc thiếu số liệu. Người dùng nhập số kiểm kê thực tế.
+- Radar và Excel đối soát theo ngày ghi sổ, dùng phiếu liên kết và tính một lượt trung chuyển một lần.
+- Kéo thả nhận diện trạm từ từng tệp và chặn nhập khi trạm đã chọn xung đột với tệp.
+- Điều chỉnh số liệu gửi Web App khi trung chuyển giữa kho để giữ đúng định mức.
+
 ## 3.2.6
 - Báo cáo cân hàng lọc đúng mã kho, dùng ngày cân lần 1 để lọc và gom nhóm trên màn hình lẫn Excel.
 - Giữ nguyên phiếu cũ và nhật ký khi ghi lượt nhập phiếu cân thất bại.
