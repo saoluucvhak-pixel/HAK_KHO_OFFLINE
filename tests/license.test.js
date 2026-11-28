@@ -245,8 +245,10 @@ test('Điểm kiểm tra trong app và bộ cài: main.js gọi cổng trước 
   assert.ok(main.indexOf('License.gate(') > 0 && main.indexOf('License.gate(') < main.indexOf('openWithRecovery({'), 'cổng cấp phép phải chạy trước khi mở dữ liệu');
   assert.match(main, /window-all-closed', \(\) => \{ if \(!booting\)/);
   const nsh = fs.readFileSync(path.join(ROOT, 'build', 'hak-license.nsh'), 'utf8');
-  assert.match(nsh, /!include \/NONFATAL "\$\{BUILD_RESOURCES_DIR\}\\installer\.nsh"/, 'phải nạp thêm build/installer.nsh của dự án bằng đường dẫn đầy đủ (không chiếm chỗ file của PR khác)');
-  assert.ok(!/!include[^\n]*"installer\.nsh"/.test(nsh), 'gọi theo tên ngắn "installer.nsh" sẽ nạp nhầm file cùng tên của electron-builder (lỗi macro trùng khi build trên CI)');
+  const code = nsh.split('\n').filter(l => !l.trim().startsWith(';')).join('\n'); // bỏ dòng chú thích
+  assert.match(code, /!if \/FileExists "\$\{BUILD_RESOURCES_DIR\}\\installer\.nsh"[\s\S]*?!include "\$\{BUILD_RESOURCES_DIR\}\\installer\.nsh"/, 'chỉ nạp build/installer.nsh của dự án khi file có, bằng đường dẫn đầy đủ (không chiếm chỗ file của PR khác)');
+  assert.ok(!/!include[^\n]*"installer\.nsh"/.test(code), 'gọi theo tên ngắn "installer.nsh" sẽ nạp nhầm file cùng tên của electron-builder (lỗi macro trùng khi build trên CI)');
+  assert.ok(!/!include\s+\/NONFATAL/i.test(code), 'electron-builder chạy makensis với -WX: "!include /NONFATAL" vẫn cảnh báo khi thiếu file nên bị coi là lỗi');
   assert.match(nsh, /!macro customInstall[\s\S]*CoCreateGuid[\s\S]*hak-install-id\.txt/);
   assert.match(nsh, /!macro customUnInstall/);
   const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));

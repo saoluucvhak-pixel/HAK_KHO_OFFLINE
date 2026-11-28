@@ -3,8 +3,12 @@
 ; (ví dụ trang kết thúc của PR "chế độ sử dụng"): hai bên không sửa chung file, macro không trùng tên.
 ; Phải dùng đường dẫn đầy đủ trong thư mục build của dự án: electron-builder cũng có sẵn một file tên "installer.nsh"
 ; trong thư mục include của nó, gọi theo tên ngắn sẽ nạp nhầm file đó (lỗi "macro … already exists").
+; electron-builder chạy makensis với cờ coi cảnh báo là lỗi (-WX), mà "!include /NONFATAL" vẫn cảnh báo khi file không có:
+; vì vậy chỉ nạp khi file thật sự tồn tại.
 !ifdef BUILD_RESOURCES_DIR
-  !include /NONFATAL "${BUILD_RESOURCES_DIR}\installer.nsh"
+  !if /FileExists "${BUILD_RESOURCES_DIR}\installer.nsh"
+    !include "${BUILD_RESOURCES_DIR}\installer.nsh"
+  !endif
 !endif
 
 ; Cấp phép HAK: mỗi lần cài / cài lại / nâng cấp ghi một MÃ LẦN CÀI mới cạnh file exe.
