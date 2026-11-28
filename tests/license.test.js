@@ -243,11 +243,14 @@ test('Điểm kiểm tra trong app và bộ cài: main.js gọi cổng trước 
   const main = fs.readFileSync(path.join(ROOT, 'src', 'main.js'), 'utf8');
   assert.ok(main.indexOf('License.gate(') > 0 && main.indexOf('License.gate(') < main.indexOf('openWithRecovery({'), 'cổng cấp phép phải chạy trước khi mở dữ liệu');
   assert.match(main, /window-all-closed', \(\) => \{ if \(!booting\)/);
-  const nsh = fs.readFileSync(path.join(ROOT, 'build', 'installer.nsh'), 'utf8');
+  const nsh = fs.readFileSync(path.join(ROOT, 'build', 'hak-license.nsh'), 'utf8');
+  assert.match(nsh, /!include \/NONFATAL "installer\.nsh"/, 'phải nạp thêm installer.nsh nếu có (không chiếm chỗ file của PR khác)');
   assert.match(nsh, /!macro customInstall[\s\S]*CoCreateGuid[\s\S]*hak-install-id\.txt/);
   assert.match(nsh, /!macro customUnInstall/);
   const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
   assert.ok(pkg.build.files.includes('licensing/**'));
+  assert.equal(pkg.build.nsis.include, 'build/hak-license.nsh');
+  assert.ok(!fs.existsSync(path.join(ROOT, 'build', 'installer.nsh')) || !/customInstall/.test(fs.readFileSync(path.join(ROOT, 'build', 'installer.nsh'), 'utf8')), 'macro cấp phép phải nằm ở hak-license.nsh');
   assert.equal(pkg.build.appId, 'vn.hak.khodamkeo'); assert.equal(pkg.build.productName, 'Kho Dam Keo HAK'); // không đổi appId / tên khi tích hợp
   assert.match(pkg.scripts.predist, /hak-public-key\.js --fetch/);
   assert.ok(fs.existsSync(path.join(ROOT, 'src', 'license', 'activate.html')));

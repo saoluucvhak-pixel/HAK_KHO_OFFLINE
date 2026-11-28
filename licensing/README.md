@@ -5,7 +5,7 @@
 - **Tải / kiểm tra khóa:** `npm run license:key` (tải từ URL chính thức rồi kiểm tra) · `npm run license:verify` (chỉ kiểm tra file đã lưu). `npm run dist` tự chạy bước tải + kiểm tra trước khi đóng gói; tải thất bại hoặc khóa sai (không phải OKP/Ed25519, x ≠ 32 byte, có trường khóa riêng `d`, SHA-256 sai) thì **dừng đóng gói**.
 
 ## Luồng cấp phép
-1. Sau mỗi lần **cài / cài lại / nâng cấp** (bộ cài ghi `hak-install-id.txt` mới cạnh file exe — `build/installer.nsh`), mở app → màn kích hoạt tạo **yêu cầu `HAK4.…` mới** (mã ứng dụng + mã máy + nonce + khóa X25519).
+1. Sau mỗi lần **cài / cài lại / nâng cấp** (bộ cài ghi `hak-install-id.txt` mới cạnh file exe — `build/hak-license.nsh` (đặt ở `build.nsis.include`; tự nạp thêm `build/installer.nsh` nếu có nên không xung đột với PR khác cùng sửa bộ cài)), mở app → màn kích hoạt tạo **yêu cầu `HAK4.…` mới** (mã ứng dụng + mã máy + nonce + khóa X25519).
 2. Gửi mã cho HAK; HAK dùng `HAK-CapPhep.html` để tạo **mã phản hồi `HAKA4.…`** và file **`.haksetup`**.
 3. Nhập mã phản hồi (kiểm chữ ký Ed25519) → chỉ khi hợp lệ mới nạp được file `.haksetup` (kiểm chữ ký, đúng yêu cầu của lần cài này, đúng ứng dụng, đúng máy, còn hạn, giải mã xác thực).
 4. Giấy phép lưu ở `userData/license/license.json` (tách khỏi thư mục dữ liệu kho và bản sao lưu). **Mỗi lần mở app**, trước màn hình chính, app xác minh lại: chữ ký Ed25519 (mã phản hồi + file), mã sản phẩm, **định danh máy thực tế** (MachineGuid + seri bo mạch/UUID/ổ đĩa, cùng thuật toán `LicenseProtocol.cs`), hạn dùng và mã lần cài.
