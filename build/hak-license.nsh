@@ -1,7 +1,11 @@
 ; Cấp phép HAK: macro bộ cài do electron-builder nạp qua build.nsis.include (package.json).
-; electron-builder chỉ nạp MỘT file tùy chỉnh, nên file này tự nạp thêm build/installer.nsh nếu có
+; electron-builder chỉ nạp MỘT file tùy chỉnh, nên file này tự nạp thêm build/installer.nsh của dự án nếu có
 ; (ví dụ trang kết thúc của PR "chế độ sử dụng"): hai bên không sửa chung file, macro không trùng tên.
-!include /NONFATAL "installer.nsh"
+; Phải dùng đường dẫn đầy đủ trong thư mục build của dự án: electron-builder cũng có sẵn một file tên "installer.nsh"
+; trong thư mục include của nó, gọi theo tên ngắn sẽ nạp nhầm file đó (lỗi "macro … already exists").
+!ifdef BUILD_RESOURCES_DIR
+  !include /NONFATAL "${BUILD_RESOURCES_DIR}\installer.nsh"
+!endif
 
 ; Cấp phép HAK: mỗi lần cài / cài lại / nâng cấp ghi một MÃ LẦN CÀI mới cạnh file exe.
 ; App so mã này với giấy phép đã lưu: khác mã => giấy phép của lần cài cũ không còn dùng được và app tạo yêu cầu HAK4 mới.
