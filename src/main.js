@@ -11,7 +11,7 @@ const License = require('./license');
 app.on('before-quit', () => { try { require('./ocr').shutdown(); } catch (e) { /* chưa dùng OCR */ } });
 
 const APP_NAME = 'Kho dăm keo HAK';
-let win = null, store = null, quitting = false, closing = false, tamThoiDir = false, booting = true;
+let win = null, store = null, quitting = false, closing = false, tamThoiDir = false;
 
 if (!app.requestSingleInstanceLock()) { app.quit(); }
 app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
@@ -277,6 +277,7 @@ function ghiLoi(err) {
     fs.appendFileSync(f, `[${new Date().toISOString()}] ${err && err.stack || err}\n`);
   } catch (e) { console.error('Không ghi được loi.log', e); }
 }
+let booting = true; // còn đang khởi động (màn kích hoạt đóng trước khi cửa sổ chính mở thì chưa được thoát)
 process.on('unhandledRejection', err => ghiLoi(err));
 process.on('uncaughtException', err => {
   ghiLoi(err);
@@ -284,9 +285,9 @@ process.on('uncaughtException', err => {
 });
 
 app.whenReady().then(async () => {
+  const settings = PATHS.readSettings(app.getPath('userData'));
   // Cấp phép HAK: kiểm tra TRƯỚC khi mở dữ liệu và màn hình chính; không hợp lệ thì mở màn kích hoạt, đóng màn đó = thoát app
   if (!(await License.gate({ app, BrowserWindow, ipcMain, dialog, shell }))) { app.quit(); return; }
-  const settings = PATHS.readSettings(app.getPath('userData'));
   const r = await openWithRecovery({
     Store, version: app.getVersion(), dir: dataDir(), defaultDir: defaultDir(), custom: !!(settings.duLieuDir && String(settings.duLieuDir).trim()),
     ui: { choose: async o => dialog.showMessageBoxSync({ type: 'warning', title: o.title || APP_NAME, message: o.message, detail: o.detail, buttons: o.buttons, defaultId: 0, cancelId: o.buttons.length - 1, noLink: true }) },
@@ -299,5 +300,4 @@ app.whenReady().then(async () => {
   createWindow();
   booting = false;
 });
-// booting: màn kích hoạt đóng lại trước khi cửa sổ chính mở thì chưa được thoát
 app.on('window-all-closed', () => { if (!booting) app.quit(); });
