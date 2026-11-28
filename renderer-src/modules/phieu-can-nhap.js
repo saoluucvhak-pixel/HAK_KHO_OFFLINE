@@ -151,12 +151,18 @@ async function downloadPhieuCanTemplate(targetTplId) {
       topRow.height = 30;
     }
 
-    const mappingEntries = Object.entries(tpl.mapping).filter(([_, h]) => !!h);
-    const cols = mappingEntries.map(([fKey, hName]) => ({
-      key: fKey,
-      header: hName,
-      width: Math.max(14, Math.min(36, hName.length * 1.5 + 4))
-    }));
+    // Nhiều trường có thể cùng trỏ một tiêu đề (vd ngay = ngay1, kho = khoHang): chỉ ghi MỘT cột cho mỗi tiêu đề,
+    // nếu ghi trùng thì khi nhập lại mẫu sẽ báo "Trùng tiêu đề cột".
+    const seenHeaders = new Set();
+    const cols = [];
+    Object.entries(tpl.mapping).forEach(([fKey, hName]) => {
+      const h = String(hName || '').trim();
+      if (!h) return;
+      const nk = h.toLowerCase();
+      if (seenHeaders.has(nk)) return;
+      seenHeaders.add(nk);
+      cols.push({ key: fKey, header: h, width: Math.max(14, Math.min(36, h.length * 1.5 + 4)) });
+    });
 
     const hr = ws1.getRow(hRowIdx);
     hr.height = 28;
