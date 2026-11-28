@@ -538,6 +538,21 @@ test('màn nghiệm thu đối chiếu với biên bản kiểm kê: khớp, l�
   assert.match(byLo[8], /^Không so được/); assert.equal(byLo[7], null);
 });
 
+test('Radar: chưa có phiếu cân thì ô chọn tháng báo rõ lý do, có dữ liệu thì liệt kê tháng', () => {
+  const code = section('const RADAR =', '  bind() {') + '  bind() {} };';
+  const view = (matrix, canXe) => new Function('VIEWS', 'radarKhoHienTai', 'S', 'esc', 'dVN', 'f2', code + '; return VIEWS["radar-doi-soat"].html();')
+    ({}, () => matrix, { canXe }, x => String(x), x => x, x => x);
+  // đoạn code tự gán VIEWS[...] nên cần đối tượng VIEWS thật
+  const run = (matrix, canXe) => { const VIEWS = {}; new Function('VIEWS', 'radarKhoHienTai', 'S', 'esc', 'dVN', 'f2', code)(VIEWS, () => matrix, { canXe }, x => String(x), x => x, x => x); return VIEWS['radar-doi-soat'].html(); };
+  const trong = run([], []);
+  assert.match(trong, /<select id="rd_thang" disabled>/); assert.match(trong, /Chưa có dữ liệu/);
+  assert.match(trong, /Chưa có phiếu cân nào được nhập/);
+  assert.match(run([], [{ id: 'c1', boQua: true }]), /đã bị bỏ qua hoặc xóa/);
+  const row = { ngay: '2026-11-05', canCount: 2, canMT: 20, khoCount: 1, khoTongMT: 20, trangThai: 'KHOP_BAN_GUI', status: { text: 'Khớp' }, webMsg: 'x' };
+  const co = run([row, { ...row, ngay: '2026-10-30' }], [{ id: 'c1' }]);
+  assert.ok(!/<select id="rd_thang" disabled>/.test(co)); assert.match(co, /Tháng 11\/2026/); assert.match(co, /Tháng 10\/2026/);
+});
+
 test('căn lề bảng báo cáo: số canh phải, chuỗi canh trái, ngày ở giữa; cột đã khai báo thì giữ nguyên', () => {
   const canhLe = new Function(section('const RE_NGAY =', 'function fmtCell(') + '; return { canhLe, canhLeAttr };')();
   const { canhLe: c, canhLeAttr: attr } = canhLe;
