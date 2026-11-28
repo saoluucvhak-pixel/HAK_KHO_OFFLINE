@@ -1,0 +1,6 @@
+{
+  "product": "com.hakgroup.khodamkeo",
+  "appName": "Kho dăm keo HAK",
+  "note": "Mã cấp phép HAK cố định của app này (lấy từ build.appId vn.hak.khodamkeo). Không đổi sau khi đã phát hành: HAK cấp phép theo mã này.",
+  "issuerKeyFile": "HAK-PublicKey.jwk"
+}

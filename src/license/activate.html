@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kho dăm keo HAK – Kích hoạt giấy phép</title>
+<style>
+:root{--bg:#EEF1EE;--panel:#fff;--ink:#12212B;--ink2:#41525E;--line:#C9D3CC;--pri:#175C9C;--pri-h:#124A80;--neg:#9B2C22;--neg-bg:#FDECEA;--pos:#1B6B44;--pos-bg:#E5F4EC}
+@media (prefers-color-scheme:dark){:root{--bg:#0F1B26;--panel:#16283A;--ink:#E8F0F6;--ink2:#AFC1CF;--line:#33495C;--pri:#7DB9EE;--pri-h:#9CCBF4;--neg:#FFB4A8;--neg-bg:#3A1F1C;--pos:#8EE0B0;--pos-bg:#14302A}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 "Segoe UI",system-ui,sans-serif}
+main{max-width:720px;margin:0 auto;padding:22px 20px 40px}h1{font-size:19px;margin:0 0 4px}p{margin:6px 0}.muted{color:var(--ink2)}
+section{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin:12px 0}section[hidden]{display:none}
+h2{font-size:14.5px;margin:0 0 6px}.kv{display:grid;grid-template-columns:120px 1fr;gap:4px 10px;font-size:13px}.kv b{font-weight:600;word-break:break-all}
+textarea,input{width:100%;border:1px solid #6F8696;border-radius:8px;padding:8px 10px;background:var(--panel);color:var(--ink);font:12.5px/1.4 Consolas,monospace}textarea{height:96px;resize:vertical}
+button{border:1.5px solid var(--pri);background:var(--panel);color:var(--pri);border-radius:8px;padding:7px 14px;font:600 13px "Segoe UI",sans-serif;cursor:pointer}
+button.pri{background:var(--pri);color:#fff}button:hover{border-color:var(--pri-h)}button:disabled{opacity:.5;cursor:not-allowed}
+:focus-visible{outline:2px solid var(--pri);outline-offset:2px}.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.msg{padding:8px 10px;border-radius:8px;margin-top:8px;font-size:13px}.msg.err{background:var(--neg-bg);color:var(--neg)}.msg.ok{background:var(--pos-bg);color:var(--pos)}
+</style>
+</head>
+<body>
+<main>
+  <h1 id="title">Kích hoạt giấy phép HAK</h1>
+  <p class="muted" id="reason"></p>
+  <section aria-labelledby="h-info"><h2 id="h-info">Thông tin bản cài</h2>
+    <div class="kv"><span>Ứng dụng</span><b id="app">…</b><span>Mã cấp phép</span><b id="product">…</b><span>Mã máy</span><b id="machine">…</b></div></section>
+  <section aria-labelledby="h-1"><h2 id="h-1">Bước 1 · Gửi mã yêu cầu cho HAK</h2>
+    <p class="muted">Mỗi lần cài hoặc cài lại cần một mã yêu cầu mới. Gửi mã dưới đây cho HAK và giữ cửa sổ này đang mở.</p>
+    <textarea id="request" readonly aria-label="Mã yêu cầu HAK4"></textarea>
+    <div class="row"><button id="copy" class="pri" type="button">Sao chép mã yêu cầu</button><button id="renew" type="button">Tạo mã yêu cầu mới</button></div></section>
+  <section aria-labelledby="h-2"><h2 id="h-2">Bước 2 · Nhập mã phản hồi HAKA4</h2>
+    <input id="response" autocomplete="off" spellcheck="false" placeholder="HAKA4.…" aria-label="Mã phản hồi HAKA4">
+    <div class="row"><button id="check" class="pri" type="button">Kiểm tra mã phản hồi</button></div><div id="m2" role="status"></div></section>
+  <section aria-labelledby="h-3" id="step3"><h2 id="h-3">Bước 3 · Nạp file .haksetup</h2>
+    <p class="muted">Chỉ nạp được sau khi mã phản hồi ở bước 2 hợp lệ.</p>
+    <div class="row"><button id="pick" class="pri" type="button" disabled>Chọn file .haksetup…</button></div><div id="m3" role="status"></div></section>
+  <div class="row"><button id="quit" type="button">Thoát</button></div>
+</main>
+<script src="activate.js"></script>
+</body>
+</html>

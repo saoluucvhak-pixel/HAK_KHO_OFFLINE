@@ -8,6 +8,7 @@ const PATHS = require('./paths');
 const { openWithRecovery } = require('./startup');
 const { openAccount } = require('./account');
 const SL = require('./saoluu');
+const License = require('./license');
 app.on('before-quit', () => { try { require('./ocr').shutdown(); } catch (e) { /* chưa dùng OCR */ } });
 
 const APP_NAME = 'Kho dăm keo HAK';
@@ -294,6 +295,7 @@ function ghiLoi(err) {
     fs.appendFileSync(f, `[${new Date().toISOString()}] ${err && err.stack || err}\n`);
   } catch (e) { console.error('Không ghi được loi.log', e); }
 }
+let booting = true; // còn đang khởi động (màn kích hoạt đóng trước khi cửa sổ chính mở thì chưa được thoát)
 process.on('unhandledRejection', err => ghiLoi(err));
 process.on('uncaughtException', err => {
   ghiLoi(err);
@@ -318,6 +320,10 @@ app.whenReady().then(async () => {
   store = r.store; tamThoiDir = !!r.tamThoi;
   // sao lưu lỗi (đĩa đầy, thư mục bị khóa…) phải báo cho người dùng, không im lặng
   store.onBackupError = err => { try { if (win) win.webContents.send('app:notice', { level: 'warn', msg: 'Sao lưu thất bại: ' + err.message }); } catch (x) { /* bỏ qua */ } ghiLoi(err); };
+  // Cấp phép HAK: dữ liệu đã mở xong (kể cả bản sao lưu an toàn khi nâng cấp) nhưng cửa sổ chính CHƯA tạo, nên chưa có gì truy cập được
+  // dữ liệu. Giấy phép không hợp lệ thì mở màn kích hoạt; đóng màn đó = thoát app. Chỉ khi hợp lệ mới vào màn hình chính.
+  if (!(await License.gate({ app, BrowserWindow, ipcMain, dialog, shell }))) { app.quit(); return; }
   createWindow();
+  booting = false;
 });
-app.on('window-all-closed', () => app.quit());
+app.on('window-all-closed', () => { if (!booting) app.quit(); });
