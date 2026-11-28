@@ -6510,6 +6510,12 @@ VIEWS['radar-doi-soat'] = {
     }
 
     const filtered = RADAR.thang ? matrix.filter(r => r.ngay.startsWith(RADAR.thang)) : matrix;
+    // Radar chỉ có dòng cho ngày đã có phiếu cân (hoặc phiếu kho liên kết với phiếu cân, hoặc ngày đã gửi Web App): chưa có thì nói rõ vì sao
+    const coCan = (S.canXe || []).length > 0; // có phiếu cân (nhưng nếu bảng vẫn trống thì toàn bộ đã bị bỏ qua / xóa)
+    const lyDoTrong = !matrix.length
+      ? (coCan ? 'Chưa có ngày nào để đối soát: các phiếu cân hiện có đã bị bỏ qua hoặc xóa.'
+        : 'Chưa có phiếu cân nào được nhập nên chưa có ngày nào để đối soát. Radar chỉ đối soát những ngày có phiếu cân (số liệu kho nhập từ file Excel cũ không có phiếu cân). Vào Phiếu cân → Nhập phiếu cân để bắt đầu.')
+      : 'Không có dữ liệu trong tháng này.';
     const nHoanHao = filtered.filter(r => r.trangThai === 'KHOP_BAN_GUI').length;
     const nLechCan = filtered.filter(r => r.trangThai === 'LECH_CAN').length;
     const nChuaWeb = filtered.filter(r => !['KHOP_BAN_GUI', 'LECH_CAN'].includes(r.trangThai)).length;
@@ -6536,12 +6542,12 @@ VIEWS['radar-doi-soat'] = {
         <header>
           <h2>Radar Đối Soát 3 Chiều (Phiếu cân ↔ Sổ kho ↔ Web App)</h2>
           <div class="bar-f">
-            <label>Tháng <select id="rd_thang">${thangs.map(m => `<option value="${m}" ${m === RADAR.thang ? 'selected' : ''}>Tháng ${m.slice(5)}/${m.slice(0, 4)}</option>`).join('')}</select></label>
+            <label>Tháng <select id="rd_thang" ${thangs.length ? '' : 'disabled'}>${thangs.length ? thangs.map(m => `<option value="${m}" ${m === RADAR.thang ? 'selected' : ''}>Tháng ${m.slice(5)}/${m.slice(0, 4)}</option>`).join('') : '<option>Chưa có dữ liệu</option>'}</select></label>
           </div>
           <span class="hint">Đối chiếu theo ngày ghi sổ với phiếu kho liên kết và bản gửi Web App được lưu trên máy.</span>
         </header>
         <div class="ledger">
-          <div><small>Tổng số ngày theo dõi</small><strong>${filtered.length}</strong><em>Tháng ${RADAR.thang}</em></div>
+          <div><small>Tổng số ngày theo dõi</small><strong>${filtered.length}</strong><em>${RADAR.thang ? 'Tháng ' + RADAR.thang : 'Chưa có tháng nào'}</em></div>
           <div><small>Khớp bản gửi đã xác nhận</small><strong class="ok">${nHoanHao}</strong><em>Theo lịch sử xác nhận trên máy</em></div>
           <div><small>Lệch Cân ↔ Sổ kho</small><strong class="${nLechCan ? 'neg' : ''}">${nLechCan}</strong><em>Kiểm tra khối lượng và liên kết phiếu</em></div>
           <div><small>Cần đối chiếu Web App</small><strong class="${nChuaWeb ? 'warn' : ''}">${nChuaWeb}</strong><em>Thiếu xác nhận hoặc số liệu đã đổi</em></div>
@@ -6559,7 +6565,7 @@ VIEWS['radar-doi-soat'] = {
               </tr>
             </thead>
             <tbody>
-              ${filtered.map(rowHtml).join('') || '<tr><td colspan="6" class="empty">Không có dữ liệu trong tháng này.</td></tr>'}
+              ${filtered.map(rowHtml).join('') || `<tr><td colspan="6" class="empty">${esc(lyDoTrong)}</td></tr>`}
             </tbody>
           </table>
         </div>
