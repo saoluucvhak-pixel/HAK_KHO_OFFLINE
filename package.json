@@ -7,15 +7,17 @@
     "build:renderer": "node scripts/build-renderer.js",
     "prestart": "npm run build:renderer",
     "start": "electron .",
-    "predist": "npm run build:renderer",
+    "predist": "npm run build:renderer && node scripts/hak-public-key.js --fetch",
     "dist": "electron-builder --win --x64",
-    "test": "node --test tests/ocr.test.js tests/engine.test.js tests/db.test.js tests/paths.test.js tests/pdftext.test.js tests/startup.test.js tests/regression.test.js tests/xuatban.test.js tests/ssnam.test.js tests/khoinvariant.test.js tests/dcam.test.js tests/gbc.test.js tests/bao-cao-lo.test.js tests/nhap-lieu.test.js tests/html-escape-loi.test.js tests/dgl.test.js tests/release-acceptance.test.js tests/sync.test.js tests/saoluu.test.js tests/mau-excel.test.js tests/theme-kinh.test.js",
+    "test": "node --test tests/ocr.test.js tests/engine.test.js tests/db.test.js tests/paths.test.js tests/pdftext.test.js tests/startup.test.js tests/regression.test.js tests/xuatban.test.js tests/ssnam.test.js tests/khoinvariant.test.js tests/dcam.test.js tests/gbc.test.js tests/bao-cao-lo.test.js tests/nhap-lieu.test.js tests/html-escape-loi.test.js tests/dgl.test.js tests/release-acceptance.test.js tests/sync.test.js tests/saoluu.test.js tests/mau-excel.test.js tests/theme-kinh.test.js tests/license.test.js tests/license-interop.test.js tests/license-windows.test.js",
     "pretest": "node scripts/check-deps.js",
     "perf": "node scripts/perf.js",
     "acceptance": "node scripts/acceptance-report.cjs",
     "verify:flow": "node scripts/verify-flow.js",
     "make:viewer": "node scripts/make-viewer.js",
-    "capture:step12": "node scripts/capture-step1-2.js"
+    "capture:step12": "node scripts/capture-step1-2.js",
+    "license:key": "node scripts/hak-public-key.js --fetch",
+    "license:verify": "node scripts/hak-public-key.js"
   },
   "keywords": [],
   "author": "Hoàng Anh Khôi",
@@ -42,6 +44,7 @@
     },
     "files": [
       "src/**/*",
+      "licensing/**",
       "renderer-src/engine.js",
       "renderer-src/sync.js",
       "renderer-src/saoluu-kiem.js",
@@ -74,6 +77,7 @@
       "verifyUpdateCodeSignature": false
     },
     "nsis": {
+      "include": "build/hak-license.nsh",
       "oneClick": false,
       "perMachine": false,
       "allowToChangeInstallationDirectory": true,
