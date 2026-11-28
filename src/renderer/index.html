@@ -1785,15 +1785,19 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     }
     return { iso, time };
   }
+  // Nhận diện trạm cân từ văn bản (tên tệp / dòng tiêu đề). Từ khóa MẠNH là tên trạm; "Đà Nẵng" chỉ là từ khóa YẾU vì thường là địa chỉ
+  // trụ sở trên đầu mọi biểu mẫu. Chỉ trả về một mã khi các từ khóa mạnh chỉ trỏ tới ĐÚNG MỘT trạm; mơ hồ (nhiều trạm) thì trả rỗng để hỏi
+  // người dùng, thay vì lấy trạm đứng đầu danh sách (trước đây địa chỉ "Đà Nẵng" làm tệp Quế Sơn bị nhận là HAKDN rồi bị chặn nhập).
+  const TRAM_MANH = [['HAKDN', /hakdn/], ['QC', /hakqn|que cuong/], ['QS', /cnhak|que son/], ['DH', /dai hiep/], ['TS', /tien sa|\bts\b/]];
   function guessTram(text) {
     const s = norm(text).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd');
-    if (/hakdn|da nang/.test(s)) return 'HAKDN';
-    if (/hakqn|que cuong/.test(s)) return 'QC';
-    if (/cnhak|que son/.test(s)) return 'QS';
-    if (/dai hiep/.test(s)) return 'DH';
-    if (/tien sa|\bts\b/.test(s)) return 'TS';
-    return '';
+    const manh = TRAM_MANH.filter(([, re]) => re.test(s)).map(([code]) => code);
+    if (manh.length === 1) return manh[0];
+    if (manh.length > 1) return '';
+    return /da nang/.test(s) ? 'HAKDN' : '';
   }
+  // Tên tệp là nhãn do người dùng đặt nên ưu tiên hơn dòng tiêu đề trong tệp
+  function guessTramTep(fileName, title) { return guessTram(fileName || '') || guessTram(title || ''); }
   const isBoCan = (...vals) => vals.some(v => { if (v == null) return false; const s = norm(v); return /bỏ cân|bo can|^b\?|^bỏ$|^bo$|huỷ|hủy/.test(s); });
 
   function parseCanWorkbook(wb, XLSX, fileName) {
@@ -1839,7 +1843,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
         t.nhom = t.kieuCan || t.loaiHang || '(không ghi kiểu cân)';
         out.push(t);
       }
-      return { ok: true, sheet: sn, rows: out, skipped, tramGuess: guessTram(fileName + ' ' + title), title: title.slice(0, 200) };
+      return { ok: true, sheet: sn, rows: out, skipped, tramGuess: guessTramTep(fileName, title), title: title.slice(0, 200) };
     }
     return { ok: false, rows: [], skipped: [] };
   }
@@ -2297,7 +2301,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
       declaredTotalKg,
       diffTotalKg,
       validCount: out.length,
-      tramGuess: guessTram((fileName || '') + ' ' + title),
+      tramGuess: guessTramTep(fileName, title),
       title
     };
   }
@@ -3300,7 +3304,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     return [...g.values()].sort((a, b) => b.ngay.localeCompare(a.ngay) || b.ma.localeCompare(a.ma));
   }
 
-  const api = { gbcVenhWeb, dcamTrungChenh, dcamDoiChieuChenh, HE_THONG_NGUON, HE_THONG_HT, laHeThong, dcamTonLo, dcamKiemLuuTru, dcamMaMoi, dcamDoiSoatCap, dcamChanKhoa, dcamGhiAnToan, dcamHuyAnToan, xuatVuotCongDon, cungLuotCan, dcamTan, dcamKg, dcamMa, dcamIdN, dcamIdG, dcamIsVe, dcamCacVe, dcamTon, dcamKiemTra, dcamDaXuLy, dcamDungVe, dcamGhi, dcamHuy, dcamToanVen, dcamDanhSach, DCAM_HT, xuatBan, tauOf, parseChungThu, matchDoiTac, doiSoatLo, chotKhoLech, pairIndex, doiChieuCap, goiYGhepCap, xuLyChenhLechCap, soSanhDoiTac, r2, r6, toNum, toISO, kyOf, fmt, DEFAULT_CFG, calc, thMap, effBdmt, isActive, thNxt, sumRows, pivot, bckk, nxtHT, runningBalance, validate, pairInternal, diff, parseWorkbook, toSheetsAOA, srcRow, resolve, canDoiXuatBan, canDoiTrungChuyen, capTrungChuyen, HINH_THUC, tonKho, dinhMucVanChuyen, parseCanWorkbook, canIssues, kiemTraLechBi, danhGiaSucKhoeLo, dongChayHangHoa, radarDoiSoat3Ben, applyCanImport, recalcFromCan, guessTram, keHoachDoiSoHauTo, chiMucSoGoc, daNhapDuoiSoKhac, canXeChuaCo, goiYSoPhieuCan, doiSoPhieuCan, doiSoPhieuHauTo, amSauNgay, ssnGiaTri, ssnGom, ssnTinh, ssnTomTat, ssnThamKhao, SSN_TOMTAT, SSN_MUA, CANONICAL_CAN_FIELDS, inspectCanWorkbookStructure, suggestCanMapping, parseCanWithTemplate };
+  const api = { gbcVenhWeb, dcamTrungChenh, dcamDoiChieuChenh, HE_THONG_NGUON, HE_THONG_HT, laHeThong, dcamTonLo, dcamKiemLuuTru, dcamMaMoi, dcamDoiSoatCap, dcamChanKhoa, dcamGhiAnToan, dcamHuyAnToan, xuatVuotCongDon, cungLuotCan, dcamTan, dcamKg, dcamMa, dcamIdN, dcamIdG, dcamIsVe, dcamCacVe, dcamTon, dcamKiemTra, dcamDaXuLy, dcamDungVe, dcamGhi, dcamHuy, dcamToanVen, dcamDanhSach, DCAM_HT, xuatBan, tauOf, parseChungThu, matchDoiTac, doiSoatLo, chotKhoLech, pairIndex, doiChieuCap, goiYGhepCap, xuLyChenhLechCap, soSanhDoiTac, r2, r6, toNum, toISO, kyOf, fmt, DEFAULT_CFG, calc, thMap, effBdmt, isActive, thNxt, sumRows, pivot, bckk, nxtHT, runningBalance, validate, pairInternal, diff, parseWorkbook, toSheetsAOA, srcRow, resolve, canDoiXuatBan, canDoiTrungChuyen, capTrungChuyen, HINH_THUC, tonKho, dinhMucVanChuyen, parseCanWorkbook, canIssues, kiemTraLechBi, danhGiaSucKhoeLo, dongChayHangHoa, radarDoiSoat3Ben, applyCanImport, recalcFromCan, guessTram, guessTramTep, keHoachDoiSoHauTo, chiMucSoGoc, daNhapDuoiSoKhac, canXeChuaCo, goiYSoPhieuCan, doiSoPhieuCan, doiSoPhieuHauTo, amSauNgay, ssnGiaTri, ssnGom, ssnTinh, ssnTomTat, ssnThamKhao, SSN_TOMTAT, SSN_MUA, CANONICAL_CAN_FIELDS, inspectCanWorkbookStructure, suggestCanMapping, parseCanWithTemplate };
   // Định mức hao hụt vận chuyển: mỗi lần bốc xếp (chở rời kho) hao cfg.haoHutVanChuyen (% BDMT), tính trên BDMT phiếu.
   // Áp dụng cho phiếu xuất TC (trung chuyển), TTXB (trung chuyển xuất bán) và phiếu xuất cho mượn (MUON_*).
   const VC_HINH_THUC = ['TC', 'TTXB', 'MUON_DN', 'MUON_QS', 'MUON_QC', 'MUON_DH'];

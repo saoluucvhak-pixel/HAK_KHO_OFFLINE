@@ -314,6 +314,20 @@ test('gộp lưu trữ theo năm giữ tệp nguồn khi ghi SQLite lỗi và d�
   fs.rmSync(dir, { recursive: true, force: true });
 });
 
+test('nhận diện trạm: tên trạm thắng địa chỉ "Đà Nẵng"; mơ hồ thì để trống; tên tệp ưu tiên hơn tiêu đề', () => {
+  // địa chỉ trụ sở ở đầu biểu mẫu không được lấn át tên trạm thật (lỗi "trạm cân không khớp" khi nhập tệp Quế Sơn)
+  assert.equal(E.guessTram('CÔNG TY TNHH HOÀNG ANH KHÔI Địa chỉ: Đà Nẵng BẢNG TỔNG HỢP CÂN - TRẠM CÂN QUẾ SƠN'), 'QS');
+  assert.equal(E.guessTram('Quế Sơn Đà Nẵng'), 'QS'); assert.equal(E.guessTram('Đà Nẵng Quế Sơn'), 'QS');
+  assert.equal(E.guessTram('Địa chỉ: Đà Nẵng'), 'HAKDN', 'chỉ có "Đà Nẵng" thì vẫn nhận là HAKDN');
+  assert.equal(E.guessTram('HAKDN Đà Nẵng'), 'HAKDN');
+  assert.equal(E.guessTram('Trạm Quế Sơn và Đại Hiệp'), '', 'hai trạm cùng được nhắc → mơ hồ, để người dùng chọn');
+  assert.equal(E.guessTram('Tong_hop_can_2026-11-28'), '');
+  // tên tệp ưu tiên hơn dòng tiêu đề
+  assert.equal(E.guessTramTep('Tram Que Son.xlsx', 'CÔNG TY Đại Hiệp Tiên Sa'), 'QS', 'tiêu đề mơ hồ (2 trạm) nhưng tên tệp rõ → theo tên tệp');
+  assert.equal(E.guessTramTep('Tong_hop.xlsx', 'Địa chỉ: Đà Nẵng TRẠM CÂN QUẾ SƠN'), 'QS');
+  assert.equal(E.guessTramTep('Tong_hop.xlsx', ''), '');
+});
+
 test('tự nhận diện trạm cân độc lập theo từng tệp, chặn tệp lẫn trạm và giữ nguyên số 0 đầu', () => {
   // 1. TS.xlsx khi trạm lần trước là QC
   const sLast = 'QC';
