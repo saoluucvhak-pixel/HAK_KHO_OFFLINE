@@ -1,5 +1,10 @@
 # CHANGELOG
 
+## Chưa phát hành — Tích hợp cấp phép HAK
+- Mỗi lần mở app, trước màn hình chính, xác minh giấy phép HAK: chữ ký Ed25519, mã sản phẩm `com.hakgroup.khodamkeo`, định danh máy thực tế, hạn dùng và lần cài. Chưa hợp lệ thì mở màn kích hoạt (yêu cầu `HAK4.` → mã phản hồi `HAKA4.` → file `.haksetup`).
+- Bộ cài Windows ghi mã lần cài mới ở mỗi lần cài / cài lại / nâng cấp nên mỗi lần phải tạo yêu cầu mới.
+- Đóng gói khóa công khai HAK chính thức (`licensing/HAK-PublicKey.jwk`, SHA-256 `d30874bf…7b34a`); `npm run dist` tải và kiểm tra khóa trước khi đóng gói, lỗi thì dừng. Chi tiết: `licensing/README.md`.
+
 ## 3.3.2
 - Khắc phục triệt để lỗi ReferenceError donTepGopNam khiến ứng dụng bị dừng luồng render và trắng màn hình khi khởi chạy sau khi cài đặt.
 - Bổ sung kiểm thử tự động kiểm tra tính toàn vẹn runtime lúc khởi tạo renderer.

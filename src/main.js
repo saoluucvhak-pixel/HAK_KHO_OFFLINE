@@ -7,10 +7,11 @@ const { Store, Archive } = require('./db');
 const PATHS = require('./paths');
 const { openWithRecovery } = require('./startup');
 const SL = require('./saoluu');
+const License = require('./license');
 app.on('before-quit', () => { try { require('./ocr').shutdown(); } catch (e) { /* chưa dùng OCR */ } });
 
 const APP_NAME = 'Kho dăm keo HAK';
-let win = null, store = null, quitting = false, closing = false, tamThoiDir = false;
+let win = null, store = null, quitting = false, closing = false, tamThoiDir = false, booting = true;
 
 if (!app.requestSingleInstanceLock()) { app.quit(); }
 app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
@@ -283,6 +284,8 @@ process.on('uncaughtException', err => {
 });
 
 app.whenReady().then(async () => {
+  // Cấp phép HAK: kiểm tra TRƯỚC khi mở dữ liệu và màn hình chính; không hợp lệ thì mở màn kích hoạt, đóng màn đó = thoát app
+  if (!(await License.gate({ app, BrowserWindow, ipcMain, dialog, shell }))) { app.quit(); return; }
   const settings = PATHS.readSettings(app.getPath('userData'));
   const r = await openWithRecovery({
     Store, version: app.getVersion(), dir: dataDir(), defaultDir: defaultDir(), custom: !!(settings.duLieuDir && String(settings.duLieuDir).trim()),
@@ -294,5 +297,7 @@ app.whenReady().then(async () => {
   // sao lưu lỗi (đĩa đầy, thư mục bị khóa…) phải báo cho người dùng, không im lặng
   store.onBackupError = err => { try { if (win) win.webContents.send('app:notice', { level: 'warn', msg: 'Sao lưu thất bại: ' + err.message }); } catch (x) { /* bỏ qua */ } ghiLoi(err); };
   createWindow();
+  booting = false;
 });
-app.on('window-all-closed', () => app.quit());
+// booting: màn kích hoạt đóng lại trước khi cửa sổ chính mở thì chưa được thoát
+app.on('window-all-closed', () => { if (!booting) app.quit(); });

@@ -1,0 +1,20 @@
+; Cấp phép HAK: mỗi lần cài / cài lại / nâng cấp ghi một MÃ LẦN CÀI mới cạnh file exe.
+; App so mã này với giấy phép đã lưu: khác mã => giấy phép của lần cài cũ không còn dùng được và app tạo yêu cầu HAK4 mới.
+; (Bản portable không có file này; app dùng mã riêng lưu ở userData.)
+!macro customInstall
+  Push $R0
+  Push $R1
+  System::Call 'ole32::CoCreateGuid(g .R0)i'
+  ClearErrors
+  FileOpen $R1 "$INSTDIR\hak-install-id.txt" w
+  IfErrors 0 +2
+    Abort "Không ghi được mã lần cài của giấy phép HAK."
+  FileWrite $R1 "$R0"
+  FileClose $R1
+  Pop $R1
+  Pop $R0
+!macroend
+
+!macro customUnInstall
+  Delete "$INSTDIR\hak-install-id.txt"
+!macroend
