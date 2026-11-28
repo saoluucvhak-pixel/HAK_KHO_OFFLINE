@@ -1,10 +1,11 @@
 <!DOCTYPE html>
-<html lang="vi" data-skin="luxe">
+<html lang="vi" data-skin="suong">
 <head>
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Kho dăm keo HAK</title>
+<script>(function(){try{var k=localStorage.getItem("hak.kho.skin");if(k==="classic")k="ngoc";if(/^(suong|luc|dem|luxe|ngoc|emerald|sapphire|ruby|champagne|neutral)$/.test(k)){document.documentElement.dataset.skin=k;if(k==="dem")document.documentElement.dataset.theme="dark"}}catch(e){}})()</script>
 <style>
 :root{
   --bg:#F3F5F8; --panel:#FFFFFF; --ink:#18212F; --ink2:#5E6B7D; --ink3:#8C97A7; --line:#DDE2E9; --line2:#EBEEF3; --line3:#CCD3DD;
@@ -12,8 +13,10 @@
   --head:#F7F9FB; --hover:#F2F6FD; --preview:#E4E8EE;
   --side:#FFFFFF; --side-ink:#3D4A5C; --side-hi:#18212F;
   --accent:#1F5BB5; --accent-bg:#EAF1FC;
-  --neg:#C2362B; --neg-bg:#FDECEA; --warn:#A8670A; --warn-bg:#FEF4E2; --low:#3E6283; --low-bg:#EAF0F6;
+  --neg:#C2362B; --neg-bg:#FDECEA; --warn:#8F5708; --warn-bg:#FEF4E2; --low:#3E6283; --low-bg:#EAF0F6;
   --pos:#1E7A4F; --pos-bg:#E5F4EC;
+  --info:#0369A1;
+  --bg-card:var(--panel); --bg-box:var(--head); --bg-subtle:var(--head); --border:var(--line3); --text:var(--ink); --text-muted:var(--ink2); --muted:var(--ink2); --ok:var(--pos);
   --f-num:"Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;
   --f-body:"Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;
   --r:6px; --shadow:0 1px 2px rgba(16,24,40,.05);
@@ -25,12 +28,13 @@
   --side:#121922; --side-ink:#B4BFCD; --side-hi:#FFFFFF;
   --accent:#5B8FE0; --accent-bg:#1B2A42;
   --neg:#F0806F; --neg-bg:#3A1F1C; --warn:#E9B45A; --warn-bg:#352813; --low:#8FB3D6; --low-bg:#1A2734;
-  --pos:#5CC293; --pos-bg:#14302A; --shadow:none;
+  --pos:#5CC293; --pos-bg:#14302A; --info:#5BB8F0; --shadow:none;
 }
 *{box-sizing:border-box}
 html,body{height:100%;margin:0}
 body{font:13.5px/1.5 var(--f-body);color:var(--ink);background:var(--bg);display:grid;grid-template-columns:244px 1fr;grid-template-rows:auto 1fr;-webkit-font-smoothing:antialiased}
 button,input,select,textarea{font:inherit;color:inherit}
+button{background-color:var(--panel)}
 a{color:var(--pri);text-decoration:none} a:hover{text-decoration:underline}
 :focus-visible{outline:2px solid var(--pri);outline-offset:1px}
 
@@ -220,7 +224,7 @@ details summary{cursor:pointer;color:var(--ink2)}
 /* Màn hình hẹp: thu menu thành biểu tượng */
 @media (max-width:1180px){body{grid-template-columns:64px 1fr}.brand > div:last-child,nav h6,nav a .lbl,.side-foot{display:none}.brand{justify-content:center;padding:14px 0}nav{padding:6px}nav a{justify-content:center;padding:9px 0;position:relative}nav a .cnt{position:absolute;top:2px;right:4px}#top .src{display:none}}
 @media (pointer:coarse){.btn{height:40px}input,select{height:40px}table.g td{padding-top:10px;padding-bottom:10px}}
-@media (max-width:700px){body{grid-template-columns:1fr}#side{display:none}.ledger{grid-template-columns:1fr 1fr}.grid2{grid-template-columns:1fr}}
+@media (max-width:700px){.ledger{grid-template-columns:1fr 1fr}.grid2{grid-template-columns:1fr}}
 @media print{#side,#top .btn{display:none}body{display:block}.tw{max-height:none}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 
@@ -339,6 +343,70 @@ table tr.kid > td.kid-l{padding-left:24px}
 .fchip button:hover{background:var(--pri-bg)}
 .fchips .fclear{font-size:12.5px;color:var(--pri-ink);background:none;border:0;cursor:pointer;text-decoration:underline}
 .fbar select,.fbar input[type=date]{min-height:34px}
+/* ===== Theme Kính (V3.4): Sương / Lục / Đêm. Kính mờ CHỈ ở thanh điều hướng, thanh tiêu đề, danh sách bên; bảng, ô nhập, hộp thoại, cảnh báo nền đặc.
+   Ảnh nền là SVG nhúng sẵn (dùng ngoại tuyến); thiếu ảnh hoặc không có backdrop-filter thì dùng màu nền đặc dự phòng. ===== */
+:root{--kinh-img-suong:/*__KINH_BG_SUONG__*/;--kinh-img-luc:/*__KINH_BG_LUC__*/;--kinh-img-dem:/*__KINH_BG_DEM__*/;}
+html[data-skin="suong"]{--kinh-bg:var(--kinh-img-suong);--pri:#175C9C;--pri-h:#124A80;--pri-bg:rgba(23,92,156,.10);--pri-ink:#175C9C;--accent:#2B78B8;--accent-bg:rgba(43,120,184,.12);--on-pri:#fff;--brand2:#175C9C;--bg:#E9F1F8;--panel:#FFFFFF;--line:#CFDDEA;--line2:#E3ECF4;--line3:#B5C8DA;--ink:#12304A;--ink2:#3F5B75;--ink3:#566F86;--head:#EEF4FA;--hover:rgba(23,92,156,.07);--preview:#D9E5F0;--field-line:#7B93AA;--side-ink:#1B3F5F;--side-hi:#0B2540;--nav-hi:#175C9C;--nav-hi-ink:#fff;--nav-hover:rgba(23,92,156,.10);--glass:rgba(244,249,253,.78);--glass-solid:#EEF4FA;--glass-line:rgba(255,255,255,.75);--kinh-veil:linear-gradient(transparent,transparent);--shadow:0 1px 2px rgba(18,48,74,.06),0 6px 18px rgba(18,48,74,.07)}
+html[data-skin="suong"][data-theme="dark"]{--pri:#7DB9EE;--pri-h:#9CCBF4;--pri-bg:rgba(125,185,238,.16);--pri-ink:#9CCBF4;--accent:#7DB9EE;--accent-bg:rgba(125,185,238,.16);--on-pri:#06223D;--brand2:#7DB9EE;--bg:#0E1B29;--panel:#14283C;--line:#26425B;--line2:#1D3449;--line3:#35566F;--ink:#E6F0F8;--ink2:#A7BED2;--ink3:#8DA7BC;--head:#1A3149;--hover:rgba(125,185,238,.09);--preview:#0B1621;--field-line:#6F8CA6;--side-ink:#D5E4F0;--side-hi:#FFFFFF;--nav-hi:#7DB9EE;--nav-hi-ink:#06223D;--nav-hover:rgba(125,185,238,.12);--glass:rgba(14,27,41,.78);--glass-solid:#122336;--glass-line:rgba(125,185,238,.18);--kinh-veil:linear-gradient(rgba(8,16,26,.80),rgba(8,16,26,.80));--shadow:0 1px 2px rgba(0,0,0,.35),0 8px 22px rgba(0,0,0,.3)}
+html[data-skin="luc"]{--kinh-bg:var(--kinh-img-luc);--pri:#20653E;--pri-h:#194F31;--pri-bg:rgba(32,101,62,.10);--pri-ink:#20653E;--accent:#2F8A5A;--accent-bg:rgba(47,138,90,.12);--on-pri:#fff;--brand2:#20653E;--bg:#E8F2EA;--panel:#FFFFFF;--line:#CFE1D3;--line2:#E2EDE5;--line3:#B3CCBA;--ink:#0F2E24;--ink2:#3D5C4D;--ink3:#546F61;--head:#EEF6F0;--hover:rgba(32,101,62,.07);--preview:#D8E7DC;--field-line:#6F8B79;--side-ink:#17402E;--side-hi:#0A2418;--nav-hi:#2B7A4E;--nav-hi-ink:#fff;--nav-hover:rgba(43,122,78,.12);--glass:rgba(242,249,243,.78);--glass-solid:#EDF5EF;--glass-line:rgba(255,255,255,.75);--kinh-veil:linear-gradient(transparent,transparent);--shadow:0 1px 2px rgba(15,46,36,.06),0 6px 18px rgba(15,46,36,.07)}
+html[data-skin="luc"][data-theme="dark"]{--pri:#6FD39A;--pri-h:#92E0B3;--pri-bg:rgba(111,211,154,.16);--pri-ink:#92E0B3;--accent:#6FD39A;--accent-bg:rgba(111,211,154,.16);--on-pri:#04210F;--brand2:#6FD39A;--bg:#0C1A13;--panel:#132A1F;--line:#264A38;--line2:#1C3829;--line3:#335E47;--ink:#E4F2E9;--ink2:#A5C2B1;--ink3:#8BAA98;--head:#19342A;--hover:rgba(111,211,154,.09);--preview:#08120D;--field-line:#6A9078;--side-ink:#D3E8DB;--side-hi:#FFFFFF;--nav-hi:#4FB07B;--nav-hi-ink:#04210F;--nav-hover:rgba(111,211,154,.12);--glass:rgba(12,26,19,.78);--glass-solid:#10231A;--glass-line:rgba(111,211,154,.18);--kinh-veil:linear-gradient(rgba(6,16,11,.80),rgba(6,16,11,.80));--shadow:0 1px 2px rgba(0,0,0,.35),0 8px 22px rgba(0,0,0,.3)}
+html[data-skin="dem"],html[data-skin="dem"][data-theme="dark"]{--kinh-bg:var(--kinh-img-dem);--pri:#59DCEA;--pri-h:#7AE6F0;--pri-bg:rgba(89,220,234,.14);--pri-ink:#59DCEA;--accent:#59DCEA;--accent-bg:rgba(89,220,234,.14);--on-pri:#04222A;--brand2:#59DCEA;--bg:#0D1D2C;--panel:#122A3D;--line:#254158;--line2:#1B3348;--line3:#335672;--ink:#E8F4FA;--ink2:#AAC3D3;--ink3:#8FAABB;--head:#183349;--hover:rgba(89,220,234,.09);--preview:#091521;--field-line:#5F8199;--side-ink:#CFE3EE;--side-hi:#FFFFFF;--nav-hi:#59DCEA;--nav-hi-ink:#04222A;--nav-hover:rgba(89,220,234,.12);--glass:rgba(13,29,44,.76);--glass-solid:#10263A;--glass-line:rgba(89,220,234,.20);--kinh-veil:linear-gradient(rgba(6,14,22,.25),rgba(6,14,22,.25));--shadow:0 1px 2px rgba(0,0,0,.35),0 8px 22px rgba(0,0,0,.3)}
+html[data-theme]:is([data-skin="suong"],[data-skin="luc"],[data-skin="dem"]){background:var(--bg)}
+html[data-theme]:is([data-skin="suong"],[data-skin="luc"],[data-skin="dem"]) body{background:transparent}
+html[data-theme]:is([data-skin="suong"],[data-skin="luc"],[data-skin="dem"]) body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:var(--bg)}
+html[data-theme]:is([data-skin="suong"],[data-skin="luc"],[data-skin="dem"]) body::before{background:var(--kinh-veil),var(--kinh-bg) center/cover no-repeat,var(--bg)}
+/* thanh điều hướng + danh sách bên: kính mờ (dự phòng nền đặc) */
+html[data-theme]:is([data-skin="suong"],[data-skin="luc"],[data-skin="dem"]) #side{background:var(--glass-solid);color:var(--side-ink);border-right:1px solid var(--glass-line);box-shadow:none}
+html[data-theme]:is([data-skin="suong"],[data-skin="luc"],[data-skin="dem"]) #top{background:var(--glass-solid);border-bottom:1px solid var(--glass-line);color:var(--ink)}
+@supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  html[data-theme]:is([data-skin="suong"],[data-skin="luc"],[data-skin="dem"]) #side,html[data-theme]:is([data-skin="suong"],[data-skin="luc"],[data-skin="dem"]) #top{background:var(--glass);-webkit-backdrop-filter:blur(18px) saturate(1.35);backdrop-filter:blur(18px) saturate(1.35)}
+}
+@media (prefers-reduced-transparency:reduce){html[data-theme]:is([data-skin="suong"],[data-skin="luc"],[data-skin="dem"]) #side,html[data-theme]:is([data-skin="suong"],[data-skin="luc"],[data-skin="dem"]) #top{background:var(--glass-solid);-webkit-backdrop-filter:none;backdrop-filter:none}}
+html[data-theme]:is([data-skin="suong"],[data-skin="luc"],[data-skin="dem"]) .brand b{color:var(--side-hi)}
+html[data-theme]:is([data-skin="suong"],[data-skin="luc"],[data-skin="dem"]) .brand span,html[data-theme]:is([data-skin="suong"],[data-skin="luc"],[data-skin="dem"]) nav h6,html[data-theme]:is([data-skin="suong"],[data-skin="luc"],[data-skin="dem"]) .side-foot{color:var(--ink2);opacity:1}
+html[data-theme]:is([data-skin="suong"],[data-skin="luc"],[data-skin="dem"]) .side-foot{border-top:1px solid var(--glass-line)}
+html[data-theme]:is([data-skin="suong"],[data-skin="luc"],[data-skin="dem"]) .brand .logo{background:var(--pri);color:var(--on-pri)}
+html[data-theme]:is([data-skin="suong"],[data-skin="luc"],[data-skin="dem"]) nav a{color:var(--side-ink)}
+html[data-theme]:is([data-skin="suong"],[data-skin="luc"],[data-skin="dem"]) nav a:hover{background:var(--nav-hover);color:var(--side-hi)}
+html[data-theme]:is([data-skin="suong"],[data-skin="luc"],[data-skin="dem"]) nav a.on{background:var(--nav-hi);color:var(--nav-hi-ink);box-shadow:none;font-weight:600}
+html[data-theme]:is([data-skin="suong"],[data-skin="luc"],[data-skin="dem"]) #side::-webkit-scrollbar-thumb{background:var(--line3)}
+html[data-theme]:is([data-skin="suong"],[data-skin="luc"],[data-skin="dem"]) #top h1{color:var(--ink)}
+html[data-theme]:is([data-skin="suong"],[data-skin="luc"],[data-skin="dem"]) #top .src{color:var(--ink2)}
+/* vùng nội dung: lớp phủ gần đặc để chữ trần luôn đủ tương phản; bảng/ô nhập/hộp thoại/cảnh báo nền đặc */
+html[data-theme]:is([data-skin="suong"],[data-skin="luc"],[data-skin="dem"]) main{background:var(--bg);background:color-mix(in srgb,var(--bg) 86%,transparent)}
+html[data-theme]:is([data-skin="suong"],[data-skin="luc"],[data-skin="dem"]) .panel,html[data-theme]:is([data-skin="suong"],[data-skin="luc"],[data-skin="dem"]) .ledger > div,html[data-theme]:is([data-skin="suong"],[data-skin="luc"],[data-skin="dem"]) .qt-st,html[data-theme]:is([data-skin="suong"],[data-skin="luc"],[data-skin="dem"]) dialog,html[data-theme]:is([data-skin="suong"],[data-skin="luc"],[data-skin="dem"]) .pop,html[data-theme]:is([data-skin="suong"],[data-skin="luc"],[data-skin="dem"]) .ctx{background:var(--panel)}
+html[data-theme]:is([data-skin="suong"],[data-skin="luc"],[data-skin="dem"]) input,html[data-theme]:is([data-skin="suong"],[data-skin="luc"],[data-skin="dem"]) select,html[data-theme]:is([data-skin="suong"],[data-skin="luc"],[data-skin="dem"]) textarea{background:var(--panel);border:1px solid var(--field-line);color:var(--ink)}
+html[data-theme]:is([data-skin="suong"],[data-skin="luc"],[data-skin="dem"]) input:focus,html[data-theme]:is([data-skin="suong"],[data-skin="luc"],[data-skin="dem"]) select:focus,html[data-theme]:is([data-skin="suong"],[data-skin="luc"],[data-skin="dem"]) textarea:focus{border-color:var(--pri);box-shadow:0 0 0 .2rem var(--pri-bg)}
+html[data-theme]:is([data-skin="suong"],[data-skin="luc"],[data-skin="dem"]) table.g th{background:var(--head);color:var(--ink2)}
+html[data-theme]:is([data-skin="suong"],[data-skin="luc"],[data-skin="dem"]) .ledger strong{color:var(--pri-ink)}
+html[data-theme]:is([data-skin="suong"],[data-skin="luc"],[data-skin="dem"]) .ledger strong.neg{color:var(--neg)} html[data-theme]:is([data-skin="suong"],[data-skin="luc"],[data-skin="dem"]) .ledger strong.pos{color:var(--pos)}
+/* nút chính = nền đặc; nút phụ = nền panel + viền màu chủ đạo */
+html[data-theme]:is([data-skin="suong"],[data-skin="luc"],[data-skin="dem"]) .btn{background:var(--panel);border:1.5px solid var(--pri);color:var(--pri-ink);font-weight:600}
+html[data-theme]:is([data-skin="suong"],[data-skin="luc"],[data-skin="dem"]) .btn:hover{background:var(--pri-bg);border-color:var(--pri-h);color:var(--pri-ink)}
+html[data-theme]:is([data-skin="suong"],[data-skin="luc"],[data-skin="dem"]) .btn.pri{background:var(--pri);border-color:var(--pri);color:var(--on-pri);box-shadow:none}
+html[data-theme]:is([data-skin="suong"],[data-skin="luc"],[data-skin="dem"]) .btn.pri:hover{background:var(--pri-h);border-color:var(--pri-h);color:var(--on-pri)}
+html[data-theme]:is([data-skin="suong"],[data-skin="luc"],[data-skin="dem"]) .btn.danger{background:var(--panel);color:var(--neg);border-color:var(--neg)}
+html[data-theme]:is([data-skin="suong"],[data-skin="luc"],[data-skin="dem"]) .btn.danger:hover{background:var(--neg-bg)}
+html[data-theme]:is([data-skin="suong"],[data-skin="luc"],[data-skin="dem"]) #top select.btn{font-weight:500}
+html[data-theme]:is([data-skin="suong"],[data-skin="luc"],[data-skin="dem"]) .tabs a{color:var(--ink2)}
+html[data-theme]:is([data-skin="suong"],[data-skin="luc"],[data-skin="dem"]) .tabs a.on{background:var(--pri);color:var(--on-pri)}
+html[data-theme]:is([data-skin="suong"],[data-skin="luc"],[data-skin="dem"]) .tabs a.on .muted{color:var(--on-pri)}
+html[data-theme]:is([data-skin="suong"],[data-skin="luc"],[data-skin="dem"]) a{color:var(--pri-ink)}
+html[data-theme]:is([data-skin="suong"],[data-skin="luc"],[data-skin="dem"]) :focus-visible{outline:2px solid var(--pri-ink);outline-offset:2px}
+/* màn hình hẹp / phóng to: menu thu thành thanh biểu tượng vẫn hiện; thanh tiêu đề xuống dòng */
+@media (max-width:1000px){#top{flex-wrap:wrap;height:auto;min-height:56px;padding:8px 14px;row-gap:6px}#top h1{flex:1 1 140px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}main{padding:16px 14px 48px}}
+@media (max-width:700px){#side{display:flex}.brand .logo{width:34px;height:34px}}
+/* Chọn giao diện trong Cài đặt */
+.skin-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px;margin:8px 0 14px}
+.skin-opt{display:flex;gap:10px;align-items:center;border:1.5px solid var(--line3);border-radius:10px;padding:9px 11px;background:var(--panel);cursor:pointer}
+.skin-opt:hover{border-color:var(--pri)}
+.skin-opt:has(input:checked){border-color:var(--pri);box-shadow:0 0 0 2px var(--pri-bg)}
+.skin-opt:has(input:focus-visible){outline:2px solid var(--pri-ink);outline-offset:2px}
+.skin-opt input{margin:0;accent-color:var(--pri)}
+.skin-opt .sw{display:inline-flex;flex:none;border-radius:6px;overflow:hidden;border:1px solid var(--line3);width:34px;height:22px}
+.skin-opt .sw i{flex:1}
+.skin-opt b{display:block;font-weight:600;color:var(--ink)}
+.skin-opt small{display:block;color:var(--ink2);font-size:12px;line-height:1.3}
 </style>
 </head>
 <body>
@@ -354,7 +422,7 @@ table tr.kid > td.kid-l{padding-left:24px}
   <button class="btn pri" id="bImport" title="Nhập file báo cáo xe đã cân (Ctrl+O)">Nhập phiếu cân</button>
   <button class="btn" id="bExport" title="Xuất Excel bảng đang xem, đúng bộ lọc đang chọn">Xuất Excel</button>
   <button class="btn" id="bPdf" title="Xuất PDF bảng đang xem, đúng bộ lọc đang chọn">Xuất PDF</button>
-  <select id="bSkin" class="btn" title="Bảng màu giao diện" aria-label="Bảng màu giao diện" style="max-width:170px"><option value="luxe" style="color:#1d3a63">● Luxe</option><option value="ngoc" style="color:#0e7c86">● Xanh ngọc</option><option value="emerald" style="color:#1f7a4d">● Lục bảo</option><option value="sapphire" style="color:#2453a6">● Sapphire</option><option value="ruby" style="color:#8c2a3d">● Ruby</option><option value="champagne" style="color:#a67c2e">● Champagne</option><option value="neutral" style="color:#334155">● Neutral</option></select>
+  <select id="bSkin" class="btn" title="Bảng màu giao diện" aria-label="Bảng màu giao diện" style="max-width:170px"><optgroup label="Kính"><option value="suong">● Kính Sương</option><option value="luc">● Kính Lục</option><option value="dem">● Kính Đêm</option></optgroup><optgroup label="Cổ điển"><option value="luxe">● Luxe</option><option value="ngoc">● Xanh ngọc</option><option value="emerald">● Lục bảo</option><option value="sapphire">● Sapphire</option><option value="ruby">● Ruby</option><option value="champagne">● Champagne</option><option value="neutral">● Neutral</option></optgroup></select>
   <button class="btn" id="bTheme" title="Đổi giao diện sáng/tối">◐</button>
 </header>
 <main id="main"></main>

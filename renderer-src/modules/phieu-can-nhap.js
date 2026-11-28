@@ -436,7 +436,7 @@ VIEWS['phieu-can'] = {
         <span>Đợt nhập <b>${esc(curBatch.importId || CF.lan)}</b> (${esc(curBatch.importedAt || '')}) · Cấu hình đã dùng: <b>${esc(curBatch.template ? curBatch.template.name : 'Tự nhận diện')}</b> ${curBatch.template && curBatch.template.headerRow ? `(Dòng ${curBatch.template.headerRow}, ${curBatch.template.fallbackUnit || 'kg'})` : ''}</span>
         <button class="btn sm" id="cBatchDetails">Xem cấu hình mẫu của đợt này</button>
       </div>` : '';
-    return `${sfTopBar('phieu-can')}<div class="panel" id="can_drop_zone"><header><h2>Phiếu cân đã nhập</h2><span class="hint">Mỗi phiếu cân chỉ nhập một lần (theo trạm cân + số phiếu). Phiếu kho được gom theo ngày.</span><a href="#bc-can-hang" class="btn" title="Mở bảng tổng hợp cân hàng chi tiết và bộ lọc thông minh">📊 Báo cáo tổng hợp cân</a><button class="btn" id="cTpl" title="Tải file Excel mẫu nhập liệu chuẩn (Ctrl+Shift+T)">📥 Tải file Excel mẫu</button><div style="display:inline-flex;align-items:center;gap:6px"><select id="cImp_quick_tram" style="padding:6px 9px;border-radius:6px;font-size:12.5px;font-weight:700;max-width:180px;border:1.5px solid #0284c7;background:#f0f9ff;color:#0369a1" title="Chọn sẵn trạm cân để tải phiếu">${tramOptions(CF.tramNhap || '', { blank: '— Tự nhận diện trạm —' })}</select><button class="btn pri" id="cImp" title="Tải file Excel phiếu cân lên ứng dụng">⬆️ Nhập phiếu cân</button></div></header>
+    return `${sfTopBar('phieu-can')}<div class="panel" id="can_drop_zone"><header><h2>Phiếu cân đã nhập</h2><span class="hint">Mỗi phiếu cân chỉ nhập một lần (theo trạm cân + số phiếu). Phiếu kho được gom theo ngày.</span><a href="#bc-can-hang" class="btn" title="Mở bảng tổng hợp cân hàng chi tiết và bộ lọc thông minh">📊 Báo cáo tổng hợp cân</a><button class="btn" id="cTpl" title="Tải file Excel mẫu nhập liệu chuẩn (Ctrl+Shift+T)">📥 Tải file Excel mẫu</button><div style="display:inline-flex;align-items:center;gap:6px"><select id="cImp_quick_tram" style="padding:6px 9px;border-radius:6px;font-size:12.5px;font-weight:700;max-width:180px;border:1.5px solid #0284c7;background:var(--pri-bg);color:var(--pri-ink)" title="Chọn sẵn trạm cân để tải phiếu">${tramOptions(CF.tramNhap || '', { blank: '— Tự nhận diện trạm —' })}</select><button class="btn pri" id="cImp" title="Tải file Excel phiếu cân lên ứng dụng">⬆️ Nhập phiếu cân</button></div></header>
     <div class="bar-f"><input type="search" id="cq" placeholder="Số phiếu, biển số, khách hàng…" value="${esc(CF.q)}">
       ${sel('ctram', trams, CF.tram, 'Mọi trạm cân')}${sel('cnhom', nhoms, CF.nhom, 'Mọi kiểu cân')}
       <select id="cqdate" title="Chọn nhanh khoảng ngày" style="max-width:130px"><option value="">Khoảng ngày…</option><option value="today">Hôm nay</option><option value="yesterday">Hôm qua</option><option value="7days">7 ngày qua</option><option value="this_month">Tháng này</option><option value="last_month">Tháng trước</option></select>
@@ -537,7 +537,7 @@ function openCanImportDialog(preselectedTram = '') {
 
     <div class="form" style="margin-bottom:14px">
       <label for="dlg_imp_tram" style="font-weight:700;font-size:13.5px">1. Chọn Trạm cân tiếp nhận</label>
-      <select id="dlg_imp_tram" style="font-size:14px;font-weight:700;padding:8px 10px;width:100%;border-radius:6px;border:1.5px solid #0284c7;background:#f0f9ff;color:#0369a1">
+      <select id="dlg_imp_tram" style="font-size:14px;font-weight:700;padding:8px 10px;width:100%;border-radius:6px;border:1.5px solid #0284c7;background:var(--pri-bg);color:var(--pri-ink)">
         ${tramOptions(preselectedTram, { blank: '— Tự nhận diện theo file / trạm —' })}
       </select>
 
@@ -550,9 +550,9 @@ function openCanImportDialog(preselectedTram = '') {
 
     <div>
       <label style="font-weight:700;font-size:13.5px;display:block;margin-bottom:6px">3. Tải file phiếu cân lên ứng dụng</label>
-      <div id="dlg_imp_dropzone" style="border:2px dashed #0284c7;border-radius:8px;padding:24px 16px;text-align:center;background:#f8fafc;cursor:pointer;transition:all 0.2s">
+      <div id="dlg_imp_dropzone" style="border:2px dashed #0284c7;border-radius:8px;padding:24px 16px;text-align:center;background:var(--head);cursor:pointer;transition:all 0.2s">
         <div style="font-size:32px;margin-bottom:6px">📥</div>
-        <div style="font-size:15px;font-weight:700;color:#0284c7">Bấm vào đây để chọn file Excel phiếu cân</div>
+        <div style="font-size:15px;font-weight:700;color:var(--info)">Bấm vào đây để chọn file Excel phiếu cân</div>
         <div class="muted" style="font-size:12px;margin-top:4px">Hỗ trợ các file .xlsx, .xls, .xlsm. Hoặc kéo thả file trực tiếp vào khung này.</div>
       </div>
       <input type="file" id="dlg_imp_file" accept=".xlsx,.xlsm,.xls" multiple style="display:none">
@@ -587,11 +587,11 @@ function openCanImportDialog(preselectedTram = '') {
       e.target.value = '';
     };
 
-    dropzone.ondragover = e => { e.preventDefault(); dropzone.style.background = '#e0f2fe'; dropzone.style.borderColor = '#0369a1'; };
-    dropzone.ondragleave = () => { dropzone.style.background = '#f8fafc'; dropzone.style.borderColor = '#0284c7'; };
+    dropzone.ondragover = e => { e.preventDefault(); dropzone.style.background = 'var(--pri-bg)'; dropzone.style.borderColor = '#0369a1'; };
+    dropzone.ondragleave = () => { dropzone.style.background = 'var(--head)'; dropzone.style.borderColor = '#0284c7'; };
     dropzone.ondrop = e => {
       e.preventDefault();
-      dropzone.style.background = '#f8fafc';
+      dropzone.style.background = 'var(--head)';
       dropzone.style.borderColor = '#0284c7';
       if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) {
         doProceedWithFiles(e.dataTransfer.files);
