@@ -61,7 +61,8 @@ test('Từ chối: mã phản hồi do khóa khác ký, hoặc của yêu cầu 
   const evil = makeIssuer();
   expectCode(() => P.verifyResponseCode(issue(evil, s.wire).code, issuerKey, s.wire), 'signature'); // không phải HAK
   expectCode(() => P.verifyResponseCode('HAK4.abc', issuerKey, s.wire), 'format');
-  expectCode(() => P.verifyResponseCode('HAKA4.' + r.code.slice(6, -2) + 'AA', issuerKey, s.wire), 'signature');
+  const mid = 6 + 20, swapped = r.code[mid] === 'A' ? 'B' : 'A'; // đổi chắc chắn một ký tự ở giữa chữ ký
+  expectCode(() => P.verifyResponseCode(r.code.slice(0, mid) + swapped + r.code.slice(mid + 1), issuerKey, s.wire), 'signature');
 });
 
 test('Từ chối: file .haksetup sai app', () => {
@@ -102,7 +103,7 @@ test('Từ chối: giấy phép hết hạn hoặc chưa có hiệu lực', () =
 test('Từ chối: file bị sửa (nội dung, chữ ký, phong bì, mã hóa)', () => {
   const { s, r } = fresh();
   const env = JSON.parse(r.file);
-  const flip = t => t.slice(0, -1) + (t.endsWith('A') ? 'B' : 'A');
+  const flip = t => t.slice(0, 10) + (t[10] === 'A' ? 'B' : 'A') + t.slice(11); // đổi chắc chắn một ký tự ở giữa (ký tự cuối của Base64URL chỉ nhận vài giá trị hợp lệ)
   expectCode(() => P.openSetup(JSON.stringify({ ...env, body: flip(env.body) }), ctx(s)), 'signature');
   expectCode(() => P.openSetup(JSON.stringify({ ...env, signature: flip(env.signature) }), ctx(s)), 'signature');
   expectCode(() => P.openSetup(JSON.stringify({ ...env, format: 'haksetup-ed25519-v3' }), ctx(s)), 'format');
@@ -222,7 +223,7 @@ test('Dịch vụ: đổi máy, hết hạn, sửa file giấy phép đã lưu �
   assert.equal((await svc.check()).code, 'expired');
   t.advance(-2000);
   const rec = JSON.parse(fs.readFileSync(svc.files.license, 'utf8'));
-  const env = JSON.parse(rec.setup); env.body = env.body.slice(0, -2) + (env.body.endsWith('AA') ? 'BB' : 'AA');
+  const env = JSON.parse(rec.setup); env.body = env.body.slice(0, 40) + (env.body[40] === 'A' ? 'B' : 'A') + env.body.slice(41);
   fs.writeFileSync(svc.files.license, JSON.stringify({ ...rec, setup: JSON.stringify(env) }));
   assert.equal((await svc.check()).code, 'signature');
   fs.writeFileSync(svc.files.license, '{ hỏng');
