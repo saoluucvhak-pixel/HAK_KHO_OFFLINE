@@ -9370,11 +9370,11 @@ function nghiemThuModel() {
     sub: ['Đến ngày ' + dVN(NT.den), 'Phiên bản ' + (appInfo ? appInfo.version : 'trình duyệt'),
       NT.kho ? 'Kho ' + NT.kho : 'Mọi kho', NT.lo ? 'Lô ' + NT.lo : 'Mọi lô'],
     landscape: true, signers: [['Người lập', ''], ['Người kiểm tra', ''], ['Người nghiệm thu', '']],
-    note: 'Đối chiếu nguồn Sổ kho, Nhập–Xuất–Tồn và chi tiết phiếu. Khớp số tính chưa xác nhận chứng từ gốc, kiểm kê thực tế hoặc dữ liệu Web App.',
+    note: 'Đơn vị các cột số: kg (1 MT = 1.000 kg). Đối chiếu nguồn Sổ kho, Nhập–Xuất–Tồn và chi tiết phiếu. Khớp số tính chưa xác nhận chứng từ gốc, kiểm kê thực tế hoặc dữ liệu Web App.',
     cols: [{ h: 'Kho', w: 12 }, { h: 'Lô', w: 12 }, { h: 'Số phiếu', w: 9, f: 'n0' },
-      { h: 'Sổ MT', w: 16, f: 'n3' }, { h: 'Sổ BDMT', w: 16, f: 'n3' },
-      { h: 'NXT MT', w: 16, f: 'n3' }, { h: 'NXT BDMT', w: 16, f: 'n3' },
-      { h: 'Lệch lớn nhất', w: 16, f: 'n3' }, { h: 'Kết quả / Chứng từ', w: 65, a: 'l' }], rows };
+      { h: 'Sổ MT (kg)', w: 16, f: 'n3' }, { h: 'Sổ BDMT (kg)', w: 16, f: 'n3' },
+      { h: 'NXT MT (kg)', w: 16, f: 'n3' }, { h: 'NXT BDMT (kg)', w: 16, f: 'n3' },
+      { h: 'Lệch lớn nhất (kg)', w: 16, f: 'n3' }, { h: 'Kết quả / Chứng từ', w: 65, a: 'l' }], rows };
 }
 VIEWS['nghiem-thu'] = {
   html() {

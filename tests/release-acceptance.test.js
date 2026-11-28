@@ -482,6 +482,9 @@ test('màn nghiệm thu phản ánh điều chỉnh, kho âm và phạm vi lô/n
   const m = load(S, E, () => E.resolve(S.phieu, [], {}).list, moves, () => ({}),
     () => '2026-11-17', x => x, () => ({}), { version: '3.1.79' });
   assert.deepEqual(m.rows[0].cells.slice(0, 9), ['A','L1',2,-3000,-1500,-3000,-1500,0,'Khớp']);
+  // các số được nhân 1000 (kg) nên tiêu đề cột và ghi chú phải nêu đơn vị kg, không để cột "MT" hiển thị số kg
+  assert.deepEqual(m.cols.slice(3, 8).map(c => c.h), ['Sổ MT (kg)', 'Sổ BDMT (kg)', 'NXT MT (kg)', 'NXT BDMT (kg)', 'Lệch lớn nhất (kg)']);
+  assert.match(m.note, /Đơn vị các cột số: kg/);
 });
 
 test('v3.2.2 nghiệm thu tính năng mới: file Excel mẫu, Smart Filters, phím tắt Ctrl+Shift+T, widget sao lưu', () => {
