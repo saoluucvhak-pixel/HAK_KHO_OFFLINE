@@ -14,7 +14,7 @@ const ICON = {"radar-doi-soat":"<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M
 function renderNav() {
   const r = route(), n = openIssues().filter(i => i.level === 'CAO').length, nd = S.phieu.filter(p => !p.deleted && p.trangThai === 'CHO_DUYET').length;
   $('#nav').innerHTML = NAV.map(([g, items]) => `<h6>${g}</h6>` + items.map(([k, t]) =>
-    `<a href="#${k}" class="${r === k ? 'on' : ''}"><svg viewBox="0 0 24 24" aria-hidden="true">${ICON[k] || ''}</svg><span class="lbl">${t}</span>${k === 'nghi-van' && n ? `<span class="cnt" title="Nghi vấn mức cao chưa xem xét">${n}</span>` : ''}${k === 'duyet' && nd ? `<span class="cnt" title="Phiếu chờ duyệt">${nd}</span>` : ''}</a>`).join('')).join('');
+    `<a href="#${k}" title="${t}" aria-label="${t}" class="${r === k ? 'on' : ''}"><svg viewBox="0 0 24 24" aria-hidden="true">${ICON[k] || ''}</svg><span class="lbl">${t}</span>${k === 'nghi-van' && n ? `<span class="cnt" title="Nghi vấn mức cao chưa xem xét">${n}</span>` : ''}${k === 'duyet' && nd ? `<span class="cnt" title="Phiếu chờ duyệt">${nd}</span>` : ''}</a>`).join('')).join('');
 }
 function renderUser() {
   const el = $('#uSel'); if (!el) return;
@@ -47,7 +47,7 @@ function renderFoot() {
   const defTime = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
   const backupTime = _backupMeta.time || defTime;
   const backupCount = _backupMeta.count || (S.snapshots ? S.snapshots.length : 0) || 1;
-  const backupWidget = `<div class="backup-status-widget" style="margin-top:4px;font-size:11.5px;color:#15803d;font-weight:600;display:flex;align-items:center;gap:4px">🛡️ Sao lưu an toàn lúc ${backupTime} · ${backupCount} bản</div>`;
+  const backupWidget = `<div class="backup-status-widget" style="margin-top:4px;font-size:11.5px;color:var(--pos);font-weight:600;display:flex;align-items:center;gap:4px">🛡️ Sao lưu an toàn lúc ${backupTime} · ${backupCount} bản</div>`;
 
   $('#foot').innerHTML = (NATIVE
     ? `${n} phiếu · ${S.canXe.length} phiếu cân<br>${dirty ? 'Đang lưu…' : lastSavedAt ? 'Đã lưu lúc ' + lastSavedAt.toLocaleTimeString('vi-VN') : 'Dữ liệu SQLite trên máy'}${khoaDen() ? '<br>Khóa sổ đến ' + dVN(khoaDen()) : ''}`

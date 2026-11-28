@@ -138,12 +138,57 @@ function nhanDonVi(root) {
 let nhanBusy = false;
 new MutationObserver(ms => { if (nhanBusy) return; nhanBusy = true; try { ms.forEach(m => m.addedNodes.forEach(n => nhanDonVi(n))); } finally { nhanBusy = false; } }).observe(document.documentElement, { childList: true, subtree: true });
 function brand() { const c = company(), l = document.getElementById('brLogo'), t = document.getElementById('brTen'); if (l) l.textContent = (c.tat || 'HAK').slice(0, 5); if (t) t.textContent = c.tat && c.tat !== 'HAK' ? c.ten : 'Hoàng Anh Khôi'; }
-function applyTheme() { brand(); document.documentElement.dataset.theme = S.theme === 'dark' ? 'dark' : 'light'; applySkin(skinPref()); }
-// Bảng màu (luxe / classic / neutral / champagne) là tùy chọn của từng người dùng trên máy này, không ghi vào dữ liệu nghiệp vụ
-const SKINS = ['luxe', 'ngoc', 'emerald', 'sapphire', 'ruby', 'champagne', 'neutral'];
+function applyTheme() { brand(); const sk = skinPref(); document.documentElement.dataset.theme = sk === 'dem' || S.theme === 'dark' ? 'dark' : 'light'; applySkin(sk); }
+// Bảng màu là tùy chọn của từng người dùng trên máy này (localStorage), không ghi vào dữ liệu nghiệp vụ.
+// Kính Sương / Lục / Đêm là bộ mới (Kính Sương mặc định cho người dùng mới); các bảng màu cũ vẫn giữ nguyên và vẫn chọn được.
+const SKINS = ['suong', 'luc', 'dem', 'luxe', 'ngoc', 'emerald', 'sapphire', 'ruby', 'champagne', 'neutral'];
 const SKIN_CU = { classic: 'ngoc' }; // bản cũ gọi "classic" là xanh ngọc
-function skinPref() { try { const v = localStorage.getItem('hak.kho.skin'); return SKINS.includes(v) ? v : SKIN_CU[v] || 'luxe'; } catch (e) { return 'luxe'; } }
-function applySkin(v) { const k = SKINS.includes(v) ? v : 'luxe'; document.documentElement.dataset.skin = k; const sel = document.getElementById('bSkin'); if (sel) sel.value = k; }
+const SKIN_DS = [ // [mã, tên, mô tả, màu nền, màu nút chính, nhóm]
+  ['suong', 'Kính Sương', 'Nền trắng xanh như sương sớm, nút xanh dương', '#E9F1F8', '#175C9C', 'kinh'],
+  ['luc', 'Kính Lục', 'Nền xanh lá nhạt, nút xanh rừng, menu xanh dịu', '#E8F2EA', '#20653E', 'kinh'],
+  ['dem', 'Kính Đêm', 'Nền xanh đen, nút xanh ngọc, luôn ở chế độ tối', '#0D1D2C', '#59DCEA', 'kinh'],
+  ['luxe', 'Luxe', 'Xanh navy và vàng đồng', '#f5f2ec', '#1d3a63', 'cu'], ['ngoc', 'Xanh ngọc (Classic)', 'Xanh ngọc, menu xanh navy', '#f3f6fa', '#0e7c86', 'cu'],
+  ['emerald', 'Lục bảo', 'Xanh lục bảo', '#f2f7f4', '#1f7a4d', 'cu'], ['sapphire', 'Sapphire', 'Xanh lam đậm', '#f3f6fc', '#2453a6', 'cu'],
+  ['ruby', 'Ruby', 'Đỏ rượu vang', '#faf5f5', '#8c2a3d', 'cu'], ['champagne', 'Champagne', 'Vàng sâm banh', '#faf6ee', '#a67c2e', 'cu'], ['neutral', 'Neutral', 'Xám trung tính', '#f1f5f9', '#334155', 'cu'],
+];
+// Ảnh nền của ba theme Kính: 'keo' (rừng keo) | 'thung' (thung lũng sương). Chưa chọn → mặc định theo theme (Sương/Lục: keo, Đêm: thung). Lưu riêng từng máy, không vào dữ liệu nghiệp vụ.
+const ANH_DS = [['keo', 'Rừng keo phủ sương', 'Ảnh rừng keo trồng, hợp kho dăm keo'], ['thung', 'Thung lũng sương mờ', 'Rừng nhiệt đới phủ sương lúc bình minh']];
+function anhLuu() { try { const v = localStorage.getItem('hak.kho.anh'); return ANH_DS.some(a => a[0] === v) ? v : ''; } catch (e) { return ''; } }
+function anhHieuLuc() { return anhLuu() || (skinPref() === 'dem' ? 'thung' : 'keo'); }
+function chonAnh(v) { if (!ANH_DS.some(a => a[0] === v)) return; try { localStorage.setItem('hak.kho.anh', v); } catch (e) { /* không lưu được: vẫn đổi trong phiên này */ } applySkin(skinPref()); }
+function skinLuu() { try { return localStorage.getItem('hak.kho.skin'); } catch (e) { return null; } }
+function skinPref() {
+  const v = skinLuu(); if (SKINS.includes(v)) return v; if (SKIN_CU[v]) return SKIN_CU[v];
+  // Chưa từng chọn: máy đã có dữ liệu = người dùng hiện tại → giữ giao diện Luxe cũ; máy mới tinh → Kính Sương. Ghi lại để không đổi giữa các lần mở.
+  const coDuLieu = !!((S.phieu && S.phieu.length) || (S.log && S.log.length) || (S.canXe && S.canXe.length) || (typeof lastSavedAt !== 'undefined' && lastSavedAt));
+  const m = coDuLieu ? 'luxe' : 'suong';
+  try { localStorage.setItem('hak.kho.skin', m); } catch (e) { /* không lưu được: vẫn dùng trong phiên */ }
+  return m;
+}
+function applySkin(v) {
+  const k = SKINS.includes(v) ? v : 'suong'; document.documentElement.dataset.skin = k;
+  const sel = document.getElementById('bSkin'); if (sel) sel.value = k;
+  document.querySelectorAll('input[name=cd_skin]').forEach(r => { r.checked = r.value === k; });
+  const al = anhLuu(); if (al) document.documentElement.dataset.anh = al; else delete document.documentElement.dataset.anh;
+  document.querySelectorAll('input[name=cd_anh]').forEach(r => { r.checked = r.value === anhHieuLuc(); });
+  const dem = k === 'dem', bt = document.getElementById('bTheme');
+  if (bt) { bt.setAttribute('aria-disabled', dem ? 'true' : 'false'); bt.title = dem ? 'Kính Đêm luôn ở chế độ tối — chọn bảng màu khác để đổi sáng/tối' : 'Đổi giao diện sáng/tối'; }
+  document.querySelectorAll('input[name=cd_mode]').forEach(r => { r.checked = r.value === (dem || S.theme === 'dark' ? 'dark' : 'light'); r.disabled = dem; });
+}
+// Chọn bảng màu (từ ô chọn nhanh hoặc Cài đặt → Giao diện): nhớ lại, đồng bộ cả hai nơi. Kính Đêm tự bật chế độ tối; rời Kính Đêm thì trả lại chế độ trước đó.
+function chonSkin(v) {
+  const truoc = skinPref(), k = SKINS.includes(v) ? v : 'suong';
+  try { localStorage.setItem('hak.kho.skin', k); } catch (e) { /* không lưu được: vẫn đổi trong phiên này */ }
+  if (k === 'dem' && truoc !== 'dem') {
+    try { localStorage.setItem('hak.kho.themeTruocDem', S.theme === 'dark' ? 'dark' : 'light'); } catch (e) { /* bỏ qua */ }
+    if (S.theme !== 'dark') { S.theme = 'dark'; save(); }
+  } else if (truoc === 'dem' && k !== 'dem') {
+    let t = null; try { t = localStorage.getItem('hak.kho.themeTruocDem'); localStorage.removeItem('hak.kho.themeTruocDem'); } catch (e) { /* bỏ qua */ }
+    if (t === 'light' && S.theme === 'dark') { S.theme = 'light'; save(); }
+  }
+  applyTheme();
+}
+function doiSangToi(toi) { if (skinPref() === 'dem') return toast('Kính Đêm luôn ở chế độ tối. Chọn bảng màu khác để dùng chế độ sáng.'); S.theme = toi === undefined ? (S.theme === 'dark' ? 'light' : 'dark') : (toi ? 'dark' : 'light'); applyTheme(); save(); }
 async function init() {
   if (NATIVE) {
     try {
@@ -271,8 +316,8 @@ async function init() {
   $('#fExch').onchange = e => { importExchange(e.target.files[0]); e.target.value = ''; };
   $('#bExport').onclick = () => xuatManHinh('xlsx');
   { const bp = $('#bPdf'); if (bp) bp.onclick = () => xuatManHinh('pdf'); }
-  $('#bTheme').onclick = () => { S.theme = S.theme === 'dark' ? 'light' : 'dark'; applyTheme(); save(); };
-  $('#bSkin').onchange = e => { try { localStorage.setItem('hak.kho.skin', e.target.value); } catch (err) { /* không lưu được: vẫn đổi trong phiên này */ } applySkin(e.target.value); };
+  $('#bTheme').onclick = () => doiSangToi();
+  $('#bSkin').onchange = e => chonSkin(e.target.value);
   window.addEventListener('hashchange', render);
   setTimeout(() => { try { vcNhacDinhKy(); } catch (e) { console.warn('vcNhacDinhKy', e); } }, 1500);
   document.addEventListener('keydown', e => { if (e.key === 'F1') { e.preventDefault(); location.hash = 'huong-dan'; } if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { const b = document.querySelector('dialog[open] footer button.pri'); if (b) { e.preventDefault(); b.click(); } } });

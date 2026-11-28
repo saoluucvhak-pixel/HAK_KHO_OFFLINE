@@ -2,7 +2,7 @@
 // ---------- Cài đặt ----------
 // Các nhóm cài đặt chia theo tab: mọi tab đều dựng sẵn trong trang (tab không chọn chỉ ẩn) nên các nút / ô giữ nguyên mã và không phải dựng lại khi đổi tab
 const CAIDAT = { tab: '' };
-const CAIDAT_TABS = [['quytac', 'Quy tắc & tính toán'], ['mauexcel', 'Mẫu nhập Excel'], ['saoluu', 'Sao lưu & dữ liệu'], ['luutru', 'Lưu trữ lô / năm'], ['dongbo', 'Gửi báo cáo & Web App'], ['donvi', 'Đơn vị & người dùng']];
+const CAIDAT_TABS = [['quytac', 'Quy tắc & tính toán'], ['mauexcel', 'Mẫu nhập Excel'], ['saoluu', 'Sao lưu & dữ liệu'], ['luutru', 'Lưu trữ lô / năm'], ['dongbo', 'Gửi báo cáo & Web App'], ['giaodien', 'Giao diện'], ['donvi', 'Đơn vị & người dùng']];
 function caiDatTab(id) { // chuyển tab (không dựng lại trang); nhớ tab cuối trong phiên làm việc
   if (!CAIDAT_TABS.some(t => t[0] === id)) id = CAIDAT_TABS[0][0];
   CAIDAT.tab = id; try { sessionStorage.setItem('hak_cd_tab', id); } catch (e) { /* không có bộ nhớ phiên: bỏ qua */ }
@@ -77,14 +77,25 @@ VIEWS['cai-dat'] = {
         <p>${S.danhMuc.kho.filter(k => k.active).map(k => `<b>${esc(k.ma)}</b>: ${DK_TEN[k.dkMethod || 'BQ_TT']}`).join(' · ')} — đổi ở <a href="#danh-muc">Danh mục kho</a>.</p>
         <p class="muted">Phiếu mới tự theo cách tính của kho. Phiếu đã có (kể cả số liệu chuyển từ file cũ) giữ nguyên cho đến khi bạn áp dụng.</p>
         <button class="btn" id="c_fifo">Áp dụng cách tính độ khô cho phiếu đã có…</button> <button class="btn" id="c_tinhlai">↻ Tính lại phiếu chênh lệch</button> <button class="btn" id="c_donxoa" title="Xóa hẳn các phiếu đã xóa mềm">Dọn phiếu đã xóa…</button></div></div>`;
+    const skinCur = skinPref();
+    const skinCard = ([id, ten, mota, bg, pri]) => `<label class="skin-opt"><input type="radio" name="cd_skin" value="${id}" ${id === skinCur ? 'checked' : ''}><span class="sw" aria-hidden="true"><i style="background:${bg}"></i><i style="background:${pri}"></i></span><span><b>${esc(ten)}</b><small>${esc(mota)}</small></span></label>`;
+    const pGiaoDien = `<div class="panel"><header><h2>Giao diện</h2><span class="hint">Chỉ đổi màu sắc, không ảnh hưởng dữ liệu; được nhớ trên máy này</span></header><div class="pad">
+        <h3 style="font:600 13.5px var(--f-body);margin:0">Kính (mới)</h3><div class="skin-grid" role="radiogroup" aria-label="Bảng màu kính">${SKIN_DS.filter(x => x[5] === 'kinh').map(skinCard).join('')}</div>
+        <h3 style="font:600 13.5px var(--f-body);margin:0">Cổ điển</h3><div class="skin-grid" role="radiogroup" aria-label="Bảng màu cổ điển">${SKIN_DS.filter(x => x[5] === 'cu').map(skinCard).join('')}</div>
+        <h3 style="font:600 13.5px var(--f-body);margin:0">Ảnh nền (cho ba theme Kính)</h3><div class="bg-grid" role="radiogroup" aria-label="Ảnh nền">${ANH_DS.map(([id, ten, mota]) => `<label class="bg-opt"><input type="radio" name="cd_anh" value="${id}" ${id === anhHieuLuc() ? 'checked' : ''}><span class="th" aria-hidden="true" style="background-image:var(--kinh-img-${id}-${['suong', 'luc', 'dem'].includes(skinCur) ? skinCur : 'suong'})"></span><span><b>${esc(ten)}</b><small>${esc(mota)}</small></span></label>`).join('')}</div>
+        <h3 style="font:600 13.5px var(--f-body);margin:0">Chế độ</h3><p style="margin:6px 0"><label><input type="radio" name="cd_mode" value="light" ${skinCur !== 'dem' && S.theme !== 'dark' ? 'checked' : ''} ${skinCur === 'dem' ? 'disabled' : ''}> Sáng</label> &nbsp; <label><input type="radio" name="cd_mode" value="dark" ${skinCur === 'dem' || S.theme === 'dark' ? 'checked' : ''} ${skinCur === 'dem' ? 'disabled' : ''}> Tối</label></p>
+        <p class="muted" style="font-size:12.5px">Kính Đêm tự bật chế độ tối; khi chuyển sang bảng màu khác, app trả lại chế độ sáng/tối bạn dùng trước đó.</p></div></div>`;
     const pane = (id, html) => `<section class="cdpane" data-pane="${id}" ${id === cur ? '' : 'hidden'}>${html}</section>`;
     return `<div class="tabs" role="tablist" id="cd_tabs" aria-label="Nhóm cài đặt">${CAIDAT_TABS.map(([id, t]) => `<a href="#cai-dat" role="tab" data-tab="${id}" class="${id === cur ? 'on' : ''}" aria-selected="${id === cur}">${t}</a>`).join('')}</div>`
-      + pane('quytac', pQuyTac + pDoKho) + pane('mauexcel', typeof mauExcelPanelHtml === 'function' ? mauExcelPanelHtml() : '') + pane('saoluu', pSaoLuu + pTrenMay + pThuMuc) + pane('luutru', ltPanel()) + pane('dongbo', gbcCaiDatHtml()) + pane('donvi', pNguoiDung + pDonVi);
+      + pane('quytac', pQuyTac + pDoKho) + pane('mauexcel', typeof mauExcelPanelHtml === 'function' ? mauExcelPanelHtml() : '') + pane('saoluu', pSaoLuu + pTrenMay + pThuMuc) + pane('luutru', ltPanel()) + pane('dongbo', gbcCaiDatHtml()) + pane('giaodien', pGiaoDien) + pane('donvi', pNguoiDung + pDonVi);
   },
   bind() {
     ltBind();
     if (typeof mauExcelBind === 'function') mauExcelBind();
     document.querySelectorAll('#cd_tabs a').forEach(a => { a.onclick = e => { e.preventDefault(); caiDatTab(a.dataset.tab); }; });
+    document.querySelectorAll('input[name=cd_skin]').forEach(r => { r.onchange = () => { if (r.checked) chonSkin(r.value); }; });
+    document.querySelectorAll('input[name=cd_anh]').forEach(r => { r.onchange = () => { if (r.checked) chonAnh(r.value); }; });
+    document.querySelectorAll('input[name=cd_mode]').forEach(r => { r.onchange = () => { if (r.checked) doiSangToi(r.value === 'dark'); }; });
     $('#c_save').onclick = () => {
       const n = s => E.toNum($(s).value);
       const vcRate = E.toNum($('#c_hhvc').value) || 0, vcHt = [...document.querySelectorAll('.c_vcht:checked')].map(e => e.value), vcCd = 'TU_DONG';

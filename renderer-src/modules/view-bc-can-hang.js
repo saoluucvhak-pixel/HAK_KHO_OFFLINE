@@ -382,12 +382,12 @@ VIEWS['bc-can-hang'] = {
       </div>
       <div style="background:var(--bg-card,#fff);border:1px solid var(--border,#cbd5e1);border-radius:8px;padding:12px 16px;box-shadow:0 1px 2px rgba(0,0,0,0.03);border-left:4px solid #0284c7">
         <div class="muted" style="font-size:12px;font-weight:600;text-transform:uppercase;margin-bottom:4px">Tổng KL hàng</div>
-        <div style="font-size:22px;font-weight:700;color:#0284c7">${agg.grandTan.toLocaleString('vi-VN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} <span style="font-size:13px;font-weight:normal">tấn</span></div>
+        <div style="font-size:22px;font-weight:700;color:var(--info)">${agg.grandTan.toLocaleString('vi-VN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} <span style="font-size:13px;font-weight:normal">tấn</span></div>
         <div class="muted" style="font-size:11.5px;margin-top:2px">Bằng: <b>${agg.grandKg.toLocaleString('vi-VN')}</b> kg</div>
       </div>
       <div style="background:var(--bg-card,#fff);border:1px solid var(--border,#cbd5e1);border-radius:8px;padding:12px 16px;box-shadow:0 1px 2px rgba(0,0,0,0.03);border-left:4px solid #16a34a">
         <div class="muted" style="font-size:12px;font-weight:600;text-transform:uppercase;margin-bottom:4px">Bình quân / lượt xe</div>
-        <div style="font-size:22px;font-weight:700;color:#16a34a">${agg.avgTan.toLocaleString('vi-VN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} <span style="font-size:13px;font-weight:normal">tấn/xe</span></div>
+        <div style="font-size:22px;font-weight:700;color:var(--pos)">${agg.avgTan.toLocaleString('vi-VN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} <span style="font-size:13px;font-weight:normal">tấn/xe</span></div>
         <div class="muted" style="font-size:11.5px;margin-top:2px">Bình quân: <b>${agg.avgKg.toLocaleString('vi-VN')}</b> kg</div>
       </div>
       <div style="background:var(--bg-card,#fff);border:1px solid var(--border,#cbd5e1);border-radius:8px;padding:12px 16px;box-shadow:0 1px 2px rgba(0,0,0,0.03)">
@@ -400,7 +400,7 @@ VIEWS['bc-can-hang'] = {
     // Thanh điều hướng chế độ xem (Tổng hợp gom nhóm vs Chi tiết từng xe)
     const viewSwitchHtml = `
     <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:12px">
-      <div style="display:inline-flex;border:1px solid var(--border,#cbd5e1);border-radius:6px;background:#f8fafc;padding:2px">
+      <div style="display:inline-flex;border:1px solid var(--border,#cbd5e1);border-radius:6px;background:var(--head);padding:2px">
         <button class="btn sm ${BCC.viewMode === 'tonghop' ? 'pri' : ''}" id="bcc_vm_tonghop" style="border:none;border-radius:4px;padding:5px 12px;font-weight:600">📊 Bảng tổng hợp gom nhóm</button>
         <button class="btn sm ${BCC.viewMode === 'chitiet' ? 'pri' : ''}" id="bcc_vm_chitiet" style="border:none;border-radius:4px;padding:5px 12px;font-weight:600">📋 Bảng chi tiết từng phiếu (${rows.length})</button>
       </div>
@@ -435,7 +435,7 @@ VIEWS['bc-can-hang'] = {
           <td class="num">${item.n.toLocaleString('vi-VN')}</td>
           <td class="num">${item.soXe.toLocaleString('vi-VN')}</td>
           <td class="num font-semibold">${item.kg.toLocaleString('vi-VN')}</td>
-          <td class="num font-semibold" style="color:#0284c7">${item.tan.toLocaleString('vi-VN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+          <td class="num font-semibold" style="color:var(--info)">${item.tan.toLocaleString('vi-VN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
           <td class="num" style="min-width:140px">
             <div style="display:flex;align-items:center;justify-content:flex-end;gap:8px">
               <div style="flex:1;height:8px;background:#e2e8f0;border-radius:4px;overflow:hidden;max-width:80px">
@@ -458,7 +458,7 @@ VIEWS['bc-can-hang'] = {
               <th class="num">Lượt cân</th>
               <th class="num">Số xe</th>
               <th class="num">Tổng KL (kg)</th>
-              <th class="num" style="color:#0284c7">Tổng KL (tấn)</th>
+              <th class="num" style="color:var(--info)">Tổng KL (tấn)</th>
               <th class="num" style="text-align:center">Tỷ trọng (%)</th>
               <th class="num">BQ (tấn/xe)</th>
             </tr>
@@ -472,7 +472,7 @@ VIEWS['bc-can-hang'] = {
               <td class="num">${agg.grandXe.toLocaleString('vi-VN')}</td>
               <td class="num">${agg.uniqueXe.toLocaleString('vi-VN')}</td>
               <td class="num font-semibold">${agg.grandKg.toLocaleString('vi-VN')}</td>
-              <td class="num font-semibold" style="color:#0284c7">${agg.grandTan.toLocaleString('vi-VN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+              <td class="num font-semibold" style="color:var(--info)">${agg.grandTan.toLocaleString('vi-VN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
               <td class="num" style="text-align:center">100.0%</td>
               <td class="num">${agg.avgTan.toLocaleString('vi-VN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
             </tr>
@@ -496,7 +496,7 @@ VIEWS['bc-can-hang'] = {
           <td class="num">${t.can1 ? t.can1.toLocaleString('vi-VN') : '—'}</td>
           <td class="num">${t.can2 ? t.can2.toLocaleString('vi-VN') : '—'}</td>
           <td class="num font-semibold">${t.kl ? t.kl.toLocaleString('vi-VN') : '—'}</td>
-          <td class="num font-semibold" style="color:#0284c7">${t.kl ? (t.kl / 1000).toLocaleString('vi-VN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '—'}</td>
+          <td class="num font-semibold" style="color:var(--info)">${t.kl ? (t.kl / 1000).toLocaleString('vi-VN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '—'}</td>
           <td>${esc(t.kieuCan || t.nhom || '—')}</td>
           <td>${esc(t.loaiHang || '—')}</td>
           <td>${esc(t.khachHang || '—')}</td>
@@ -521,7 +521,7 @@ VIEWS['bc-can-hang'] = {
               <th class="num">Cân 1 (kg)</th>
               <th class="num">Cân 2 (kg)</th>
               <th class="num">KL hàng (kg)</th>
-              <th class="num" style="color:#0284c7">KL hàng (tấn)</th>
+              <th class="num" style="color:var(--info)">KL hàng (tấn)</th>
               <th>Kiểu cân</th>
               <th>Loại hàng</th>
               <th>Khách hàng</th>
@@ -538,7 +538,7 @@ VIEWS['bc-can-hang'] = {
               <td class="num">${agg.grandCan1 ? agg.grandCan1.toLocaleString('vi-VN') : '—'}</td>
               <td class="num">${agg.grandCan2 ? agg.grandCan2.toLocaleString('vi-VN') : '—'}</td>
               <td class="num font-semibold">${agg.grandKg.toLocaleString('vi-VN')}</td>
-              <td class="num font-semibold" style="color:#0284c7">${agg.grandTan.toLocaleString('vi-VN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+              <td class="num font-semibold" style="color:var(--info)">${agg.grandTan.toLocaleString('vi-VN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
               <td colspan="5"></td>
             </tr>
           </tfoot>
