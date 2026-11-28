@@ -241,12 +241,13 @@ test('Mã lần cài: ưu tiên file của bộ cài, bản portable dùng mã r
 });
 
 test('Điểm kiểm tra trong app và bộ cài: main.js gọi cổng sau khi mở dữ liệu và trước khi tạo cửa sổ chính; bộ cài ghi mã lần cài; khóa được đóng gói', () => {
-  const main = fs.readFileSync(path.join(ROOT, 'src', 'main.js'), 'utf8');
+  const lf = t => t.replace(/\r\n/g, '\n'); // Windows có thể checkout file với CRLF
+  const main = lf(fs.readFileSync(path.join(ROOT, 'src', 'main.js'), 'utf8'));
   const gateAt = main.indexOf('License.gate(');
   assert.ok(gateAt > main.indexOf('openWithRecovery({'), 'dữ liệu mở (và sao lưu an toàn khi nâng cấp) trước cổng: CI kiểm tra bản sao lưu nâng cấp ngay lần mở đầu');
   assert.ok(gateAt > 0 && gateAt < main.indexOf('  createWindow();\n  booting = false;'), 'cổng cấp phép phải chạy trước khi tạo cửa sổ chính');
   assert.match(main, /window-all-closed', \(\) => \{ if \(!booting\)/);
-  const nsh = fs.readFileSync(path.join(ROOT, 'build', 'hak-license.nsh'), 'utf8');
+  const nsh = lf(fs.readFileSync(path.join(ROOT, 'build', 'hak-license.nsh'), 'utf8'));
   const code = nsh.split('\n').filter(l => !l.trim().startsWith(';')).join('\n'); // bỏ dòng chú thích
   assert.match(code, /!if \/FileExists "\$\{BUILD_RESOURCES_DIR\}\\installer\.nsh"[\s\S]*?!include "\$\{BUILD_RESOURCES_DIR\}\\installer\.nsh"/, 'chỉ nạp build/installer.nsh của dự án khi file có, bằng đường dẫn đầy đủ (không chiếm chỗ file của PR khác)');
   assert.ok(!/!include[^\n]*"installer\.nsh"/.test(code), 'gọi theo tên ngắn "installer.nsh" sẽ nạp nhầm file cùng tên của electron-builder (lỗi macro trùng khi build trên CI)');
