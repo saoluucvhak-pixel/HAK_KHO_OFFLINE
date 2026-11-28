@@ -1263,10 +1263,10 @@
     const m = {};
     if (!Array.isArray(headers)) return m;
     const findCol = regexes => {
-      for (const h of headers) {
-        const s = norm(h);
-        for (const reg of regexes) {
-          if (reg.test(s)) return h;
+      // Ưu tiên theo thứ tự regex (cụ thể trước, chung sau), không theo thứ tự cột
+      for (const reg of regexes) {
+        for (const h of headers) {
+          if (reg.test(norm(h))) return h;
         }
       }
       return '';
@@ -1281,8 +1281,8 @@
     m.ngay2 = findCol([/ngày\s*cân\s*2|ngày\s*cân\s*lần\s*2|ngày\s*giờ\s*cân\s*2|ngày\s*ra|thời\s*gian\s*cân\s*2|ngày\s*2/i]);
     m.gio = findCol([/giờ\s*cân|giờ\s*vào|thời\s*gian\s*giờ|giờ\s*1|giờ\s*cân\s*1|giờ/i]);
     m.bienSo = findCol([/biển\s*số|số\s*xe|bks|biển\s*kiểm\s*soát/i]);
-    m.can1 = findCol([/cân\s*lần\s*1|cân\s*1|tổng\s*trọng|xe\s*\+\s*hàng|trọng\s*lượng\s*1|gross/i]);
-    m.can2 = findCol([/cân\s*lần\s*2|cân\s*2|tự\s*trọng|xe\s*không|trọng\s*lượng\s*2|tare/i]);
+    m.can1 = findCol([/cân\s*lần\s*1|(?<!ngày\s*|giờ\s*|thời\s*gian\s*)cân\s*1|tổng\s*trọng|xe\s*\+\s*hàng|trọng\s*lượng\s*1|gross/i]);
+    m.can2 = findCol([/cân\s*lần\s*2|(?<!ngày\s*|giờ\s*|thời\s*gian\s*)cân\s*2|tự\s*trọng|xe\s*không|trọng\s*lượng\s*2|tare/i]);
     m.kl = findCol([/kl\s*hàng\s*\(kg\)|kl\s*hàng|khối\s*lượng\s*hàng|trọng\s*lượng\s*hàng|tl\s*hàng|khối\s*lượng\s*tịnh|khối\s*lượng|trọng\s*lượng|net\s*weight/i]);
     m.kieuCan = findCol([/kiểu\s*cân|loại\s*cân|hình\s*thức\s*cân/i]);
     m.loaiHang = findCol([/loại\s*hàng|tên\s*hàng|hàng\s*hóa|hàng\s*hoá|quy\s*cách/i]);

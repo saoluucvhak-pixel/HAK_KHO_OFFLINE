@@ -662,3 +662,19 @@ test('báo cáo cân hàng và Excel lọc đúng mã kho, gom theo ngày cân',
   assert.equal(wb.getWorksheet('Chi_Tiet_Phieu_Can').getCell('K7').value, 1000);
 
 });
+
+test('Ghép cột: gợi ý không gán "Ngày cân 1" cho Cân lần 1, file mẫu không trùng tiêu đề và nhập lại được', () => {
+  const src = [['Số phiếu', 'Ngày cân 1', 'Giờ cân', 'Biển số', 'Cân lần 1', 'Cân lần 2', 'KL hàng', 'Kho hàng'],
+    ['001', '2026-11-01', '07:45', '43C-123.45', 35000, 12000, 23000, 'HAK']];
+  const st = E.inspectCanWorkbookStructure(createWb(src), XLSX, { headerRow: 1 });
+  const m = E.suggestCanMapping(st.headers, st.colDetails);
+  assert.equal(m.can1, 'Cân lần 1');
+  assert.equal(m.can2, 'Cân lần 2');
+  // file mẫu: mỗi tiêu đề chỉ một cột (ngay/kho là bí danh của ngay1/khoHang)
+  const hdr = [...new Set(Object.values(m).filter(Boolean))];
+  const row = hdr.map(h => ({ 'Số phiếu': '00101', 'Ngày cân 1': '2026-11-28', 'Giờ cân': '07:45', 'Biển số': '43C-1', 'Cân lần 1': 35000, 'Cân lần 2': 12000, 'KL hàng': 23000, 'Kho hàng': 'HAK' }[h]));
+  const r = E.parseCanWithTemplate(createWb([hdr, row]), XLSX, { id: 't', name: 'A', headerRow: 1, fallbackUnit: 'kg', mapping: m }, 'mau.xlsx');
+  assert.equal(r.ok, true, r.error);
+  assert.equal(r.rows.length, 1);
+  assert.equal(r.rows[0].kl, 23000);
+});
