@@ -286,8 +286,6 @@ process.on('uncaughtException', err => {
 
 app.whenReady().then(async () => {
   const settings = PATHS.readSettings(app.getPath('userData'));
-  // Cấp phép HAK: kiểm tra TRƯỚC khi mở dữ liệu và màn hình chính; không hợp lệ thì mở màn kích hoạt, đóng màn đó = thoát app
-  if (!(await License.gate({ app, BrowserWindow, ipcMain, dialog, shell }))) { app.quit(); return; }
   const r = await openWithRecovery({
     Store, version: app.getVersion(), dir: dataDir(), defaultDir: defaultDir(), custom: !!(settings.duLieuDir && String(settings.duLieuDir).trim()),
     ui: { choose: async o => dialog.showMessageBoxSync({ type: 'warning', title: o.title || APP_NAME, message: o.message, detail: o.detail, buttons: o.buttons, defaultId: 0, cancelId: o.buttons.length - 1, noLink: true }) },
@@ -297,6 +295,9 @@ app.whenReady().then(async () => {
   store = r.store; tamThoiDir = !!r.tamThoi;
   // sao lưu lỗi (đĩa đầy, thư mục bị khóa…) phải báo cho người dùng, không im lặng
   store.onBackupError = err => { try { if (win) win.webContents.send('app:notice', { level: 'warn', msg: 'Sao lưu thất bại: ' + err.message }); } catch (x) { /* bỏ qua */ } ghiLoi(err); };
+  // Cấp phép HAK: dữ liệu đã mở xong (kể cả bản sao lưu an toàn khi nâng cấp) nhưng cửa sổ chính CHƯA tạo, nên chưa có gì truy cập được
+  // dữ liệu. Giấy phép không hợp lệ thì mở màn kích hoạt; đóng màn đó = thoát app. Chỉ khi hợp lệ mới vào màn hình chính.
+  if (!(await License.gate({ app, BrowserWindow, ipcMain, dialog, shell }))) { app.quit(); return; }
   createWindow();
   booting = false;
 });

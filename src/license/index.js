@@ -1,5 +1,5 @@
 'use strict';
-// Cổng cấp phép HAK của app: chạy TRƯỚC khi mở dữ liệu và màn hình chính.
+// Cổng cấp phép HAK của app: chạy sau khi mở dữ liệu (để vẫn có bản sao lưu an toàn khi nâng cấp) và TRƯỚC khi tạo màn hình chính.
 //  - Mỗi lần mở: xác minh chữ ký Ed25519, mã sản phẩm, định danh máy thực tế, hạn dùng và lần cài hiện tại.
 //  - Chưa có / không hợp lệ: mở cửa sổ kích hoạt (tạo yêu cầu HAK4 → nhập mã phản hồi HAKA4 → nạp file .haksetup).
 // Giấy phép lưu riêng trong userData/license (không nằm trong thư mục dữ liệu kho nên không vào bản sao lưu).
