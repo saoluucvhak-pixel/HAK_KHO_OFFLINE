@@ -1,9 +1,11 @@
 # CHANGELOG
 
-## Chưa phát hành — Tích hợp cấp phép HAK
-- Mỗi lần mở app, trước khi tạo màn hình chính (sau khi dữ liệu đã mở và có bản sao lưu an toàn khi nâng cấp), xác minh giấy phép HAK: chữ ký Ed25519, mã sản phẩm `com.hakgroup.khodamkeo`, định danh máy thực tế, hạn dùng và lần cài. Chưa hợp lệ thì mở màn kích hoạt (yêu cầu `HAK4.` → mã phản hồi `HAKA4.` → file `.haksetup`).
-- Bộ cài Windows ghi mã lần cài mới ở mỗi lần cài / cài lại / nâng cấp nên mỗi lần phải tạo yêu cầu mới.
+## 3.4.0
+- **Cấp phép HAK** (mã `com.hakgroup.khodamkeo`): mỗi lần mở app, sau khi dữ liệu đã mở (có bản sao lưu an toàn khi nâng cấp) và trước khi tạo màn hình chính, xác minh giấy phép HAK: chữ ký Ed25519, mã sản phẩm, định danh máy thực tế, hạn dùng và lần cài. Chưa hợp lệ thì mở màn kích hoạt (yêu cầu `HAK4.` → mã phản hồi `HAKA4.` → file `.haksetup`).
+- Bộ cài Windows ghi mã lần cài mới ở mỗi lần cài, cài lại hoặc nâng cấp nên mỗi lần phải tạo yêu cầu mới. **Người dùng hiện tại cần xin giấy phép sau khi nâng cấp lên bản này**; dữ liệu kho giữ nguyên.
 - Đóng gói khóa công khai HAK chính thức (`licensing/HAK-PublicKey.jwk`, SHA-256 `d30874bf…7b34a`); `npm run dist` tải và kiểm tra khóa trước khi đóng gói, lỗi thì dừng. Chi tiết: `licensing/README.md`.
+- **Giao diện:** thêm ba theme kính **Kính Sương** (mặc định cho người dùng mới), **Kính Lục** và **Kính Đêm** (tự bật chế độ tối), có ảnh nền nhúng sẵn dùng ngoại tuyến và chọn được giữa ảnh rừng keo / thung lũng sương ở Cài đặt → Giao diện. Giữ nguyên các bảng màu cũ và lựa chọn đã lưu. Chữ đạt tương phản WCAG AA; menu bên thu thành thanh biểu tượng khi cửa sổ hẹp hoặc phóng to.
+- Sửa lỗi file Excel mẫu tạo từ mẫu ghép cột bị trùng tiêu đề (báo "Trùng tiêu đề cột" khi nhập lại) và gợi ý ghép "Cân lần 1" không còn nhầm với "Ngày cân 1". Mẫu đã lưu từ trước cần bấm "Gợi ý ghép cột tự động" rồi lưu lại.
 
 ## 3.3.2
 - Khắc phục triệt để lỗi ReferenceError donTepGopNam khiến ứng dụng bị dừng luồng render và trắng màn hình khi khởi chạy sau khi cài đặt.
