@@ -174,6 +174,8 @@ table.g.grid tr.grp .fz{background:var(--head)}
 .bar-f label{display:inline-flex;align-items:center;gap:6px;color:var(--ink2);font-size:12.5px}
 .bar-f input[type=search]{min-width:240px}
 input,select,textarea{border:1px solid var(--line3);background:var(--panel);border-radius:var(--r);padding:0 9px;height:32px;color:var(--ink)}
+/* Ô chọn tự cao theo nội dung (tối thiểu 32px): ô có thêm đệm trên/dưới hoặc chữ lớn không bị cắt chữ ở đáy */
+select{height:auto;min-height:32px}
 textarea{height:auto;padding:6px 9px}
 input[type=checkbox],input[type=radio]{height:auto;accent-color:var(--pri)}
 input:focus,select:focus,textarea:focus{outline:none;border-color:var(--pri);box-shadow:0 0 0 3px var(--pri-bg)}
