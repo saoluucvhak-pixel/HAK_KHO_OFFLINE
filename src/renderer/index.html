@@ -8740,6 +8740,17 @@ function dglMoHinh(base, ym, khoLoc) {
       note: 'Tại lần đánh giá = tồn sau phiếu DGL đúng như số đã ghi (không đổi khi có chứng từ lùi ngày). Sổ hiện tại = tồn theo Sổ kho đến ngày đánh giá. Tính lại theo độ khô giám định = BDMT sổ hiện tại ÷ độ khô giám định: chỉ để tham khảo, CHƯA ghi sổ – muốn ghi phải đánh giá lại (Ghi phiếu DGL). Chứng từ lùi ngày = phát sinh sau khi ghi DGL nhưng ngày không sau ngày đánh giá.',
       cols: [{ h: 'STT', w: 7, a: 'c' }, { h: 'Lô ghi phiếu', w: 9, a: 'c' }, { h: 'Kho', w: 9, a: 'c' }, { h: 'Độ khô giám định', w: 9, a: 'r', f: 'n4' }, { h: 'Tại lần đánh giá – MT (kg)', w: 13, a: 'r', f: 'n0' }, { h: 'Tại lần đánh giá – BDMT (kg)', w: 13, a: 'r', f: 'n0' }, { h: 'Chênh MT ghi bởi phiếu DGL (kg)', w: 13, a: 'r', f: 'n0' }, { h: 'Sổ hiện tại – MT (kg)', w: 13, a: 'r', f: 'n0' }, { h: 'Sổ hiện tại – BDMT (kg)', w: 13, a: 'r', f: 'n0' }, { h: 'Sổ hiện tại − lúc đánh giá – MT (kg)', w: 13, a: 'r', f: 'n0' }, { h: 'Tính lại theo độ khô GĐ – MT (kg), chưa ghi sổ', w: 14, a: 'r', f: 'n0' }, { h: 'Tính lại − sổ hiện tại (kg), chưa ghi sổ', w: 13, a: 'r', f: 'n0' }, { h: 'Kho đối ứng', w: 9, a: 'c' }, { h: 'Tình trạng', w: 36, a: 'l' }], rows });
 }
+// Quy tắc căn lề chung của bảng báo cáo: số → phải, ngày → giữa, chuỗi → trái. Cột đã khai báo a (r / c / l) thì theo cột.
+const RE_NGAY = /^(\d{4}-\d{2}-\d{2}|\d{1,2}\/\d{1,2}\/\d{4})(?:[ T]\d{1,2}:\d{2}(?::\d{2})?)?$/;
+function canhLe(v, col) {
+  if (col && col.a) return col.a;
+  const x = v && typeof v === 'object' && 'v' in v ? v.v : v;
+  if (typeof x === 'number') return 'r';
+  if (typeof x === 'string' && RE_NGAY.test(x.trim())) return 'c';
+  return 'l';
+}
+// Thuộc tính căn lề cho ô <td>/<th> trên màn hình (đã có sẵn lớp .num = canh phải)
+const canhLeAttr = a => a === 'r' ? ' class="num"' : a === 'c' ? ' style="text-align:center"' : '';
 function fmtCell(v, f) {
   if (v == null || v === '') return '';
   if (typeof v !== 'number') return esc(v);
@@ -8750,7 +8761,7 @@ function reportHtml(m) {
   const now = new Date(), cty = m.cty;
   const tw = m.cols.reduce((a, c) => a + (c.w || 10), 0), cg = `<colgroup>${m.cols.map(c => `<col style="width:${((c.w || 10) / tw * 100).toFixed(2)}%">`).join('')}</colgroup>`;
   const head = `<tr>${m.cols.map(c => `<th>${esc(c.h)}</th>`).join('')}</tr>`;
-  const body = m.rows.map(r => r.label != null ? `<tr class="${r.kind || ''}"><td colspan="${m.cols.length}" class="l">${esc(r.label)}</td></tr>` : `<tr class="${r.kind || ''}">${r.cells.map((v, i) => { const o = v && typeof v === 'object'; return `<td class="${m.cols[i].a || 'l'}">${fmtCell(o ? v.v : v, (o && v.f) || m.cols[i].f)}</td>`; }).join('')}</tr>`).join('');
+  const body = m.rows.map(r => r.label != null ? `<tr class="${r.kind || ''}"><td colspan="${m.cols.length}" class="l">${esc(r.label)}</td></tr>` : `<tr class="${r.kind || ''}">${r.cells.map((v, i) => { const o = v && typeof v === 'object'; return `<td class="${canhLe(v, m.cols[i])}">${fmtCell(o ? v.v : v, (o && v.f) || m.cols[i].f)}</td>`; }).join('')}</tr>`).join('');
   return `<!DOCTYPE html><html lang="vi"><head><meta charset="utf-8"><title>${esc(m.title)}</title><style>
   @page{size:A4 ${m.landscape ? 'landscape' : 'portrait'};margin:12mm 12mm 16mm}
   *{box-sizing:border-box} body{font:11pt/1.35 "Times New Roman",Times,serif;color:#000;margin:0;background:#fff}
@@ -8805,7 +8816,7 @@ async function reportExcel(m) {
       const col = m.cols[ci - 1]; if (!col) return;
       cell.border = r.kind === 'total' ? Object.assign({}, border, { top: { style: 'double' } }) : border;
       cell.font = Object.assign({}, F, { size: 10, bold: !!r.kind });
-      cell.alignment = { horizontal: col.a === 'r' ? 'right' : col.a === 'c' ? 'center' : 'left', vertical: 'middle', wrapText: col.a === 'l' };
+      const al = canhLe(r.cells[ci - 1], col); cell.alignment = { horizontal: al === 'r' ? 'right' : al === 'c' ? 'center' : 'left', vertical: 'middle', wrapText: col.a === 'l' };
       const raw = r.cells[ci - 1], ff = raw && typeof raw === 'object' && raw.f ? raw.f : col.f;
       if (ff && nf[ff]) cell.numFmt = nf[ff];
       if (r.kind === 'group') cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF2F4F2' } };
@@ -9371,10 +9382,11 @@ function nghiemThuModel() {
       NT.kho ? 'Kho ' + NT.kho : 'Mọi kho', NT.lo ? 'Lô ' + NT.lo : 'Mọi lô'],
     landscape: true, signers: [['Người lập', ''], ['Người kiểm tra', ''], ['Người nghiệm thu', '']],
     note: 'Đơn vị các cột số: kg (1 MT = 1.000 kg). Đối chiếu nguồn Sổ kho, Nhập–Xuất–Tồn và chi tiết phiếu. Khớp số tính chưa xác nhận chứng từ gốc, kiểm kê thực tế hoặc dữ liệu Web App.',
-    cols: [{ h: 'Kho', w: 12 }, { h: 'Lô', w: 12 }, { h: 'Số phiếu', w: 9, f: 'n0' },
-      { h: 'Sổ MT (kg)', w: 16, f: 'n3' }, { h: 'Sổ BDMT (kg)', w: 16, f: 'n3' },
-      { h: 'NXT MT (kg)', w: 16, f: 'n3' }, { h: 'NXT BDMT (kg)', w: 16, f: 'n3' },
-      { h: 'Lệch lớn nhất (kg)', w: 16, f: 'n3' }, { h: 'Kết quả / Chứng từ', w: 65, a: 'l' }], rows };
+    // căn lề: chuỗi trái (l), số phải (r)
+    cols: [{ h: 'Kho', w: 12, a: 'l' }, { h: 'Lô', w: 12, a: 'l' }, { h: 'Số phiếu', w: 9, f: 'n0', a: 'r' },
+      { h: 'Sổ MT (kg)', w: 16, f: 'n3', a: 'r' }, { h: 'Sổ BDMT (kg)', w: 16, f: 'n3', a: 'r' },
+      { h: 'NXT MT (kg)', w: 16, f: 'n3', a: 'r' }, { h: 'NXT BDMT (kg)', w: 16, f: 'n3', a: 'r' },
+      { h: 'Lệch lớn nhất (kg)', w: 16, f: 'n3', a: 'r' }, { h: 'Kết quả / Chứng từ', w: 65, a: 'l' }], rows };
 }
 VIEWS['nghiem-thu'] = {
   html() {
@@ -9392,9 +9404,9 @@ VIEWS['nghiem-thu'] = {
     });
     const m = nghiemThuModel();
     $('#nt-preview').innerHTML = '<table class="g"><thead><tr>' +
-      m.cols.map(c => '<th>' + esc(c.h) + '</th>').join('') + '</tr></thead><tbody>' +
+      m.cols.map(c => '<th' + canhLeAttr(canhLe(null, c)) + '>' + esc(c.h) + '</th>').join('') + '</tr></thead><tbody>' +
       m.rows.map(r => r.label ? '<tr><td colspan="9">' + esc(r.label) + '</td></tr>' :
-        '<tr>' + r.cells.map((v, i) => '<td>' + fmtCell(v, m.cols[i].f) + '</td>').join('') + '</tr>').join('') +
+        '<tr>' + r.cells.map((v, i) => '<td' + canhLeAttr(canhLe(v, m.cols[i])) + '>' + fmtCell(v, m.cols[i].f) + '</td>').join('') + '</tr>').join('') +
       '</tbody></table>';
     $('#nt-excel').onclick = () => reportExcel(m);
   }

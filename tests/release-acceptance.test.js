@@ -44,7 +44,7 @@ test('bảng kê, Nhập – Xuất – Tồn và Excel khớp sổ theo kho, l�
   const ExcelJS = require('exceljs');
   let saved;
   const exportExcel = new Function('ExcelJS', 'E', 'NATIVE', 'window', 'todayISO', 'log', 'save',
-    section('async function reportExcel(', '// Xuất nhanh Excel') + 'return reportExcel;')(
+    section('const RE_NGAY =', 'function fmtCell(') + section('async function reportExcel(', '// Xuất nhanh Excel') + 'return reportExcel;')(
     ExcelJS, E, true, { native: { saveFile: async o => { saved = o; return null; } } },
     () => den, () => {}, () => {});
   await exportExcel(m);
@@ -485,6 +485,21 @@ test('màn nghiệm thu phản ánh điều chỉnh, kho âm và phạm vi lô/n
   // các số được nhân 1000 (kg) nên tiêu đề cột và ghi chú phải nêu đơn vị kg, không để cột "MT" hiển thị số kg
   assert.deepEqual(m.cols.slice(3, 8).map(c => c.h), ['Sổ MT (kg)', 'Sổ BDMT (kg)', 'NXT MT (kg)', 'NXT BDMT (kg)', 'Lệch lớn nhất (kg)']);
   assert.match(m.note, /Đơn vị các cột số: kg/);
+  assert.deepEqual(m.cols.map(c => c.a), ['l', 'l', 'r', 'r', 'r', 'r', 'r', 'r', 'l']); // Kho, Lô trái · số phải · kết quả trái
+});
+
+test('căn lề bảng báo cáo: số canh phải, chuỗi canh trái, ngày ở giữa; cột đã khai báo thì giữ nguyên', () => {
+  const canhLe = new Function(section('const RE_NGAY =', 'function fmtCell(') + '; return { canhLe, canhLeAttr };')();
+  const { canhLe: c, canhLeAttr: attr } = canhLe;
+  assert.equal(c(1234.5, {}), 'r'); assert.equal(c(0, {}), 'r');
+  assert.equal(c('Kho DH', {}), 'l'); assert.equal(c('', {}), 'l'); assert.equal(c(null, {}), 'l');
+  for (const d of ['2026-11-28', '28/11/2026', '8/1/2026', '2026-11-28 07:45', '28/11/2026 07:45:10']) assert.equal(c(d, {}), 'c', d);
+  assert.equal(c('3.2025', {}), 'l', 'mã lô dạng 3.2025 không phải ngày');
+  assert.equal(c('2026-11-28 · TT · 12 kg', {}), 'l', 'chuỗi dài có chứa ngày vẫn là chuỗi');
+  assert.equal(c({ v: 5, f: 'n0' }, {}), 'r'); assert.equal(c({ v: '28/11/2026' }, {}), 'c');
+  assert.equal(c(5, { a: 'c' }), 'c', 'cột khai báo căn giữa (vd STT) giữ nguyên');
+  assert.equal(c('abc', { a: 'r' }), 'r');
+  assert.equal(attr('r'), ' class="num"'); assert.match(attr('c'), /text-align:center/); assert.equal(attr('l'), '');
 });
 
 test('v3.2.2 nghiệm thu tính năng mới: file Excel mẫu, Smart Filters, phím tắt Ctrl+Shift+T, widget sao lưu', () => {
@@ -541,7 +556,7 @@ test('Sổ mượn/trả đặt số dư đầu kỳ đúng cột trong mô hìn
   assert.equal(opening.cells[7], null);
   assert.equal(opening.cells[8], 50);
   let bytes;
-  const exportExcel = new Function('ExcelJS', 'E', 'NATIVE', 'window', 'todayISO', 'log', 'save', section('async function reportExcel(', 'function xuatBaoCaoLo(') + '\nreturn reportExcel;')(
+  const exportExcel = new Function('ExcelJS', 'E', 'NATIVE', 'window', 'todayISO', 'log', 'save', section('const RE_NGAY =', 'function fmtCell(') + section('async function reportExcel(', 'function xuatBaoCaoLo(') + '\nreturn reportExcel;')(
     ExcelJS, E, true, { native: { saveFile: async o => { bytes = o.data; return null; } } }, () => '2026-11-24', () => {}, () => {}
   );
   await exportExcel(JSON.parse(JSON.stringify(report)));

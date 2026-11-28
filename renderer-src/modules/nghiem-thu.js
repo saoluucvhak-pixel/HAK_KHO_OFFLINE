@@ -42,10 +42,11 @@ function nghiemThuModel() {
       NT.kho ? 'Kho ' + NT.kho : 'Mọi kho', NT.lo ? 'Lô ' + NT.lo : 'Mọi lô'],
     landscape: true, signers: [['Người lập', ''], ['Người kiểm tra', ''], ['Người nghiệm thu', '']],
     note: 'Đơn vị các cột số: kg (1 MT = 1.000 kg). Đối chiếu nguồn Sổ kho, Nhập–Xuất–Tồn và chi tiết phiếu. Khớp số tính chưa xác nhận chứng từ gốc, kiểm kê thực tế hoặc dữ liệu Web App.',
-    cols: [{ h: 'Kho', w: 12 }, { h: 'Lô', w: 12 }, { h: 'Số phiếu', w: 9, f: 'n0' },
-      { h: 'Sổ MT (kg)', w: 16, f: 'n3' }, { h: 'Sổ BDMT (kg)', w: 16, f: 'n3' },
-      { h: 'NXT MT (kg)', w: 16, f: 'n3' }, { h: 'NXT BDMT (kg)', w: 16, f: 'n3' },
-      { h: 'Lệch lớn nhất (kg)', w: 16, f: 'n3' }, { h: 'Kết quả / Chứng từ', w: 65, a: 'l' }], rows };
+    // căn lề: chuỗi trái (l), số phải (r)
+    cols: [{ h: 'Kho', w: 12, a: 'l' }, { h: 'Lô', w: 12, a: 'l' }, { h: 'Số phiếu', w: 9, f: 'n0', a: 'r' },
+      { h: 'Sổ MT (kg)', w: 16, f: 'n3', a: 'r' }, { h: 'Sổ BDMT (kg)', w: 16, f: 'n3', a: 'r' },
+      { h: 'NXT MT (kg)', w: 16, f: 'n3', a: 'r' }, { h: 'NXT BDMT (kg)', w: 16, f: 'n3', a: 'r' },
+      { h: 'Lệch lớn nhất (kg)', w: 16, f: 'n3', a: 'r' }, { h: 'Kết quả / Chứng từ', w: 65, a: 'l' }], rows };
 }
 VIEWS['nghiem-thu'] = {
   html() {
@@ -63,9 +64,9 @@ VIEWS['nghiem-thu'] = {
     });
     const m = nghiemThuModel();
     $('#nt-preview').innerHTML = '<table class="g"><thead><tr>' +
-      m.cols.map(c => '<th>' + esc(c.h) + '</th>').join('') + '</tr></thead><tbody>' +
+      m.cols.map(c => '<th' + canhLeAttr(canhLe(null, c)) + '>' + esc(c.h) + '</th>').join('') + '</tr></thead><tbody>' +
       m.rows.map(r => r.label ? '<tr><td colspan="9">' + esc(r.label) + '</td></tr>' :
-        '<tr>' + r.cells.map((v, i) => '<td>' + fmtCell(v, m.cols[i].f) + '</td>').join('') + '</tr>').join('') +
+        '<tr>' + r.cells.map((v, i) => '<td' + canhLeAttr(canhLe(v, m.cols[i])) + '>' + fmtCell(v, m.cols[i].f) + '</td>').join('') + '</tr>').join('') +
       '</tbody></table>';
     $('#nt-excel').onclick = () => reportExcel(m);
   }
