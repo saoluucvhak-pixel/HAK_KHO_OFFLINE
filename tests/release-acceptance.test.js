@@ -44,7 +44,7 @@ test('bảng kê, Nhập – Xuất – Tồn và Excel khớp sổ theo kho, l�
   const ExcelJS = require('exceljs');
   let saved;
   const exportExcel = new Function('ExcelJS', 'E', 'NATIVE', 'window', 'todayISO', 'log', 'save',
-    section('async function reportExcel(', '// Xuất nhanh Excel') + 'return reportExcel;')(
+    section('const RE_NGAY =', 'function fmtCell(') + section('async function reportExcel(', '// Xuất nhanh Excel') + 'return reportExcel;')(
     ExcelJS, E, true, { native: { saveFile: async o => { saved = o; return null; } } },
     () => den, () => {}, () => {});
   await exportExcel(m);
@@ -314,6 +314,20 @@ test('gộp lưu trữ theo năm giữ tệp nguồn khi ghi SQLite lỗi và d�
   fs.rmSync(dir, { recursive: true, force: true });
 });
 
+test('nhận diện trạm: tên trạm thắng địa chỉ "Đà Nẵng"; mơ hồ thì để trống; tên tệp ưu tiên hơn tiêu đề', () => {
+  // địa chỉ trụ sở ở đầu biểu mẫu không được lấn át tên trạm thật (lỗi "trạm cân không khớp" khi nhập tệp Quế Sơn)
+  assert.equal(E.guessTram('CÔNG TY TNHH HOÀNG ANH KHÔI Địa chỉ: Đà Nẵng BẢNG TỔNG HỢP CÂN - TRẠM CÂN QUẾ SƠN'), 'QS');
+  assert.equal(E.guessTram('Quế Sơn Đà Nẵng'), 'QS'); assert.equal(E.guessTram('Đà Nẵng Quế Sơn'), 'QS');
+  assert.equal(E.guessTram('Địa chỉ: Đà Nẵng'), 'HAKDN', 'chỉ có "Đà Nẵng" thì vẫn nhận là HAKDN');
+  assert.equal(E.guessTram('HAKDN Đà Nẵng'), 'HAKDN');
+  assert.equal(E.guessTram('Trạm Quế Sơn và Đại Hiệp'), '', 'hai trạm cùng được nhắc → mơ hồ, để người dùng chọn');
+  assert.equal(E.guessTram('Tong_hop_can_2026-11-28'), '');
+  // tên tệp ưu tiên hơn dòng tiêu đề
+  assert.equal(E.guessTramTep('Tram Que Son.xlsx', 'CÔNG TY Đại Hiệp Tiên Sa'), 'QS', 'tiêu đề mơ hồ (2 trạm) nhưng tên tệp rõ → theo tên tệp');
+  assert.equal(E.guessTramTep('Tong_hop.xlsx', 'Địa chỉ: Đà Nẵng TRẠM CÂN QUẾ SƠN'), 'QS');
+  assert.equal(E.guessTramTep('Tong_hop.xlsx', ''), '');
+});
+
 test('tự nhận diện trạm cân độc lập theo từng tệp, chặn tệp lẫn trạm và giữ nguyên số 0 đầu', () => {
   // 1. TS.xlsx khi trạm lần trước là QC
   const sLast = 'QC';
@@ -469,19 +483,88 @@ test('sao lưu trước nâng cấp giữ nguyên dữ liệu và chỉ tạo m�
   } finally { store.db.close(); fs.rmSync(dir, { recursive: true, force: true }); }
 });
 
-test('màn nghiệm thu phản ánh điều chỉnh, kho âm và phạm vi lô/ngày', () => {
-  const S = { phieu: [
-    { id: 'n', loai: 'TT', kho: 'A', dot: 'L1', ngay: '2026-11-01', mt: 10, doKho: 0.5 },
-    { id: 'x', loai: 'XK', kho: 'A', dot: 'L1', ngay: '2026-11-02', mt: 13, doKho: 0.5, doKhoTheo: 'TAY' },
-    { id: 'later', loai: 'TT', kho: 'A', dot: 'L2', ngay: '2026-12-01', mt: 50, doKho: 0.5 }
-  ], tieuHao: [] };
+function nghiemThuLoad(S, { den = '2026-11-17', lo = 'L1', kho = '', cfgv = {} } = {}) {
   const code = section('const NT =', "VIEWS['nghiem-thu'] =");
   const load = new Function('S','E','RP','movesOf','company','todayISO','dVN','cfg','appInfo',
-    code + "; NT.den='2026-11-17'; NT.lo='L1'; return nghiemThuModel();");
+    code + `; NT.den=${JSON.stringify(den)}; NT.lo=${JSON.stringify(lo)}; NT.kho=${JSON.stringify(kho)}; return nghiemThuModel();`);
   const moves = list => list.map(p => ({ p, ...E.calc(p, new Map()) }));
-  const m = load(S, E, () => E.resolve(S.phieu, [], {}).list, moves, () => ({}),
-    () => '2026-11-17', x => x, () => ({}), { version: '3.1.79' });
-  assert.deepEqual(m.rows[0].cells.slice(0, 9), ['A','L1',2,-3000,-1500,-3000,-1500,0,'Khớp']);
+  const dVN = iso => iso.slice(8, 10) + '/' + iso.slice(5, 7) + '/' + iso.slice(0, 4);
+  return load(S, E, () => E.resolve(S.phieu, [], {}).list, moves, () => ({}), () => '2026-11-17', dVN, () => cfgv, { version: '3.1.79' });
+}
+const NT_PHIEU = () => [
+  { id: 'n', loai: 'TT', kho: 'A', dot: 'L1', ngay: '2026-11-01', mt: 10, doKho: 0.5 },
+  { id: 'x', loai: 'XK', kho: 'A', dot: 'L1', ngay: '2026-11-02', mt: 13, doKho: 0.5, doKhoTheo: 'TAY' },
+  { id: 'later', loai: 'TT', kho: 'A', dot: 'L2', ngay: '2026-12-01', mt: 50, doKho: 0.5 }
+];
+
+test('màn nghiệm thu: tồn theo phiếu phản ánh kho âm và phạm vi lô/ngày; không còn cột "Khớp" tự so với chính nó', () => {
+  const m = nghiemThuLoad({ phieu: NT_PHIEU(), tieuHao: [] });
+  const g = m.rows[0].cells;
+  assert.deepEqual(g.slice(0, 8), ['A', 'L1', 2, -3000, -1500, null, null, null]);
+  assert.match(g[8], /^TỒN ÂM/, 'kho âm phải được cảnh báo ngay ở cột kết quả');
+  assert.equal(m.rows.length >= 2 && m.rows[1].kind, 'sub'); // dòng cộng theo kho
+  assert.ok(!m.rows.some(r => r.cells && r.cells[8] === 'Khớp'), 'ba nguồn cùng công thức nên không được báo "Khớp"');
+  assert.equal(m.cols.length, 9);
+  assert.match(m.note, /Không có sổ riêng/);
+  assert.match(m.note, /Đơn vị các cột số: kg/);
+  assert.deepEqual(m.cols.slice(3, 8).map(c => c.h), ['Tồn theo phiếu MT (kg)', 'Tồn theo phiếu BDMT (kg)', 'Kiểm kê MT (kg)', 'Kiểm kê BDMT (kg)', 'Chênh lệch BDMT (kg)']);
+  assert.deepEqual(m.cols.map(c => c.a), ['l', 'l', 'r', 'r', 'r', 'r', 'r', 'r', 'l']); // Kho, Lô trái · số phải · kết quả trái
+});
+
+test('màn nghiệm thu đối chiếu với biên bản kiểm kê: khớp, lệch, chưa có, và lọc theo lô', () => {
+  const base = () => ({ phieu: [
+    { id: 'n', loai: 'TT', kho: 'A', dot: 'L1', ngay: '2026-11-01', mt: 10, doKho: 0.5 },
+    { id: 'x', loai: 'XK', kho: 'A', dot: 'L1', ngay: '2026-11-10', mt: 4, doKho: 0.5, doKhoTheo: 'TAY' },
+    { id: 'later', loai: 'TT', kho: 'A', dot: 'L1', ngay: '2026-11-16', mt: 6, doKho: 0.5 }
+  ], tieuHao: [] });
+  const sub = S0 => nghiemThuLoad(S0, { lo: '' }).rows.find(r => r.kind === 'sub').cells;
+  // chưa có kiểm kê
+  assert.match(sub({ ...base(), kiemKe: [] })[8], /^Chưa có biên bản kiểm kê/);
+  // kiểm kê 05/11 (tồn theo phiếu lúc đó: 10 MT / 5 BDMT): đúng số → Khớp, dù sau đó còn nhập/xuất
+  let c = sub({ ...base(), kiemKe: [{ kho: 'A', ngay: '2026-11-05', bdmt: 5, mt: 10, nguoi: 'Lan' }] });
+  assert.deepEqual([c[5], c[6], c[7]], [10000, 5000, 0]);
+  assert.match(c[8], /^Khớp kiểm kê 05\/11\/2026/);
+  // kiểm kê 12/11 (tồn lúc đó 6 MT / 3 BDMT) ghi 2,5 BDMT: lệch +0,5 tấn khô = 500 kg
+  c = sub({ ...base(), kiemKe: [{ kho: 'A', ngay: '2026-11-12', bdmt: 2.5, mt: null }] });
+  assert.equal(c[7], 500); assert.match(c[8], /^LỆCH so với kiểm kê 12\/11\/2026/);
+  // trong sai số cho phép (mặc định 0,02 tấn) vẫn khớp; chỉnh sai số trong Cài đặt thì theo
+  assert.match(sub({ ...base(), kiemKe: [{ kho: 'A', ngay: '2026-11-12', bdmt: 3.01, mt: null }] })[8], /^Khớp/);
+  assert.match(nghiemThuLoad({ ...base(), kiemKe: [{ kho: 'A', ngay: '2026-11-12', bdmt: 3.4, mt: null }] }, { lo: '', cfgv: { bdmtTol: 0.5 } }).rows.find(r => r.kind === 'sub').cells[8], /^Khớp/);
+  // dùng bản kiểm kê gần nhất không quá "đến ngày"; kiểm kê sau ngày đó bị bỏ qua
+  c = sub({ ...base(), kiemKe: [{ kho: 'A', ngay: '2026-11-05', bdmt: 5, mt: 10 }, { kho: 'A', ngay: '2026-11-30', bdmt: 99, mt: 99 }] });
+  assert.match(c[8], /^Khớp kiểm kê 05\/11\/2026/);
+  // lọc theo lô: kiểm kê đếm theo kho nên không so
+  const byLo = nghiemThuLoad({ ...base(), kiemKe: [{ kho: 'A', ngay: '2026-11-05', bdmt: 5, mt: 10 }] }, { lo: 'L1' }).rows.find(r => r.kind === 'sub').cells;
+  assert.match(byLo[8], /^Không so được/); assert.equal(byLo[7], null);
+});
+
+test('Radar: chưa có phiếu cân thì ô chọn tháng báo rõ lý do, có dữ liệu thì liệt kê tháng', () => {
+  const code = section('const RADAR =', '  bind() {') + '  bind() {} };';
+  const view = (matrix, canXe) => new Function('VIEWS', 'radarKhoHienTai', 'S', 'esc', 'dVN', 'f2', code + '; return VIEWS["radar-doi-soat"].html();')
+    ({}, () => matrix, { canXe }, x => String(x), x => x, x => x);
+  // đoạn code tự gán VIEWS[...] nên cần đối tượng VIEWS thật
+  const run = (matrix, canXe) => { const VIEWS = {}; new Function('VIEWS', 'radarKhoHienTai', 'S', 'esc', 'dVN', 'f2', code)(VIEWS, () => matrix, { canXe }, x => String(x), x => x, x => x); return VIEWS['radar-doi-soat'].html(); };
+  const trong = run([], []);
+  assert.match(trong, /<select id="rd_thang" disabled>/); assert.match(trong, /Chưa có dữ liệu/);
+  assert.match(trong, /Chưa có phiếu cân nào được nhập/);
+  assert.match(run([], [{ id: 'c1', boQua: true }]), /đã bị bỏ qua hoặc xóa/);
+  const row = { ngay: '2026-11-05', canCount: 2, canMT: 20, khoCount: 1, khoTongMT: 20, trangThai: 'KHOP_BAN_GUI', status: { text: 'Khớp' }, webMsg: 'x' };
+  const co = run([row, { ...row, ngay: '2026-10-30' }], [{ id: 'c1' }]);
+  assert.ok(!/<select id="rd_thang" disabled>/.test(co)); assert.match(co, /Tháng 11\/2026/); assert.match(co, /Tháng 10\/2026/);
+});
+
+test('căn lề bảng báo cáo: số canh phải, chuỗi canh trái, ngày ở giữa; cột đã khai báo thì giữ nguyên', () => {
+  const canhLe = new Function(section('const RE_NGAY =', 'function fmtCell(') + '; return { canhLe, canhLeAttr };')();
+  const { canhLe: c, canhLeAttr: attr } = canhLe;
+  assert.equal(c(1234.5, {}), 'r'); assert.equal(c(0, {}), 'r');
+  assert.equal(c('Kho DH', {}), 'l'); assert.equal(c('', {}), 'l'); assert.equal(c(null, {}), 'l');
+  for (const d of ['2026-11-28', '28/11/2026', '8/1/2026', '2026-11-28 07:45', '28/11/2026 07:45:10']) assert.equal(c(d, {}), 'c', d);
+  assert.equal(c('3.2025', {}), 'l', 'mã lô dạng 3.2025 không phải ngày');
+  assert.equal(c('2026-11-28 · TT · 12 kg', {}), 'l', 'chuỗi dài có chứa ngày vẫn là chuỗi');
+  assert.equal(c({ v: 5, f: 'n0' }, {}), 'r'); assert.equal(c({ v: '28/11/2026' }, {}), 'c');
+  assert.equal(c(5, { a: 'c' }), 'c', 'cột khai báo căn giữa (vd STT) giữ nguyên');
+  assert.equal(c('abc', { a: 'r' }), 'r');
+  assert.equal(attr('r'), ' class="num"'); assert.match(attr('c'), /text-align:center/); assert.equal(attr('l'), '');
 });
 
 test('v3.2.2 nghiệm thu tính năng mới: file Excel mẫu, Smart Filters, phím tắt Ctrl+Shift+T, widget sao lưu', () => {
@@ -538,7 +621,7 @@ test('Sổ mượn/trả đặt số dư đầu kỳ đúng cột trong mô hìn
   assert.equal(opening.cells[7], null);
   assert.equal(opening.cells[8], 50);
   let bytes;
-  const exportExcel = new Function('ExcelJS', 'E', 'NATIVE', 'window', 'todayISO', 'log', 'save', section('async function reportExcel(', 'function xuatBaoCaoLo(') + '\nreturn reportExcel;')(
+  const exportExcel = new Function('ExcelJS', 'E', 'NATIVE', 'window', 'todayISO', 'log', 'save', section('const RE_NGAY =', 'function fmtCell(') + section('async function reportExcel(', 'function xuatBaoCaoLo(') + '\nreturn reportExcel;')(
     ExcelJS, E, true, { native: { saveFile: async o => { bytes = o.data; return null; } } }, () => '2026-11-24', () => {}, () => {}
   );
   await exportExcel(JSON.parse(JSON.stringify(report)));

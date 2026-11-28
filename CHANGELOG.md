@@ -5,6 +5,9 @@
 - Bộ cài Windows ghi mã lần cài mới ở mỗi lần cài, cài lại hoặc nâng cấp nên mỗi lần phải tạo yêu cầu mới. **Người dùng hiện tại cần xin giấy phép sau khi nâng cấp lên bản này**; dữ liệu kho giữ nguyên.
 - Đóng gói khóa công khai HAK chính thức (`licensing/HAK-PublicKey.jwk`, SHA-256 `d30874bf…7b34a`); `npm run dist` tải và kiểm tra khóa trước khi đóng gói, lỗi thì dừng. Chi tiết: `licensing/README.md`.
 - **Giao diện:** thêm ba theme kính **Kính Sương** (mặc định cho người dùng mới), **Kính Lục** và **Kính Đêm** (tự bật chế độ tối), có ảnh nền nhúng sẵn dùng ngoại tuyến và chọn được giữa ảnh rừng keo / thung lũng sương ở Cài đặt → Giao diện. Giữ nguyên các bảng màu cũ và lựa chọn đã lưu. Chữ đạt tương phản WCAG AA; menu bên thu thành thanh biểu tượng khi cửa sổ hẹp hoặc phóng to.
+- **Đối chiếu nghiệm thu:** bỏ ba cột tự so với chính nó (luôn "Khớp"); đối chiếu thật với biên bản kiểm kê theo kho tại đúng ngày kiểm kê (sai số theo Cài đặt), cảnh báo tồn âm, ghi rõ đơn vị kg ở tiêu đề cột (trước đây cột "MT" hiển thị số kg), căn lề số phải / chuỗi trái / ngày giữa cho màn hình, bản in và Excel. Biên bản Excel và bản in của màn này có cột và kết luận khác trước.
+- **Nhập phiếu cân:** nhận diện trạm theo từ khóa mạnh (tên trạm); địa chỉ trụ sở "Đà Nẵng" không còn lấn át tên trạm thật nên hết báo "trạm cân không khớp" nhầm với tệp Quế Sơn có tiêu đề công ty; tên tệp ưu tiên hơn dòng tiêu đề; nhắc tới nhiều trạm thì hỏi người dùng.
+- **Giao diện:** ô chọn không còn bị cắt chân chữ (hộp thoại Tải phiếu cân lên app và các ô chọn khác); Radar đối soát báo rõ lý do khi chưa có phiếu cân thay vì để ô chọn tháng trống.
 - Sửa lỗi file Excel mẫu tạo từ mẫu ghép cột bị trùng tiêu đề (báo "Trùng tiêu đề cột" khi nhập lại) và gợi ý ghép "Cân lần 1" không còn nhầm với "Ngày cân 1". Mẫu đã lưu từ trước cần bấm "Gợi ý ghép cột tự động" rồi lưu lại.
 
 ## 3.3.2
