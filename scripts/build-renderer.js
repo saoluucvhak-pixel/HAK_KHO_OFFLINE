@@ -43,10 +43,10 @@ if (require.main === module) {
   put('/*__HUONGDAN__*/', HD); put('/*__EXCELJS__*/', exceljs); put('/*__XLSX__*/', xlsx);
   put('/*__SMARTFILTER__*/', rd(path.join(R, 'smart-filter.js'))); put('/*__ENGINE__*/', rd(path.join(R, 'engine.js'))); put('/*__SYNC__*/', rd(path.join(R, 'sync.js'))); put('/*__SAOLUU__*/', rd(path.join(R, 'saoluu-kiem.js'))); const appSrc = assembleApp(R);
   put('/*__APP__*/', appSrc);
-  // Ảnh nền theme Kính: JPEG nhúng thẳng (data URI) để dùng ngoại tuyến; thiếu file thì để trống → CSS dùng màu nền dự phòng
-  for (const k of ['suong', 'luc', 'dem']) {
-    const f = path.join(R, 'assets', `kinh-${k}.jpg`);
-    put(`/*__KINH_BG_${k.toUpperCase()}__*/`, fs.existsSync(f) ? `url("data:image/jpeg;base64,${fs.readFileSync(f).toString('base64')}")` : '');
+  // Ảnh nền theme Kính: JPEG nhúng thẳng (data URI) để dùng ngoại tuyến; 2 bộ ảnh (keo, thung) × 3 tông; thiếu file thì để trống → CSS dùng màu nền dự phòng
+  for (const bo of ['keo', 'thung']) for (const k of ['suong', 'luc', 'dem']) {
+    const f = path.join(R, 'assets', `kinh-${bo}-${k}.jpg`);
+    put(`/*__KINH_BG_${bo.toUpperCase()}_${k.toUpperCase()}__*/`, fs.existsSync(f) ? `url("data:image/jpeg;base64,${fs.readFileSync(f).toString('base64')}")` : '');
   }
   fs.mkdirSync(path.join(ROOT, 'src', 'renderer'), { recursive: true });
   try { require('./make-webapp-assets'); } catch (e) { /* bỏ qua nếu không có make-webapp-assets */ }

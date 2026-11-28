@@ -151,6 +151,11 @@ const SKIN_DS = [ // [mã, tên, mô tả, màu nền, màu nút chính, nhóm]
   ['emerald', 'Lục bảo', 'Xanh lục bảo', '#f2f7f4', '#1f7a4d', 'cu'], ['sapphire', 'Sapphire', 'Xanh lam đậm', '#f3f6fc', '#2453a6', 'cu'],
   ['ruby', 'Ruby', 'Đỏ rượu vang', '#faf5f5', '#8c2a3d', 'cu'], ['champagne', 'Champagne', 'Vàng sâm banh', '#faf6ee', '#a67c2e', 'cu'], ['neutral', 'Neutral', 'Xám trung tính', '#f1f5f9', '#334155', 'cu'],
 ];
+// Ảnh nền của ba theme Kính: 'keo' (rừng keo) | 'thung' (thung lũng sương). Chưa chọn → mặc định theo theme (Sương/Lục: keo, Đêm: thung). Lưu riêng từng máy, không vào dữ liệu nghiệp vụ.
+const ANH_DS = [['keo', 'Rừng keo phủ sương', 'Ảnh rừng keo trồng, hợp kho dăm keo'], ['thung', 'Thung lũng sương mờ', 'Rừng nhiệt đới phủ sương lúc bình minh']];
+function anhLuu() { try { const v = localStorage.getItem('hak.kho.anh'); return ANH_DS.some(a => a[0] === v) ? v : ''; } catch (e) { return ''; } }
+function anhHieuLuc() { return anhLuu() || (skinPref() === 'dem' ? 'thung' : 'keo'); }
+function chonAnh(v) { if (!ANH_DS.some(a => a[0] === v)) return; try { localStorage.setItem('hak.kho.anh', v); } catch (e) { /* không lưu được: vẫn đổi trong phiên này */ } applySkin(skinPref()); }
 function skinLuu() { try { return localStorage.getItem('hak.kho.skin'); } catch (e) { return null; } }
 function skinPref() {
   const v = skinLuu(); if (SKINS.includes(v)) return v; if (SKIN_CU[v]) return SKIN_CU[v];
@@ -164,6 +169,8 @@ function applySkin(v) {
   const k = SKINS.includes(v) ? v : 'suong'; document.documentElement.dataset.skin = k;
   const sel = document.getElementById('bSkin'); if (sel) sel.value = k;
   document.querySelectorAll('input[name=cd_skin]').forEach(r => { r.checked = r.value === k; });
+  const al = anhLuu(); if (al) document.documentElement.dataset.anh = al; else delete document.documentElement.dataset.anh;
+  document.querySelectorAll('input[name=cd_anh]').forEach(r => { r.checked = r.value === anhHieuLuc(); });
   const dem = k === 'dem', bt = document.getElementById('bTheme');
   if (bt) { bt.setAttribute('aria-disabled', dem ? 'true' : 'false'); bt.title = dem ? 'Kính Đêm luôn ở chế độ tối — chọn bảng màu khác để đổi sáng/tối' : 'Đổi giao diện sáng/tối'; }
   document.querySelectorAll('input[name=cd_mode]').forEach(r => { r.checked = r.value === (dem || S.theme === 'dark' ? 'dark' : 'light'); r.disabled = dem; });
