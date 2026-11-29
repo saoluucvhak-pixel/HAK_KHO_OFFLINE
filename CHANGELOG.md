@@ -1,5 +1,10 @@
 # CHANGELOG
 
+## 3.5.0
+- **Hai chế độ sử dụng:** lần mở đầu tiên chọn **dùng một người** (thanh trên hiển thị `None`) hoặc **nhiều tài khoản** bằng tên đăng nhập và mật khẩu. Cài đặt cho phép bật đăng nhập và xác thực lại trước khi chuyển về một người. Tài khoản cục bộ được lưu tách khỏi bản sao lưu kho; danh sách người dùng cũ và kiểm tra quyền theo tên cũ được bỏ. Dữ liệu kho giữ nguyên khi nâng cấp.
+- **Căn lề mọi bảng dữ liệu** (Tất cả phiếu, Sổ mượn, Tra cứu, danh mục, Radar, kiểm kê…): số canh phải, ngày canh giữa, chuỗi canh trái, theo nội dung từng cột (cả tiêu đề và dòng cộng). Xuất màn hình ra Excel/in dùng cùng quy tắc.
+- Kiểm thử bộ cài Windows: luồng tài khoản chạy bằng Electron + mã nguồn (bản đóng gói luôn bắt buộc giấy phép HAK thật). Cấp phép HAK, giao diện và các sửa lỗi của 3.4.0 giữ nguyên.
+
 ## 3.4.0
 - **Cấp phép HAK** (mã `com.hakgroup.khodamkeo`): mỗi lần mở app, sau khi dữ liệu đã mở (có bản sao lưu an toàn khi nâng cấp) và trước khi tạo màn hình chính, xác minh giấy phép HAK: chữ ký Ed25519, mã sản phẩm, định danh máy thực tế, hạn dùng và lần cài. Chưa hợp lệ thì mở màn kích hoạt (yêu cầu `HAK4.` → mã phản hồi `HAKA4.` → file `.haksetup`).
 - Bộ cài Windows ghi mã lần cài mới ở mỗi lần cài, cài lại hoặc nâng cấp nên mỗi lần phải tạo yêu cầu mới. **Người dùng hiện tại cần xin giấy phép sau khi nâng cấp lên bản này**; dữ liệu kho giữ nguyên.
