@@ -131,7 +131,8 @@ test('Tích hợp app: gắn công ty khi mở, hỏi trước khi gắn dữ li
   assert.match(main, /dataCompany: \(\) => store\.getCompanyBinding\(\)/);
   assert.match(main, /if \(!passed\.skipped && !bindLicensedCompany\(passed\.company\)\) \{ app\.quit\(\); return; \}/);
   assert.match(main, /hak-install-mode\.txt/);
-  assert.match(main, /if \(!binding && store\.hasBusinessData\(\) && mode !== 'new'\)/);
+  assert.match(main, /CC\.assess\(\{ binding, old, company, hasData: store\.hasBusinessData\(\), mode \}\)/);
+  assert.match(main, /a\.action === 'confirm'/);
   assert.match(main, /COMPANY_BOUND_BY_LICENSE/);
   const nsh = fs.readFileSync(path.join(root, 'build/hak-license.nsh'), 'utf8');
   assert.match(nsh, /hak-install-mode\.txt/); assert.match(nsh, /HakModePage/);
@@ -140,4 +141,32 @@ test('Tích hợp app: gắn công ty khi mở, hỏi trước khi gắn dữ li
   assert.match(fs.readFileSync(path.join(root, 'renderer-src/modules/bao-cao-in.js'), 'utf8'), /const CO_LICENSED = \['ten', 'mst', 'diaChi'\];/);
   // các trường còn lại của cấu hình đơn vị vẫn sửa tay: không nằm trong danh sách khóa
   for (const k of ['noiLap', 'nguoiLap', 'keToan', 'giamDoc', 'tat', 'mau1', 'mau2']) assert.ok(!/const CO_LICENSED = [^;]*'" + k + "'/.test(fs.readFileSync(path.join(root, 'renderer-src/modules/bao-cao-in.js'), 'utf8')), k);
+});
+
+test('Cảnh báo khi MST trong giấy phép khác thông tin công ty cũ trong dữ liệu (dữ liệu chưa gắn)', () => {
+  const { assess, warnText } = require('../src/license/company-check');
+  const co = P.normalizeCompany(CTY_A); // MST 0401447476
+  // đã gắn → cập nhật theo giấy phép (khác MST đã bị chặn ở bước kiểm tra giấy phép)
+  assert.equal(assess({ binding: { mst: '0401447476' }, old: {}, company: co, hasData: true, mode: 'update' }).action, 'refresh');
+  // chưa gắn, MST cũ khác → CẢNH BÁO (mọi chế độ cài, kể cả "cài mới")
+  for (const mode of ['new', 'update', null]) {
+    const r = assess({ binding: null, old: { ten: 'NHÀ MÁY ĐẠI HIỆP', mst: '0312345678' }, company: co, hasData: true, mode });
+    assert.equal(r.action, 'warn', String(mode)); assert.deepEqual(r.diffs[0], { field: 'mst', old: '0312345678', license: '0401447476' });
+  }
+  // MST cũ viết khác cách (khoảng trắng, dấu chấm) nhưng cùng số → không cảnh báo
+  assert.equal(assess({ binding: null, old: { ten: 'X', mst: '0401 447.476' }, company: co, hasData: true, mode: 'update' }).action, 'bind');
+  // chưa có MST nhưng tên cũ khác tên giấy phép (vd. dữ liệu "NHÀ MÁY ĐẠI HIỆP") → cảnh báo theo tên
+  const t = assess({ binding: null, old: { ten: 'NHÀ MÁY ĐẠI HIỆP', mst: '' }, company: co, hasData: true, mode: 'update' });
+  assert.equal(t.action, 'warn'); assert.equal(t.diffs[0].field, 'ten');
+  // chưa có MST, tên cũ trùng (khác hoa thường / khoảng trắng) → không cảnh báo
+  assert.equal(assess({ binding: null, old: { ten: '  công ty a ', mst: '' }, company: co, hasData: false, mode: 'new' }).action, 'bind');
+  // dữ liệu chưa có thông tin công ty: có nghiệp vụ + không phải cài mới → hỏi xác nhận; còn lại gắn luôn
+  assert.equal(assess({ binding: null, old: {}, company: co, hasData: true, mode: 'update' }).action, 'confirm');
+  assert.equal(assess({ binding: null, old: {}, company: co, hasData: true, mode: 'new' }).action, 'bind');
+  assert.equal(assess({ binding: null, old: {}, company: co, hasData: false, mode: 'update' }).action, 'bind');
+  const w = warnText({ company: co, oldMst: '0312345678', oldTen: 'NHÀ MÁY ĐẠI HIỆP' });
+  for (const x of ['CÔNG TY A', '0401447476', 'NHÀ MÁY ĐẠI HIỆP', '0312345678', 'Thoát và xin cấp lại']) assert.ok((w.message + w.detail).includes(x), x);
+  const main = fs.readFileSync(path.join(__dirname, '..', 'src/main.js'), 'utf8');
+  assert.match(main, /a\.action === 'warn'[\s\S]{0,500}Tiếp tục theo giấy phép[\s\S]{0,400}if \(c !== 0\) return false;/);
+  assert.match(main, /COMPANY_CHANGED_BY_LICENSE/);
 });

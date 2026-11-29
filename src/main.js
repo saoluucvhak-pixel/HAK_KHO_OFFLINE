@@ -338,16 +338,26 @@ function installMode() {
   try { const t = fs.readFileSync(path.join(path.dirname(process.execPath), 'hak-install-mode.txt'), 'utf8').trim().toLowerCase(); return t === 'new' || t === 'update' ? t : null; } catch (e) { return null; }
 }
 function bindLicensedCompany(company) {
+  const CC = require('./license/company-check');
   const mode = installMode(), binding = store.getCompanyBinding();
-  if (!binding && store.hasBusinessData() && mode !== 'new') {
-    // Cập nhật / không rõ chế độ trên dữ liệu đã có nhưng chưa gắn công ty (dữ liệu từ bản cũ): hỏi trước khi gắn
+  let old = {}; try { old = JSON.parse(store.getMeta('company') || '{}') || {}; } catch (e) { old = {}; }
+  const a = CC.assess({ binding, old, company, hasData: store.hasBusinessData(), mode });
+  let changedFrom = null;
+  if (a.action === 'warn') {
+    // MST (hoặc tên, nếu dữ liệu chưa có MST) trong giấy phép khác thông tin công ty cũ trong dữ liệu: bắt buộc người dùng xác nhận
+    const t = CC.warnText({ company, oldMst: a.oldMst, oldTen: a.oldTen });
+    const c = dialog.showMessageBoxSync({ type: 'warning', buttons: ['Tiếp tục theo giấy phép', 'Thoát và xin cấp lại'], defaultId: 1, cancelId: 1, title: APP_NAME, message: t.message, detail: t.detail });
+    if (c !== 0) return false;
+    changedFrom = `${a.oldTen || 'chưa có tên'} · MST ${a.oldMst || 'chưa có'}`;
+  } else if (a.action === 'confirm') {
+    // Dữ liệu cũ chưa gắn công ty và chưa có thông tin công ty để đối chiếu: hỏi trước khi gắn
     const c = dialog.showMessageBoxSync({ type: 'question', buttons: ['Gắn và tiếp tục', 'Thoát'], defaultId: 1, cancelId: 1, title: APP_NAME, message: 'Gắn dữ liệu này với công ty trong giấy phép?',
       detail: `Dữ liệu trên máy chưa gắn với công ty nào.\nGiấy phép cấp cho: ${company.TenCty}\nMã số thuế: ${company.MST}\n\nChỉ chọn "Gắn và tiếp tục" nếu đây đúng là dữ liệu của công ty này. Sau khi gắn, giấy phép của công ty khác sẽ không mở được dữ liệu.` });
     if (c !== 0) return false;
   }
   const r = store.applyLicensedCompany(company, { mode });
   if (r.changed) {
-    try { store.appendAudit({ at: new Date().toLocaleString('vi-VN'), action: r.firstBind ? 'COMPANY_BOUND_BY_LICENSE' : 'COMPANY_UPDATED_BY_LICENSE', id: null, detail: `${company.TenCty} · MST ${company.MST} (chế độ cài: ${mode || 'không rõ'}).` }); } catch (e) { ghiLoi(e); }
+    try { store.appendAudit({ at: new Date().toLocaleString('vi-VN'), action: changedFrom ? 'COMPANY_CHANGED_BY_LICENSE' : r.firstBind ? 'COMPANY_BOUND_BY_LICENSE' : 'COMPANY_UPDATED_BY_LICENSE', id: null, detail: `${company.TenCty} · MST ${company.MST} (chế độ cài: ${mode || 'không rõ'})${changedFrom ? `; thay thông tin công ty cũ trong dữ liệu: ${changedFrom}` : ''}.` }); } catch (e) { ghiLoi(e); }
   }
   return true;
 }
