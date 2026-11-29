@@ -480,3 +480,25 @@ test('v3.2.2 canIssues: phát hiện trùng nâng cao cùng biển số, KL lệ
 });
 
 
+
+
+// Cảnh báo cân gần trùng (từ nhánh codex/upgrade-3.2.2) và GHI_CL không đổi MT khi độ khô không hợp lệ
+const TC_ = (o = {}) => ({ id: '1', bienSo: '43C-123.45', ngay1: '2026-11-24', gio1: '10:00:00', kl: 25000, ...o });
+test('cân gần trùng: đổi định dạng biển vẫn nhận, đúng biên 20 kg / 30 phút', () => {
+  assert.equal(E.canNearDuplicates([TC_({ id: '2', bienSo: '43c 12345', gio1: '10:30:00', kl: 25020 })], [TC_()]).length, 1);
+});
+test('cân gần trùng: ngoài biên kg/phút hoặc khác xe thì không cảnh báo', () => {
+  for (const o of [{ kl: 25021 }, { gio1: '10:30:01' }, { bienSo: '92C-99999' }]) assert.equal(E.canNearDuplicates([TC_({ id: '2', ...o })], [TC_()]).length, 0);
+});
+test('cân gần trùng: qua đêm, thiếu giờ, chỉ có cân 2, trong cùng file', () => {
+  assert.equal(E.canNearDuplicates([TC_({ id: '2', ngay1: '2026-11-25', gio1: '00:10:00' })], [TC_({ gio1: '23:50:00' })]).length, 1);
+  assert.equal(E.canNearDuplicates([TC_({ id: '2', gio1: '' })], [TC_()]).length, 0);
+  assert.equal(E.canNearDuplicates([TC_({ id: '2', ngay1: '2026-11-23', gio1: '', ngay2: '2026-11-24', gio2: '10:20:00' })], [TC_()]).length, 1);
+  const a = [TC_(), TC_({ id: '2', gio1: '10:10:00' })], before = JSON.stringify(a);
+  assert.equal(E.canNearDuplicates(a, []).length, 1); assert.equal(JSON.stringify(a), before, 'không sửa dữ liệu nguồn');
+});
+test('GHI_CL thất bại (độ khô không hợp lệ) giữ nguyên khối lượng và cả hai phiếu', () => {
+  const a = [{ id: 'x', loai: 'XK', kho: 'A', mt: 10 }, { id: 'n', loai: 'TT', kho: 'B', mt: 9 }], before = JSON.stringify(a);
+  assert.equal(E.xuLyChenhLechCap(a, 'GHI_CL', { idX: 'x', idN: 'n', mtNhap: 15 }).ok, false);
+  assert.equal(JSON.stringify(a), before);
+});

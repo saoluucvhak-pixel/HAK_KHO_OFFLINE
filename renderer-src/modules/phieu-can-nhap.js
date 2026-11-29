@@ -746,6 +746,12 @@ async function handleCanImport(files, opts = {}) {
     info.push(`<div class="kv"><span>${esc(pf.file)}</span><b>${pf.rows.length} phiếu hợp lệ (Trạm ${esc(pf.tram)})${pf.skipped.length ? `, bỏ ${pf.skipped.length}` : ''} <span class="muted" style="font-weight:normal">(${esc(pf.tplName)})</span></b></div>`);
   }
   if (!all.length) return modal('Không có phiếu cân để nhập', info.join('') + (skipped.length ? `<p>${skipped.length} dòng bị bỏ (bỏ cân, KL = 0…).</p>` : ''));
+  // Cảnh báo lượt cân gần trùng (cùng biển số, lệch ≤ 20 kg, cách nhau ≤ 30 phút) trước khi xem trước; không tự xóa lượt nào.
+  const nghiTrung = E.canNearDuplicates(all, S.canXe);
+  if (nghiTrung.length) {
+    const chiTiet = nghiTrung.slice(0, 10).map(x => x.now.bienSo + ': ' + x.old.soPhieu + ' ↔ ' + x.now.soPhieu + ' · ' + E.fmt(x.old.kl, 0) + ' / ' + E.fmt(x.now.kl, 0) + ' kg · ' + E.fmt(x.minutes, 1) + ' phút').join('\n');
+    if (!confirm(nghiTrung.length + ' lượt cân nghi trùng: cùng biển số, lệch không quá 20 kg và cách nhau không quá 30 phút.\n' + chiTiet + '\nTiếp tục xem trước để kiểm tra?')) return;
+  }
   const L = lists(), khos = [...new Set([...L.kho, 'HAKDN', 'TS'])];
   const groups = new Map();
   all.forEach(t => { const g = groups.get(t.nhom) || { n: 0, kg: 0, loai: new Set() }; g.n++; g.kg += t.kl; if (t.loaiHang) g.loai.add(t.loaiHang); groups.set(t.nhom, g); });
