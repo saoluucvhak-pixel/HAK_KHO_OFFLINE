@@ -20,11 +20,15 @@
 ;   cập nhật → đối chiếu mã số thuế giấy phép với dữ liệu trên máy; khác thì app đề nghị cấp phép lại và nêu rõ lý do
 ; Cài im lặng (/S) không hiện trang: mặc định "cập nhật" nếu thư mục cài đã có mã lần cài, ngược lại "cài mới".
 ; Biến khai báo ở đầu file; hàm và trang chỉ được chèn trong macro để chắc chắn MUI2 / LogicLib đã nạp.
-!include nsDialogs.nsh
-!include LogicLib.nsh
-Var HakMode
-Var HakRadioNew
-Var HakRadioUpdate
+; Lượt dựng bản gỡ cài đặt (BUILD_UNINSTALLER) không chứa phần cài nên các biến sẽ "khai báo mà không dùng" → cảnh báo 6001 bị coi là lỗi (-WX).
+; Vì vậy chỉ khai báo ở lượt dựng bộ cài.
+!ifndef BUILD_UNINSTALLER
+  !include nsDialogs.nsh
+  !include LogicLib.nsh
+  Var HakMode
+  Var HakRadioNew
+  Var HakRadioUpdate
+!endif
 
 !macro customPageAfterChangeDir
   Function HakModePage
