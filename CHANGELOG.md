@@ -1,5 +1,9 @@
 # CHANGELOG
 
+## 3.5.1
+- **Nhập phiếu cân:** cảnh báo lượt cân nghi trùng (cùng biển số, lệch tối đa 20 kg, cách nhau tối đa 30 phút, kể cả qua đêm) trước bước xem trước; không tự xóa lượt nào.
+- **Chênh lệch GHI_CL:** khi độ khô không hợp lệ, thao tác báo lỗi và không còn đổi khối lượng phiếu nhập như trước.
+
 ## 3.5.0
 - **Hai chế độ sử dụng:** lần mở đầu tiên chọn **dùng một người** (thanh trên hiển thị `None`) hoặc **nhiều tài khoản** bằng tên đăng nhập và mật khẩu. Cài đặt cho phép bật đăng nhập và xác thực lại trước khi chuyển về một người. Tài khoản cục bộ được lưu tách khỏi bản sao lưu kho; danh sách người dùng cũ và kiểm tra quyền theo tên cũ được bỏ. Dữ liệu kho giữ nguyên khi nâng cấp.
 - **Căn lề mọi bảng dữ liệu** (Tất cả phiếu, Sổ mượn, Tra cứu, danh mục, Radar, kiểm kê…): số canh phải, ngày canh giữa, chuỗi canh trái, theo nội dung từng cột (cả tiêu đề và dòng cộng). Xuất màn hình ra Excel/in dùng cùng quy tắc.
