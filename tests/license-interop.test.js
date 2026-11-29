@@ -39,3 +39,35 @@ test('Phản hồi do HAK-CapPhep.html thật tạo ra được app nhận; sai 
     assert.throws(() => P.openSetup(out.kit, { issuerKey: key, session: s, product: 'com.hakgroup.khodamkeo', machine, now: now + 90000 }), e => e.code === 'expired');
   } finally { await browser.close(); }
 });
+
+test('Khôi phục mật khẩu: yêu cầu HAK4 của app → HAK-CapPhep.html thật cấp mã + file → app nhận một lần; phản hồi của yêu cầu kích hoạt không dùng được', { skip: !chromium && 'không có playwright' }, async t => {
+  const fs = require('fs'), os = require('os');
+  const L = require('../src/license');
+  let browser;
+  try { browser = await chromium.launch(); } catch (e) { return t.skip('không mở được trình duyệt: ' + e.message.split('\n')[0]); }
+  try {
+    const page = await browser.newPage();
+    await page.goto('file://' + path.join(__dirname, 'fixtures', 'HAK-CapPhep.html'));
+    const supported = await page.evaluate(async () => { try { await crypto.subtle.generateKey('Ed25519', true, ['sign', 'verify']); await crypto.subtle.generateKey('X25519', true, ['deriveBits']); return true; } catch (e) { return false; } });
+    if (!supported) return t.skip('trình duyệt không hỗ trợ Ed25519/X25519 trong WebCrypto');
+    const pair = await page.evaluateHandle(() => crypto.subtle.generateKey('Ed25519', true, ['sign', 'verify']));
+    const x = await page.evaluate(async p => (await crypto.subtle.exportKey('jwk', p.publicKey)).x, pair);
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hak-reset-real-')), keyFile = path.join(dir, 'qa.jwk');
+    fs.writeFileSync(keyFile, JSON.stringify({ kty: 'OKP', crv: 'Ed25519', x }));
+    const svc = L.createService({ dir: path.join(dir, 'license'), appRoot: path.join(__dirname, '..'), packaged: false, exeDir: dir, env: { HAK_LICENSE_QA_KEY: keyFile }, reader: async () => ({ machineGuid: '12345678-ABCD-4EF0-9999-0123456789AB', board: 'BOARD-SN-001' }) });
+    const issue = (wire) => page.evaluate(async ([wire, p]) => {
+      const request = parseRequest(wire); // hàm của chính trang HAK
+      const now = Math.floor(Date.now() / 1000);
+      const kit = await createSetup(wire, request, {}, now - 60, now + 86400, p.privateKey);
+      return { kit: JSON.stringify(kit), reply: 'HAKA4.' + toBase64Url(await crypto.subtle.sign('Ed25519', p.privateKey, new TextEncoder().encode('hak-unlock-v4\n' + wire))) };
+    }, [wire, pair]);
+    const act = await svc.pending(); const actOut = await issue(act.wire);       // phản hồi của LẦN KÍCH HOẠT
+    const req = await svc.resetPending(true); const out = await issue(req.wire); // phản hồi của yêu cầu KHÔI PHỤC
+    await assert.rejects(svc.resetSubmitResponse(actOut.reply), e => e instanceof P.LicenseError && e.code === 'signature');
+    await svc.resetSubmitResponse(out.reply);
+    const r = await svc.resetSubmitSetup(Buffer.from(out.kit));
+    assert.ok(r.ok && r.expiresAt > Math.floor(Date.now() / 1000));
+    assert.equal(fs.existsSync(svc.files.reset), false, 'yêu cầu bị hủy sau khi dùng');
+    await assert.rejects(svc.resetSubmitSetup(Buffer.from(out.kit)), e => e.code === 'request');
+  } finally { await browser.close(); }
+});

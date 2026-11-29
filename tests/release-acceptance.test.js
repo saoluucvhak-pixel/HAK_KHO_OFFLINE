@@ -578,6 +578,25 @@ test('căn lề mọi bảng trên màn hình: phân loại ô theo chữ hiển
   assert.equal(typeof canhLeBang, 'function');
 });
 
+test('chặn nhập đúp phiếu cân: chỉ một lượt đọc tại một thời điểm, lỗi không làm kẹt cờ; bản xem trước chỉ nhập một lần; nút hộp thoại có vòng quay', async () => {
+  const head = section('async function handleCanImport(', '  const all = [], skipped = [], info = [];');
+  const calls = [], toasts = [];
+  let release;
+  const make = body => new Function('toast', 'toastLong', 'hook', head + body + '  } catch (e) { toastLong(\'Không nhập được phiếu cân: \' + e.message, \'warn\'); } finally { handleCanImport.dangDoc = false; }\n}\nreturn handleCanImport;')(m => toasts.push(m), m => toasts.push('!' + m), { start: r => { release = r; calls.push('chay'); } });
+  const slow = make('  await new Promise(r => hook.start(r)); return "xong";\n');
+  const first = slow(['a.xlsx']);
+  assert.equal(await slow(['a.xlsx']), undefined, 'lần gọi thứ hai khi đang đọc bị chặn');
+  assert.equal(calls.length, 1); assert.match(toasts[0], /Đang đọc file phiếu cân/);
+  release(); assert.equal(await first, 'xong');
+  const again = make('  throw new Error("hỏng");\n');
+  await again(['b.xlsx']); assert.match(toasts[toasts.length - 1], /!Không nhập được phiếu cân: hỏng/);
+  await again(['b.xlsx']); assert.equal(toasts.filter(t => t.startsWith('!')).length, 2, 'lỗi không làm kẹt cờ: lần sau vẫn chạy');
+  assert.match(src, /if \(dangGhiPhieuCan \|\| doImport\.xong\) return false;/);
+  assert.match(src, /doImport\.xong = true;\s*location\.hash = 'phieu-can'/);
+  assert.match(src, /el\.dataset\.loading = '1'/);
+  assert.match(require('node:fs').readFileSync(path.join(__dirname, '../renderer-src/shell.html'), 'utf8'), /\.btn\[data-loading\]::before\{[^}]*animation:hak-spin/);
+});
+
 test('v3.2.2 nghiệm thu tính năng mới: file Excel mẫu, Smart Filters, phím tắt Ctrl+Shift+T, widget sao lưu', () => {
   // 1. Kiểm tra hàm tải file mẫu Excel và nút bấm trên header
   assert.match(src, /function downloadPhieuCanTemplate\(/);
