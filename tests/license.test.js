@@ -192,7 +192,7 @@ test('Dịch vụ: chưa có giấy phép → tạo yêu cầu → phản hồi 
   assert.equal((await svc.check()).ok, true);
   assert.equal((await t.make().check()).ok, true, 'mở app lần sau');
   assert.ok(!fs.existsSync(svc.files.pending), 'khóa bí mật của yêu cầu đã xóa');
-  assert.ok(!fs.readFileSync(svc.files.license, 'utf8').includes(p.secret), 'không lưu khóa bí mật cùng giấy phép');
+  assert.ok(fs.readFileSync(svc.files.license, 'utf8').includes(p.secret), 'khóa bí mật của yêu cầu được giữ cùng giấy phép để đọc lại thông tin công ty (đã ký + mã hóa)');
 });
 
 test('Dịch vụ: cài lại (mã lần cài mới) → bắt buộc yêu cầu mới; phản hồi của lần cài cũ bị từ chối', async () => {

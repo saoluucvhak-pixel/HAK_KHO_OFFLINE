@@ -92,6 +92,12 @@ function openSetup(file, { issuerKey, session, product, machine, now = Math.floo
   if (setup.request !== session.wire) fail('request', 'File phản hồi thuộc mã yêu cầu khác.');
   const request = checkRequest(session.wire, product, machine);
   checkTimes(setup, now);
+  const company = decryptCompany(setup, session, request);
+  return { issuedAt: setup.issuedAt, expiresAt: setup.expiresAt, company };
+}
+
+/** Giải mã phần cấu hình công ty (AES-256-GCM, khóa từ X25519 + HKDF) của một file .haksetup đã được ký. Trả đối tượng công ty đã chuẩn hóa. */
+function decryptCompany(setup, session, request) {
   const privateKey = crypto.createPrivateKey({ key: { kty: 'OKP', crv: 'X25519', x: request.key, d: session.secret }, format: 'jwk' });
   if (crypto.createPublicKey(privateKey).export({ format: 'jwk' }).x !== request.key) fail('request', 'Thông tin kích hoạt trên máy không hợp lệ.');
   const peer = crypto.createPublicKey({ key: { kty: 'OKP', crv: 'X25519', x: encode(decode(setup.ephemeral, 32)) }, format: 'jwk' });
@@ -104,12 +110,31 @@ function openSetup(file, { issuerKey, session, product, machine, now = Math.floo
     const decipher = crypto.createDecipheriv('aes-256-gcm', key, decode(setup.iv, 12));
     decipher.setAAD(context); decipher.setAuthTag(encrypted.subarray(encrypted.length - 16));
     const plain = Buffer.concat([decipher.update(encrypted.subarray(0, encrypted.length - 16)), decipher.final()]);
-    parseJson(utf8(plain));
+    return normalizeCompany(parseJson(utf8(plain)));
   } catch (e) {
     if (e instanceof LicenseError) throw e;
     fail('signature', 'Phản hồi thiếu chữ ký hợp lệ của HAK hoặc đã bị sửa.');
   } finally { key.fill(0); shared.fill(0); }
-  return { issuedAt: setup.issuedAt, expiresAt: setup.expiresAt };
+}
+
+/** Mã số thuế dạng so sánh: chữ số (và gạch nối phần chi nhánh) — bỏ khoảng trắng, dấu chấm; để trống nếu không có. */
+const normalizeMst = v => String(v == null ? '' : v).normalize('NFKC').replace(/[\s.]/g, '').replace(/[\u2010-\u2015\u2212]/g, '-').toUpperCase();
+const COMPANY_FIELDS = ['TenCty', 'DiaChi', 'MST', 'SDT', 'DiaChiThuMua', 'MaHS', 'NhaMay'];
+function normalizeCompany(raw) {
+  const o = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
+  const out = {};
+  for (const f of COMPANY_FIELDS) out[f] = typeof o[f] === 'string' ? o[f].trim().slice(0, 300) : '';
+  out.MST = normalizeMst(out.MST);
+  return out;
+}
+
+/** Đọc lại thông tin công ty từ file .haksetup đã lưu (đã ký) + khóa bí mật của yêu cầu giữ ở máy này. Không cần nhập lại gì. */
+function readCompany(setupText, { issuerKey, wire, secret, product, machine, now = Math.floor(Date.now() / 1000) }) {
+  const { setup } = checkEnvelope(setupText, issuerKey);
+  if (setup.request !== wire) fail('request', 'File phản hồi thuộc mã yêu cầu khác.');
+  const request = checkRequest(wire, product, machine);
+  checkTimes(setup, now);
+  return decryptCompany(setup, { wire, secret }, request);
 }
 
 /**
@@ -127,4 +152,4 @@ function verifyRecord(record, { issuerKey, product, machine, installId, now = Ma
   return { ok: true, issuedAt: setup.issuedAt, expiresAt: setup.expiresAt };
 }
 
-module.exports = { FILE_FORMAT, REQUEST_PREFIX, RESPONSE_PREFIX, PRODUCT_RE, LicenseError, encode, decode, readRequest, newSession, verifyResponseCode, openSetup, verifyRecord, ed25519Key };
+module.exports = { normalizeMst, normalizeCompany, COMPANY_FIELDS, readCompany, FILE_FORMAT, REQUEST_PREFIX, RESPONSE_PREFIX, PRODUCT_RE, LicenseError, encode, decode, readRequest, newSession, verifyResponseCode, openSetup, verifyRecord, ed25519Key };

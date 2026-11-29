@@ -71,10 +71,16 @@ VIEWS['cai-dat'] = {
         <p>Chế độ hiện tại: <b>${access.mode === 'account' ? 'Sử dụng tài khoản đăng nhập' : '1 người sử dụng'}</b></p>
         <p>Tài khoản: <b>${esc(curUser())}</b></p>
         <button class="btn pri" id="account_change">${access.mode === 'account' ? 'Chuyển sang 1 người sử dụng…' : 'Sử dụng tài khoản đăng nhập…'}</button></div></div>` : ''
-, pDonVi = `<div class="panel"><header><h2>Thông tin đơn vị trên báo cáo</h2></header><div class="pad"><div class="form">
-        ${CO_FIELDS.map(([k, t]) => `<label for="co_${k}">${t}</label><input id="co_${k}" value="${esc(company()[k])}">`).join('')}
-        <div class="full"><button class="btn pri" id="co_save">Lưu thông tin</button></div></div></div></div>
-`, pDoKho = `      <div class="panel"><header><h2>Cách tính độ khô theo kho</h2></header><div class="pad">
+, pDonVi = (() => {
+  const lic = licInfo && licInfo.enforced && licInfo.company, ro = k => lic && CO_LICENSED.includes(k);
+  const hanDung = licInfo && licInfo.expiresAt ? new Date(licInfo.expiresAt * 1000).toLocaleDateString('vi-VN') : '';
+  return `<div class="panel"><header><h2>Thông tin đơn vị trên báo cáo</h2></header><div class="pad">
+        ${lic ? `<div class="msg ok" role="note">Thông tin công ty lấy từ <b>giấy phép HAK</b>${hanDung ? ` (hạn đến ${esc(hanDung)})` : ''} và gắn với dữ liệu trên máy theo mã số thuế <b>${esc(lic.MST)}</b>. Các trường <b>tên, mã số thuế, địa chỉ</b> lấy theo giấy phép: muốn đổi, nhờ HAK sửa trong công cụ cấp phép rồi cấp lại mã phản hồi và file, sau đó bấm <b>Cập nhật giấy phép</b>. Các trường còn lại sửa và lưu tay được.${licInfo.installMode ? ` Chế độ cài: ${licInfo.installMode === 'new' ? 'cài mới' : 'cập nhật'}.` : ''}</div>` : ''}
+        <div class="form">
+        ${CO_FIELDS.map(([k, t]) => `<label for="co_${k}">${t}${ro(k) ? ' <span class="muted">(từ giấy phép)</span>' : ''}</label><input id="co_${k}" value="${esc(company()[k] || '')}"${ro(k) ? ' readonly aria-readonly="true"' : ''}>`).join('')}
+        <div class="full"><button class="btn pri" id="co_save">Lưu thông tin</button>${lic && NATIVE ? ' <button class="btn" id="lic_renew">Cập nhật giấy phép…</button>' : ''}</div></div></div></div>
+`;
+})(), pDoKho = `      <div class="panel"><header><h2>Cách tính độ khô theo kho</h2></header><div class="pad">
         <p>${S.danhMuc.kho.filter(k => k.active).map(k => `<b>${esc(k.ma)}</b>: ${DK_TEN[k.dkMethod || 'BQ_TT']}`).join(' · ')} — đổi ở <a href="#danh-muc">Danh mục kho</a>.</p>
         <p class="muted">Phiếu mới tự theo cách tính của kho. Phiếu đã có (kể cả số liệu chuyển từ file cũ) giữ nguyên cho đến khi bạn áp dụng.</p>
         <button class="btn" id="c_fifo">Áp dụng cách tính độ khô cho phiếu đã có…</button> <button class="btn" id="c_tinhlai">↻ Tính lại phiếu chênh lệch</button> <button class="btn" id="c_donxoa" title="Xóa hẳn các phiếu đã xóa mềm">Dọn phiếu đã xóa…</button></div></div>`;
@@ -114,7 +120,8 @@ VIEWS['cai-dat'] = {
     $('#c_imj').onclick = () => $('#fExch').click();
     $('#c_kho').onclick = () => $('#fKho').click();
     if (NATIVE) $('#account_change').onclick = changeAccountMode;
-    $('#co_save').onclick = () => { S.company = Object.assign({}, S.company); CO_FIELDS.forEach(([k]) => (S.company[k] = $('#co_' + k).value.trim())); log('CAU_HINH', null, 'Thông tin đơn vị'); save(); brand(); render(); toast('Đã lưu thông tin đơn vị.'); };
+    { const lr = $('#lic_renew'); if (lr) lr.onclick = () => modal('Cập nhật giấy phép', '<p>Ứng dụng sẽ khởi động lại và mở màn kích hoạt: gửi mã yêu cầu mới cho HAK, rồi nhập mã phản hồi và nạp file <code>.haksetup</code> mới.</p><p>Giấy phép phải cấp đúng công ty (cùng mã số thuế) của dữ liệu trên máy. Đóng màn kích hoạt để giữ giấy phép hiện tại.</p>', [{ label: 'Hủy' }, { label: 'Khởi động lại để cập nhật', cls: 'pri', fn: async () => { await saveNow(); await window.native.licenseRenew(); } }]); }
+    $('#co_save').onclick = () => { const khoa = licInfo && licInfo.enforced && licInfo.company; S.company = Object.assign({}, S.company); CO_FIELDS.forEach(([k]) => { if (khoa && CO_LICENSED.includes(k)) return; S.company[k] = $('#co_' + k).value.trim(); }); log('CAU_HINH', null, 'Thông tin đơn vị'); save(); brand(); render(); toast('Đã lưu thông tin đơn vị.'); };
     { const ct = $('#c_tinhlai'); if (ct) ct.onclick = () => tinhLaiChenhLech(); }
     { const cx = $('#c_donxoa'); if (cx) cx.onclick = async () => { const n = S.phieu.filter(p => p.deleted).length; if (!n) return toast('Không có phiếu đã xóa.'); const r = await confirmReason('Dọn phiếu đã xóa', `Xóa hẳn ${n} phiếu đã xóa (xóa mềm) khỏi dữ liệu – không khôi phục lại được từ trong phần mềm (nhật ký thao tác vẫn giữ). Nên sao lưu ra file trước. Lý do:`); if (!r) return; S.phieu = S.phieu.filter(p => !p.deleted || (p.chotKho && /^Chốt kho:/.test(p.deletedReason || ''))); log('DON_PHIEU_XOA', null, `Xóa hẳn ${n} phiếu đã xóa: ${r}`); dataVer++; resolvedCache = null; issuesCache = null; save(); render(); toast(`Đã dọn ${n} phiếu đã xóa.`); }; }
     $('#c_fifo').onclick = () => convertFifo();

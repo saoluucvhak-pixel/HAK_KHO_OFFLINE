@@ -128,9 +128,12 @@ ipcMain.handle('account:status', e => { checkSender(e); return account.status();
 ipcMain.handle('account:login', (e, username, password) => { checkSender(e); return account.login(username, password); });
 ipcMain.handle('account:enable', (e, username, password) => { checkSender(e); return account.enable(username, password); });
 ipcMain.handle('account:single', (e, username, password) => { checkSender(e); return account.useSingle(username, password); });
+ipcMain.handle('license:info', e => { chk(e); return { enforced: !!licenseInfo, company: licenseInfo ? licenseInfo.company : null, expiresAt: licenseInfo ? licenseInfo.expiresAt : null, installMode: installMode() }; });
+// Thông tin công ty thay đổi ở HAK = cấp lại mã + file: mở lại màn kích hoạt (giữ giấy phép cũ nếu người dùng đóng màn đó)
+ipcMain.handle('license:renew', e => { chk(e); const f = renewFlagFile(); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, String(Date.now())); app.relaunch(); app.exit(0); return true; });
 // ---- Quên mật khẩu quản trị → khôi phục bằng cấp phép HAK (HAK4 → HAKA4 + .haksetup). Chỉ ở màn đăng nhập (chưa vào được app).
 let licSvc = null;
-const licenseService = () => licSvc || (licSvc = License.createService({ dir: path.join(app.getPath('userData'), 'license'), appRoot: app.getAppPath(), packaged: app.isPackaged, exeDir: path.dirname(process.execPath), reader: License.qaReader({ packaged: app.isPackaged }) }));
+const licenseService = () => licSvc || (licSvc = License.createService({ dir: path.join(app.getPath('userData'), 'license'), appRoot: app.getAppPath(), packaged: app.isPackaged, exeDir: path.dirname(process.execPath), reader: License.qaReader({ packaged: app.isPackaged }), dataCompany: () => store.getCompanyBinding() }));
 const resetGate = e => { checkSender(e); if (account.status().mode !== 'account' || account.canAccess()) throw new Error('Chỉ khôi phục được khi đang ở màn đăng nhập bằng tài khoản.'); };
 ipcMain.handle('account:reset-request', async (e, forceNew) => { resetGate(e); const svc = licenseService(), s = await svc.resetPending(!!forceNew); return { request: s.wire, unlocked: !!s.unlocked, machine: await svc.machine() }; });
 ipcMain.handle('account:reset-response', async (e, code) => { resetGate(e); return licenseService().resetSubmitResponse(String(code || '')); });
@@ -327,6 +330,28 @@ process.on('uncaughtException', err => {
   dialog.showErrorBox(APP_NAME, 'Có lỗi không mong muốn:\n' + err.message + '\n\nChi tiết ghi trong loi.log ở thư mục dữ liệu. Nếu vừa thao tác dữ liệu, hãy kiểm tra lại số liệu.');
 });
 
+// ---- Công ty theo giấy phép HAK: giấy phép là nguồn thông tin công ty; dữ liệu trên máy gắn với MỘT mã số thuế.
+let licenseInfo = null;
+const renewFlagFile = () => path.join(app.getPath('userData'), 'license', 'renew.flag');
+/** Chế độ do bộ cài ghi: 'new' (cài mới) | 'update' (cập nhật). Bản portable / chạy từ mã nguồn không có file này → null. */
+function installMode() {
+  try { const t = fs.readFileSync(path.join(path.dirname(process.execPath), 'hak-install-mode.txt'), 'utf8').trim().toLowerCase(); return t === 'new' || t === 'update' ? t : null; } catch (e) { return null; }
+}
+function bindLicensedCompany(company) {
+  const mode = installMode(), binding = store.getCompanyBinding();
+  if (!binding && store.hasBusinessData() && mode !== 'new') {
+    // Cập nhật / không rõ chế độ trên dữ liệu đã có nhưng chưa gắn công ty (dữ liệu từ bản cũ): hỏi trước khi gắn
+    const c = dialog.showMessageBoxSync({ type: 'question', buttons: ['Gắn và tiếp tục', 'Thoát'], defaultId: 1, cancelId: 1, title: APP_NAME, message: 'Gắn dữ liệu này với công ty trong giấy phép?',
+      detail: `Dữ liệu trên máy chưa gắn với công ty nào.\nGiấy phép cấp cho: ${company.TenCty}\nMã số thuế: ${company.MST}\n\nChỉ chọn "Gắn và tiếp tục" nếu đây đúng là dữ liệu của công ty này. Sau khi gắn, giấy phép của công ty khác sẽ không mở được dữ liệu.` });
+    if (c !== 0) return false;
+  }
+  const r = store.applyLicensedCompany(company, { mode });
+  if (r.changed) {
+    try { store.appendAudit({ at: new Date().toLocaleString('vi-VN'), action: r.firstBind ? 'COMPANY_BOUND_BY_LICENSE' : 'COMPANY_UPDATED_BY_LICENSE', id: null, detail: `${company.TenCty} · MST ${company.MST} (chế độ cài: ${mode || 'không rõ'}).` }); } catch (e) { ghiLoi(e); }
+  }
+  return true;
+}
+
 app.whenReady().then(async () => {
   if (!gotInstanceLock) return; // bản chạy thứ hai chỉ thoát, không mở dữ liệu / màn kích hoạt chồng lên bản đang chạy
   try {
@@ -348,7 +373,11 @@ app.whenReady().then(async () => {
   store.onBackupError = err => { try { if (win) win.webContents.send('app:notice', { level: 'warn', msg: 'Sao lưu thất bại: ' + err.message }); } catch (x) { /* bỏ qua */ } ghiLoi(err); };
   // Cấp phép HAK: dữ liệu đã mở xong (kể cả bản sao lưu an toàn khi nâng cấp) nhưng cửa sổ chính CHƯA tạo, nên chưa có gì truy cập được
   // dữ liệu. Giấy phép không hợp lệ thì mở màn kích hoạt; đóng màn đó = thoát app. Chỉ khi hợp lệ mới vào màn hình chính.
-  if (!(await License.gate({ app, BrowserWindow, ipcMain, dialog, shell }))) { app.quit(); return; }
+  const passed = await License.gate({ app, BrowserWindow, ipcMain, dialog, shell, dataCompany: () => store.getCompanyBinding(), renewFlag: renewFlagFile() });
+  if (!passed) { app.quit(); return; }
+  licenseInfo = passed.skipped ? null : { company: passed.company, expiresAt: passed.expiresAt };
+  // Gắn dữ liệu với công ty của giấy phép (mã số thuế) và đồng bộ thông tin công ty. Không cho vào app nếu người dùng từ chối gắn.
+  if (!passed.skipped && !bindLicensedCompany(passed.company)) { app.quit(); return; }
   createWindow();
   booting = false;
 });

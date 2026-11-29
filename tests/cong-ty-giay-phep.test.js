@@ -1,0 +1,143 @@
+'use strict';
+// Thông tin công ty lấy từ giấy phép HAK; dữ liệu trên máy gắn với một mã số thuế. Sai mã số thuế → không mở app (và không đặt lại mật khẩu), báo rõ lý do.
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const P = require('../src/license/protocol');
+const L = require('../src/license');
+const { Store } = require('../src/db');
+const { makeIssuer, issue } = require('./helpers/hak-issuer');
+
+const issuer = makeIssuer();
+const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'hak-cty-'));
+const CTY_A = { TenCty: 'CÔNG TY A', DiaChi: '1 Đường A, Đà Nẵng', MST: '0401447476', SDT: '0236 111', DiaChiThuMua: 'Quế Sơn', MaHS: '4401', NhaMay: 'Nhà máy A' };
+const CTY_B = { TenCty: 'CÔNG TY B', DiaChi: '2 Đường B', MST: '0312345678', SDT: '', DiaChiThuMua: '', MaHS: '', NhaMay: '' };
+function service(dir, dataCompany = () => null, over = {}) {
+  const keyFile = path.join(dir, 'qa.jwk'); fs.writeFileSync(keyFile, JSON.stringify(issuer.jwk));
+  return L.createService({ dir: path.join(dir, 'license'), appRoot: path.join(__dirname, '..'), packaged: false, exeDir: dir, env: { HAK_LICENSE_QA_KEY: keyFile }, reader: async () => ({ machineGuid: '12345678-ABCD-4EF0-9999-0123456789AB', board: 'BOARD-SN-001' }), dataCompany, ...over });
+}
+async function activate(svc, company) {
+  const s = await svc.pending(); const r = issue(issuer, s.wire, { company });
+  await svc.submitResponse(r.code);
+  return svc.submitSetup(Buffer.from(r.file));
+}
+const lic = (p, code) => assert.rejects(p, e => e instanceof P.LicenseError && e.code === code, `cần lỗi "${code}"`);
+
+test('Mã số thuế chuẩn hóa: bỏ khoảng trắng / dấu chấm, gạch nối Unicode về "-", so sánh đúng', () => {
+  assert.equal(P.normalizeMst(' 0401 447.476 '), '0401447476');
+  assert.equal(P.normalizeMst('0401447476–001'), '0401447476-001');
+  assert.equal(P.normalizeMst(null), '');
+  assert.deepEqual(Object.keys(P.normalizeCompany({ MST: '1', Khac: 'x' })).sort(), [...P.COMPANY_FIELDS].sort());
+});
+
+test('Kích hoạt: thông tin công ty đọc từ file đã ký, lưu cùng giấy phép và đọc lại được mỗi lần mở', async () => {
+  const dir = tmp(), svc = service(dir);
+  const out = await activate(svc, CTY_A);
+  assert.equal(out.company.TenCty, 'CÔNG TY A'); assert.equal(out.company.MST, '0401447476');
+  const v = await service(dir).check();
+  assert.ok(v.ok && v.company.TenCty === 'CÔNG TY A' && v.company.NhaMay === 'Nhà máy A' && v.company.MaHS === '4401');
+  const rec = JSON.parse(fs.readFileSync(svc.files.license, 'utf8'));
+  assert.ok(!JSON.stringify(rec).includes('CÔNG TY A'), 'tên công ty không nằm thô trong file giấy phép (chỉ trong phần đã mã hóa)');
+});
+
+test('Giấy phép không có tên công ty / mã số thuế bị từ chối khi kích hoạt; yêu cầu còn nguyên để HAK cấp lại', async () => {
+  const dir = tmp(), svc = service(dir);
+  const s = await svc.pending(); const r = issue(issuer, s.wire, { company: {} });
+  await svc.submitResponse(r.code);
+  await lic(svc.submitSetup(Buffer.from(r.file)), 'company-missing');
+  assert.ok(fs.existsSync(svc.files.pending) && !fs.existsSync(svc.files.license));
+  const again = issue(issuer, s.wire, { company: CTY_A }); // cùng mã yêu cầu, HAK cấp lại có công ty
+  await svc.submitResponse(again.code);
+  assert.ok((await svc.submitSetup(Buffer.from(again.file))).ok);
+});
+
+test('Giấy phép cũ (cấp trước khi có thông tin công ty) không còn mở được app: đề nghị cấp lại', async () => {
+  const dir = tmp(), svc = service(dir);
+  await activate(svc, CTY_A);
+  const rec = JSON.parse(fs.readFileSync(svc.files.license, 'utf8')); delete rec.secret; // bản ghi định dạng cũ không có khóa đọc công ty
+  fs.writeFileSync(svc.files.license, JSON.stringify(rec));
+  const v = await svc.check();
+  assert.equal(v.ok, false); assert.equal(v.code, 'company-missing'); assert.match(v.message, /xin HAK cấp lại/);
+});
+
+test('Dữ liệu đã gắn công ty A: giấy phép của công ty B bị từ chối và nêu rõ cả hai công ty + mã số thuế', async () => {
+  const dir = tmp();
+  const svc = service(dir, () => ({ mst: '0401447476', ten: 'CÔNG TY A' }));
+  const s = await svc.pending(); const r = issue(issuer, s.wire, { company: CTY_B });
+  await svc.submitResponse(r.code);
+  const err = await svc.submitSetup(Buffer.from(r.file)).catch(e => e);
+  assert.ok(err instanceof P.LicenseError && err.code === 'company-mismatch');
+  for (const t of ['CÔNG TY B', '0312345678', 'CÔNG TY A', '0401447476', 'xin HAK cấp lại']) assert.ok(err.message.includes(t), t);
+  assert.ok(fs.existsSync(svc.files.pending) && !fs.existsSync(svc.files.license), 'không ghi giấy phép sai công ty');
+  // giấy phép đúng công ty A (cùng yêu cầu): nhận
+  const ok = issue(issuer, s.wire, { company: { ...CTY_A, DiaChi: 'Địa chỉ mới' } });
+  await svc.submitResponse(ok.code);
+  assert.equal((await svc.submitSetup(Buffer.from(ok.file))).company.DiaChi, 'Địa chỉ mới', 'đổi địa chỉ nhưng cùng mã số thuế → hợp lệ (cập nhật)');
+});
+
+test('Mở app: giấy phép công ty A nhưng dữ liệu sau này gắn công ty B (vd. khôi phục dữ liệu của công ty khác) → không mở, nêu lý do', async () => {
+  const dir = tmp(); let bound = null;
+  const svc = service(dir, () => bound);
+  await activate(svc, CTY_A);
+  assert.ok((await svc.check()).ok);
+  bound = { mst: '0312345678', ten: 'CÔNG TY B' };
+  const v = await svc.check();
+  assert.equal(v.ok, false); assert.equal(v.code, 'company-mismatch');
+  assert.match(v.message, /CÔNG TY A.*0401447476.*CÔNG TY B.*0312345678/s);
+  bound = { mst: '0401 447.476', ten: 'viết khác' }; // cùng mã số thuế, khác cách viết → vẫn hợp lệ
+  assert.ok((await svc.check()).ok);
+});
+
+test('Khôi phục mật khẩu: file cấp phép phải cùng mã số thuế với dữ liệu; sai thì không đặt lại và giữ yêu cầu để HAK cấp lại', async () => {
+  const dir = tmp(); const svc = service(dir, () => ({ mst: '0401447476', ten: 'CÔNG TY A' }));
+  const req = await svc.resetPending(true);
+  const bad = issue(issuer, req.wire, { company: CTY_B });
+  await svc.resetSubmitResponse(bad.code);
+  await lic(svc.resetSubmitSetup(Buffer.from(bad.file)), 'company-mismatch');
+  assert.ok(fs.existsSync(svc.files.reset), 'yêu cầu còn để HAK cấp lại đúng công ty');
+  const good = issue(issuer, req.wire, { company: CTY_A });
+  await svc.resetSubmitResponse(good.code);
+  assert.equal((await svc.resetSubmitSetup(Buffer.from(good.file))).company.MST, '0401447476');
+  assert.equal(fs.existsSync(svc.files.reset), false);
+  const none = issue(issuer, (await svc.resetPending(true)).wire, { company: {} });
+  await svc.resetSubmitResponse(none.code);
+  await lic(svc.resetSubmitSetup(Buffer.from(none.file)), 'company-missing');
+});
+
+test('Kho dữ liệu: gắn công ty một lần, đồng bộ thông tin công ty vào cấu hình đơn vị, cập nhật khi cấp lại cùng mã số thuế', async () => {
+  const dir = tmp(), st = new Store(dir); await st.open();
+  assert.equal(st.getCompanyBinding(), null); assert.equal(st.hasBusinessData(), false);
+  st.save({ phieu: [{ id: 'a', loai: 'TT', ngay: '2026-10-01', kho: 'K', mt: 1 }], canXe: [], tieuHao: [], kiemKe: [], snapshots: [], log: [], company: { tat: 'XYZ', giamDoc: 'Nguyễn Văn A', ten: 'Tên cũ' } });
+  assert.equal(st.hasBusinessData(), true);
+  const r1 = st.applyLicensedCompany(P.normalizeCompany(CTY_A), { mode: 'new' });
+  assert.deepEqual([r1.changed, r1.firstBind], [true, true]);
+  assert.equal(st.getCompanyBinding().mst, '0401447476');
+  let s = new Store(dir); await s.open(); const c = s.load().company;
+  assert.equal(c.ten, 'CÔNG TY A'); assert.equal(c.mst, '0401447476'); assert.equal(c.diaChi, '1 Đường A, Đà Nẵng');
+  assert.equal(c.nhaMay, undefined, 'trường chỉ có ở công cụ cấp phép (SĐT, thu mua, mã HS, nhà máy) không đưa vào cấu hình đơn vị của app');
+  assert.equal(c.tat, 'XYZ'); assert.equal(c.giamDoc, 'Nguyễn Văn A', 'trường người dùng tự nhập được giữ nguyên');
+  assert.equal(s.load().phieu.length, 1, 'dữ liệu nghiệp vụ không đổi');
+  assert.equal(s.applyLicensedCompany(P.normalizeCompany(CTY_A), { mode: 'update' }).changed, false, 'không đổi gì thì không ghi');
+  const r2 = s.applyLicensedCompany(P.normalizeCompany({ ...CTY_A, DiaChi: 'Địa chỉ mới' }), { mode: 'update' });
+  assert.deepEqual([r2.changed, r2.firstBind], [true, false]);
+  s = new Store(dir); await s.open(); assert.equal(s.load().company.diaChi, 'Địa chỉ mới');
+});
+
+test('Tích hợp app: gắn công ty khi mở, hỏi trước khi gắn dữ liệu cũ, bộ cài ghi chế độ cài mới / cập nhật, giao diện khóa trường công ty', () => {
+  const root = path.join(__dirname, '..');
+  const main = fs.readFileSync(path.join(root, 'src/main.js'), 'utf8');
+  assert.match(main, /dataCompany: \(\) => store\.getCompanyBinding\(\)/);
+  assert.match(main, /if \(!passed\.skipped && !bindLicensedCompany\(passed\.company\)\) \{ app\.quit\(\); return; \}/);
+  assert.match(main, /hak-install-mode\.txt/);
+  assert.match(main, /if \(!binding && store\.hasBusinessData\(\) && mode !== 'new'\)/);
+  assert.match(main, /COMPANY_BOUND_BY_LICENSE/);
+  const nsh = fs.readFileSync(path.join(root, 'build/hak-license.nsh'), 'utf8');
+  assert.match(nsh, /hak-install-mode\.txt/); assert.match(nsh, /HakModePage/);
+  const ui = fs.readFileSync(path.join(root, 'renderer-src/modules/view-cai-dat.js'), 'utf8');
+  assert.match(ui, /readonly aria-readonly="true"/); assert.match(ui, /id="lic_renew"/);
+  assert.match(fs.readFileSync(path.join(root, 'renderer-src/modules/bao-cao-in.js'), 'utf8'), /const CO_LICENSED = \['ten', 'mst', 'diaChi'\];/);
+  // các trường còn lại của cấu hình đơn vị vẫn sửa tay: không nằm trong danh sách khóa
+  for (const k of ['noiLap', 'nguoiLap', 'keToan', 'giamDoc', 'tat', 'mau1', 'mau2']) assert.ok(!/const CO_LICENSED = [^;]*'" + k + "'/.test(fs.readFileSync(path.join(root, 'renderer-src/modules/bao-cao-in.js'), 'utf8')), k);
+});

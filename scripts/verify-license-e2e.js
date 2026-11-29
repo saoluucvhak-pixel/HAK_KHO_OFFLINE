@@ -7,6 +7,8 @@ const { _electron } = require('playwright');
 const { makeIssuer, issue } = require('../tests/helpers/hak-issuer');
 const ROOT = path.join(__dirname, '..');
 const electronPath = require('electron');
+const CTY_A = { TenCty: 'CÔNG TY A', DiaChi: '1 Đường A, Đà Nẵng', MST: '0401447476', SDT: '0236 111', DiaChiThuMua: '', MaHS: '', NhaMay: '' };
+const CTY_B = { TenCty: 'CÔNG TY B', DiaChi: '2 Đường B', MST: '0312345678', SDT: '', DiaChiThuMua: '', MaHS: '', NhaMay: '' };
 const ok = (n, c, x = '') => { console.log((c ? 'PASS ' : 'FAIL ') + n + (x ? '  ' + x : '')); if (!c) process.exitCode = 1; };
 (async () => {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'hak-e2e-')), issuer = makeIssuer();
@@ -28,7 +30,7 @@ const ok = (n, c, x = '') => { console.log((c ? 'PASS ' : 'FAIL ') + n + (x ? ' 
     await win.fill('#response', 'HAKA4.' + 'A'.repeat(86)); await win.click('#check');
     ok('mã phản hồi sai bị từ chối', /chữ ký|không hợp lệ/i.test(await win.textContent('#m2')), await win.textContent('#m2'));
     // 3) phản hồi đúng
-    const r = issue(issuer, req); const file = path.join(tmp, 'HAK-CaiDat.haksetup'); fs.writeFileSync(file, r.file);
+    const r = issue(issuer, req, { company: CTY_A }); const file = path.join(tmp, 'HAK-CaiDat.haksetup'); fs.writeFileSync(file, r.file);
     await win.fill('#response', r.code); await win.click('#check');
     await win.waitForFunction(() => !document.getElementById('pick').disabled);
     ok('mã phản hồi đúng mở bước nạp file', true);
@@ -37,6 +39,13 @@ const ok = (n, c, x = '') => { console.log((c ? 'PASS ' : 'FAIL ') + n + (x ? ' 
     await app.waitForEvent('window', { predicate: w => !w.url().includes('activate.html'), timeout: 30000 }).catch(() => null);
     await new Promise(res => setTimeout(res, 2500));
     const t1 = await titles(app); ok('kích hoạt xong vào màn hình chính', /Kho dăm keo HAK/.test(t1) && !/Kích hoạt/.test(t1), t1);
+    // thông tin công ty từ giấy phép đã vào dữ liệu app và hiện ở Cài đặt (chỉ đọc)
+    const mainWin = app.windows().find(w => !w.url().includes('activate.html'));
+    await mainWin.waitForSelector('#account_skip', { timeout: 30000 }); await mainWin.click('#account_skip'); // lần đầu: chọn 1 người sử dụng
+    await mainWin.waitForFunction(() => document.querySelector('#main') && document.querySelector('#main').firstElementChild, null, { timeout: 30000 });
+    const co = await mainWin.evaluate(async () => (await window.native.loadState()).company);
+    ok('công ty trong app lấy từ giấy phép (tên, MST, địa chỉ)', co && co.ten === 'CÔNG TY A' && co.mst === '0401447476' && co.diaChi === '1 Đường A, Đà Nẵng', JSON.stringify(co));
+    ok('dữ liệu đã gắn mã số thuế', (await mainWin.evaluate(() => window.native.licenseInfo())).company.MST === '0401447476');
     await app.close();
     // 4) mở lại: vào thẳng
     app = await launch(); win = await app.firstWindow(); await new Promise(res => setTimeout(res, 3000));
@@ -48,8 +57,32 @@ const ok = (n, c, x = '') => { console.log((c ? 'PASS ' : 'FAIL ') + n + (x ? ' 
     ok('cài lại: hiện màn kích hoạt với yêu cầu mới', /Kích hoạt/.test(await win.title()) && req2 !== req);
     await win.fill('#response', r.code); await win.click('#check');
     ok('phản hồi của lần cài cũ bị từ chối', /chữ ký|không hợp lệ/i.test(await win.textContent('#m2')), await win.textContent('#m2'));
+    // 5b) giấy phép của CÔNG TY KHÁC (dữ liệu trên máy đã gắn công ty A): bị từ chối, nêu rõ lý do và hai mã số thuế
+    const rB = issue(issuer, req2, { company: CTY_B }); const fileB = path.join(tmp, 'B.haksetup'); fs.writeFileSync(fileB, rB.file);
+    await win.fill('#response', rB.code); await win.click('#check');
+    await win.waitForFunction(() => !document.getElementById('pick').disabled);
+    await app.evaluate(({ dialog }, f) => { dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [f] }); }, fileB);
+    await win.click('#pick');
+    await new Promise(res => setTimeout(res, 1500));
+    const msgB = (await win.textContent('#m3').catch(() => '')) + (await win.textContent('#m2').catch(() => '')) + (await win.textContent('body'));
+    ok('giấy phép công ty khác bị từ chối, nêu rõ lý do + mã số thuế hai bên', /CÔNG TY B/.test(msgB) && /0312345678/.test(msgB) && /0401447476/.test(msgB) && /xin HAK cấp lại/.test(msgB), msgB.slice(-260));
+    ok('vẫn ở màn kích hoạt (không vào app)', /Kích hoạt/.test(await win.title()));
+    // 5c) HAK cấp lại ĐÚNG công ty A (cùng yêu cầu), đổi địa chỉ → vào app, địa chỉ được cập nhật
+    const rA2 = issue(issuer, req2, { company: { ...CTY_A, DiaChi: '9 Địa chỉ mới' } }); const fileA2 = path.join(tmp, 'A2.haksetup'); fs.writeFileSync(fileA2, rA2.file);
+    await win.fill('#response', rA2.code); await win.click('#check');
+    await app.evaluate(({ dialog }, f) => { dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [f] }); }, fileA2);
+    await win.click('#pick');
+    await new Promise(res => setTimeout(res, 4000));
+    const mw2 = app.windows().find(w => !w.url().includes('activate.html'));
+    ok('đúng công ty: vào app', !!mw2);
+    if (mw2) {
+      await mw2.waitForFunction(() => document.querySelector('#main') && document.querySelector('#main').firstElementChild, null, { timeout: 30000 });
+      const co2 = await mw2.evaluate(async () => (await window.native.loadState()).company);
+      ok('địa chỉ công ty cập nhật theo giấy phép mới, cùng mã số thuế', co2.diaChi === '9 Địa chỉ mới' && co2.mst === '0401447476', JSON.stringify(co2));
+    }
     await app.close();
     // 6) đóng cửa sổ kích hoạt = thoát app
+    fs.writeFileSync(marker, '{CCCCCCCC-0000-4000-8000-000000000003}'); // (giả lập cài lại: giấy phép ở bước 5c đã hợp lệ nên cần mã lần cài mới để hiện lại màn kích hoạt)
     app = await launch(); win = await app.firstWindow(); await win.waitForSelector('#request');
     const closed = new Promise(res => app.process().once('exit', res)); await win.click('#quit');
     ok('đóng màn kích hoạt thì app thoát', await Promise.race([closed.then(() => true), new Promise(res => setTimeout(() => res(false), 15000))]));

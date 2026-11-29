@@ -11,7 +11,7 @@ function makeIssuer() {
 const sign = (issuer, text) => enc(crypto.sign(null, Buffer.from(text, 'utf8'), issuer.privateKey));
 
 /** Cấp phép cho một mã yêu cầu: trả {code: "HAKA4.…", file: văn bản .haksetup}. Tuỳ chọn để tạo các phản hồi sai. */
-function issue(issuer, wire, { issuedAt = Math.floor(Date.now() / 1000) - 60, expiresAt = Math.floor(Date.now() / 1000) + 86400 * 30, company = {}, aad } = {}) {
+function issue(issuer, wire, { issuedAt = Math.floor(Date.now() / 1000) - 60, expiresAt = Math.floor(Date.now() / 1000) + 86400 * 30, company = { TenCty: 'CÔNG TY TNHH THỬ NGHIỆM', DiaChi: '1 Đường Thử, Đà Nẵng', MST: '0401447476', SDT: '0236 000 000' }, aad } = {}) {
   const request = JSON.parse(Buffer.from(wire.slice(5), 'base64url').toString('utf8'));
   const eph = crypto.generateKeyPairSync('x25519');
   const recipient = crypto.createPublicKey({ key: { kty: 'OKP', crv: 'X25519', x: request.key }, format: 'jwk' });

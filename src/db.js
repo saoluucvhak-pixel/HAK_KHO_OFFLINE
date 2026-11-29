@@ -268,6 +268,44 @@ class Store {
     if (!(opt && opt.noBackup)) this.dailyBackup();
     return this.lastSaved.toISOString();
   }
+  // ---- Gắn dữ liệu với công ty theo giấy phép HAK (mã số thuế). Khóa meta riêng, không nằm trong META_KEYS nên giao diện không ghi đè.
+  getMeta(key) {
+    const st = this.db.prepare('SELECT value FROM meta WHERE key = ?');
+    try { st.bind([key]); return st.step() ? st.get()[0] : null; } finally { st.free(); }
+  }
+  setMeta(key, value) {
+    this.db.run('INSERT OR REPLACE INTO meta VALUES (?, ?)', [key, value == null ? null : String(value)]);
+    this.flushOrReload();
+  }
+  /** Công ty đã gắn với dữ liệu này: {mst, ten, boundAt} hoặc null (dữ liệu chưa gắn). */
+  getCompanyBinding() {
+    try { const o = JSON.parse(this.getMeta('giayPhepCongTy') || 'null'); return o && typeof o.mst === 'string' && o.mst ? o : null; } catch (e) { return null; }
+  }
+  /** Dữ liệu đã có nghiệp vụ chưa (phiếu / lượt cân / kiểm kê): để quyết định có cần hỏi trước khi gắn công ty. */
+  hasBusinessData() {
+    for (const t of ['phieu', 'can_xe', 'kiem_ke']) {
+      try { const r = this.db.exec(`SELECT COUNT(*) FROM ${t}`); if (r[0] && +r[0].values[0][0] > 0) return true; } catch (e) { /* bảng chưa có */ }
+    }
+    return false;
+  }
+  /** Gắn dữ liệu với công ty của giấy phép và đồng bộ thông tin công ty (tên, MST, địa chỉ…) vào cấu hình đơn vị. Trả {changed}. */
+  applyLicensedCompany(c, info = {}) {
+    let cur = {}; try { cur = JSON.parse(this.getMeta('company') || '{}') || {}; } catch (e) { cur = {}; }
+    // chỉ các trường TRÙNG giữa công cụ cấp phép và cấu hình đơn vị của app (tên, mã số thuế, địa chỉ); trường khác người dùng tự sửa, giữ nguyên
+    const next = Object.assign({}, cur, { ten: c.TenCty, mst: c.MST, diaChi: c.DiaChi });
+    const before = this.getCompanyBinding();
+    const binding = { mst: c.MST, ten: c.TenCty, boundAt: before && before.mst === c.MST ? before.boundAt : new Date().toISOString(), mode: info.mode || null };
+    const changed = !before || before.mst !== c.MST || JSON.stringify(cur) !== JSON.stringify(next) || before.ten !== c.TenCty;
+    if (!changed) return { changed: false, firstBind: false };
+    const d = this.db; d.exec('BEGIN');
+    try {
+      d.run('INSERT OR REPLACE INTO meta VALUES (?, ?)', ['company', JSON.stringify(next)]);
+      d.run('INSERT OR REPLACE INTO meta VALUES (?, ?)', ['giayPhepCongTy', JSON.stringify(binding)]);
+      d.exec('COMMIT');
+    } catch (e) { d.exec('ROLLBACK'); throw e; }
+    this.flushOrReload();
+    return { changed: true, firstBind: !before };
+  }
   /** Ghi một dòng vào nhật ký (audit_log) từ tiến trình chính, không đụng dữ liệu khác (vd. AUTH_RESET_BY_LICENSE khi chưa mở giao diện). */
   appendAudit(entry) {
     const d = this.db, def = TABLES.audit_log;
