@@ -41,8 +41,8 @@ const ok = (n, c, x = '') => { console.log((c ? 'PASS ' : 'FAIL ') + n + (x ? ' 
     const t1 = await titles(app); ok('kích hoạt xong vào màn hình chính', /Kho dăm keo HAK/.test(t1) && !/Kích hoạt/.test(t1), t1);
     // thông tin công ty từ giấy phép đã vào dữ liệu app và hiện ở Cài đặt (chỉ đọc)
     const mainWin = app.windows().find(w => !w.url().includes('activate.html'));
-    await mainWin.waitForFunction(() => window.native && document.querySelector('#account_dialog'), null, { timeout: 30000 });
-    await mainWin.evaluate(() => window.native.accountSingle());
+    await mainWin.waitForSelector('#account_skip', { timeout: 30000 }); await mainWin.click('#account_skip'); // lần đầu: chọn 1 người sử dụng
+    await mainWin.waitForFunction(() => document.querySelector('#main') && document.querySelector('#main').firstElementChild, null, { timeout: 30000 });
     const co = await mainWin.evaluate(async () => (await window.native.loadState()).company);
     ok('công ty trong app lấy từ giấy phép (tên, MST, địa chỉ)', co && co.ten === 'CÔNG TY A' && co.mst === '0401447476' && co.diaChi === '1 Đường A, Đà Nẵng', JSON.stringify(co));
     ok('dữ liệu đã gắn mã số thuế', (await mainWin.evaluate(() => window.native.licenseInfo())).company.MST === '0401447476');
@@ -76,8 +76,8 @@ const ok = (n, c, x = '') => { console.log((c ? 'PASS ' : 'FAIL ') + n + (x ? ' 
     const mw2 = app.windows().find(w => !w.url().includes('activate.html'));
     ok('đúng công ty: vào app', !!mw2);
     if (mw2) {
-      await mw2.waitForFunction(() => window.native, null, { timeout: 15000 });
-      const co2 = await mw2.evaluate(async () => { await window.native.accountSingle().catch(() => {}); return (await window.native.loadState()).company; });
+      await mw2.waitForFunction(() => document.querySelector('#main') && document.querySelector('#main').firstElementChild, null, { timeout: 30000 });
+      const co2 = await mw2.evaluate(async () => (await window.native.loadState()).company);
       ok('địa chỉ công ty cập nhật theo giấy phép mới, cùng mã số thuế', co2.diaChi === '9 Địa chỉ mới' && co2.mst === '0401447476', JSON.stringify(co2));
     }
     await app.close();
