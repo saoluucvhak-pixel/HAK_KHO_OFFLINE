@@ -58,7 +58,7 @@ test('Khôi phục mật khẩu: yêu cầu HAK4 của app → HAK-CapPhep.html 
     const issue = (wire) => page.evaluate(async ([wire, p]) => {
       const request = parseRequest(wire); // hàm của chính trang HAK
       const now = Math.floor(Date.now() / 1000);
-      const kit = await createSetup(wire, request, {}, now - 60, now + 86400, p.privateKey);
+      const kit = await createSetup(wire, request, { TenCty: 'CÔNG TY THỬ', DiaChi: 'Đà Nẵng', MST: '0401447476', SDT: '', DiaChiThuMua: '', MaHS: '', NhaMay: '' }, now - 60, now + 86400, p.privateKey);
       return { kit: JSON.stringify(kit), reply: 'HAKA4.' + toBase64Url(await crypto.subtle.sign('Ed25519', p.privateKey, new TextEncoder().encode('hak-unlock-v4\n' + wire))) };
     }, [wire, pair]);
     const act = await svc.pending(); const actOut = await issue(act.wire);       // phản hồi của LẦN KÍCH HOẠT
@@ -69,5 +69,45 @@ test('Khôi phục mật khẩu: yêu cầu HAK4 của app → HAK-CapPhep.html 
     assert.ok(r.ok && r.expiresAt > Math.floor(Date.now() / 1000));
     assert.equal(fs.existsSync(svc.files.reset), false, 'yêu cầu bị hủy sau khi dùng');
     await assert.rejects(svc.resetSubmitSetup(Buffer.from(out.kit)), e => e.code === 'request');
+  } finally { await browser.close(); }
+});
+
+test('HAK-CapPhep.html (bản có thông tin công ty cho Kho dăm keo): bắt buộc tên công ty + mã số thuế đúng định dạng; file cấp ra mang đúng công ty và app đọc được', { skip: !chromium && 'không có playwright' }, async t => {
+  const fs = require('fs'), os = require('os');
+  const L = require('../src/license');
+  let browser;
+  try { browser = await chromium.launch(); } catch (e) { return t.skip('không mở được trình duyệt: ' + e.message.split('\n')[0]); }
+  try {
+    const ctx = await browser.newContext({ acceptDownloads: true }), page = await ctx.newPage();
+    await page.goto('file://' + path.join(__dirname, 'fixtures', 'HAK-CapPhep.html'));
+    const supported = await page.evaluate(async () => { try { await crypto.subtle.generateKey('Ed25519', true, ['sign', 'verify']); await crypto.subtle.generateKey('X25519', true, ['deriveBits']); return true; } catch (e) { return false; } });
+    if (!supported) return t.skip('trình duyệt không hỗ trợ Ed25519/X25519 trong WebCrypto');
+    await page.click('#issuerDetails summary');
+    await page.fill('#newIssuerPassword', 'mat-khau-thu-nghiem-12'); await page.fill('#repeatIssuerPassword', 'mat-khau-thu-nghiem-12');
+    await page.click('#initializeIssuer button');
+    await page.waitForFunction(() => document.querySelector('#issuerStatus').textContent.includes('đã mở'));
+    const jwk = await page.evaluate(() => JSON.parse(localStorage.getItem('hak-ed25519-issuer-v1')).publicKey);
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hak-cty-real-')), keyFile = path.join(dir, 'qa.jwk'); fs.writeFileSync(keyFile, JSON.stringify(jwk));
+    const svc = L.createService({ dir: path.join(dir, 'license'), appRoot: path.join(__dirname, '..'), packaged: false, exeDir: dir, env: { HAK_LICENSE_QA_KEY: keyFile }, reader: async () => ({ machineGuid: '12345678-ABCD-4EF0-9999-0123456789AB', board: 'BOARD-SN-001' }) });
+    const wire = (await svc.pending()).wire;
+    await page.fill('#requestCode', wire);
+    assert.equal(await page.isHidden('#companyDetails'), false, 'Kho dăm keo hiện phần thông tin công ty');
+    await page.evaluate(() => { document.getElementById('companyDetails').open = true; });
+    // 1) thiếu công ty → công cụ từ chối
+    await page.click('#issueForm button[type="submit"]');
+    await page.waitForFunction(() => document.querySelector('#issueStatus').classList.contains('error'));
+    assert.match(await page.textContent('#issueStatus'), /Nhập tên công ty/);
+    // 2) mã số thuế sai định dạng → từ chối
+    await page.fill('#TenCty', 'CÔNG TY HAK'); await page.fill('#MST', '12345');
+    await page.click('#issueForm button[type="submit"]');
+    await page.waitForFunction(() => /Mã số thuế/.test(document.querySelector('#issueStatus').textContent));
+    // 3) đủ thông tin → cấp; app đọc đúng công ty
+    await page.fill('#MST', '0401447476'); await page.fill('#DiaChi', '1 Đường A, Đà Nẵng'); await page.fill('#SDT', '0236 111 222');
+    const [dl] = await Promise.all([page.waitForEvent('download'), page.click('#issueForm button[type="submit"]')]);
+    const file = fs.readFileSync(await dl.path()); const code = await page.inputValue('#replyCode');
+    await svc.submitResponse(code);
+    const out = await svc.submitSetup(file);
+    assert.equal(out.company.TenCty, 'CÔNG TY HAK'); assert.equal(out.company.MST, '0401447476'); assert.equal(out.company.DiaChi, '1 Đường A, Đà Nẵng'); assert.equal(out.company.SDT, '0236 111 222');
+    assert.ok((await svc.check()).ok);
   } finally { await browser.close(); }
 });

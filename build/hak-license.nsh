@@ -14,9 +14,80 @@
 ; Cấp phép HAK: mỗi lần cài / cài lại / nâng cấp ghi một MÃ LẦN CÀI mới cạnh file exe.
 ; App so mã này với giấy phép đã lưu: khác mã => giấy phép của lần cài cũ không còn dùng được và app tạo yêu cầu HAK4 mới.
 ; (Bản portable không có file này; app dùng mã riêng lưu ở userData.)
+; Trang chọn kiểu cài: CÀI MỚI hay CẬP NHẬT (giữ dữ liệu). Kết quả ghi vào "hak-install-mode.txt" cạnh file exe để app đối chiếu
+; thông tin công ty của giấy phép với dữ liệu trên máy:
+;   cài mới   → thông tin công ty trong app lấy đúng theo giấy phép (dữ liệu đã gắn công ty khác thì app không mở)
+;   cập nhật → đối chiếu mã số thuế giấy phép với dữ liệu trên máy; khác thì app đề nghị cấp phép lại và nêu rõ lý do
+; Cài im lặng (/S) không hiện trang: mặc định "cập nhật" nếu thư mục cài đã có mã lần cài, ngược lại "cài mới".
+; Biến khai báo ở đầu file; hàm và trang chỉ được chèn trong macro để chắc chắn MUI2 / LogicLib đã nạp.
+!include nsDialogs.nsh
+!include LogicLib.nsh
+Var HakMode
+Var HakRadioNew
+Var HakRadioUpdate
+
+!macro customPageAfterChangeDir
+  Function HakModePage
+    ${If} ${Silent}
+      Abort
+    ${EndIf}
+    ${If} $HakMode == ""
+      IfFileExists "$INSTDIR\hak-install-id.txt" 0 +3
+        StrCpy $HakMode "update"
+        Goto +2
+      StrCpy $HakMode "new"
+    ${EndIf}
+    !insertmacro MUI_HEADER_TEXT "Kiểu cài đặt" "Chọn cài mới hay cập nhật bản đang dùng."
+    nsDialogs::Create 1018
+    Pop $0
+    ${If} $0 == error
+      Abort
+    ${EndIf}
+    ${NSD_CreateLabel} 0 0 100% 28u "Cài mới: thông tin công ty trong ứng dụng lấy đúng theo giấy phép HAK.$\r$\nCập nhật: giữ dữ liệu hiện có; ứng dụng đối chiếu mã số thuế của giấy phép với dữ liệu trên máy."
+    Pop $0
+    ${NSD_CreateRadioButton} 0 38u 100% 12u "Cài mới"
+    Pop $HakRadioNew
+    ${NSD_CreateRadioButton} 0 54u 100% 12u "Cập nhật (giữ dữ liệu hiện có)"
+    Pop $HakRadioUpdate
+    ${If} $HakMode == "update"
+      ${NSD_Check} $HakRadioUpdate
+    ${Else}
+      ${NSD_Check} $HakRadioNew
+    ${EndIf}
+    nsDialogs::Show
+  FunctionEnd
+
+  Function HakModeLeave
+    ${NSD_GetState} $HakRadioUpdate $0
+    ${If} $0 == ${BST_CHECKED}
+      StrCpy $HakMode "update"
+    ${Else}
+      StrCpy $HakMode "new"
+    ${EndIf}
+  FunctionEnd
+
+  Page custom HakModePage HakModeLeave
+!macroend
+
+; Cấp phép HAK: mỗi lần cài / cài lại / nâng cấp ghi một MÃ LẦN CÀI mới cạnh file exe (và kiểu cài đã chọn).
+; App so mã này với giấy phép đã lưu: khác mã => giấy phép của lần cài cũ không còn dùng được và app tạo yêu cầu HAK4 mới.
+; (Bản portable không có các file này; app dùng mã riêng lưu ở userData.)
 !macro customInstall
   Push $R0
   Push $R1
+  ; cài im lặng không qua trang chọn: suy ra từ việc thư mục cài đã có mã lần cài hay chưa (đọc TRƯỚC khi ghi mã mới)
+  ${If} $HakMode == ""
+    IfFileExists "$INSTDIR\hak-install-id.txt" 0 +3
+      StrCpy $HakMode "update"
+      Goto +2
+    StrCpy $HakMode "new"
+  ${EndIf}
+  ClearErrors
+  FileOpen $R1 "$INSTDIR\hak-install-mode.txt" w
+  IfErrors 0 +2
+    Abort "Không ghi được kiểu cài đặt của giấy phép HAK."
+  FileWrite $R1 "$HakMode"
+  FileClose $R1
   System::Call 'ole32::CoCreateGuid(g .R0)i'
   ClearErrors
   FileOpen $R1 "$INSTDIR\hak-install-id.txt" w
@@ -30,4 +101,5 @@
 
 !macro customUnInstall
   Delete "$INSTDIR\hak-install-id.txt"
+  Delete "$INSTDIR\hak-install-mode.txt"
 !macroend

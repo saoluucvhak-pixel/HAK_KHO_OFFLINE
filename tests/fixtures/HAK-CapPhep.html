@@ -46,7 +46,7 @@
     <h3>2. Cấp phép cho một máy</h3>
     <ol>
       <li>Người cài mở Setup, sao chép mã yêu cầu <code>HAK4.…</code>, gửi HAK và giữ cửa sổ đang mở.</li>
-      <li>Dán mã vào trang này. Đối chiếu <strong>Ứng dụng</strong> và <strong>Máy</strong> hiện dưới ô mã rồi chọn ngày hết hạn. Nếu là Báo cáo ngày, chọn thêm công ty và kiểm tra các nguồn Google Sheets.</li>
+      <li>Dán mã vào trang này. Đối chiếu <strong>Ứng dụng</strong> và <strong>Máy</strong> hiện dưới ô mã rồi chọn ngày hết hạn. Báo cáo ngày: chọn thêm công ty và kiểm tra các nguồn Google Sheets. Kho dăm keo: chọn công ty, <strong>tên công ty và mã số thuế bắt buộc</strong>; app chỉ mở được với dữ liệu cùng mã số thuế. Đổi thông tin công ty = tạo lại mã và file.</li>
       <li>Bấm <strong>Tạo mã và file HAK</strong>. Gửi cả mã phản hồi và file <code>.haksetup</code>. Người cài kiểm tra mã rồi nạp file vào Setup. Khi chuyển sang cấp cho app khác, dán mã yêu cầu của app đó vào cùng trang này.</li>
     </ol>
     <h3>3. Chuyển máy quản trị hoặc khôi phục sau sự cố</h3>
@@ -87,7 +87,7 @@
         <button class="secondary" id="newCompany" type="button">Thêm công ty</button>
       </div>
       <details id="companyDetails">
-        <summary>Thông tin công ty và nguồn Google Sheets</summary>
+        <summary>Thông tin công ty (Báo cáo ngày: kèm nguồn Google Sheets; Kho dăm keo: tên công ty và mã số thuế bắt buộc)</summary>
         <label>Tên công ty <input id="TenCty" maxlength="200"></label>
         <label>Địa chỉ công ty <input id="DiaChi" maxlength="300"></label>
         <label>Mã số thuế <input id="MST" maxlength="40"></label>
@@ -125,6 +125,7 @@ const companyFields = ['TenCty', 'DiaChi', 'MST', 'SDT', 'DiaChiThuMua', 'MaHS',
 const profilesFormat = 'hak-company-profiles-v1';
 const setupFormat = 'haksetup-ed25519-v4';
 const reportingProduct = 'com.hakgroup.baocaongay';
+const warehouseProduct = 'com.hakgroup.khodamkeo'; // Kho dăm keo: giấy phép mang tên công ty + mã số thuế; app đối chiếu mã số thuế với dữ liệu trên máy
 const vaultFormat = 'hak-ed25519-issuer-v1';
 const encoder = new TextEncoder();
 let issuerKey;
@@ -278,7 +279,7 @@ $('requestCode').addEventListener('input', () => {
     const request = parseRequest($('requestCode').value.replace(/\s+/g, ''));
     summary.textContent = 'Ứng dụng ' + request.product + ' · Máy ' + request.machine;
     summary.hidden = false;
-    needsProfile = request.product === reportingProduct;
+    needsProfile = request.product === reportingProduct || request.product === warehouseProduct;
   } catch {
     summary.hidden = true;
   }
@@ -325,13 +326,15 @@ function report(status, text, error = false) {
   status.classList.toggle('error', error);
 }
 
-function validateCompanyProfile(company) {
+function validateCompanyProfile(company, strict = false, product = '') {
   for (const field of companyFields) {
     if (typeof company[field] !== 'string' || company[field].length > $(field).maxLength)
       throw new Error('Thông tin công ty trong cấu hình không hợp lệ.');
   }
   if (!company.TenCty) throw new Error('Nhập tên công ty.');
-  const required = ['PhieuCan', 'DNTT'];
+  const required = strict ? ['PhieuCan', 'DNTT'] : [];
+  if (product === warehouseProduct && !/^\d{10}(-\d{3})?$/.test(company.MST))
+    throw new Error('Mã số thuế phải gồm 10 chữ số (hoặc 10 số, gạch nối, 3 số chi nhánh) để app đối chiếu với dữ liệu.');
   for (const field of [...required, 'HDNCC', 'Hosokeo', 'XuatHang']) {
     const address = company[field];
     if (!address && !required.includes(field)) continue;
@@ -501,8 +504,9 @@ $('issueForm').addEventListener('submit', async (event) => {
     const expiresAt = Math.floor(Date.parse($('expiry').value + 'T23:59:59+07:00') / 1000);
     if (!Number.isFinite(expiresAt) || expiresAt <= issuedAt)
       throw new Error('Ngày hết hạn phải ở trong tương lai.');
-    const company = request.product === reportingProduct ? companyFromForm() : {};
-    if (request.product === reportingProduct) validateCompanyProfile(company);
+    const needsCompany = request.product === reportingProduct || request.product === warehouseProduct;
+    const company = needsCompany ? companyFromForm() : {};
+    if (needsCompany) validateCompanyProfile(company, request.product === reportingProduct, request.product);
     const key = await unlockIssuer();
     const kit = await createSetup(wire, request, company, issuedAt, expiresAt, key);
     if (encoder.encode(JSON.stringify(kit)).length > 32768)

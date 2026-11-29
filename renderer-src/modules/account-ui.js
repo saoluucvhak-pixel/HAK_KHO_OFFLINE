@@ -134,6 +134,7 @@ async function startAccount() {
   try {
     access = await window.native.accountStatus();
     if (!access.canAccess) access = await accountDialog(access.mode === 'setup' ? 'setup' : 'login');
+    if (access.canAccess) { try { licInfo = await window.native.licenseInfo(); } catch (e) { licInfo = null; } }
     return access.canAccess;
   } catch (error) {
     const d = $('#account_dialog');
