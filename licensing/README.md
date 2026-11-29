@@ -15,3 +15,9 @@ Phần cấu hình công ty trong `.haksetup` (nếu có) được giải mã đ
 ## Chạy thử / QA
 - Chạy từ mã nguồn (`npm start`) **không** bắt buộc cấp phép. Để thử: `HAK_LICENSE_ENFORCE=1`, `HAK_LICENSE_QA_KEY=<JWK công khai QA>`, và trên máy không phải Windows thêm `HAK_LICENSE_QA_MACHINE='{"machineGuid":"…","board":"…"}'`. **Bản đã đóng gói bỏ qua cả ba biến QA** và luôn dùng khóa HAK chính thức + máy thật.
 - Test: `tests/license.test.js` (giao thức, từ chối sai app/máy/lần cài/hết hạn/bị sửa), `tests/license-interop.test.js` (đối chiếu với `HAK-CapPhep.html` thật, bản trong `tests/fixtures/`), `tests/license-windows.test.js` (định danh máy thật, chạy trên Windows CI). Chạy app Electron thật: `xvfb-run -a node scripts/verify-license-e2e.js`.
+
+## Quên mật khẩu quản trị (khôi phục bằng cấp phép)
+- Chế độ nhiều tài khoản: màn đăng nhập có nút **Quên mật khẩu quản trị**. Bấm vào tạo một yêu cầu `HAK4.` mới (lưu ở `userData/license/reset-pending.json`, riêng với yêu cầu kích hoạt) để gửi HAK.
+- HAK cấp mã `HAKA4` và file `.haksetup` trên HTML quản trị như hiện nay (HTML dùng chung, không đổi).
+- App kiểm tra bằng đúng bộ xác minh cấp phép: chữ ký HAK, yêu cầu còn chờ, đúng ứng dụng và máy, còn hạn. Hợp lệ thì yêu cầu bị hủy (dùng một lần) và cho đặt mật khẩu quản trị mới trong 10 phút; tên đăng nhập và dữ liệu kho giữ nguyên.
+- Mỗi lần khôi phục ghi nhật ký `AUTH_RESET_BY_LICENSE` (ghi trước khi đổi mật khẩu; không ghi được nhật ký thì không đổi). Phản hồi của lần kích hoạt cũ hoặc của yêu cầu đã thay không dùng được.

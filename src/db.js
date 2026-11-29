@@ -268,6 +268,16 @@ class Store {
     if (!(opt && opt.noBackup)) this.dailyBackup();
     return this.lastSaved.toISOString();
   }
+  /** Ghi một dòng vào nhật ký (audit_log) từ tiến trình chính, không đụng dữ liệu khác (vd. AUTH_RESET_BY_LICENSE khi chưa mở giao diện). */
+  appendAudit(entry) {
+    const d = this.db, def = TABLES.audit_log;
+    d.exec('BEGIN');
+    try {
+      d.run(`INSERT INTO audit_log (${def.cols.map(snake).join(', ')}, extra) VALUES (${def.cols.map(() => '?').join(', ')}, ?)`, this.rowValues('audit_log', def, { at: entry.at, action: entry.action, refId: entry.id == null ? null : entry.id, detail: entry.detail }));
+      d.exec('COMMIT');
+    } catch (e) { d.exec('ROLLBACK'); throw e; }
+    this.flushOrReload();
+  }
   finishArchiveRestore(name, lo) {
     const r = this.db.exec("SELECT value FROM meta WHERE key = 'luuTruChoDon'");
     const pending = JSON.parse(r[0]?.values[0][0] || 'null');
