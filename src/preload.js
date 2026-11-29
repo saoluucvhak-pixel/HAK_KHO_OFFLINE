@@ -1,6 +1,10 @@
 'use strict';
 const { contextBridge, ipcRenderer } = require('electron');
 contextBridge.exposeInMainWorld('native', {
+  accountStatus: () => ipcRenderer.invoke('account:status'),
+  accountLogin: (username, password) => ipcRenderer.invoke('account:login', username, password),
+  accountEnable: (username, password) => ipcRenderer.invoke('account:enable', username, password),
+  accountSingle: (username, password) => ipcRenderer.invoke('account:single', username, password),
   loadState: () => ipcRenderer.invoke('state:load'),
   saveState: st => ipcRenderer.invoke('state:save', st),
   saveDelta: dl => ipcRenderer.invoke('state:delta', dl),

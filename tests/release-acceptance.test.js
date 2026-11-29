@@ -863,3 +863,57 @@ test('runtime của app.js khởi tạo thành công window.__app mà không g�
   assert.ok(fakeWindow.__app && typeof fakeWindow.__app === 'object', 'window.__app phải được gán thành công');
 });
 
+test('chọn 1 người sử dụng ở lần đầu, sau đó bật và tắt tài khoản bằng thông tin xác thực', t => {
+  const fs = require('node:fs');
+  const dir = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'hak-account-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const { openAccount } = require('../src/account');
+  const clock = t.mock.method(Date, 'now', () => 1000);
+  const first = openAccount(dir);
+  assert.deepEqual(first.status(), { mode: 'setup', username: null, canAccess: false });
+  assert.equal(first.useSingle().canAccess, true);
+
+  const single = openAccount(dir);
+  assert.deepEqual(single.status(), { mode: 'single', username: null, canAccess: true });
+  assert.throws(() => single.enable('None', 'mật khẩu thử'), /khác None/);
+  assert.throws(() => single.enable('Kho HAK', ''), /Nhập mật khẩu/);
+  assert.deepEqual(single.enable('  Kho HAK  ', 'mật khẩu thử'), { mode: 'account', username: 'Kho HAK', canAccess: true });
+  const file = path.join(dir, 'tai_khoan.json');
+  assert.doesNotMatch(fs.readFileSync(file, 'utf8'), /mật khẩu thử/);
+
+  const restarted = openAccount(dir);
+  assert.deepEqual(restarted.status(), { mode: 'account', username: null, canAccess: false });
+  assert.throws(() => restarted.useSingle(), /Hãy đăng nhập/);
+  assert.throws(() => restarted.enable('Khác', 'mật khẩu khác'), /đang dùng tài khoản/);
+  assert.throws(() => restarted.login('Kho HAK', 'sai'), /không đúng/);
+  assert.equal(restarted.canAccess(), false);
+  clock.mock.mockImplementation(() => 2001);
+  assert.equal(restarted.login('Kho HAK', 'mật khẩu thử').canAccess, true);
+  assert.throws(() => restarted.useSingle('Khác', 'mật khẩu thử'), /không đúng/);
+  assert.equal(restarted.status().mode, 'account');
+  clock.mock.mockImplementation(() => 3002);
+  assert.deepEqual(restarted.useSingle('Kho HAK', 'mật khẩu thử'), { mode: 'single', username: null, canAccess: true });
+  assert.deepEqual(JSON.parse(fs.readFileSync(file, 'utf8')), { mode: 'single' });
+  assert.equal(openAccount(dir).canAccess(), true);
+});
+
+test('tạo tài khoản ngay khi thiết lập, khóa lại khi tải lại và giữ chế độ khi lưu lỗi', t => {
+  const fs = require('node:fs');
+  const dir = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'hak-account-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const { openAccount } = require('../src/account');
+  const account = openAccount(dir);
+  assert.equal(account.enable('kho', 'mật khẩu thử').username, 'kho');
+  account.lock();
+  assert.equal(account.canAccess(), false);
+  account.login('kho', 'mật khẩu thử');
+  const rename = t.mock.method(fs, 'renameSync', () => { throw new Error('Giả lập lỗi khi ghi'); });
+  assert.throws(() => account.useSingle('kho', 'mật khẩu thử'), /Không lưu được/);
+  rename.mock.restore();
+  assert.equal(account.status().mode, 'account');
+  assert.equal(openAccount(dir).status().mode, 'account');
+  const file = path.join(dir, 'tai_khoan.json');
+  fs.writeFileSync(file, '{');
+  assert.throws(() => openAccount(dir), /Không đọc được cấu hình tài khoản/);
+});
+

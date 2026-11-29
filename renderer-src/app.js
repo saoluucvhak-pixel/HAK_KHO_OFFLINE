@@ -4,6 +4,7 @@ const E = window.Engine;
 const SF = window.HAKCore.sf; // lõi bộ lọc thông minh (tìm không dấu, khoảng ngày)
 const NATIVE = !!window.native;
 let lastSavedAt = null, appInfo = null;
+let access = { mode: 'single', username: null };
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const f2 = x => E.fmt(x, 2), f4 = x => E.fmt(x, 4), f6 = x => E.fmt(x, 6);
@@ -16,6 +17,8 @@ const LOAI = { TT: 'Nhập TT', SX: 'Nhập SX', XK: 'Xuất kho' };
 const LV = { CAO: 'Cao', TRUNG_BINH: 'Trung bình', THAP: 'Thấp' };
 
 /*__MODULE:core-state__*/
+
+/*__MODULE:account-ui__*/
 
 /*__MODULE:core-danh-muc__*/
 
@@ -195,6 +198,7 @@ function chonSkin(v) {
 function doiSangToi(toi) { if (skinPref() === 'dem') return toast('Kính Đêm luôn ở chế độ tối. Chọn bảng màu khác để dùng chế độ sáng.'); S.theme = toi === undefined ? (S.theme === 'dark' ? 'light' : 'dark') : (toi ? 'dark' : 'light'); applyTheme(); save(); }
 async function init() {
   if (NATIVE) {
+    if (!await startAccount()) return;
     try {
       const st = await window.native.loadState(); const meta = st._meta || {}; delete st._meta;
       S = Object.assign(S, st);
@@ -312,7 +316,6 @@ async function init() {
   if (!S.theme) S.theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
   applyTheme();
   $('#bImport').onclick = () => (typeof openCanImportDialog === 'function' ? openCanImportDialog() : $('#fImport').click());
-  $('#uSel').onchange = e => { S.currentUser = e.target.value; log('DOI_NGUOI_DUNG', null, e.target.value); save(); render(); };
   $('#fImport').onchange = e => { handleCanImport([...e.target.files]); e.target.value = ''; };
   $('#fKho').onchange = e => { importMode = 'main'; handleKhoImport(e.target.files[0]); e.target.value = ''; };
   $('#fRestore').onchange = e => { restore(e.target.files[0]); e.target.value = ''; };

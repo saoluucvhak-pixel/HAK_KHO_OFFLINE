@@ -101,7 +101,7 @@ async function thucHienLuuTru(ma, quiet) { // quiet: dùng khi lưu trữ cả n
     const M0 = new Map(k.R0.map(r => [r.id, r])), at = nowStr(), name = ltTenLo(ma);
     const info = { lo: ma, ngayDong: k.ngayDong, at, nguoi: curUser(), nPhieu: k.L.length, nCan: k.canXe.length, nSnap: k.snaps.length, kiemKe: k.lo.kiemKe };
     const st = { phieu: k.L.map(p => ltCoDinh(p, M0.get(p.id))), canXe: k.canXe, snapshots: k.snaps, tieuHao: (S.tieuHao || []).filter(t => t.dot === ma), kiemKe: [], log: [{ at, action: 'LUU_TRU_LO', id: null, detail: `Lưu trữ lô ${ma}: ${k.L.length} phiếu` }],
-      cfg: S.cfg, company: S.company, danhMuc: S.danhMuc, users: S.users, buTruMuon: S.buTruMuon, khoaSo: { den: '9999-12-31', lichSu: [] }, luuTruInfo: [info] };
+      cfg: S.cfg, company: S.company, danhMuc: S.danhMuc, buTruMuon: S.buTruMuon, khoaSo: { den: '9999-12-31', lichSu: [] }, luuTruInfo: [info] };
     const r = await window.native.archiveWrite({ name, state: JSON.parse(JSON.stringify(st)) });
     if (!r || r.check.phieu !== k.L.length || r.check.canXe !== k.canXe.length) throw new Error('Đối chiếu tệp lưu trữ không khớp.');
     snapshotUndo();
@@ -214,7 +214,7 @@ async function xemLuuTru(file) {
     Object.keys(md).forEach(k => { if (st[k] == null) st[k] = md[k]; });
     if (!st.danhMuc) st.danhMuc = JSON.parse(JSON.stringify(S.danhMuc)); if (!st.company) st.company = S.company;
     XEM_LT = { file, giu: S };
-    S = Object.assign({}, st, { theme: XEM_LT.giu.theme, users: XEM_LT.giu.users, currentUser: XEM_LT.giu.currentUser, luuTru: [] });
+    S = Object.assign({}, st, { theme: XEM_LT.giu.theme, luuTru: [] });
     dataVer++; resolvedCache = null; issuesCache = null; location.hash = 'tong-quan'; render();
   } catch (e) { if (XEM_LT) { S = XEM_LT.giu; XEM_LT = null; dataVer++; resolvedCache = null; issuesCache = null; render(); } toast('Không mở được tệp lưu trữ: ' + e.message); }
 }

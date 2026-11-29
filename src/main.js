@@ -6,12 +6,14 @@ const { pathToFileURL } = require('url');
 const { Store, Archive } = require('./db');
 const PATHS = require('./paths');
 const { openWithRecovery } = require('./startup');
+const { openAccount } = require('./account');
 const SL = require('./saoluu');
 const License = require('./license');
 app.on('before-quit', () => { try { require('./ocr').shutdown(); } catch (e) { /* chưa dùng OCR */ } });
 
 const APP_NAME = 'Kho dăm keo HAK';
 let win = null, store = null, quitting = false, closing = false, tamThoiDir = false;
+let account;
 
 if (!app.requestSingleInstanceLock()) { app.quit(); }
 app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
@@ -21,7 +23,11 @@ const rendererUrl = pathToFileURL(rendererFile).href;
 const isRendererUrl = url => url.split('#', 1)[0] === rendererUrl;
 const fromMain = e => !!(win && e.sender === win.webContents &&
   e.senderFrame && e.senderFrame === win.webContents.mainFrame && isRendererUrl(e.senderFrame.url));
-const chk = e => { if (!fromMain(e)) throw new Error('Yêu cầu không hợp lệ'); };
+const checkSender = e => { if (!fromMain(e)) throw new Error('Yêu cầu không hợp lệ'); };
+const chk = e => {
+  checkSender(e);
+  if (!account.canAccess()) throw new Error('Hãy hoàn tất thiết lập hoặc đăng nhập trước.');
+};
 
 function dataDir() {
   // Thư mục người dùng chọn (Cài đặt) > bản portable (cạnh file exe) > mặc định
@@ -36,6 +42,10 @@ function createWindow() {
     icon: path.join(__dirname, '..', 'build', 'icon.png'),
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true, spellcheck: false },
   });
+  win.webContents.on('did-start-navigation', ({ isMainFrame, isSameDocument }) => {
+    if (isMainFrame && !isSameDocument) account.lock();
+  });
+  win.webContents.on('render-process-gone', () => account.lock());
   win.loadFile(rendererFile);
   win.once('ready-to-show', () => { win.maximize(); win.show(); });
   win.webContents.setWindowOpenHandler(({ url }) => { if (/^https?:/.test(url)) shell.openExternal(url); return { action: 'deny' }; });
@@ -46,6 +56,7 @@ function createWindow() {
     if (closing) return;
     closing = true;
     const finish = () => { quitting = true; try { store && store.dailyBackup(); } catch (x) { /* đã ghi nhận trong store.backupError */ } win.destroy(); };
+    if (!account.canAccess()) { finish(); return; }
     // Giao diện ghi nốt thay đổi chưa lưu và báo kết quả. Chỉ thoát khi đã lưu xong; lỗi / quá hạn thì hỏi, không thoát im lặng.
     const ask = msg => {
       const c = dialog.showMessageBoxSync(win, { type: 'warning', buttons: ['Thử lưu lại', 'Thoát không lưu', 'Ở lại'], defaultId: 0, cancelId: 2, title: APP_NAME,
@@ -69,7 +80,7 @@ function createWindow() {
 }
 
 const MENU_HE_THONG = [['huong-dan', 'Hướng dẫn & quy trình'], ['danh-muc', 'Danh mục'], ['cai-dat', 'Cài đặt & sao lưu']];
-function send(cmd) { if (win) win.webContents.send('menu', cmd); }
+function send(cmd) { if (win && account.canAccess()) win.webContents.send('menu', cmd); }
 function buildMenu() {
   const isDev = !app.isPackaged;
   const tpl = [
@@ -82,7 +93,7 @@ function buildMenu() {
       { label: 'Sao lưu ra file (.json)…', click: () => send('backup-file') },
       { label: 'Khôi phục từ file (.json / .zip)…', click: () => send('restore-file') },
       { label: 'Khôi phục từ bản sao lưu…', click: () => send('restore-backup') },
-      { label: 'Mở thư mục dữ liệu', click: () => shell.openPath(store ? store.dir : dataDir()) },
+      { label: 'Mở thư mục dữ liệu', click: () => { if (account.canAccess()) shell.openPath(store.dir); } },
       { type: 'separator' },
       { label: 'Thoát', accelerator: 'Alt+F4', click: () => win && win.close() },
     ] },
@@ -112,6 +123,10 @@ function buildMenu() {
 
 // ---------- IPC ----------
 const isObj = o => !!o && typeof o === 'object' && !Array.isArray(o);
+ipcMain.handle('account:status', e => { checkSender(e); return account.status(); });
+ipcMain.handle('account:login', (e, username, password) => { checkSender(e); return account.login(username, password); });
+ipcMain.handle('account:enable', (e, username, password) => { checkSender(e); return account.enable(username, password); });
+ipcMain.handle('account:single', (e, username, password) => { checkSender(e); return account.useSingle(username, password); });
 ipcMain.handle('state:load', e => { chk(e); const st = store.load(); st._meta.tamThoi = tamThoiDir; return st; });
 ipcMain.handle('state:save', (e, st) => { chk(e); if (!isObj(st)) throw new Error('Yêu cầu không hợp lệ'); return store.save(st); });
 ipcMain.handle('state:delta', (e, dl) => { chk(e); if (!isObj(dl)) throw new Error('Yêu cầu không hợp lệ'); return store.applyDelta(dl); });
@@ -164,7 +179,8 @@ ipcMain.handle('archive:removeLo', (e, o) => { chk(e); if (!isObj(o)) throw new 
 ipcMain.handle('archive:openDir', e => { chk(e); fs.mkdirSync(ltDir(), { recursive: true }); return shell.openPath(ltDir()); });
 const safeName = n => path.basename(String(n || 'tep')).replace(/[<>:"|?*\x00-\x1f]/g, '_').slice(0, 120);
 ipcMain.handle('file:save', async (e, { defaultName, data, kind }) => {
-  if (!fromMain(e) || !['json', 'xlsx'].includes(kind || 'xlsx')) throw new Error('Yêu cầu không hợp lệ');
+  chk(e);
+  if (!['json', 'xlsx'].includes(kind || 'xlsx')) throw new Error('Yêu cầu không hợp lệ');
   defaultName = safeName(defaultName);
   const filters = kind === 'json' ? [{ name: 'Sao lưu JSON', extensions: ['json'] }] : [{ name: 'Excel', extensions: ['xlsx'] }];
   const r = await dialog.showSaveDialog(win, { defaultPath: path.join(app.getPath('documents'), defaultName), filters });
@@ -248,13 +264,14 @@ ipcMain.handle('ct:remove', (e, rel) => { chk(e); if (typeof rel !== 'string') t
 // Sao lưu / khôi phục kèm file chứng thư (PDF) dạng base64, để chuyển sang máy mới cùng file JSON
 ipcMain.handle('ct:bundle', (e, rels) => { chk(e); if (!Array.isArray(rels)) throw new Error('Yêu cầu không hợp lệ'); const out = {}; for (const rel of rels.slice(0, 5000)) { if (typeof rel !== 'string') continue; const f = PATHS.chungThuPath(dataDir(), rel); if (f && fs.existsSync(f) && fs.statSync(f).size <= 20 * 1024 * 1024) out[rel] = fs.readFileSync(f).toString('base64'); } return out; });
 ipcMain.handle('ct:restore', (e, map) => { chk(e); if (!isObj(map)) throw new Error('Yêu cầu không hợp lệ'); let n = 0; for (const [rel, b64] of Object.entries(map).slice(0, 5000)) { const f = PATHS.chungThuPath(dataDir(), rel); if (!f || typeof b64 !== 'string') continue; fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, Buffer.from(b64, 'base64')); n++; } return n; });
-ipcMain.handle('file:reveal', (e, p) => { if (!fromMain(e) || typeof p !== 'string' || !path.isAbsolute(p) || !fs.existsSync(p)) return false; shell.showItemInFolder(p); return true; });
+ipcMain.handle('file:reveal', (e, p) => { chk(e); if (typeof p !== 'string' || !path.isAbsolute(p) || !fs.existsSync(p)) return false; shell.showItemInFolder(p); return true; });
 function reportWindow(html) {
   const w = new BrowserWindow({ show: false, width: 1123, height: 794, webPreferences: { sandbox: true, javascript: false } });
   return w.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent(html)).then(() => w);
 }
 ipcMain.handle('report:pdf', async (e, { html, landscape, defaultName }) => {
-  if (!fromMain(e) || typeof html !== 'string' || html.length > 50e6) throw new Error('Yêu cầu không hợp lệ');
+  chk(e);
+  if (typeof html !== 'string' || html.length > 50e6) throw new Error('Yêu cầu không hợp lệ');
   defaultName = safeName(defaultName);
   const r = await dialog.showSaveDialog(win, { defaultPath: path.join(app.getPath('documents'), defaultName), filters: [{ name: 'PDF', extensions: ['pdf'] }] });
   if (r.canceled || !r.filePath) return null;
@@ -265,7 +282,8 @@ ipcMain.handle('report:pdf', async (e, { html, landscape, defaultName }) => {
   } finally { w.destroy(); }
 });
 ipcMain.handle('report:print', async (e, { html, landscape }) => {
-  if (!fromMain(e) || typeof html !== 'string' || html.length > 50e6) throw new Error('Yêu cầu không hợp lệ');
+  chk(e);
+  if (typeof html !== 'string' || html.length > 50e6) throw new Error('Yêu cầu không hợp lệ');
   const w = await reportWindow(html);
   return new Promise(res => w.webContents.print({ silent: false, printBackground: true, landscape: !!landscape }, ok => { w.destroy(); res(ok); }));
 });
@@ -285,6 +303,13 @@ process.on('uncaughtException', err => {
 });
 
 app.whenReady().then(async () => {
+  try {
+    account = openAccount(app.getPath('userData'));
+  } catch (error) {
+    dialog.showErrorBox(APP_NAME, error.message);
+    app.quit();
+    return;
+  }
   const settings = PATHS.readSettings(app.getPath('userData'));
   const r = await openWithRecovery({
     Store, version: app.getVersion(), dir: dataDir(), defaultDir: defaultDir(), custom: !!(settings.duLieuDir && String(settings.duLieuDir).trim()),

@@ -17,9 +17,8 @@ function renderNav() {
     `<a href="#${k}" title="${t}" aria-label="${t}" class="${r === k ? 'on' : ''}"><svg viewBox="0 0 24 24" aria-hidden="true">${ICON[k] || ''}</svg><span class="lbl">${t}</span>${k === 'nghi-van' && n ? `<span class="cnt" title="Nghi vấn mức cao chưa xem xét">${n}</span>` : ''}${k === 'duyet' && nd ? `<span class="cnt" title="Phiếu chờ duyệt">${nd}</span>` : ''}</a>`).join('')).join('');
 }
 function renderUser() {
-  const el = $('#uSel'); if (!el) return;
-  if (!S.users || !S.users.length) S.users = [{ ten: 'Người dùng 1' }, { ten: 'Người dùng 2' }, { ten: 'Người dùng 3' }];
-  el.innerHTML = S.users.map(u => `<option ${u.ten === curUser() ? 'selected' : ''}>${esc(u.ten)}</option>`).join('');
+  const el = $('#current_account');
+  if (el) el.textContent = curUser();
 }
 let _backupMeta = window._backupMeta || { time: '', count: 0, fetching: false };
 window._backupMeta = _backupMeta;

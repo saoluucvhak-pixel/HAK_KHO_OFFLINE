@@ -15,7 +15,7 @@ test('khác ngày / kho / lô / hình thức / khối lượng, phiếu đã xó
 });
 test('Cài đặt chia thành 5 tab, mọi nút giữ nguyên mã', () => {
   assert.match(src, /const CAIDAT_TABS = \[\['quytac'.*\['saoluu'.*\['luutru'.*\['dongbo'.*\['donvi'/);
-  ['c_save', 'c_bk', 'c_rs', 'n_rb', 'd_choose', 'us_save', 'co_save', 'c_fifo'].forEach(id => assert.ok(src.includes(`id="${id}"`), id));
+  ['c_save', 'c_bk', 'c_rs', 'n_rb', 'd_choose', 'account_change', 'co_save', 'c_fifo'].forEach(id => assert.ok(src.includes(`id="${id}"`), id));
 });
 
 // ===== 3.2.1: D-1 khóa nút modal, Q-1 trả lại phiếu chờ duyệt, L-1 tooltip, chuẩn hóa trùng mã =====

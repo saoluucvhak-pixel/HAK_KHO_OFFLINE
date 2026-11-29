@@ -87,4 +87,9 @@ const assert = require('node:assert/strict');
 '@ | node
 
 Remove-Item $settingsFile
-Open-App (Install-Setup $new) $version
+$installed = Install-Setup $new
+Open-App $installed $version
+# Bản đóng gói bắt buộc giấy phép HAK thật nên luồng tài khoản chạy bằng Electron + mã nguồn (không bật cấp phép), hồ sơ tạm riêng.
+$electron = './node_modules/electron/dist/electron.exe'
+if (-not (Test-Path $electron)) { node ./node_modules/electron/install.js; if ($LASTEXITCODE -ne 0) { throw 'Could not obtain the Electron runtime' } }
+node ./scripts/verify-windows-account.cjs (Resolve-Path $electron).Path (Get-Location).Path

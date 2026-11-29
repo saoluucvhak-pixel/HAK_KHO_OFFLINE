@@ -197,6 +197,10 @@ dialog footer{padding:12px 20px;border-top:1px solid var(--line2);display:flex;g
 .form .full{grid-column:1/3}
 .form > *{min-width:0}
 .form input:not([type=checkbox]):not([type=radio]),.form select,.form textarea{width:100%}
+#account_dialog{width:min(510px,calc(100vw - 32px));padding:24px}
+#account_dialog h2{margin:0 0 16px}
+#account_dialog footer{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+#account_dialog [role=alert]:empty{display:none}
 .form label input[type=checkbox]{width:auto}
 .calc{background:var(--head);border:1px solid var(--line2);border-radius:var(--r);padding:9px 12px;font-size:12.5px}
 .msg{padding:9px 12px;border-radius:var(--r);margin:6px 0;font-size:12.5px;border:1px solid transparent}
@@ -443,7 +447,7 @@ html[data-theme]:is([data-skin="suong"],[data-skin="luc"],[data-skin="dem"]) mai
 <header id="top">
   <h1 id="title">Tổng quan</h1>
   <span class="src" id="src"></span>
-  <label class="src" title="Người dùng hiện tại">Người dùng <select id="uSel"></select></label>
+  <span class="src">Tài khoản <b id="current_account">None</b></span>
   <button class="btn pri" id="bImport" title="Nhập file báo cáo xe đã cân (Ctrl+O)">Nhập phiếu cân</button>
   <button class="btn" id="bExport" title="Xuất Excel bảng đang xem, đúng bộ lọc đang chọn">Xuất Excel</button>
   <button class="btn" id="bPdf" title="Xuất PDF bảng đang xem, đúng bộ lọc đang chọn">Xuất PDF</button>
@@ -457,6 +461,7 @@ html[data-theme]:is([data-skin="suong"],[data-skin="luc"],[data-skin="dem"]) mai
 <input type="file" id="fKiem" accept=".json,.zip" hidden>
 <input type="file" id="fExch" accept=".json" hidden>
 <dialog id="dlg"></dialog>
+<dialog id="account_dialog" aria-labelledby="account_title"></dialog>
 <div id="toast"></div>
 <script>/*__XLSX__*/</script>
 <script>/*__EXCELJS__*/</script>
