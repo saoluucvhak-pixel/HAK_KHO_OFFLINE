@@ -3,6 +3,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { randomBytes, scryptSync, timingSafeEqual } = require('node:crypto');
 
+const RESET_WINDOW_MS = 10 * 60 * 1000;
 const validName = name => typeof name === 'string' && name.length > 0 && name.length <= 64 && !/[\x00-\x1f\x7f]/.test(name) && name.toLowerCase() !== 'none';
 const validPassword = password => typeof password === 'string' && password.length > 0 && password.length <= 256;
 
@@ -23,6 +24,7 @@ function openAccount(profileDir) {
 
   let authenticated = false;
   let retryAt = 0;
+  let resetUntil = 0; // quyền đặt lại mật khẩu: chỉ do cổng cấp phép HAK cấp (allowReset), dùng một lần, ngắn hạn
   const canAccess = () => config.mode === 'single' || authenticated;
   const status = () => ({ mode: config.mode, username: authenticated ? config.username : null, canAccess: canAccess() });
 
@@ -67,6 +69,21 @@ function openAccount(profileDir) {
       if (!validPassword(password) || !password.trim()) throw new Error('Nhập mật khẩu từ 1 đến 256 ký tự.');
       const salt = randomBytes(16).toString('hex');
       return save({ mode: 'account', username, salt, hash: scryptSync(password, salt, 64).toString('hex') });
+    },
+    /** Gọi DUY NHẤT sau khi giấy phép HAK đã xác minh yêu cầu khôi phục (chữ ký, đúng máy, còn hạn). Có hiệu lực 10 phút, dùng một lần. */
+    allowReset(now = Date.now()) {
+      if (config.mode !== 'account') throw new Error('Ứng dụng chưa bật đăng nhập bằng tài khoản.');
+      resetUntil = now + RESET_WINDOW_MS;
+    },
+    canReset(now = Date.now()) { return config.mode === 'account' && now < resetUntil; },
+    /** Đặt mật khẩu quản trị mới (giữ nguyên tên đăng nhập) khi đã được cấp quyền khôi phục; xong là đăng nhập luôn. */
+    resetPassword(password, now = Date.now()) {
+      if (config.mode !== 'account' || !(now < resetUntil)) throw new Error('Chưa có xác nhận khôi phục từ giấy phép HAK hoặc đã hết hiệu lực. Hãy làm lại từ bước tạo mã yêu cầu.');
+      if (!validPassword(password) || !password.trim()) throw new Error('Nhập mật khẩu từ 1 đến 256 ký tự.');
+      const salt = randomBytes(16).toString('hex');
+      const next = { mode: 'account', username: config.username, salt, hash: scryptSync(password, salt, 64).toString('hex') };
+      resetUntil = 0;
+      return save(next);
     },
     useSingle(username, password) {
       if (config.mode === 'account') {

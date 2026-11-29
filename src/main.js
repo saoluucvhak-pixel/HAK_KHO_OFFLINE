@@ -127,6 +127,29 @@ ipcMain.handle('account:status', e => { checkSender(e); return account.status();
 ipcMain.handle('account:login', (e, username, password) => { checkSender(e); return account.login(username, password); });
 ipcMain.handle('account:enable', (e, username, password) => { checkSender(e); return account.enable(username, password); });
 ipcMain.handle('account:single', (e, username, password) => { checkSender(e); return account.useSingle(username, password); });
+// ---- Quên mật khẩu quản trị → khôi phục bằng cấp phép HAK (HAK4 → HAKA4 + .haksetup). Chỉ ở màn đăng nhập (chưa vào được app).
+let licSvc = null;
+const licenseService = () => licSvc || (licSvc = License.createService({ dir: path.join(app.getPath('userData'), 'license'), appRoot: app.getAppPath(), packaged: app.isPackaged, exeDir: path.dirname(process.execPath), reader: License.qaReader({ packaged: app.isPackaged }) }));
+const resetGate = e => { checkSender(e); if (account.status().mode !== 'account' || account.canAccess()) throw new Error('Chỉ khôi phục được khi đang ở màn đăng nhập bằng tài khoản.'); };
+ipcMain.handle('account:reset-request', async (e, forceNew) => { resetGate(e); const svc = licenseService(), s = await svc.resetPending(!!forceNew); return { request: s.wire, unlocked: !!s.unlocked, machine: await svc.machine() }; });
+ipcMain.handle('account:reset-response', async (e, code) => { resetGate(e); return licenseService().resetSubmitResponse(String(code || '')); });
+ipcMain.handle('account:reset-setup', async e => {
+  resetGate(e);
+  const test = !app.isPackaged && process.env.KHO_TEST_HAKSETUP; // chỉ để chạy thử từ mã nguồn
+  const r = test ? { canceled: false, filePaths: [test] } : await dialog.showOpenDialog(win, { title: 'Chọn file .haksetup do HAK cấp', properties: ['openFile'], filters: [{ name: 'File cài đặt HAK', extensions: ['haksetup'] }] });
+  if (r.canceled || !r.filePaths[0]) return { ok: false, canceled: true };
+  if (fs.statSync(r.filePaths[0]).size > 65536) throw new Error('Chọn file .haksetup do HAK cấp cho bản này.');
+  const out = await licenseService().resetSubmitSetup(fs.readFileSync(r.filePaths[0]));
+  account.allowReset();
+  return { ok: true, expiresAt: out.expiresAt };
+});
+ipcMain.handle('account:reset-password', (e, password) => {
+  resetGate(e);
+  if (!account.canReset()) throw new Error('Chưa có xác nhận khôi phục từ giấy phép HAK hoặc đã hết hiệu lực. Hãy làm lại từ bước tạo mã yêu cầu.');
+  // Ghi nhật ký TRƯỚC khi đổi: không ghi được nhật ký thì không đặt lại (không có lần đặt lại nào mà không để lại dấu vết).
+  store.appendAudit({ at: new Date().toLocaleString('vi-VN'), action: 'AUTH_RESET_BY_LICENSE', id: null, detail: 'Đặt lại mật khẩu quản trị bằng cấp phép HAK (yêu cầu HAK4 mới, mã HAKA4 và file .haksetup đã xác minh); tài khoản và dữ liệu giữ nguyên.' });
+  return account.resetPassword(password);
+});
 ipcMain.handle('state:load', e => { chk(e); const st = store.load(); st._meta.tamThoi = tamThoiDir; return st; });
 ipcMain.handle('state:save', (e, st) => { chk(e); if (!isObj(st)) throw new Error('Yêu cầu không hợp lệ'); return store.save(st); });
 ipcMain.handle('state:delta', (e, dl) => { chk(e); if (!isObj(dl)) throw new Error('Yêu cầu không hợp lệ'); return store.applyDelta(dl); });

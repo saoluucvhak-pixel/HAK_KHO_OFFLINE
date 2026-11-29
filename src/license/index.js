@@ -52,7 +52,7 @@ const enforced = ({ packaged, env = process.env }) => !!packaged || env.HAK_LICE
 
 function createService({ dir, appRoot, packaged, exeDir, env = process.env, reader, now = () => Math.floor(Date.now() / 1000) }) {
   const issuerKey = loadIssuer({ packaged, appRoot, env });
-  const files = { pending: path.join(dir, 'pending.json'), license: path.join(dir, 'license.json') };
+  const files = { pending: path.join(dir, 'pending.json'), license: path.join(dir, 'license.json'), reset: path.join(dir, 'reset-pending.json') };
   const installId = () => currentInstallId({ exeDir, dir });
   const machine = () => deviceFingerprint(reader);
 
@@ -84,7 +84,35 @@ function createService({ dir, appRoot, packaged, exeDir, env = process.env, read
     remove(files.pending); // khóa bí mật của yêu cầu không còn cần
     return { ok: true, expiresAt: r.expiresAt };
   }
-  return { check, pending, submitResponse, submitSetup, product: PRODUCT, appName: APP_NAME, machine, files };
+  // ---- Khôi phục mật khẩu quản trị bằng cấp phép HAK: dùng đúng giao thức HAK4 / HAKA4 / .haksetup, nhưng trên một YÊU CẦU RIÊNG
+  // (reset-pending.json) nên phản hồi của lần kích hoạt cũ không dùng lại được. Xác minh đủ: chữ ký HAK, yêu cầu còn chờ, đúng ứng dụng + máy, còn hạn.
+  const RESET_MAX_AGE = 14 * 86400;
+  async function resetPending(forceNew = false) {
+    const id = installId(), m = await machine();
+    let s = readJson(files.reset);
+    let usable = false;
+    try { const r = s && P.readRequest(s.wire); usable = !!r && r.product === PRODUCT && r.machine === m && s.installId === id && typeof s.secret === 'string' && now() - s.createdAt < RESET_MAX_AGE; } catch (e) { usable = false; }
+    if (!usable || forceNew) { const n = P.newSession(PRODUCT, m); s = { purpose: 'reset', wire: n.wire, secret: n.secret, installId: id, unlocked: false, createdAt: now() }; writeJson(files.reset, s); }
+    return s;
+  }
+  async function resetSubmitResponse(code) {
+    const s = readJson(files.reset);
+    if (!s || !s.wire) throw new P.LicenseError('request', 'Chưa có yêu cầu khôi phục đang chờ. Hãy tạo mã yêu cầu trước.');
+    s.unlock = P.verifyResponseCode(code, issuerKey, s.wire); s.unlocked = true; writeJson(files.reset, s);
+    return { ok: true };
+  }
+  /** Nạp file .haksetup của yêu cầu khôi phục: hợp lệ thì HỦY yêu cầu (dùng một lần) và trả {expiresAt}; không ghi giấy phép nào. */
+  async function resetSubmitSetup(bytes) {
+    const s = readJson(files.reset);
+    if (!s || !s.wire) throw new P.LicenseError('request', 'Chưa có yêu cầu khôi phục đang chờ. Hãy tạo mã yêu cầu trước.');
+    if (!s.unlocked || !s.unlock) throw new P.LicenseError('order', 'Hãy nhập và kiểm tra mã phản hồi HAKA4 trước khi nạp file .haksetup.');
+    if (s.installId !== installId()) throw new P.LicenseError('install', 'Yêu cầu khôi phục thuộc lần cài khác. Hãy tạo mã yêu cầu mới.');
+    P.verifyResponseCode(s.unlock, issuerKey, s.wire);
+    const r = P.openSetup(bytes, { issuerKey, session: { wire: s.wire, secret: s.secret }, product: PRODUCT, machine: await machine(), now: now() });
+    remove(files.reset);
+    return { ok: true, expiresAt: r.expiresAt };
+  }
+  return { check, pending, submitResponse, submitSetup, resetPending, resetSubmitResponse, resetSubmitSetup, product: PRODUCT, appName: APP_NAME, machine, files };
 }
 
 const fmtDate = sec => new Date(sec * 1000).toLocaleDateString('vi-VN');
