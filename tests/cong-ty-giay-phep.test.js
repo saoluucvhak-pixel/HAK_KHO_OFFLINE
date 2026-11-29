@@ -229,3 +229,39 @@ test('Thông báo cho người dùng khi gắn công ty lần đầu / cập nh�
   assert.match(main, /licenseNotices\.push\(note\)/); assert.match(main, /notices: licenseNotices\.splice\(0\)/);
   assert.match(ui, /licInfo\.notices/); assert.match(ui, /label: 'Đã hiểu'/);
 });
+
+test('Sửa lỗi rà soát 3.7.1: MST 13 số liền, tách dữ liệu hoàn tác khi lỗi, chặn khôi phục dữ liệu công ty khác, nâng cấp im lặng, chế độ cài chỉ dùng một lần', () => {
+  const root = path.join(__dirname, '..'), CC = require('../src/license/company-check');
+  // MST 13 số liền ↔ 10 số-3 số: cùng dạng chuẩn như công cụ cấp phép
+  for (const v of ['0401447476001', '0401447476-001', '0401 447.476-001', '0401447476–001']) assert.equal(P.normalizeMst(v), '0401447476-001', v);
+  assert.equal(P.normalizeMst('0401447476'), '0401447476'); assert.equal(P.normalizeMst('12345'), '12345');
+  assert.equal(P.normalizeCompany({ MST: '0401447476001' }).MST, '0401447476-001');
+  // tách dữ liệu: một mục lỗi giữa chừng → trả hết về chỗ cũ, dữ liệu nguyên vẹn, không còn thư mục tách
+  const d = tmp(); fs.mkdirSync(path.join(d, 'backups')); fs.mkdirSync(path.join(d, 'ChungThu'));
+  fs.writeFileSync(path.join(d, 'kho.sqlite'), 'DU LIEU'); fs.writeFileSync(path.join(d, 'backups', 'a'), 'bk');
+  const realRename = fs.renameSync;
+  fs.renameSync = (from, to) => { if (path.basename(from) === 'ChungThu') throw new Error('giả lập tệp bị khóa'); return realRename(from, to); };
+  try { assert.throws(() => CC.separateDataDir(d, '0312345678'), /dữ liệu được giữ nguyên.*giả lập tệp bị khóa/); } finally { fs.renameSync = realRename; }
+  assert.equal(fs.readFileSync(path.join(d, 'kho.sqlite'), 'utf8'), 'DU LIEU', 'kho.sqlite về chỗ cũ');
+  assert.equal(fs.readFileSync(path.join(d, 'backups', 'a'), 'utf8'), 'bk'); assert.ok(fs.existsSync(path.join(d, 'ChungThu')));
+  assert.deepEqual(fs.readdirSync(d).filter(n => n.startsWith('DuLieuCu_')), [], 'không để lại thư mục tách');
+  // chặn khôi phục dữ liệu của công ty khác (giao diện)
+  const bc = fs.readFileSync(path.join(root, 'renderer-src/modules/bao-cao-in.js'), 'utf8');
+  const code = bc.slice(bc.indexOf('// Mã số thuế dạng so sánh'), bc.indexOf('let licInfo = null;'));
+  const khac = lic => new Function('licInfo', code + '; return khacCongTyGiayPhep;')(lic);
+  const A = { enforced: true, company: { TenCty: 'CÔNG TY A', MST: '0401447476-001' } };
+  assert.equal(khac(A)({ company: { ten: 'A', mst: '0401447476001' } }), null, 'cùng MST (khác cách viết) → được khôi phục');
+  assert.equal(khac(A)({ company: { ten: 'A' } }), null, 'file không có MST → không chặn');
+  assert.equal(khac(null)({ company: { mst: '0312345678' } }), null, 'chạy từ mã nguồn (không giấy phép) → không chặn');
+  const msg = khac(A)({ company: { ten: 'CÔNG TY B', mst: '0312345678' } });
+  for (const x of ['CÔNG TY B', '0312345678', 'CÔNG TY A', '0401447476-001', 'Không khôi phục']) assert.ok(msg.includes(x), x);
+  assert.match(fs.readFileSync(path.join(root, 'renderer-src/modules/export-du-lieu.js'), 'utf8'), /const khac = khacCongTyGiayPhep\(r\.j && r\.j\.state\);\s*if \(khac\) \{ modal\(/);
+  // bộ cài: nhận biết nâng cấp qua registry trước khi gỡ bản cũ; gỡ để nâng cấp giữ file mã lần cài / kiểu cài
+  const nsh = fs.readFileSync(path.join(root, 'build/hak-license.nsh'), 'utf8');
+  assert.match(nsh, /!macro customInit[\s\S]*ReadRegStr \$R0 SHELL_CONTEXT "\$\{INSTALL_REGISTRY_KEY\}" InstallLocation[\s\S]*StrCpy \$HakMode "update"/);
+  assert.match(nsh, /!macro customUnInstall\s*[^!]*\$\{IfNot\} \$\{isUpdated\}[\s\S]*hak-install-id\.txt[\s\S]*hak-install-mode\.txt[\s\S]*\$\{EndIf\}/);
+  // chế độ cài chỉ có tác dụng cho lần cài đó
+  const main = fs.readFileSync(path.join(root, 'src/main.js'), 'utf8');
+  assert.match(main, /install-mode-used\.txt/); assert.match(main, /if \(!passed\.skipped\) markInstallModeUsed\(\);/);
+  assert.match(main, /CC\.undoSeparation\(store\.dir, r\.dest, r\.moved\)/);
+});

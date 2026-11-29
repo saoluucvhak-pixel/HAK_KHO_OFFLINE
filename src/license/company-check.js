@@ -40,13 +40,23 @@ function separateDataDir(dir, mst, now = new Date()) {
   const dest = path.join(dir, `DuLieuCu_${safe}_${stamp}`);
   fs.mkdirSync(dest, { recursive: false });
   const moved = [];
-  for (const name of ['kho.sqlite', 'kho.sqlite.tmp', 'backups', 'ChungThu', 'LuuTru']) {
-    const from = path.join(dir, name);
-    if (!fs.existsSync(from)) continue;
-    fs.renameSync(from, path.join(dest, name)); moved.push(name);
+  try {
+    for (const name of ['kho.sqlite', 'kho.sqlite.tmp', 'backups', 'ChungThu', 'LuuTru']) {
+      const from = path.join(dir, name);
+      if (!fs.existsSync(from)) continue;
+      fs.renameSync(from, path.join(dest, name)); moved.push(name);
+    }
+    if (!moved.includes('kho.sqlite')) throw new Error('Không tìm thấy file dữ liệu kho.sqlite để tách.');
+  } catch (e) {
+    undoSeparation(dir, dest, moved); // lỗi giữa chừng (tệp đang bị khóa, hết đĩa…): trả mọi thứ về chỗ cũ, không để thư mục dữ liệu ở trạng thái nửa vời
+    throw new Error('Không tách được dữ liệu cũ, dữ liệu được giữ nguyên: ' + e.message, { cause: e });
   }
-  if (!moved.includes('kho.sqlite')) throw new Error('Không tìm thấy file dữ liệu kho.sqlite để tách.');
   return { dest, moved };
+}
+/** Hoàn tác việc tách: chuyển các mục đã chuyển về thư mục dữ liệu và xóa thư mục tách (chỉ khi đã trống). */
+function undoSeparation(dir, dest, moved) {
+  for (const name of moved.slice().reverse()) { try { fs.renameSync(path.join(dest, name), path.join(dir, name)); } catch (e) { /* cố gắng hết sức; thư mục tách còn giữ phần chưa trả về được */ } }
+  try { fs.rmdirSync(dest); } catch (e) { /* còn tệp chưa trả về được: giữ thư mục để không mất dữ liệu */ }
 }
 
 /** Câu hỏi xác nhận khi cài MỚI cho công ty khác với dữ liệu đang có. */
@@ -67,4 +77,4 @@ function noticeFor({ firstBind, diffs, changedFrom, separated, company }) {
   else if (diffs && diffs.length) lines.push('Thông tin công ty đã được cập nhật theo giấy phép mới:\n' + diffs.map(d => `• ${d.label}: ${d.old || '(trống)'} → ${d.new || '(trống)'}`).join('\n'));
   return lines.length ? { title: 'Thông tin công ty theo giấy phép', text: lines.join('\n\n') } : null;
 }
-module.exports = { assess, warnText, separateDataDir, separateText, noticeFor };
+module.exports = { assess, warnText, separateDataDir, undoSeparation, separateText, noticeFor };

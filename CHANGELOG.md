@@ -1,5 +1,10 @@
 # CHANGELOG
 
+## 3.7.1
+- **Bộ cài:** cài im lặng để NÂNG CẤP không còn bị ghi nhầm là "cài mới" (nhận biết bản đã cài qua registry trước khi gỡ bản cũ; gỡ để nâng cấp giữ file mã lần cài / kiểu cài).
+- **Dữ liệu công ty:** không còn khôi phục được file sao lưu (JSON/ZIP) của công ty có mã số thuế khác giấy phép — bị chặn kèm lý do; trước đây dữ liệu công ty khác lọt vào và bị gắn nhãn công ty của máy. Mã số thuế 13 số liền (0401447476001) được coi cùng 10 số-3 số (0401447476-001), hết cảnh báo sai.
+- **Cài mới cho công ty khác:** tách dữ liệu cũ nay hoàn tác hoàn toàn nếu lỗi giữa chừng (tệp đang bị khóa, hết đĩa…) và giữ nguyên dữ liệu; chế độ "cài mới" của bộ cài chỉ có tác dụng cho lần cài đó (cập nhật giấy phép về sau không còn bị hỏi tách dữ liệu).
+
 ## 3.7.0
 - **Thông tin công ty lấy từ giấy phép HAK:** giấy phép (file `.haksetup`, đã ký và mã hóa) mang tên công ty, địa chỉ, mã số thuế… App đọc lại mỗi lần mở. Các trường **trùng** giữa công cụ cấp phép và app (tên, địa chỉ, mã số thuế) lấy theo giấy phép và khóa chỉ đọc; muốn đổi phải sửa ở công cụ cấp phép, cấp lại mã phản hồi + file, rồi bấm **Cập nhật giấy phép** (Cài đặt → Đơn vị). Các trường còn lại (người lập, kế toán, giám đốc, nơi lập, tên viết tắt, mẫu độ khô) sửa tay, lưu tay.
 - **Dữ liệu gắn với một mã số thuế:** giấy phép khác mã số thuế (khi kích hoạt, mở app, khôi phục dữ liệu của công ty khác, hoặc đặt lại mật khẩu quản trị) bị từ chối, nêu rõ hai công ty và hai mã số thuế, đề nghị xin HAK cấp lại. So sánh đúng từng ký tự, kể cả đuôi chi nhánh (`0401447476-001` khác `0401447476`).

@@ -342,8 +342,14 @@ async function separateForNewCompany({ company, data }) {
   const c = dialog.showMessageBoxSync({ type: 'warning', buttons: ['Tách dữ liệu cũ và tiếp tục', 'Hủy'], defaultId: 1, cancelId: 1, title: APP_NAME, message: t.message, detail: t.detail });
   if (c !== 0) return false;
   try { store.flush(); } catch (e) { ghiLoi(e); }
-  const r = CC.separateDataDir(store.dir, data.mst);
-  const fresh = new Store(store.dir); await fresh.open(app.getVersion());
+  let r;
+  try { r = CC.separateDataDir(store.dir, data.mst); }
+  catch (e) { ghiLoi(e); dialog.showErrorBox(APP_NAME, e.message); return false; } // đã hoàn tác trong separateDataDir
+  let fresh;
+  try { fresh = new Store(store.dir); await fresh.open(app.getVersion()); }
+  catch (e) { // không mở được dữ liệu trống: trả dữ liệu cũ về chỗ cũ, giữ nguyên store đang dùng
+    ghiLoi(e); CC.undoSeparation(store.dir, r.dest, r.moved); dialog.showErrorBox(APP_NAME, 'Không tạo được dữ liệu mới nên đã giữ nguyên dữ liệu cũ: ' + e.message); return false;
+  }
   fresh.onBackupError = onBackupError; store = fresh;
   separatedTo = r.dest;
   try { store.appendAudit({ at: new Date().toLocaleString('vi-VN'), action: 'DATA_SEPARATED_FOR_NEW_COMPANY', id: null, detail: `Cài mới cho ${company.TenCty} (MST ${company.MST}): tách dữ liệu của ${data.ten || 'công ty cũ'} (MST ${data.mst}) sang ${r.dest}.` }); } catch (e) { ghiLoi(e); }
@@ -351,9 +357,19 @@ async function separateForNewCompany({ company, data }) {
 }
 const renewFlagFile = () => path.join(app.getPath('userData'), 'license', 'renew.flag');
 /** Chế độ do bộ cài ghi: 'new' (cài mới) | 'update' (cập nhật). Bản portable / chạy từ mã nguồn không có file này → null. */
+const modeUsedFile = () => path.join(app.getPath('userData'), 'license', 'install-mode-used.txt');
+const currentInstallIdOf = () => License.currentInstallId({ exeDir: path.dirname(process.execPath), dir: path.join(app.getPath('userData'), 'license') });
 function installMode() {
-  try { const t = fs.readFileSync(path.join(path.dirname(process.execPath), 'hak-install-mode.txt'), 'utf8').trim().toLowerCase(); return t === 'new' || t === 'update' ? t : null; } catch (e) { return null; }
+  try {
+    const t = fs.readFileSync(path.join(path.dirname(process.execPath), 'hak-install-mode.txt'), 'utf8').trim().toLowerCase();
+    if (t !== 'new' && t !== 'update') return null;
+    // chế độ do bộ cài ghi chỉ áp dụng cho lần cài đó: đã dùng xong (kích hoạt + gắn công ty lần đầu) thì coi như không có,
+    // để về sau (cập nhật giấy phép, hết hạn rồi cấp lại…) không bị hỏi "tách dữ liệu" nữa
+    try { if (fs.readFileSync(modeUsedFile(), 'utf8').trim() === currentInstallIdOf()) return null; } catch (e) { /* chưa dùng */ }
+    return t;
+  } catch (e) { return null; }
 }
+function markInstallModeUsed() { try { fs.mkdirSync(path.dirname(modeUsedFile()), { recursive: true }); fs.writeFileSync(modeUsedFile(), currentInstallIdOf()); } catch (e) { ghiLoi(e); } }
 function bindLicensedCompany(company) {
   const CC = require('./license/company-check');
   const mode = installMode(), binding = store.getCompanyBinding();
@@ -407,6 +423,7 @@ app.whenReady().then(async () => {
   licenseInfo = passed.skipped ? null : { company: passed.company, expiresAt: passed.expiresAt };
   // Gắn dữ liệu với công ty của giấy phép (mã số thuế) và đồng bộ thông tin công ty. Không cho vào app nếu người dùng từ chối gắn.
   if (!passed.skipped && !bindLicensedCompany(passed.company)) { app.quit(); return; }
+  if (!passed.skipped) markInstallModeUsed();
   createWindow();
   booting = false;
 });

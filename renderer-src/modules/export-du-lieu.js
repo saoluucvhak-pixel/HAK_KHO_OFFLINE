@@ -213,6 +213,8 @@ async function restore(file) {
     modal('Không khôi phục được – file sao lưu không hợp lệ', `<div class="msg err">File <b>${esc(file.name)}</b> không đạt kiểm tra nên KHÔNG được khôi phục:</div>${dsLoi(loi, 'err')}<p class="muted">Dữ liệu hiện tại trên máy không bị thay đổi.</p>`);
     return;
   }
+  const khac = khacCongTyGiayPhep(r.j && r.j.state);
+  if (khac) { modal('Không khôi phục – dữ liệu của công ty khác', `<div class="msg err">${esc(khac)}</div>`); return; }
   const j = r.j, cur = HakSaoLuu.tomTat(S), nw = r.v.tomTat;
   const cu = cur.ngayCuoi && nw.ngayCuoi && nw.ngayCuoi < cur.ngayCuoi, it = nw.phieu < cur.phieu;
   modal('Khôi phục dữ liệu', `<p>File <b>${esc(file.name)}</b> sao lưu lúc ${esc(j.savedAt ? new Date(j.savedAt).toLocaleString('vi-VN') : 'không rõ')}${r.nCT ? `, kèm ${r.nCT} file chứng thư PDF` : ''}${r.nLT ? `, ${r.nLT} tệp lưu trữ` : ''}.</p>
