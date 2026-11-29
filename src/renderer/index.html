@@ -3793,9 +3793,11 @@ function accountDialog(initialMode) {
             ${creating ? '<label for="account_repeat">Nhập lại mật khẩu</label><input id="account_repeat" name="repeat" type="password" autocomplete="new-password" maxlength="256" required>' : ''}
           </div>
           <p role="alert" class="neg"></p>
-          <footer>${mode === 'login' ? '' : `<button type="button" class="btn" id="account_back">${required ? 'Quay lại' : 'Hủy'}</button>`}
+          <footer>${mode === 'login' ? '<button type="button" class="btn" id="account_forgot">Quên mật khẩu quản trị</button>' : `<button type="button" class="btn" id="account_back">${required ? 'Quay lại' : 'Hủy'}</button>`}
             <button type="submit" class="btn pri">${creating ? 'Tạo tài khoản' : disabling ? 'Xác nhận' : 'Đăng nhập'}</button></footer>
         </form>`;
+      const forgot = d.querySelector('#account_forgot');
+      if (forgot) forgot.onclick = () => showReset();
       const back = d.querySelector('#account_back');
       if (back) back.onclick = () => required ? show('setup') : complete(null);
       d.querySelector('form').onsubmit = e => {
@@ -3810,6 +3812,51 @@ function accountDialog(initialMode) {
         submit(action, f.username.value, f.password.value);
       };
       d.querySelector('#account_username').focus();
+    }
+
+    // Quên mật khẩu quản trị: khôi phục bằng cấp phép HAK (HAK4 → HAKA4 + .haksetup), rồi đặt mật khẩu mới. Tài khoản và dữ liệu giữ nguyên.
+    async function showReset(forceNew) {
+      const say = (text, ok) => { const a = d.querySelector('[role="alert"]'); a.className = ok ? 'pos' : 'neg'; a.textContent = text; };
+      const guard = async fn => { try { return await fn(); } catch (error) { say(accountError(error)); } };
+      d.innerHTML = `<h2 id="account_title">Quên mật khẩu quản trị</h2>
+        <p>Làm theo 3 bước. Tài khoản và dữ liệu kho được giữ nguyên, chỉ đổi mật khẩu.</p>
+        <p><b>Bước 1.</b> Gửi mã yêu cầu dưới đây cho HAK:</p>
+        <textarea id="reset_request" readonly rows="4" style="width:100%;font-family:monospace;font-size:12px"></textarea>
+        <p><button type="button" class="btn sm" id="reset_copy">Sao chép mã</button> <button type="button" class="btn sm" id="reset_new">Tạo mã mới</button></p>
+        <p><b>Bước 2.</b> HAK trả lại mã phản hồi <code>HAKA4…</code> và file <code>.haksetup</code>. Dán mã phản hồi:</p>
+        <textarea id="reset_code" rows="3" style="width:100%;font-family:monospace;font-size:12px" placeholder="HAKA4.…"></textarea>
+        <p><b>Bước 3.</b> Chọn file <code>.haksetup</code> HAK đã cấp cho mã này:</p>
+        <p><button type="button" class="btn pri" id="reset_file">Kiểm tra và chọn file .haksetup…</button></p>
+        <p role="alert" class="neg"></p>
+        <footer><button type="button" class="btn" id="reset_back">Quay lại đăng nhập</button></footer>`;
+      d.querySelector('#reset_back').onclick = () => show('login');
+      const area = d.querySelector('#reset_request');
+      const load = async fresh => { const r = await window.native.accountResetRequest(fresh); area.value = r.request; if (fresh) say('Đã tạo mã yêu cầu mới. Mã phản hồi của mã cũ không còn dùng được.', true); };
+      await guard(() => load(!!forceNew));
+      d.querySelector('#reset_new').onclick = () => guard(() => load(true));
+      d.querySelector('#reset_copy').onclick = () => guard(async () => { try { await navigator.clipboard.writeText(area.value); say('Đã sao chép mã yêu cầu.', true); } catch (e) { area.select(); say('Hãy nhấn Ctrl+C để sao chép mã đang chọn.', true); } });
+      d.querySelector('#reset_file').onclick = () => guard(async () => {
+        await window.native.accountResetResponse(d.querySelector('#reset_code').value);
+        const r = await window.native.accountResetSetup();
+        if (!r.ok) { say('Chưa chọn file .haksetup.'); return; }
+        showNewPassword();
+      });
+    }
+    function showNewPassword() {
+      d.innerHTML = `<h2 id="account_title">Đặt mật khẩu quản trị mới</h2>
+        <p>Giấy phép HAK đã được xác minh. Nhập mật khẩu mới (tên đăng nhập giữ nguyên).</p>
+        <form><div class="form">
+          <label for="reset_pw">Mật khẩu mới</label><input id="reset_pw" name="password" type="password" autocomplete="new-password" maxlength="256" required>
+          <label for="reset_pw2">Nhập lại mật khẩu</label><input id="reset_pw2" name="repeat" type="password" autocomplete="new-password" maxlength="256" required>
+        </div><p role="alert" class="neg"></p>
+        <footer><button type="submit" class="btn pri">Đặt mật khẩu mới</button></footer></form>`;
+      d.querySelector('form').onsubmit = e => {
+        e.preventDefault();
+        const f = e.currentTarget.elements;
+        if (f.password.value !== f.repeat.value) { d.querySelector('[role="alert"]').textContent = 'Mật khẩu nhập lại chưa khớp.'; f.repeat.focus(); return; }
+        submit(window.native.accountResetPassword, f.password.value);
+      };
+      d.querySelector('#reset_pw').focus();
     }
 
     show(initialMode);
