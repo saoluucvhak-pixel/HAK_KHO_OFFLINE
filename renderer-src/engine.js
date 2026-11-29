@@ -649,10 +649,10 @@
     }
     if (action === 'GHI_CL') {
       // Nếu người dùng truyền MT nhập / độ khô nhập thực tế hoặc phiếu nhập đang THEO_XUAT nhưng khác MT với phiếu xuất: chốt độ khô thực tế cho phiếu nhập để syncChenhLech giữ bền phiếu CL
-      if (params.mtNhap != null && +params.mtNhap > 0) n.mt = +params.mtNhap;
       const dkX = params.dkX != null ? +params.dkX : (x.doKho != null ? x.doKho : (x.mt > 0 && x.bdmt != null ? x.bdmt / x.mt : null));
       const dkN = params.dkNhap != null && +params.dkNhap > 0 ? +params.dkNhap : (n.doKho != null ? n.doKho : dkX);
       if (!(dkX > 0 && dkX < 1) || !(dkN > 0 && dkN < 1)) return { ok: false, loi: 'Chưa xác định được độ khô hợp lệ (0–1) để tính phiếu chênh lệch.' };
+      if (params.mtNhap != null && +params.mtNhap > 0) n.mt = +params.mtNhap;
       if (params.dongBoDot && x.dot && n.dot !== x.dot) n.dot = x.dot;
       n.doKhoTheo = 'TAY'; n.doKho = r6(dkN); n.bdmt = nz(n.mt) * n.doKho; n.bdmtTay = false; delete n.dkTuXuat;
       x.pairId = n.id; n.pairId = x.id; bump0(x); bump0(n);
@@ -1592,6 +1592,39 @@
       tramGuess: guessTramTep(fileName, title),
       title
     };
+  }
+
+  // Cảnh báo gần trùng theo biển số, kg và thời gian cân; không tự xóa lượt cân.
+  function canNearDuplicates(incoming, existing) {
+    const groups = new Map(), warnings = [];
+    const stamp = t => {
+      const useFirst = Boolean(t.ngay1 && t.gio1), useSecond = Boolean(t.ngay2 && t.gio2);
+      const date = useFirst ? t.ngay1 : useSecond ? t.ngay2 : t.ngay;
+      const time = useFirst ? t.gio1 : useSecond ? t.gio2 : t.gio1 || t.gio2;
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(date || '') || !/^\d{1,2}:\d{2}(:\d{2})?$/.test(time || '')) return null;
+      const d = date.split('-').map(Number), h = time.split(':').map(Number);
+      if (h[0] > 23 || h[1] > 59 || (h[2] || 0) > 59) return null;
+      return Date.UTC(d[0], d[1] - 1, d[2], h[0], h[1], h[2] || 0);
+    };
+    const add = (t, isNew) => {
+      const plate = String(t.bienSo || '').toUpperCase().replace(/[^A-Z0-9]/g, ''), at = stamp(t);
+      if (!plate || at == null || !Number.isFinite(t.kl)) return;
+      if (!groups.has(plate)) groups.set(plate, []);
+      groups.get(plate).push({ t, at, isNew });
+    };
+    (existing || []).forEach(t => add(t, false)); (incoming || []).forEach(t => add(t, true));
+    groups.forEach(list => {
+      list.sort((a, b) => a.at - b.at);
+      for (let i = 0; i < list.length; i++) {
+        for (let j = i - 1; j >= 0 && list[i].at - list[j].at <= 1800000; j--) {
+          const a = list[i], b = list[j];
+          if (!(a.isNew || b.isNew) || (a.t.id && a.t.id === b.t.id) || Math.abs(a.t.kl - b.t.kl) > 20) continue;
+          warnings.push({ now: a.isNew ? a.t : b.t, old: a.isNew ? b.t : a.t, minutes: (a.at - b.at) / 60000 });
+          break;
+        }
+      }
+    });
+    return warnings;
   }
 
   // Kiểm tra phiếu cân đã lưu
@@ -2592,7 +2625,7 @@
     return [...g.values()].sort((a, b) => b.ngay.localeCompare(a.ngay) || b.ma.localeCompare(a.ma));
   }
 
-  const api = { gbcVenhWeb, dcamTrungChenh, dcamDoiChieuChenh, HE_THONG_NGUON, HE_THONG_HT, laHeThong, dcamTonLo, dcamKiemLuuTru, dcamMaMoi, dcamDoiSoatCap, dcamChanKhoa, dcamGhiAnToan, dcamHuyAnToan, xuatVuotCongDon, cungLuotCan, dcamTan, dcamKg, dcamMa, dcamIdN, dcamIdG, dcamIsVe, dcamCacVe, dcamTon, dcamKiemTra, dcamDaXuLy, dcamDungVe, dcamGhi, dcamHuy, dcamToanVen, dcamDanhSach, DCAM_HT, xuatBan, tauOf, parseChungThu, matchDoiTac, doiSoatLo, chotKhoLech, pairIndex, doiChieuCap, goiYGhepCap, xuLyChenhLechCap, soSanhDoiTac, r2, r6, toNum, toISO, kyOf, fmt, DEFAULT_CFG, calc, thMap, effBdmt, isActive, thNxt, sumRows, pivot, bckk, nxtHT, runningBalance, validate, pairInternal, diff, parseWorkbook, toSheetsAOA, srcRow, resolve, canDoiXuatBan, canDoiTrungChuyen, capTrungChuyen, HINH_THUC, tonKho, dinhMucVanChuyen, parseCanWorkbook, canIssues, kiemTraLechBi, danhGiaSucKhoeLo, dongChayHangHoa, radarDoiSoat3Ben, applyCanImport, recalcFromCan, guessTram, guessTramTep, keHoachDoiSoHauTo, chiMucSoGoc, daNhapDuoiSoKhac, canXeChuaCo, goiYSoPhieuCan, doiSoPhieuCan, doiSoPhieuHauTo, amSauNgay, ssnGiaTri, ssnGom, ssnTinh, ssnTomTat, ssnThamKhao, SSN_TOMTAT, SSN_MUA, CANONICAL_CAN_FIELDS, inspectCanWorkbookStructure, suggestCanMapping, parseCanWithTemplate };
+  const api = { canNearDuplicates, gbcVenhWeb, dcamTrungChenh, dcamDoiChieuChenh, HE_THONG_NGUON, HE_THONG_HT, laHeThong, dcamTonLo, dcamKiemLuuTru, dcamMaMoi, dcamDoiSoatCap, dcamChanKhoa, dcamGhiAnToan, dcamHuyAnToan, xuatVuotCongDon, cungLuotCan, dcamTan, dcamKg, dcamMa, dcamIdN, dcamIdG, dcamIsVe, dcamCacVe, dcamTon, dcamKiemTra, dcamDaXuLy, dcamDungVe, dcamGhi, dcamHuy, dcamToanVen, dcamDanhSach, DCAM_HT, xuatBan, tauOf, parseChungThu, matchDoiTac, doiSoatLo, chotKhoLech, pairIndex, doiChieuCap, goiYGhepCap, xuLyChenhLechCap, soSanhDoiTac, r2, r6, toNum, toISO, kyOf, fmt, DEFAULT_CFG, calc, thMap, effBdmt, isActive, thNxt, sumRows, pivot, bckk, nxtHT, runningBalance, validate, pairInternal, diff, parseWorkbook, toSheetsAOA, srcRow, resolve, canDoiXuatBan, canDoiTrungChuyen, capTrungChuyen, HINH_THUC, tonKho, dinhMucVanChuyen, parseCanWorkbook, canIssues, kiemTraLechBi, danhGiaSucKhoeLo, dongChayHangHoa, radarDoiSoat3Ben, applyCanImport, recalcFromCan, guessTram, guessTramTep, keHoachDoiSoHauTo, chiMucSoGoc, daNhapDuoiSoKhac, canXeChuaCo, goiYSoPhieuCan, doiSoPhieuCan, doiSoPhieuHauTo, amSauNgay, ssnGiaTri, ssnGom, ssnTinh, ssnTomTat, ssnThamKhao, SSN_TOMTAT, SSN_MUA, CANONICAL_CAN_FIELDS, inspectCanWorkbookStructure, suggestCanMapping, parseCanWithTemplate };
   // Định mức hao hụt vận chuyển: mỗi lần bốc xếp (chở rời kho) hao cfg.haoHutVanChuyen (% BDMT), tính trên BDMT phiếu.
   // Áp dụng cho phiếu xuất TC (trung chuyển), TTXB (trung chuyển xuất bán) và phiếu xuất cho mượn (MUON_*).
   const VC_HINH_THUC = ['TC', 'TTXB', 'MUON_DN', 'MUON_QS', 'MUON_QC', 'MUON_DH'];
