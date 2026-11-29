@@ -15,7 +15,8 @@ const APP_NAME = 'Kho dăm keo HAK';
 let win = null, store = null, quitting = false, closing = false, tamThoiDir = false;
 let account;
 
-if (!app.requestSingleInstanceLock()) { app.quit(); }
+const gotInstanceLock = app.requestSingleInstanceLock();
+if (!gotInstanceLock) { app.quit(); }
 app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
 
 const rendererFile = path.join(__dirname, 'renderer', 'index.html');
@@ -146,6 +147,7 @@ ipcMain.handle('account:reset-setup', async e => {
 ipcMain.handle('account:reset-password', (e, password) => {
   resetGate(e);
   if (!account.canReset()) throw new Error('Chưa có xác nhận khôi phục từ giấy phép HAK hoặc đã hết hiệu lực. Hãy làm lại từ bước tạo mã yêu cầu.');
+  account.checkNewPassword(password); // mật khẩu không hợp lệ thì không để lại dòng nhật ký 'đã đặt lại'
   // Ghi nhật ký TRƯỚC khi đổi: không ghi được nhật ký thì không đặt lại (không có lần đặt lại nào mà không để lại dấu vết).
   store.appendAudit({ at: new Date().toLocaleString('vi-VN'), action: 'AUTH_RESET_BY_LICENSE', id: null, detail: 'Đặt lại mật khẩu quản trị bằng cấp phép HAK (yêu cầu HAK4 mới, mã HAKA4 và file .haksetup đã xác minh); tài khoản và dữ liệu giữ nguyên.' });
   return account.resetPassword(password);
@@ -263,7 +265,7 @@ ipcMain.handle('ct:attach', async (e, o) => {
 ipcMain.handle('ct:readText', async e => {
   chk(e);
   // KHO_TEST_PDF: chỉ dùng khi kiểm thử tự động (bỏ qua hộp thoại chọn file)
-  const r = process.env.KHO_TEST_PDF ? { canceled: false, filePaths: [process.env.KHO_TEST_PDF] } : await dialog.showOpenDialog(win, { title: 'Chọn file chứng thư (PDF) để đọc số liệu', properties: ['openFile'], filters: [{ name: 'PDF', extensions: ['pdf'] }] });
+  const r = (!app.isPackaged && process.env.KHO_TEST_PDF) ? { canceled: false, filePaths: [process.env.KHO_TEST_PDF] } : await dialog.showOpenDialog(win, { title: 'Chọn file chứng thư (PDF) để đọc số liệu', properties: ['openFile'], filters: [{ name: 'PDF', extensions: ['pdf'] }] });
   if (r.canceled || !r.filePaths[0]) return null;
   const src = r.filePaths[0];
   if (fs.statSync(src).size > 20 * 1024 * 1024) throw new Error('File lớn hơn 20 MB.');
@@ -326,6 +328,7 @@ process.on('uncaughtException', err => {
 });
 
 app.whenReady().then(async () => {
+  if (!gotInstanceLock) return; // bản chạy thứ hai chỉ thoát, không mở dữ liệu / màn kích hoạt chồng lên bản đang chạy
   try {
     account = openAccount(app.getPath('userData'));
   } catch (error) {

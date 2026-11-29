@@ -126,3 +126,22 @@ test('Giao diện + IPC: nút "Quên mật khẩu quản trị" ở màn đăng 
   assert.match(main, /store\.appendAudit\(\{[^}]*AUTH_RESET_BY_LICENSE[\s\S]{0,400}return account\.resetPassword\(password\)/, 'ghi nhật ký trước khi đổi mật khẩu');
   assert.ok(fs.readFileSync(path.join(root, 'src/renderer/index.html'), 'utf8').includes('account_forgot'), 'index.html đã build lại');
 });
+
+test('Đăng nhập sai nhiều lần: thời gian chờ tăng dần; tải lại cửa sổ hủy quyền khôi phục; kiểm tra mật khẩu mới trước khi ghi nhật ký', () => {
+  const dir = tmp(), a = openAccount(dir); a.enable('quanly', 'dung');
+  const b = openAccount(dir); let t = Date.now();
+  const realNow = Date.now; let clock = t; Date.now = () => clock;
+  try {
+    const wait = [];
+    for (let i = 0; i < 4; i++) { assert.throws(() => b.login('quanly', 'sai'), /không đúng/); const before = clock; clock += 500; assert.throws(() => b.login('quanly', 'dung'), /đợi/); clock = before + 1000 * 2 ** i + 1; wait.push(i); }
+    assert.equal(b.login('quanly', 'dung').canAccess, true, 'đúng mật khẩu sau khi hết thời gian chờ');
+  } finally { Date.now = realNow; }
+  const c = openAccount(dir); c.allowReset(); c.lock();
+  assert.equal(c.canReset(), false, 'lock() hủy quyền khôi phục');
+  assert.throws(() => c.checkNewPassword('  '), /Nhập mật khẩu/);
+  assert.doesNotThrow(() => c.checkNewPassword('ok'));
+  const main = fs.readFileSync(path.join(__dirname, '..', 'src/main.js'), 'utf8');
+  assert.match(main, /account\.checkNewPassword\(password\);[\s\S]{0,200}store\.appendAudit/, 'kiểm tra mật khẩu trước khi ghi nhật ký');
+  assert.match(main, /if \(!gotInstanceLock\) return;/, 'bản chạy thứ hai không khởi động tiếp');
+  assert.match(main, /\(!app\.isPackaged && process\.env\.KHO_TEST_PDF\)/, 'KHO_TEST_PDF chỉ ở bản chưa đóng gói');
+});
