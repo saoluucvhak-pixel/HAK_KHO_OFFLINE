@@ -40,7 +40,8 @@ test('Tài khoản: chưa được cấp quyền thì không đặt lại đư�
   assert.throws(() => b.resetPassword('lan-hai'), /giấy phép HAK/, 'quyền chỉ dùng một lần');
   const c = openAccount(dir); // đọc lại từ đĩa
   assert.throws(() => c.login('quanly', 'mat-khau-cu'), /không đúng/);
-  assert.equal(openAccount(dir).login('quanly', 'mat-khau-moi').canAccess, true); // (bản mới: bỏ qua giới hạn thử lại sau lần sai)
+  fs.rmSync(path.join(dir, 'dang_nhap_sai.json'), { force: true }); // thời gian chờ sau lần sai nay lưu ra đĩa (bền qua khởi động lại): xóa để thử lần đăng nhập đúng ngay
+  assert.equal(openAccount(dir).login('quanly', 'mat-khau-moi').canAccess, true);
   assert.ok(!fs.readFileSync(path.join(dir, 'tai_khoan.json'), 'utf8').includes('mat-khau-moi'), 'không lưu mật khẩu thô');
 });
 

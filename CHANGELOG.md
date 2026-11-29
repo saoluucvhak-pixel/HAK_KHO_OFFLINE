@@ -1,6 +1,10 @@
 # CHANGELOG
 
 ## 3.7.1
+- **Cảnh báo sớm khi giấy phép sắp hết hạn:** từ 7 ngày trước hạn, mỗi ngày một lần app báo "còn N ngày" kèm cách xử lý (nhờ HAK cấp lại mã + file rồi bấm Cập nhật giấy phép); Cài đặt → Đơn vị cũng hiện số ngày còn lại. Trước đây giấy phép hết hạn là bị chặn đột ngột.
+- **Chống chỉnh đồng hồ:** hạn giấy phép tính theo mốc giờ lớn nhất app từng thấy, không chỉ giờ máy; lùi đồng hồ không kéo dài được giấy phép và app báo khi giờ máy bị lùi. Cấp lại giấy phép mới (HAK xác nhận) thì đặt lại mốc giờ.
+- **Đăng nhập:** thời gian chờ khi nhập sai mật khẩu lưu ra đĩa, khởi động lại app không đặt lại. Tạo mã yêu cầu khôi phục mật khẩu mới cách nhau ít nhất 30 giây. Nhận biết "dữ liệu đã có nghiệp vụ" rộng hơn (tiêu hao, sổ mượn, mẫu nhập, lưu trữ lô…).
+- CI Windows kiểm tra bộ cài ghi kiểu cài "update" khi nâng cấp im lặng.
 - **Bộ cài:** cài im lặng để NÂNG CẤP không còn bị ghi nhầm là "cài mới" (nhận biết bản đã cài qua registry trước khi gỡ bản cũ; gỡ để nâng cấp giữ file mã lần cài / kiểu cài).
 - **Dữ liệu công ty:** không còn khôi phục được file sao lưu (JSON/ZIP) của công ty có mã số thuế khác giấy phép — bị chặn kèm lý do; trước đây dữ liệu công ty khác lọt vào và bị gắn nhãn công ty của máy. Mã số thuế 13 số liền (0401447476001) được coi cùng 10 số-3 số (0401447476-001), hết cảnh báo sai.
 - **Cài mới cho công ty khác:** tách dữ liệu cũ nay hoàn tác hoàn toàn nếu lỗi giữa chừng (tệp đang bị khóa, hết đĩa…) và giữ nguyên dữ liệu; chế độ "cài mới" của bộ cài chỉ có tác dụng cho lần cài đó (cập nhật giấy phép về sau không còn bị hỏi tách dữ liệu).

@@ -23,8 +23,11 @@ function openAccount(profileDir) {
   }
 
   let authenticated = false;
-  let retryAt = 0;
-  let failures = 0; // số lần nhập sai liên tiếp → thời gian chờ tăng dần (1 giây … 15 phút)
+  // Số lần nhập sai liên tiếp → thời gian chờ tăng dần (1 giây … 15 phút). Lưu vào đĩa để khởi động lại app không đặt lại bộ đếm.
+  const failFile = path.join(profileDir, 'dang_nhap_sai.json');
+  let retryAt = 0, failures = 0;
+  try { const f = JSON.parse(fs.readFileSync(failFile, 'utf8')); if (Number.isInteger(f.failures) && f.failures > 0 && Number.isFinite(f.retryAt)) { failures = Math.min(f.failures, 1000); retryAt = f.retryAt; } } catch (e) { /* chưa có / không đọc được: coi như chưa sai lần nào */ }
+  const saveFailures = () => { try { if (failures > 0) { fs.mkdirSync(profileDir, { recursive: true }); fs.writeFileSync(failFile, JSON.stringify({ failures, retryAt }), { encoding: 'utf8', mode: 0o600 }); } else fs.rmSync(failFile, { force: true }); } catch (e) { /* không ghi được: giữ trong bộ nhớ */ } };
   let resetUntil = 0; // quyền đặt lại mật khẩu: chỉ do cổng cấp phép HAK cấp (allowReset), dùng một lần, ngắn hạn
   const canAccess = () => config.mode === 'single' || authenticated;
   const status = () => ({ mode: config.mode, username: authenticated ? config.username : null, canAccess: canAccess() });
@@ -41,16 +44,17 @@ function openAccount(profileDir) {
     }
     config = next;
     authenticated = next.mode === 'account';
-    retryAt = 0; failures = 0;
+    retryAt = 0; failures = 0; saveFailures();
     return status();
   }
 
   function verify(username, password) {
     if (Date.now() < retryAt) throw new Error('Vui lòng đợi một chút rồi thử lại.');
     if (validPassword(password) && typeof username === 'string' && username.trim() === config.username &&
-      timingSafeEqual(scryptSync(password, config.salt, 64), Buffer.from(config.hash, 'hex'))) { failures = 0; retryAt = 0; return; }
+      timingSafeEqual(scryptSync(password, config.salt, 64), Buffer.from(config.hash, 'hex'))) { failures = 0; retryAt = 0; saveFailures(); return; }
     failures++;
     retryAt = Date.now() + Math.min(900000, 1000 * 2 ** Math.min(failures - 1, 10));
+    saveFailures();
     throw new Error('Tên đăng nhập hoặc mật khẩu không đúng.');
   }
 

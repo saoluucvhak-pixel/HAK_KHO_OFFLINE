@@ -8,6 +8,7 @@ const path = require('path');
 const P = require('../src/license/protocol');
 const L = require('../src/license');
 const { Store } = require('../src/db');
+const { openAccount } = require('../src/account');
 const { makeIssuer, issue } = require('./helpers/hak-issuer');
 
 const issuer = makeIssuer();
@@ -262,6 +263,74 @@ test('Sửa lỗi rà soát 3.7.1: MST 13 số liền, tách dữ liệu hoàn t
   assert.match(nsh, /!macro customUnInstall\s*[^!]*\$\{IfNot\} \$\{isUpdated\}[\s\S]*hak-install-id\.txt[\s\S]*hak-install-mode\.txt[\s\S]*\$\{EndIf\}/);
   // chế độ cài chỉ có tác dụng cho lần cài đó
   const main = fs.readFileSync(path.join(root, 'src/main.js'), 'utf8');
-  assert.match(main, /install-mode-used\.txt/); assert.match(main, /if \(!passed\.skipped\) markInstallModeUsed\(\);/);
+  assert.match(main, /install-mode-used\.txt/); assert.match(main, /if \(!passed\.skipped\) \{\s*markInstallModeUsed\(\);/);
   assert.match(main, /CC\.undoSeparation\(store\.dir, r\.dest, r\.moved\)/);
+});
+
+test('3.7.1 · thời gian chờ nhập sai mật khẩu bền qua khởi động lại; tạo yêu cầu khôi phục mới bị giới hạn tần suất; hasBusinessData rộng hơn', async () => {
+  const dir = tmp(), a = openAccount(dir); a.enable('quanly', 'dung');
+  const b = openAccount(dir);
+  assert.throws(() => b.login('quanly', 'sai'), /không đúng/);
+  assert.ok(fs.existsSync(path.join(dir, 'dang_nhap_sai.json')), 'ghi số lần sai ra đĩa');
+  const c = openAccount(dir); // khởi động lại app ngay sau lần sai
+  assert.throws(() => c.login('quanly', 'dung'), /đợi/, 'khởi động lại không đặt lại thời gian chờ');
+  const old = JSON.parse(fs.readFileSync(path.join(dir, 'dang_nhap_sai.json'), 'utf8')); old.retryAt = Date.now() - 1; fs.writeFileSync(path.join(dir, 'dang_nhap_sai.json'), JSON.stringify(old));
+  const e = openAccount(dir); assert.equal(e.login('quanly', 'dung').canAccess, true);
+  assert.ok(!fs.existsSync(path.join(dir, 'dang_nhap_sai.json')), 'đăng nhập đúng thì xóa bộ đếm');
+  fs.writeFileSync(path.join(dir, 'dang_nhap_sai.json'), '{hỏng'); assert.doesNotThrow(() => openAccount(dir), 'file hỏng không làm app lỗi');
+  const main = fs.readFileSync(path.join(__dirname, '..', 'src/main.js'), 'utf8');
+  assert.match(main, /let lastResetNew = 0;[\s\S]{0,400}Math\.ceil\(wait \/ 1000\)/);
+  // hasBusinessData: chỉ có sổ mượn (meta) cũng là có dữ liệu; DB trống / chỉ cấu hình mặc định thì không
+  const sd = tmp(), st = new Store(sd); await st.open();
+  st.save({ phieu: [], canXe: [], tieuHao: [], kiemKe: [], snapshots: [], log: [], khoaSo: { den: '9999-12-31' }, cfg: {} });
+  assert.equal(st.hasBusinessData(), false, 'chỉ cấu hình mặc định → chưa có dữ liệu');
+  st.save({ phieu: [], canXe: [], tieuHao: [], kiemKe: [], snapshots: [], log: [], buTruMuon: [{ id: 'b1' }] });
+  assert.equal(st.hasBusinessData(), true, 'có sổ mượn → có dữ liệu');
+  const sd2 = tmp(), s2 = new Store(sd2); await s2.open();
+  s2.save({ phieu: [], canXe: [], tieuHao: [{ thang: '2026-10', dot: 'A', tyLe: 1 }], kiemKe: [], snapshots: [], log: [] });
+  assert.equal(s2.hasBusinessData(), true, 'có tiêu hao → có dữ liệu');
+});
+
+test('3.7.1 · cảnh báo sớm trước khi hết hạn (mỗi ngày một lần) và nhắc khi đồng hồ máy bị lùi', () => {
+  const CC = require('../src/license/company-check');
+  const D = 86400, base = Math.floor(new Date(2026, 10, 29, 10, 0, 0).getTime() / 1000);
+  assert.equal(CC.expiryNotice({ expiresAt: base + 30 * D, now: base, warnedOn: '' }), null, 'còn 30 ngày → chưa cảnh báo');
+  assert.equal(CC.expiryNotice({ expiresAt: base - 1, now: base, warnedOn: '' }), null, 'đã hết hạn → đã có thông báo chặn, không cảnh báo sớm');
+  const w = CC.expiryNotice({ expiresAt: base + 3 * D, now: base, warnedOn: '' });
+  assert.ok(w && w.notice.title === 'Giấy phép sắp hết hạn' && /còn 3 ngày/.test(w.notice.text) && /Cập nhật giấy phép/.test(w.notice.text));
+  assert.equal(CC.expiryNotice({ expiresAt: base + 3 * D, now: base + 3600, warnedOn: w.today }), null, 'đã cảnh báo hôm nay → không lặp lại');
+  assert.ok(CC.expiryNotice({ expiresAt: base + 3 * D, now: base + D, warnedOn: w.today }), 'sang ngày hôm sau → cảnh báo lại');
+  assert.ok(CC.expiryNotice({ expiresAt: base + 7 * D, now: base, warnedOn: '' }) && !CC.expiryNotice({ expiresAt: base + 8 * D, now: base, warnedOn: '' }), 'ngưỡng 7 ngày');
+  const c = CC.clockNotice(10 * D); assert.match(c.text, /10 ngày/); assert.match(c.text, /không kéo dài được giấy phép/);
+  const main = fs.readFileSync(path.join(__dirname, '..', 'src/main.js'), 'utf8');
+  for (const x of ['CC2.expiryNotice(', 'CC2.clockNotice(passed.clockBehind)', 'writeClock(Math.max(real, eff))', 'highWater: readClock', "onActivated: () => writeClock(Math.floor(Date.now() / 1000))", "'dongHoCuoi'"]) assert.ok(main.includes(x), x);
+  assert.match(fs.readFileSync(path.join(__dirname, '..', 'renderer-src/modules/view-cai-dat.js'), 'utf8'), /còn \$\{Math\.max\(conNgay, 0\)\} ngày, hãy xin HAK cấp lại sớm/);
+});
+
+test('3.7.1 · chống chỉnh đồng hồ: lùi đồng hồ không kéo dài giấy phép; lệch nhỏ không sao; cấp lại giấy phép đặt lại mốc giờ', async () => {
+  const DAY = 86400, t0 = Math.floor(Date.now() / 1000);
+  // giấy phép hết hạn sau 10 ngày
+  const dir = tmp(); let hw = 0, real = t0;
+  const svc = service(dir, () => null, { now: () => real, highWater: () => hw });
+  const s = await svc.pending(); const r = issue(issuer, s.wire, { company: CTY_A, issuedAt: t0 - 60, expiresAt: t0 + 10 * DAY });
+  await svc.submitResponse(r.code); await svc.submitSetup(Buffer.from(r.file));
+  assert.ok((await svc.check()).ok, 'trong hạn');
+  // dùng app tới ngày 15 (mốc giờ lớn nhất = ngày 15) rồi LÙI đồng hồ về hôm nay để "kéo dài"
+  hw = t0 + 15 * DAY; real = t0 + 1 * DAY; // giờ máy chỉ ngày 1
+  let v = await svc.check();
+  assert.equal(v.ok, false); assert.equal(v.code, 'expired');
+  assert.match(v.message, /Đồng hồ máy đang chậm hơn lần dùng gần nhất/, 'báo rõ vì sao + cách xử lý');
+  // lệch nhỏ (≤ 1 ngày) do múi giờ / đồng bộ giờ: không coi là lùi đồng hồ
+  hw = t0 + 2 * DAY; real = t0 + 2 * DAY - 3600;
+  v = await svc.check(); assert.ok(v.ok); assert.equal(v.clockBehind, 0);
+  // lùi đồng hồ nhưng giấy phép còn hạn theo mốc giờ lớn nhất: vẫn dùng được, nhưng báo clockBehind
+  hw = t0 + 5 * DAY; real = t0 + 1 * DAY;
+  v = await svc.check(); assert.ok(v.ok); assert.ok(v.clockBehind >= 4 * DAY - 5); assert.equal(v.effectiveNow, t0 + 5 * DAY);
+  // cấp lại giấy phép mới (HAK xác nhận): khi hết hạn theo mốc giờ cũ, nạp giấy phép mới còn hạn thì dùng lại được
+  hw = t0 + 15 * DAY; real = t0 + 15 * DAY;
+  assert.equal((await svc.check()).ok, false);
+  const s2 = await svc.pending(true); const r2 = issue(issuer, s2.wire, { company: CTY_A, issuedAt: t0 + 15 * DAY - 60, expiresAt: t0 + 40 * DAY });
+  await svc.submitResponse(r2.code); await svc.submitSetup(Buffer.from(r2.file));
+  assert.ok((await svc.check()).ok, 'giấy phép mới còn hạn');
+  assert.match(fs.readFileSync(path.join(__dirname, '..', 'src/license/index.js'), 'utf8'), /onActivated\(\)/);
 });

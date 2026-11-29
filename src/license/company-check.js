@@ -77,4 +77,20 @@ function noticeFor({ firstBind, diffs, changedFrom, separated, company }) {
   else if (diffs && diffs.length) lines.push('Thông tin công ty đã được cập nhật theo giấy phép mới:\n' + diffs.map(d => `• ${d.label}: ${d.old || '(trống)'} → ${d.new || '(trống)'}`).join('\n'));
   return lines.length ? { title: 'Thông tin công ty theo giấy phép', text: lines.join('\n\n') } : null;
 }
-module.exports = { assess, warnText, separateDataDir, undoSeparation, separateText, noticeFor };
+
+/** Cảnh báo SỚM trước khi giấy phép hết hạn (mặc định 7 ngày), tối đa một lần mỗi ngày. warnedOn = ngày đã cảnh báo gần nhất (yyyy-mm-dd, giờ máy). */
+function expiryNotice({ expiresAt, now, warnedOn, days = 7 }) {
+  const left = expiresAt - now;
+  if (!(left > 0) || left > days * 86400) return null;
+  const d = new Date(now * 1000), p2 = n => String(n).padStart(2, '0');
+  const today = `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`;
+  if (warnedOn === today) return null;
+  const n = Math.ceil(left / 86400);
+  return { today, notice: { title: 'Giấy phép sắp hết hạn', text: `Giấy phép HAK sẽ hết hạn vào ngày ${new Date(expiresAt * 1000).toLocaleDateString('vi-VN')} (còn ${n} ngày).\nNhờ HAK cấp lại mã phản hồi và file .haksetup, rồi vào Cài đặt → Đơn vị → "Cập nhật giấy phép" trước ngày đó để ứng dụng không bị dừng.` } };
+}
+/** Đồng hồ máy chậm hơn lần dùng gần nhất của app (nghi lùi đồng hồ): hạn giấy phép vẫn tính theo mốc giờ lớn nhất đã thấy. */
+function clockNotice(behindSec) {
+  const days = Math.max(1, Math.round(behindSec / 86400));
+  return { title: 'Đồng hồ máy bị lùi', text: `Ngày giờ của máy đang chậm hơn lần dùng gần nhất của ứng dụng khoảng ${days} ngày. Hạn giấy phép vẫn được tính theo mốc thời gian lớn nhất đã ghi nhận, nên lùi đồng hồ không kéo dài được giấy phép. Hãy chỉnh lại ngày giờ máy cho đúng.` };
+}
+module.exports = { assess, warnText, separateDataDir, undoSeparation, separateText, noticeFor, expiryNotice, clockNotice };
