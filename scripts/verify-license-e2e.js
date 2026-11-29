@@ -82,6 +82,7 @@ const ok = (n, c, x = '') => { console.log((c ? 'PASS ' : 'FAIL ') + n + (x ? ' 
     }
     await app.close();
     // 6) đóng cửa sổ kích hoạt = thoát app
+    fs.writeFileSync(marker, '{CCCCCCCC-0000-4000-8000-000000000003}'); // (giả lập cài lại: giấy phép ở bước 5c đã hợp lệ nên cần mã lần cài mới để hiện lại màn kích hoạt)
     app = await launch(); win = await app.firstWindow(); await win.waitForSelector('#request');
     const closed = new Promise(res => app.process().once('exit', res)); await win.click('#quit');
     ok('đóng màn kích hoạt thì app thoát', await Promise.race([closed.then(() => true), new Promise(res => setTimeout(() => res(false), 15000))]));
