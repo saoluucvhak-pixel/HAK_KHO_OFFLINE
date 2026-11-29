@@ -96,18 +96,18 @@ test('HAK-CapPhep.html (bản có thông tin công ty cho Kho dăm keo): bắt b
     // 1) thiếu công ty → công cụ từ chối
     await page.click('#issueForm button[type="submit"]');
     await page.waitForFunction(() => document.querySelector('#issueStatus').classList.contains('error'));
-    assert.match(await page.textContent('#issueStatus'), /Nhập tên công ty/);
+    assert.match(await page.textContent('#issueStatus'), /Nhập tên công ty/i);
     // 2) mã số thuế sai định dạng → từ chối
-    await page.fill('#TenCty', 'CÔNG TY HAK'); await page.fill('#MST', '12345');
+    await page.fill('#TenCty', 'CÔNG TY HAK'); await page.fill('#DiaChi', '1 Đường A, Đà Nẵng'); await page.fill('#SDT', '0236 111 222'); await page.fill('#MST', '12345');
     await page.click('#issueForm button[type="submit"]');
-    await page.waitForFunction(() => /Mã số thuế/.test(document.querySelector('#issueStatus').textContent));
+    await page.waitForFunction(() => /mã số thuế/i.test(document.querySelector('#issueStatus').textContent));
     // 3) đủ thông tin → cấp; app đọc đúng công ty
-    await page.fill('#MST', '0401447476'); await page.fill('#DiaChi', '1 Đường A, Đà Nẵng'); await page.fill('#SDT', '0236 111 222');
+    await page.fill('#MST', '0401447476001'); // 13 số liền: công cụ chuẩn hóa thành 0401447476-001
     const [dl] = await Promise.all([page.waitForEvent('download'), page.click('#issueForm button[type="submit"]')]);
     const file = fs.readFileSync(await dl.path()); const code = await page.inputValue('#replyCode');
     await svc.submitResponse(code);
     const out = await svc.submitSetup(file);
-    assert.equal(out.company.TenCty, 'CÔNG TY HAK'); assert.equal(out.company.MST, '0401447476'); assert.equal(out.company.DiaChi, '1 Đường A, Đà Nẵng'); assert.equal(out.company.SDT, '0236 111 222');
+    assert.equal(out.company.TenCty, 'CÔNG TY HAK'); assert.equal(out.company.MST, '0401447476-001', 'MST 13 số được chuẩn hóa có gạch nối chi nhánh'); assert.equal(out.company.DiaChi, '1 Đường A, Đà Nẵng'); assert.equal(out.company.SDT, '0236 111 222');
     assert.ok((await svc.check()).ok);
   } finally { await browser.close(); }
 });

@@ -21,3 +21,8 @@ Phần cấu hình công ty trong `.haksetup` (nếu có) được giải mã đ
 - HAK cấp mã `HAKA4` và file `.haksetup` trên HTML quản trị như hiện nay (HTML dùng chung, không đổi).
 - App kiểm tra bằng đúng bộ xác minh cấp phép: chữ ký HAK, yêu cầu còn chờ, đúng ứng dụng và máy, còn hạn. Hợp lệ thì yêu cầu bị hủy (dùng một lần) và cho đặt mật khẩu quản trị mới trong 10 phút; tên đăng nhập và dữ liệu kho giữ nguyên.
 - Mỗi lần khôi phục ghi nhật ký `AUTH_RESET_BY_LICENSE` (ghi trước khi đổi mật khẩu; không ghi được nhật ký thì không đổi). Phản hồi của lần kích hoạt cũ hoặc của yêu cầu đã thay không dùng được.
+
+## Thông tin công ty trong giấy phép (từ 3.7.0)
+- `licensing/HAK-CapPhep.html` là bản công cụ cấp phép CHÍNH THỨC gửi thông tin công ty trong `.haksetup` cho mọi app. Bắt buộc: tên công ty, địa chỉ, mã số thuế (10 số, 10 số-3 số chi nhánh hoặc 13 số liền; công cụ chuẩn hóa về dạng có gạch nối) và số điện thoại; nhà máy tùy chọn; Báo cáo ngày cần thêm địa chỉ thu mua, mã HS và link Google Sheets; Quản lý xuất hàng cần mã HS.
+- App đối chiếu: trường trùng (tên, địa chỉ, mã số thuế) lấy theo giấy phép và khóa; trường còn lại sửa tay. Dữ liệu trên máy gắn với một mã số thuế; sai mã số thuế → không mở app / không đặt lại mật khẩu, báo rõ lý do.
+- Đổi thông tin công ty: sửa trong công cụ cấp phép → cấp lại mã + file → Cài đặt → Đơn vị → **Cập nhật giấy phép**.

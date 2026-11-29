@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>HAK · Quản trị giấy phép</title>
+<title>HAK · Quản trị giấy phép (mọi app)</title>
 <style>
   :root { font: 16px/1.55 system-ui,sans-serif; color: #14252c; background: #f3f6f7; }
   body { margin: 0; padding: 30px 16px; }
@@ -46,7 +46,7 @@
     <h3>2. Cấp phép cho một máy</h3>
     <ol>
       <li>Người cài mở Setup, sao chép mã yêu cầu <code>HAK4.…</code>, gửi HAK và giữ cửa sổ đang mở.</li>
-      <li>Dán mã vào trang này. Đối chiếu <strong>Ứng dụng</strong> và <strong>Máy</strong> hiện dưới ô mã rồi chọn ngày hết hạn. Báo cáo ngày: chọn thêm công ty và kiểm tra các nguồn Google Sheets. Kho dăm keo: chọn công ty, <strong>tên công ty và mã số thuế bắt buộc</strong>; app chỉ mở được với dữ liệu cùng mã số thuế. Đổi thông tin công ty = tạo lại mã và file.</li>
+      <li>Dán mã vào trang này. Đối chiếu <strong>Ứng dụng</strong> và <strong>Máy</strong> hiện dưới ô mã rồi chọn ngày hết hạn. Mọi app nhận thông tin công ty trong file: <strong>bắt buộc</strong> Tên công ty, Địa chỉ, Mã số thuế (10 hoặc 13 số) và Số điện thoại; Nhà máy là tùy chọn. Báo cáo ngày cần thêm Địa chỉ thu mua, Mã HS và các link Google Sheets; Quản lý xuất hàng cần thêm Mã HS. <strong>Đổi thông tin công ty = tạo lại mã và file</strong> rồi gửi người dùng cập nhật.</li>
       <li>Bấm <strong>Tạo mã và file HAK</strong>. Gửi cả mã phản hồi và file <code>.haksetup</code>. Người cài kiểm tra mã rồi nạp file vào Setup. Khi chuyển sang cấp cho app khác, dán mã yêu cầu của app đó vào cùng trang này.</li>
     </ol>
     <h3>3. Chuyển máy quản trị hoặc khôi phục sau sự cố</h3>
@@ -87,14 +87,14 @@
         <button class="secondary" id="newCompany" type="button">Thêm công ty</button>
       </div>
       <details id="companyDetails">
-        <summary>Thông tin công ty (Báo cáo ngày: kèm nguồn Google Sheets; Kho dăm keo: tên công ty và mã số thuế bắt buộc)</summary>
-        <label>Tên công ty <input id="TenCty" maxlength="200"></label>
-        <label>Địa chỉ công ty <input id="DiaChi" maxlength="300"></label>
-        <label>Mã số thuế <input id="MST" maxlength="40"></label>
-        <label>Số điện thoại <input id="SDT" maxlength="40"></label>
+        <summary>Thông tin công ty và nguồn Google Sheets</summary>
+        <label>Tên công ty (bắt buộc) <input id="TenCty" maxlength="200"></label>
+        <label>Địa chỉ công ty (bắt buộc) <input id="DiaChi" maxlength="300"></label>
+        <label>Mã số thuế (bắt buộc — 10 số, 10 số-3 số hoặc 13 số, ví dụ 0401447476-001) <input id="MST" maxlength="40" inputmode="numeric" placeholder="0401447476"></label>
+        <label>Số điện thoại (bắt buộc) <input id="SDT" maxlength="40"></label>
         <label>Địa chỉ thu mua <input id="DiaChiThuMua" maxlength="300"></label>
-        <label>Mã HS <input id="MaHS" maxlength="32"></label>
-        <label>Nhà máy <input id="NhaMay" maxlength="80"></label>
+        <label>Mã HS (bắt buộc với Báo cáo ngày và Quản lý xuất hàng — 10 số, ví dụ 4401220090) <input id="MaHS" maxlength="32"></label>
+        <label>Nhà máy (tùy chọn) <input id="NhaMay" maxlength="80"></label>
         <label>Link Google Sheets phiếu cân <input id="PhieuCan" maxlength="2000" inputmode="url"></label>
         <label>Link Google Sheets đề nghị thanh toán <input id="DNTT" maxlength="2000" inputmode="url"></label>
         <label>Link Google Sheets hợp đồng NCC (tùy chọn) <input id="HDNCC" maxlength="2000" inputmode="url"></label>
@@ -125,7 +125,6 @@ const companyFields = ['TenCty', 'DiaChi', 'MST', 'SDT', 'DiaChiThuMua', 'MaHS',
 const profilesFormat = 'hak-company-profiles-v1';
 const setupFormat = 'haksetup-ed25519-v4';
 const reportingProduct = 'com.hakgroup.baocaongay';
-const warehouseProduct = 'com.hakgroup.khodamkeo'; // Kho dăm keo: giấy phép mang tên công ty + mã số thuế; app đối chiếu mã số thuế với dữ liệu trên máy
 const vaultFormat = 'hak-ed25519-issuer-v1';
 const encoder = new TextEncoder();
 let issuerKey;
@@ -279,7 +278,7 @@ $('requestCode').addEventListener('input', () => {
     const request = parseRequest($('requestCode').value.replace(/\s+/g, ''));
     summary.textContent = 'Ứng dụng ' + request.product + ' · Máy ' + request.machine;
     summary.hidden = false;
-    needsProfile = request.product === reportingProduct || request.product === warehouseProduct;
+    needsProfile = true; // mọi app HAK đều nhận thông tin công ty trong .haksetup
   } catch {
     summary.hidden = true;
   }
@@ -326,15 +325,39 @@ function report(status, text, error = false) {
   status.classList.toggle('error', error);
 }
 
-function validateCompanyProfile(company, strict = false, product = '') {
+/** full = true (cấp cho Báo cáo ngày): bắt buộc link phiếu cân + đề nghị thanh toán; app khác chỉ cần tên công ty. */
+/** MST hợp lệ: 10 số hoặc 13 số (10 số + 3 số chi nhánh, ví dụ 0401447476-001). Trả về dạng chuẩn hoặc null. */
+function normalizeMst(value) {
+  const match = /^(\d{10})(?:-?(\d{3}))?$/.exec(String(value || '').replace(/[\s.]/g, ''));
+  return match ? match[1] + (match[2] ? '-' + match[2] : '') : null;
+}
+const identityLabels = { TenCty: 'Tên công ty', DiaChi: 'Địa chỉ công ty', MST: 'Mã số thuế', SDT: 'Số điện thoại' };   // Nhà máy: tùy chọn với mọi app
+const reportingLabels = { DiaChiThuMua: 'Địa chỉ thu mua' };
+/** App cần mã HS trong giấy phép (BKLS xuất khẩu / báo cáo): bắt buộc nhập đủ 10 số. */
+const hsProducts = new Set([reportingProduct, 'com.hakgroup.xuathang']);
+/** strict = true (lưu công ty / xuất file): bắt buộc nhập đủ thông tin và MST đúng định dạng. */
+function requireCompanyDetails(company, full, needsHs) {
+  for (const [field, label] of Object.entries({ ...identityLabels, ...(full ? reportingLabels : {}), ...(needsHs ? { MaHS: 'Mã HS' } : {}) })) {
+    if (!String(company[field] ?? '').trim()) throw new Error('Nhập ' + label + '.');
+  }
+  if ((company.SDT.match(/\d/g) || []).length < 8) throw new Error('Số điện thoại không hợp lệ: nhập ít nhất 8 chữ số (ví dụ 0255 3 888 888).');
+  const mst = normalizeMst(company.MST);
+  if (!mst) throw new Error('Mã số thuế không đúng định dạng: nhập 10 số (0401447476), 10 số-3 số cho chi nhánh (0401447476-001) hoặc 13 số liền (0401447476001).');
+  company.MST = mst;
+  if (needsHs) {
+    const hs = String(company.MaHS).replace(/[\s.]/g, '');
+    if (!/^\d{10}$/.test(hs)) throw new Error('Mã HS không đúng định dạng: nhập đủ 10 số, ví dụ 4401220090 (hoặc 4401.22.00.90).');
+    company.MaHS = hs;
+  }
+}
+function validateCompanyProfile(company, full = false, strict = false, needsHs = full) {
   for (const field of companyFields) {
     if (typeof company[field] !== 'string' || company[field].length > $(field).maxLength)
       throw new Error('Thông tin công ty trong cấu hình không hợp lệ.');
   }
   if (!company.TenCty) throw new Error('Nhập tên công ty.');
-  const required = strict ? ['PhieuCan', 'DNTT'] : [];
-  if (product === warehouseProduct && !/^\d{10}(-\d{3})?$/.test(company.MST))
-    throw new Error('Mã số thuế phải gồm 10 chữ số (hoặc 10 số, gạch nối, 3 số chi nhánh) để app đối chiếu với dữ liệu.');
+  if (strict) requireCompanyDetails(company, full, needsHs);
+  const required = full ? ['PhieuCan', 'DNTT'] : [];
   for (const field of [...required, 'HDNCC', 'Hosokeo', 'XuatHang']) {
     const address = company[field];
     if (!address && !required.includes(field)) continue;
@@ -447,7 +470,8 @@ $('savedCompany').addEventListener('change', companyAction(() => {
 }));
 $('saveCompany').addEventListener('click', companyAction(() => {
   const company = companyFromForm();
-  validateCompanyProfile(company);
+  validateCompanyProfile(company, false, true);
+  $('MST').value = company.MST;
   const companies = readCompanies();
   const previous = $('savedCompany').value;
   const key = companyKey(company);
@@ -504,9 +528,8 @@ $('issueForm').addEventListener('submit', async (event) => {
     const expiresAt = Math.floor(Date.parse($('expiry').value + 'T23:59:59+07:00') / 1000);
     if (!Number.isFinite(expiresAt) || expiresAt <= issuedAt)
       throw new Error('Ngày hết hạn phải ở trong tương lai.');
-    const needsCompany = request.product === reportingProduct || request.product === warehouseProduct;
-    const company = needsCompany ? companyFromForm() : {};
-    if (needsCompany) validateCompanyProfile(company, request.product === reportingProduct, request.product);
+    const company = companyFromForm();
+    validateCompanyProfile(company, request.product === reportingProduct, true, hsProducts.has(request.product));
     const key = await unlockIssuer();
     const kit = await createSetup(wire, request, company, issuedAt, expiresAt, key);
     if (encoder.encode(JSON.stringify(kit)).length > 32768)
@@ -515,7 +538,8 @@ $('issueForm').addEventListener('submit', async (event) => {
     $('replyCode').value = 'HAKA4.' + toBase64Url(response);
     $('replyPanel').hidden = false;
     download('HAK-CaiDat.haksetup', kit);
-    report(status, 'Gửi mã trả lời và file HAK-CaiDat.haksetup cho người cài.');
+    const expiryText = new Date(expiresAt * 1000).toLocaleDateString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' });
+    report(status, 'Đã cấp cho ' + company.TenCty + ' (MST ' + company.MST + '), hết hạn ' + expiryText + '. Gửi mã trả lời và file HAK-CaiDat.haksetup cho người cài.');
   } catch (error) {
     report(status, error.message, true);
   } finally {

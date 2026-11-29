@@ -1,5 +1,12 @@
 # CHANGELOG
 
+## 3.7.0
+- **Thông tin công ty lấy từ giấy phép HAK:** giấy phép (file `.haksetup`, đã ký và mã hóa) mang tên công ty, địa chỉ, mã số thuế… App đọc lại mỗi lần mở. Các trường **trùng** giữa công cụ cấp phép và app (tên, địa chỉ, mã số thuế) lấy theo giấy phép và khóa chỉ đọc; muốn đổi phải sửa ở công cụ cấp phép, cấp lại mã phản hồi + file, rồi bấm **Cập nhật giấy phép** (Cài đặt → Đơn vị). Các trường còn lại (người lập, kế toán, giám đốc, nơi lập, tên viết tắt, mẫu độ khô) sửa tay, lưu tay.
+- **Dữ liệu gắn với một mã số thuế:** giấy phép khác mã số thuế (khi kích hoạt, mở app, khôi phục dữ liệu của công ty khác, hoặc đặt lại mật khẩu quản trị) bị từ chối, nêu rõ hai công ty và hai mã số thuế, đề nghị xin HAK cấp lại. So sánh đúng từng ký tự, kể cả đuôi chi nhánh (`0401447476-001` khác `0401447476`).
+- **Bộ cài có trang chọn Cài mới / Cập nhật** (ghi `hak-install-mode.txt`): cài mới → thông tin công ty trong app theo giấy phép; cập nhật → đối chiếu mã số thuế, dữ liệu cũ chưa gắn công ty thì hỏi xác nhận trước khi gắn. Cài im lặng tự chọn theo thư mục cài đã có bản cài trước hay chưa.
+- **Giấy phép đã cấp trước 3.7.0 không có thông tin công ty → cần cấp lại** bằng `licensing/HAK-CapPhep.html` (bản công cụ có thông tin công ty cho mọi app; Kho dăm keo bắt buộc tên công ty và mã số thuế đúng định dạng). Dữ liệu kho giữ nguyên.
+- Nhật ký `COMPANY_BOUND_BY_LICENSE` / `COMPANY_UPDATED_BY_LICENSE` khi gắn / cập nhật công ty.
+
 ## 3.6.0
 - **Quên mật khẩu quản trị → khôi phục bằng cấp phép HAK:** màn đăng nhập có nút **Quên mật khẩu quản trị**. App tạo yêu cầu `HAK4.` mới (riêng với yêu cầu kích hoạt); HAK cấp mã `HAKA4` và file `.haksetup` trên HTML quản trị như hiện nay. App xác minh bằng bộ xác minh cấp phép hiện có (chữ ký HAK, yêu cầu còn chờ, đúng ứng dụng và máy, còn hạn); hợp lệ thì cho đặt mật khẩu mới trong 10 phút, dùng một lần. Tên đăng nhập và dữ liệu giữ nguyên. Mỗi lần khôi phục ghi nhật ký `AUTH_RESET_BY_LICENSE`. Đã thử với `HAK-CapPhep.html` thật của HAK.
 - **Bảo mật đăng nhập:** nhập sai mật khẩu nhiều lần thì thời gian chờ tăng dần (tối đa 15 phút); tải lại cửa sổ hủy quyền khôi phục đang mở.
