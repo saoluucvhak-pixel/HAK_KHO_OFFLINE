@@ -70,6 +70,9 @@ main{overflow:auto;padding:20px 24px 60px}
 .btn.danger:hover{background:var(--neg-bg)}
 .btn.sm{height:28px;padding:0 10px;font-size:12.5px}
 .btn:disabled{opacity:.45;cursor:not-allowed}
+.btn[data-loading]::before{content:"";display:inline-block;width:12px;height:12px;margin-right:6px;vertical-align:-1px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:hak-spin .7s linear infinite}
+@keyframes hak-spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.btn[data-loading]::before{animation:none;border-right-color:currentColor;opacity:.6}}
 @keyframes spin{0%{transform:rotate(0deg)}100%{transform:rotate(360deg)}}
 .spin{display:inline-block;animation:spin 1s linear infinite}
 
@@ -3959,7 +3962,7 @@ function modal(title, body, buttons) {
         if (b.fn) {
           khoa = true;
           for (let i = 0; i < allBtns.length; i++) allBtns[i].disabled = true;
-          el.textContent = 'Đang xử lý…';
+          el.textContent = 'Đang xử lý…'; el.dataset.loading = '1'; // vòng quay hiện bằng CSS (.btn[data-loading]::before)
           const r = await b.fn(d);
           if (r === false) return;
         }
@@ -3968,7 +3971,7 @@ function modal(title, body, buttons) {
         delete d.dataset.busy; delete el.dataset.busy;
         if (khoa) {
           for (let i = 0; i < allBtns.length; i++) allBtns[i].disabled = wasDisabled[i];
-          el.textContent = nhan;
+          el.textContent = nhan; delete el.dataset.loading;
         }
       }
     };
@@ -11184,6 +11187,10 @@ if (typeof window !== 'undefined') window.openCanImportDialog = openCanImportDia
 // ================= NHẬP PHIẾU CÂN =================
 let dangGhiPhieuCan = false;
 async function handleCanImport(files, opts = {}) {
+  // Chặn nhập đúp: một lượt đọc / xem trước phiếu cân tại một thời điểm (thả file hai lần, bấm chọn file lúc đang đọc…). Cờ gắn trên hàm.
+  if (handleCanImport.dangDoc) { toast('Đang đọc file phiếu cân, vui lòng đợi xong rồi chọn tiếp.'); return; }
+  handleCanImport.dangDoc = true;
+  try {
   if (!files || !files.length) return;
   const all = [], skipped = [], info = [];
   const explicitTram = (opts && opts.tram) ? String(opts.tram).trim().toUpperCase() : '';
@@ -11418,7 +11425,7 @@ async function handleCanImport(files, opts = {}) {
     }
     const chiMucGoc = E.chiMucSoGoc(S.canXe), dups = all.filter(r0 => oldsBySo.has(soK(r0.soPhieu)) && !E.daNhapDuoiSoKhac(chiMucGoc, tram, r0)); // dòng đã nhập dưới số khác (đã đổi số) tự bỏ qua, không hỏi
     const doImport = async dec => {
-      if (dangGhiPhieuCan) return false;
+      if (dangGhiPhieuCan || doImport.xong) return false; // một bản xem trước chỉ nhập một lần
       dangGhiPhieuCan = true;
       let before, seq0;
       const rollback = () => {
@@ -11505,6 +11512,7 @@ async function handleCanImport(files, opts = {}) {
         before = null;
         try { snapshotUndo(); } finally { S = committed; }
         S.lastImportTram = tram;
+        doImport.xong = true;
         location.hash = 'phieu-can'; render();
         const msg = [`Đã nhập ${r.added} phiếu cân: tạo ${r.phieuNew.length} phiếu kho, cập nhật ${r.phieuUpd.length}.`];
         if (nKhoa) msg.push(`${nKhoa} phiếu cân có ngày trong kỳ đã khóa sổ (đến ${dVN(khoaDen())}) không được nhập.`);
@@ -11597,6 +11605,8 @@ async function handleCanImport(files, opts = {}) {
     if (![...ht.options].some(o => o.value === cur && !/ngoài danh mục/.test(o.textContent))) ht.value = '';
   }));
   d.style.width = 'min(980px,96vw)';
+  } catch (e) { toastLong('Không nhập được phiếu cân: ' + e.message, 'warn'); }
+  finally { handleCanImport.dangDoc = false; }
 }
 
 function convertFifo() {

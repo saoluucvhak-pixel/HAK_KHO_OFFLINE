@@ -599,7 +599,7 @@ test('tự nhận diện trạm từ từng tệp và chặn lượt nhập có 
   const beforePreview = src.slice(src.indexOf('async function handleCanImport('), src.indexOf('const L = lists(), khos'));
   const shown = [];
   const build = new Function('S', 'E', 'XLSX', 'esc', 'modal', 'tramOptions',
-    beforePreview + 'return { tramGuess, parsedFiles, all }; } return handleCanImport;');
+    beforePreview + 'return { tramGuess, parsedFiles, all }; } catch (e) { throw e; } finally { handleCanImport.dangDoc = false; } } return handleCanImport;');
   const read = build({ lastImportTram: 'QC' }, E, XLSX, String, (title, body, buttons) => {
     shown.push({ title, body });
     if (title.startsWith('Xác nhận trạm')) buttons[0].fn();

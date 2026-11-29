@@ -604,6 +604,10 @@ if (typeof window !== 'undefined') window.openCanImportDialog = openCanImportDia
 // ================= NHẬP PHIẾU CÂN =================
 let dangGhiPhieuCan = false;
 async function handleCanImport(files, opts = {}) {
+  // Chặn nhập đúp: một lượt đọc / xem trước phiếu cân tại một thời điểm (thả file hai lần, bấm chọn file lúc đang đọc…). Cờ gắn trên hàm.
+  if (handleCanImport.dangDoc) { toast('Đang đọc file phiếu cân, vui lòng đợi xong rồi chọn tiếp.'); return; }
+  handleCanImport.dangDoc = true;
+  try {
   if (!files || !files.length) return;
   const all = [], skipped = [], info = [];
   const explicitTram = (opts && opts.tram) ? String(opts.tram).trim().toUpperCase() : '';
@@ -838,7 +842,7 @@ async function handleCanImport(files, opts = {}) {
     }
     const chiMucGoc = E.chiMucSoGoc(S.canXe), dups = all.filter(r0 => oldsBySo.has(soK(r0.soPhieu)) && !E.daNhapDuoiSoKhac(chiMucGoc, tram, r0)); // dòng đã nhập dưới số khác (đã đổi số) tự bỏ qua, không hỏi
     const doImport = async dec => {
-      if (dangGhiPhieuCan) return false;
+      if (dangGhiPhieuCan || doImport.xong) return false; // một bản xem trước chỉ nhập một lần
       dangGhiPhieuCan = true;
       let before, seq0;
       const rollback = () => {
@@ -925,6 +929,7 @@ async function handleCanImport(files, opts = {}) {
         before = null;
         try { snapshotUndo(); } finally { S = committed; }
         S.lastImportTram = tram;
+        doImport.xong = true;
         location.hash = 'phieu-can'; render();
         const msg = [`Đã nhập ${r.added} phiếu cân: tạo ${r.phieuNew.length} phiếu kho, cập nhật ${r.phieuUpd.length}.`];
         if (nKhoa) msg.push(`${nKhoa} phiếu cân có ngày trong kỳ đã khóa sổ (đến ${dVN(khoaDen())}) không được nhập.`);
@@ -1017,6 +1022,8 @@ async function handleCanImport(files, opts = {}) {
     if (![...ht.options].some(o => o.value === cur && !/ngoài danh mục/.test(o.textContent))) ht.value = '';
   }));
   d.style.width = 'min(980px,96vw)';
+  } catch (e) { toastLong('Không nhập được phiếu cân: ' + e.message, 'warn'); }
+  finally { handleCanImport.dangDoc = false; }
 }
 
 function convertFifo() {

@@ -22,7 +22,7 @@ function modal(title, body, buttons) {
         if (b.fn) {
           khoa = true;
           for (let i = 0; i < allBtns.length; i++) allBtns[i].disabled = true;
-          el.textContent = 'Đang xử lý…';
+          el.textContent = 'Đang xử lý…'; el.dataset.loading = '1'; // vòng quay hiện bằng CSS (.btn[data-loading]::before)
           const r = await b.fn(d);
           if (r === false) return;
         }
@@ -31,7 +31,7 @@ function modal(title, body, buttons) {
         delete d.dataset.busy; delete el.dataset.busy;
         if (khoa) {
           for (let i = 0; i < allBtns.length; i++) allBtns[i].disabled = wasDisabled[i];
-          el.textContent = nhan;
+          el.textContent = nhan; delete el.dataset.loading;
         }
       }
     };
