@@ -137,6 +137,10 @@ function nhanDonVi(root) {
 }
 let nhanBusy = false;
 new MutationObserver(ms => { if (nhanBusy) return; nhanBusy = true; try { ms.forEach(m => m.addedNodes.forEach(n => nhanDonVi(n))); } finally { nhanBusy = false; } }).observe(document.documentElement, { childList: true, subtree: true });
+// Căn lề mọi bảng dữ liệu theo nội dung cột (số phải, ngày giữa, chuỗi trái); gom theo khung hình để không chậm khi bảng dài.
+const bangCho = new Set(); let bangHen = 0;
+function hen(n) { const ts = n.matches && n.matches('table.g') ? [n] : n.closest ? [n.closest('table.g')].filter(Boolean) : []; if (n.querySelectorAll) ts.push(...n.querySelectorAll('table.g')); ts.forEach(t => bangCho.add(t)); if (bangCho.size && !bangHen) bangHen = requestAnimationFrame(() => { bangHen = 0; const l = [...bangCho]; bangCho.clear(); l.forEach(t => { try { canhLeBang(t); } catch (e) { /* bảng hỏng không được chặn giao diện */ } }); }); }
+new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(n => { if (n.nodeType === 1) hen(n); }))).observe(document.documentElement, { childList: true, subtree: true });
 function brand() { const c = company(), l = document.getElementById('brLogo'), t = document.getElementById('brTen'); if (l) l.textContent = (c.tat || 'HAK').slice(0, 5); if (t) t.textContent = c.tat && c.tat !== 'HAK' ? c.ten : 'Hoàng Anh Khôi'; }
 function applyTheme() { brand(); const sk = skinPref(); document.documentElement.dataset.theme = sk === 'dem' || S.theme === 'dark' ? 'dark' : 'light'; applySkin(sk); }
 // Bảng màu là tùy chọn của từng người dùng trên máy này (localStorage), không ghi vào dữ liệu nghiệp vụ.
