@@ -30,6 +30,19 @@
   Var HakRadioUpdate
 !endif
 
+; Nhận biết nâng cấp TRƯỚC khi bộ gỡ cài đặt của bản cũ chạy: electron-builder gỡ bản cũ rồi mới cài, mà bộ gỡ của các bản trước xóa
+; hak-install-id.txt nên lúc customInstall chạy file này không còn. Registry InstallLocation (có từ lần cài trước) vẫn còn ở bước khởi tạo.
+!macro customInit
+  ${If} $HakMode == ""
+    Push $R0
+    ReadRegStr $R0 SHELL_CONTEXT "${INSTALL_REGISTRY_KEY}" InstallLocation
+    ${If} $R0 != ""
+      StrCpy $HakMode "update"
+    ${EndIf}
+    Pop $R0
+  ${EndIf}
+!macroend
+
 !macro customPageAfterChangeDir
   Function HakModePage
     ${If} ${Silent}
@@ -104,6 +117,9 @@
 !macroend
 
 !macro customUnInstall
-  Delete "$INSTDIR\hak-install-id.txt"
-  Delete "$INSTDIR\hak-install-mode.txt"
+  ; gỡ để NÂNG CẤP (--updated) thì giữ hai file này: bản cài mới cần biết đây là cập nhật rồi tự ghi đè bằng mã lần cài mới
+  ${IfNot} ${isUpdated}
+    Delete "$INSTDIR\hak-install-id.txt"
+    Delete "$INSTDIR\hak-install-mode.txt"
+  ${EndIf}
 !macroend

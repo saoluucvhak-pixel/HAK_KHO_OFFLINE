@@ -7,6 +7,18 @@ const CO_FIELDS = [['ten', 'Tên đơn vị'], ['diaChi', 'Địa chỉ'], ['mst
 // Các trường TRÙNG giữa công cụ cấp phép HAK (TenCty, MST, DiaChi) và cấu hình đơn vị của app: lấy theo giấy phép, đổi ở HAK rồi cấp lại
 // mã phản hồi + file .haksetup; không sửa tay trong app. Các trường còn lại (người lập, kế toán, giám đốc, nơi lập, tên viết tắt…) sửa và lưu tay.
 const CO_LICENSED = ['ten', 'mst', 'diaChi'];
+// Mã số thuế dạng so sánh, cùng quy tắc với src/license/protocol.js (bỏ khoảng trắng / dấu chấm, 13 số liền → 10 số-3 số).
+function mstChuan(v) {
+  const x = String(v == null ? '' : v).normalize('NFKC').replace(/[\s.]/g, '').replace(/[\u2010-\u2015\u2212]/g, '-').toUpperCase();
+  const m = /^(\d{10})-?(\d{3})$/.exec(x);
+  return m ? m[1] + '-' + m[2] : x;
+}
+/** Dữ liệu sao lưu muốn khôi phục thuộc công ty khác với giấy phép của máy này? → null nếu hợp lệ, hoặc thông báo lý do (chặn khôi phục). */
+function khacCongTyGiayPhep(state) {
+  const lic = licInfo && licInfo.enforced && licInfo.company, co = (state && state.company) || {};
+  if (!lic || !co.mst || mstChuan(co.mst) === mstChuan(lic.MST)) return null;
+  return `File sao lưu thuộc công ty "${co.ten || 'không rõ tên'}" (MST ${mstChuan(co.mst)}), còn giấy phép của máy này cấp cho "${lic.TenCty}" (MST ${lic.MST}). Không khôi phục dữ liệu của công ty khác vào máy này. Nếu cần dùng dữ liệu đó, hãy cài mới cho công ty ${co.ten || 'đó'} (chọn "Cài mới" và dùng giấy phép của công ty đó).`;
+}
 let licInfo = null; // {enforced, company, expiresAt, installMode} từ giấy phép; null khi chạy từ mã nguồn
 function company() { return Object.assign({ tat: 'HAK', mau1: 'ĐN', mau2: 'ĐH', ten: 'CÔNG TY TNHH HOÀNG ANH KHÔI', diaChi: 'Thửa đất số 1182, tờ bản đồ số 38, Thôn Thạch Nham Tây, Xã Bà Nà, TP. Đà Nẵng', mst: '0401447476', noiLap: 'Đà Nẵng', nguoiLap: '', keToan: '', giamDoc: 'Võ Văn Phụng' }, S.company || {}); }
 const dVN = iso => (iso ? iso.slice(8, 10) + '/' + iso.slice(5, 7) + '/' + iso.slice(0, 4) : '');

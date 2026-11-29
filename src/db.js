@@ -283,8 +283,12 @@ class Store {
   }
   /** Dữ liệu đã có nghiệp vụ chưa (phiếu / lượt cân / kiểm kê): để quyết định có cần hỏi trước khi gắn công ty. */
   hasBusinessData() {
-    for (const t of ['phieu', 'can_xe', 'kiem_ke']) {
+    for (const t of ['phieu', 'can_xe', 'kiem_ke', 'tieu_hao', 'snapshot']) {
       try { const r = this.db.exec(`SELECT COUNT(*) FROM ${t}`); if (r[0] && +r[0].values[0][0] > 0) return true; } catch (e) { /* bảng chưa có */ }
+    }
+    // dữ liệu lưu ở bảng meta: sổ mượn / bù trừ, xác nhận mượn, mẫu nhập Excel, danh mục kho đã chỉnh, lưu trữ lô
+    for (const k of ['buTruMuon', 'xacNhanMuon', 'canTemplates', 'canImportBatches', 'luuTruInfo']) {
+      try { const v = JSON.parse(this.getMeta(k) || 'null'); if (Array.isArray(v) ? v.length : (v && typeof v === 'object' ? Object.keys(v).length : false)) return true; } catch (e) { /* bỏ qua */ }
     }
     return false;
   }

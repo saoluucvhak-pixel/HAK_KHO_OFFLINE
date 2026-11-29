@@ -118,7 +118,11 @@ function decryptCompany(setup, session, request) {
 }
 
 /** Mã số thuế dạng so sánh: chữ số (và gạch nối phần chi nhánh) — bỏ khoảng trắng, dấu chấm; để trống nếu không có. */
-const normalizeMst = v => String(v == null ? '' : v).normalize('NFKC').replace(/[\s.]/g, '').replace(/[\u2010-\u2015\u2212]/g, '-').toUpperCase();
+const normalizeMst = v => {
+  const x = String(v == null ? '' : v).normalize('NFKC').replace(/[\s.]/g, '').replace(/[\u2010-\u2015\u2212]/g, '-').toUpperCase();
+  const m = /^(\d{10})-?(\d{3})$/.exec(x); // 13 số liền hoặc 10 số-3 số: cùng một dạng chuẩn "10 số-3 số" như công cụ cấp phép HAK
+  return m ? m[1] + '-' + m[2] : x;
+};
 const COMPANY_FIELDS = ['TenCty', 'DiaChi', 'MST', 'SDT', 'DiaChiThuMua', 'MaHS', 'NhaMay'];
 function normalizeCompany(raw) {
   const o = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};

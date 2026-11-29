@@ -135,7 +135,17 @@ ipcMain.handle('license:renew', e => { chk(e); const f = renewFlagFile(); fs.mkd
 let licSvc = null;
 const licenseService = () => licSvc || (licSvc = License.createService({ dir: path.join(app.getPath('userData'), 'license'), appRoot: app.getAppPath(), packaged: app.isPackaged, exeDir: path.dirname(process.execPath), reader: License.qaReader({ packaged: app.isPackaged }), dataCompany: () => store.getCompanyBinding() }));
 const resetGate = e => { checkSender(e); if (account.status().mode !== 'account' || account.canAccess()) throw new Error('Chỉ khôi phục được khi đang ở màn đăng nhập bằng tài khoản.'); };
-ipcMain.handle('account:reset-request', async (e, forceNew) => { resetGate(e); const svc = licenseService(), s = await svc.resetPending(!!forceNew); return { request: s.wire, unlocked: !!s.unlocked, machine: await svc.machine() }; });
+let lastResetNew = 0;
+ipcMain.handle('account:reset-request', async (e, forceNew) => {
+  resetGate(e);
+  if (forceNew) { // tạo mã MỚI làm mất mã HAK đang xử lý: cách nhau ít nhất 30 giây
+    const wait = 30000 - (Date.now() - lastResetNew);
+    if (lastResetNew && wait > 0) throw new Error(`Vừa tạo mã yêu cầu mới. Đợi ${Math.ceil(wait / 1000)} giây rồi tạo lại (tạo liên tục làm mất mã mà HAK đang xử lý).`);
+    lastResetNew = Date.now();
+  }
+  const svc = licenseService(), s = await svc.resetPending(!!forceNew);
+  return { request: s.wire, unlocked: !!s.unlocked, machine: await svc.machine() };
+});
 ipcMain.handle('account:reset-response', async (e, code) => { resetGate(e); return licenseService().resetSubmitResponse(String(code || '')); });
 ipcMain.handle('account:reset-setup', async e => {
   resetGate(e);
@@ -342,8 +352,14 @@ async function separateForNewCompany({ company, data }) {
   const c = dialog.showMessageBoxSync({ type: 'warning', buttons: ['Tách dữ liệu cũ và tiếp tục', 'Hủy'], defaultId: 1, cancelId: 1, title: APP_NAME, message: t.message, detail: t.detail });
   if (c !== 0) return false;
   try { store.flush(); } catch (e) { ghiLoi(e); }
-  const r = CC.separateDataDir(store.dir, data.mst);
-  const fresh = new Store(store.dir); await fresh.open(app.getVersion());
+  let r;
+  try { r = CC.separateDataDir(store.dir, data.mst); }
+  catch (e) { ghiLoi(e); dialog.showErrorBox(APP_NAME, e.message); return false; } // đã hoàn tác trong separateDataDir
+  let fresh;
+  try { fresh = new Store(store.dir); await fresh.open(app.getVersion()); }
+  catch (e) { // không mở được dữ liệu trống: trả dữ liệu cũ về chỗ cũ, giữ nguyên store đang dùng
+    ghiLoi(e); CC.undoSeparation(store.dir, r.dest, r.moved); dialog.showErrorBox(APP_NAME, 'Không tạo được dữ liệu mới nên đã giữ nguyên dữ liệu cũ: ' + e.message); return false;
+  }
   fresh.onBackupError = onBackupError; store = fresh;
   separatedTo = r.dest;
   try { store.appendAudit({ at: new Date().toLocaleString('vi-VN'), action: 'DATA_SEPARATED_FOR_NEW_COMPANY', id: null, detail: `Cài mới cho ${company.TenCty} (MST ${company.MST}): tách dữ liệu của ${data.ten || 'công ty cũ'} (MST ${data.mst}) sang ${r.dest}.` }); } catch (e) { ghiLoi(e); }
@@ -351,9 +367,32 @@ async function separateForNewCompany({ company, data }) {
 }
 const renewFlagFile = () => path.join(app.getPath('userData'), 'license', 'renew.flag');
 /** Chế độ do bộ cài ghi: 'new' (cài mới) | 'update' (cập nhật). Bản portable / chạy từ mã nguồn không có file này → null. */
-function installMode() {
-  try { const t = fs.readFileSync(path.join(path.dirname(process.execPath), 'hak-install-mode.txt'), 'utf8').trim().toLowerCase(); return t === 'new' || t === 'update' ? t : null; } catch (e) { return null; }
+// ---- Mốc giờ lớn nhất đã thấy (chống lùi đồng hồ kéo dài giấy phép): file userData/license/clock.json + meta 'dongHoCuoi' trong dữ liệu.
+const clockFile = () => path.join(app.getPath('userData'), 'license', 'clock.json');
+function readClock() {
+  let t = 0;
+  try { const v = Number(JSON.parse(fs.readFileSync(clockFile(), 'utf8')).t); if (Number.isFinite(v)) t = v; } catch (e) { /* chưa có */ }
+  try { const v = Number(store && store.getMeta('dongHoCuoi')); if (Number.isFinite(v)) t = Math.max(t, v); } catch (e) { /* chưa có */ }
+  return t;
 }
+function writeClock(t) {
+  try { fs.mkdirSync(path.dirname(clockFile()), { recursive: true }); fs.writeFileSync(clockFile(), JSON.stringify({ t })); } catch (e) { ghiLoi(e); }
+  try { if (store) store.setMeta('dongHoCuoi', String(t)); } catch (e) { ghiLoi(e); }
+}
+const expiryWarnedFile = () => path.join(app.getPath('userData'), 'license', 'expiry-warned.txt');
+const modeUsedFile = () => path.join(app.getPath('userData'), 'license', 'install-mode-used.txt');
+const currentInstallIdOf = () => License.currentInstallId({ exeDir: path.dirname(process.execPath), dir: path.join(app.getPath('userData'), 'license') });
+function installMode() {
+  try {
+    const t = fs.readFileSync(path.join(path.dirname(process.execPath), 'hak-install-mode.txt'), 'utf8').trim().toLowerCase();
+    if (t !== 'new' && t !== 'update') return null;
+    // chế độ do bộ cài ghi chỉ áp dụng cho lần cài đó: đã dùng xong (kích hoạt + gắn công ty lần đầu) thì coi như không có,
+    // để về sau (cập nhật giấy phép, hết hạn rồi cấp lại…) không bị hỏi "tách dữ liệu" nữa
+    try { if (fs.readFileSync(modeUsedFile(), 'utf8').trim() === currentInstallIdOf()) return null; } catch (e) { /* chưa dùng */ }
+    return t;
+  } catch (e) { return null; }
+}
+function markInstallModeUsed() { try { fs.mkdirSync(path.dirname(modeUsedFile()), { recursive: true }); fs.writeFileSync(modeUsedFile(), currentInstallIdOf()); } catch (e) { ghiLoi(e); } }
 function bindLicensedCompany(company) {
   const CC = require('./license/company-check');
   const mode = installMode(), binding = store.getCompanyBinding();
@@ -402,11 +441,22 @@ app.whenReady().then(async () => {
   store.onBackupError = onBackupError;
   // Cấp phép HAK: dữ liệu đã mở xong (kể cả bản sao lưu an toàn khi nâng cấp) nhưng cửa sổ chính CHƯA tạo, nên chưa có gì truy cập được
   // dữ liệu. Giấy phép không hợp lệ thì mở màn kích hoạt; đóng màn đó = thoát app. Chỉ khi hợp lệ mới vào màn hình chính.
-  const passed = await License.gate({ app, BrowserWindow, ipcMain, dialog, shell, dataCompany: () => store.getCompanyBinding(), renewFlag: renewFlagFile(), onCompanyMismatch: installMode() === 'new' ? separateForNewCompany : undefined });
+  const passed = await License.gate({ app, BrowserWindow, ipcMain, dialog, shell, dataCompany: () => store.getCompanyBinding(), renewFlag: renewFlagFile(), onCompanyMismatch: installMode() === 'new' ? separateForNewCompany : undefined,
+    highWater: readClock, onActivated: () => writeClock(Math.floor(Date.now() / 1000)) }); // kích hoạt / cấp lại giấy phép mới: HAK đã xác nhận → đặt lại mốc giờ
   if (!passed) { app.quit(); return; }
   licenseInfo = passed.skipped ? null : { company: passed.company, expiresAt: passed.expiresAt };
   // Gắn dữ liệu với công ty của giấy phép (mã số thuế) và đồng bộ thông tin công ty. Không cho vào app nếu người dùng từ chối gắn.
   if (!passed.skipped && !bindLicensedCompany(passed.company)) { app.quit(); return; }
+  if (!passed.skipped) {
+    markInstallModeUsed();
+    // Cảnh báo sớm trước khi hết hạn (tối đa một lần mỗi ngày) và nhắc khi đồng hồ máy bị lùi; cập nhật mốc giờ lớn nhất
+    const CC2 = require('./license/company-check'), real = Math.floor(Date.now() / 1000), eff = passed.effectiveNow || real;
+    let warnedOn = ''; try { warnedOn = fs.readFileSync(expiryWarnedFile(), 'utf8').trim(); } catch (e) { /* chưa cảnh báo */ }
+    const en = CC2.expiryNotice({ expiresAt: passed.expiresAt, now: eff, warnedOn });
+    if (en) { licenseNotices.push(en.notice); try { fs.writeFileSync(expiryWarnedFile(), en.today); } catch (e) { ghiLoi(e); } }
+    if (passed.clockBehind) licenseNotices.push(CC2.clockNotice(passed.clockBehind));
+    writeClock(Math.max(real, eff));
+  }
   createWindow();
   booting = false;
 });

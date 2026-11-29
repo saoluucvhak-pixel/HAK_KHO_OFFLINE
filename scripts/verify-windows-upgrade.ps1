@@ -70,6 +70,12 @@ const { Store } = require('./src/db');
 '@ | node
 
 Open-App (Install-Setup $new) $version
+# Bộ cài ghi kiểu cài: nâng cấp im lặng đè lên bản đã cài phải là "update" (không phải "new")
+$modeFile = Join-Path $install 'hak-install-mode.txt'
+if (!(Test-Path $modeFile)) { throw 'Installer did not write hak-install-mode.txt' }
+$mode = (Get-Content -Raw $modeFile).Trim()
+if ($mode -ne 'update') { throw "Silent upgrade recorded install mode '$mode' instead of 'update'" }
+Write-Host "Install mode after silent upgrade: $mode"
 $backup = Join-Path $data "backups/kho-truoc-app-$version.sqlite"
 if (!(Test-Path $backup)) { throw 'Upgrade safety backup was not created' }
 @'

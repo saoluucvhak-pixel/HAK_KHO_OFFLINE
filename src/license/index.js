@@ -50,11 +50,14 @@ function qaReader({ packaged, env = process.env }) {
 /** Có bắt buộc cấp phép không: luôn bắt buộc với bản đã đóng gói; chạy từ mã nguồn thì bỏ qua trừ khi đặt HAK_LICENSE_ENFORCE=1. */
 const enforced = ({ packaged, env = process.env }) => !!packaged || env.HAK_LICENSE_ENFORCE === '1';
 
-function createService({ dir, appRoot, packaged, exeDir, env = process.env, reader, dataCompany = () => null, onCompanyMismatch, now = () => Math.floor(Date.now() / 1000) }) {
+function createService({ dir, appRoot, packaged, exeDir, env = process.env, reader, dataCompany = () => null, onCompanyMismatch, highWater = () => 0, now = () => Math.floor(Date.now() / 1000) }) {
   const issuerKey = loadIssuer({ packaged, appRoot, env });
   const files = { pending: path.join(dir, 'pending.json'), license: path.join(dir, 'license.json'), reset: path.join(dir, 'reset-pending.json') };
   const installId = () => currentInstallId({ exeDir, dir });
   const machine = () => deviceFingerprint(reader);
+  // Chống chỉnh đồng hồ: thời điểm dùng để xét hạn = max(giờ máy, mốc giờ lớn nhất đã thấy). Lùi đồng hồ không kéo dài được giấy phép.
+  const CLOCK_TOL = 86400; // lệch nhỏ (múi giờ, đồng bộ giờ) không coi là lùi đồng hồ
+  const nowT = () => Math.max(now(), Number(highWater()) || 0);
 
   /** Lý do giấy phép không dùng được với công ty/dữ liệu hiện tại, hoặc null nếu hợp lệ. data = {mst, ten} của dữ liệu trên máy (đã gắn công ty) hoặc null. */
   function companyProblem(company) {
@@ -70,13 +73,20 @@ function createService({ dir, appRoot, packaged, exeDir, env = process.env, read
     if (!record) return { ok: false, code: 'missing', message: 'Chưa có giấy phép cho lần cài này.' };
     try {
       const machineId = await machine();
-      const r = P.verifyRecord(record, { issuerKey, product: PRODUCT, machine: machineId, installId: installId(), now: now() });
+      const real = now(), t = Math.max(real, Number(highWater()) || 0), behind = t - real > CLOCK_TOL ? t - real : 0;
+      const r = P.verifyRecord(record, { issuerKey, product: PRODUCT, machine: machineId, installId: installId(), now: t });
       if (typeof record.secret !== 'string') return { ok: false, code: 'company-missing', message: 'Giấy phép này được cấp trước khi có thông tin công ty. Hãy xin HAK cấp lại (tạo mã yêu cầu mới) để gắn thông tin công ty.' };
-      const company = P.readCompany(record.setup, { issuerKey, wire: record.wire, secret: record.secret, product: PRODUCT, machine: machineId, now: now() });
+      const company = P.readCompany(record.setup, { issuerKey, wire: record.wire, secret: record.secret, product: PRODUCT, machine: machineId, now: t });
       const problem = companyProblem(company);
       if (problem) return { ok: false, ...problem, company };
-      return { ...r, company };
-    } catch (e) { if (e instanceof P.LicenseError) return { ok: false, code: e.code, message: e.message }; throw e; }
+      return { ...r, company, clockBehind: behind, effectiveNow: t };
+    } catch (e) {
+      if (e instanceof P.LicenseError) {
+        const behind = (Number(highWater()) || 0) - now() > CLOCK_TOL;
+        return { ok: false, code: e.code, message: e.message + (e.code === 'expired' && behind ? ' Đồng hồ máy đang chậm hơn lần dùng gần nhất của app: hãy chỉnh lại ngày giờ cho đúng; nếu giấy phép thật sự đã hết hạn, nhờ HAK cấp lại.' : '') };
+      }
+      throw e;
+    }
   }
   async function pending(forceNew = false) { // yêu cầu đang chờ: tạo mới khi chưa có, khác lần cài / máy / ứng dụng, hoặc được yêu cầu
     const id = installId(), m = await machine();
@@ -95,7 +105,7 @@ function createService({ dir, appRoot, packaged, exeDir, env = process.env, read
     const s = await pending();
     if (!s.unlocked || !s.unlock) throw new P.LicenseError('order', 'Hãy nhập và kiểm tra mã phản hồi HAKA4 trước khi nạp file .haksetup.');
     P.verifyResponseCode(s.unlock, issuerKey, s.wire);
-    const r = P.openSetup(bytes, { issuerKey, session: { wire: s.wire, secret: s.secret }, product: PRODUCT, machine: await machine(), now: now() });
+    const r = P.openSetup(bytes, { issuerKey, session: { wire: s.wire, secret: s.secret }, product: PRODUCT, machine: await machine(), now: nowT() });
     let problem = companyProblem(r.company);
     // Cài MỚI cho công ty khác: cho app (qua onCompanyMismatch) hỏi người dùng và tách dữ liệu cũ; chỉ khi đồng ý và tách xong mới nhận giấy phép
     if (problem && problem.code === 'company-mismatch' && typeof onCompanyMismatch === 'function') {
@@ -143,9 +153,9 @@ function createService({ dir, appRoot, packaged, exeDir, env = process.env, read
 const fmtDate = sec => new Date(sec * 1000).toLocaleDateString('vi-VN');
 
 /** Cổng lúc khởi động. Trả kết quả kiểm tra ({ok:true, company, expiresAt}) khi được phép vào app; false khi người dùng đóng cửa sổ kích hoạt. */
-async function gate({ app, BrowserWindow, ipcMain, dialog, shell, dataCompany, renewFlag, onCompanyMismatch }) {
+async function gate({ app, BrowserWindow, ipcMain, dialog, shell, dataCompany, renewFlag, onCompanyMismatch, highWater, onActivated }) {
   if (!enforced({ packaged: app.isPackaged })) return { ok: true, company: null, skipped: true };
-  const svc = createService({ dir: path.join(app.getPath('userData'), 'license'), appRoot: app.getAppPath(), packaged: app.isPackaged, exeDir: path.dirname(process.execPath), reader: qaReader({ packaged: app.isPackaged }), dataCompany, onCompanyMismatch });
+  const svc = createService({ dir: path.join(app.getPath('userData'), 'license'), appRoot: app.getAppPath(), packaged: app.isPackaged, exeDir: path.dirname(process.execPath), reader: qaReader({ packaged: app.isPackaged }), dataCompany, onCompanyMismatch, highWater });
   let verdict = await svc.check();
   // Cập nhật giấy phép theo yêu cầu người dùng (thông tin công ty đổi ở HAK): vẫn mở màn kích hoạt dù giấy phép cũ còn hợp lệ.
   const renewing = !!(renewFlag && fs.existsSync(renewFlag) && verdict.ok);
@@ -188,7 +198,7 @@ async function gate({ app, BrowserWindow, ipcMain, dialog, shell, dataCompany, r
   return new Promise(resolve => {
     let done = false;
     const finish = ok => { if (done) return; done = true; for (const ch of Object.keys(handlers)) ipcMain.removeHandler(ch); resolve(ok); };
-    ipcMain.once('lic:done', e => { if (!mine(e)) return; svc.check().then(v => { if (v.ok) { if (renewFlag) remove(renewFlag); finish(v); win.destroy(); } }); });
+    ipcMain.once('lic:done', e => { if (!mine(e)) return; svc.check().then(v => { if (v.ok) { if (renewFlag) remove(renewFlag); if (onActivated) { try { onActivated(); } catch (e) { /* không ghi được mốc giờ: bỏ qua */ } } finish(v); win.destroy(); } }); });
     win.on('closed', () => { if (renewFlag) remove(renewFlag); finish(previous || false); }); // đóng khi đang cập nhật: giữ giấy phép cũ
   });
 }

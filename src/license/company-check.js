@@ -40,13 +40,23 @@ function separateDataDir(dir, mst, now = new Date()) {
   const dest = path.join(dir, `DuLieuCu_${safe}_${stamp}`);
   fs.mkdirSync(dest, { recursive: false });
   const moved = [];
-  for (const name of ['kho.sqlite', 'kho.sqlite.tmp', 'backups', 'ChungThu', 'LuuTru']) {
-    const from = path.join(dir, name);
-    if (!fs.existsSync(from)) continue;
-    fs.renameSync(from, path.join(dest, name)); moved.push(name);
+  try {
+    for (const name of ['kho.sqlite', 'kho.sqlite.tmp', 'backups', 'ChungThu', 'LuuTru']) {
+      const from = path.join(dir, name);
+      if (!fs.existsSync(from)) continue;
+      fs.renameSync(from, path.join(dest, name)); moved.push(name);
+    }
+    if (!moved.includes('kho.sqlite')) throw new Error('Không tìm thấy file dữ liệu kho.sqlite để tách.');
+  } catch (e) {
+    undoSeparation(dir, dest, moved); // lỗi giữa chừng (tệp đang bị khóa, hết đĩa…): trả mọi thứ về chỗ cũ, không để thư mục dữ liệu ở trạng thái nửa vời
+    throw new Error('Không tách được dữ liệu cũ, dữ liệu được giữ nguyên: ' + e.message, { cause: e });
   }
-  if (!moved.includes('kho.sqlite')) throw new Error('Không tìm thấy file dữ liệu kho.sqlite để tách.');
   return { dest, moved };
+}
+/** Hoàn tác việc tách: chuyển các mục đã chuyển về thư mục dữ liệu và xóa thư mục tách (chỉ khi đã trống). */
+function undoSeparation(dir, dest, moved) {
+  for (const name of moved.slice().reverse()) { try { fs.renameSync(path.join(dest, name), path.join(dir, name)); } catch (e) { /* cố gắng hết sức; thư mục tách còn giữ phần chưa trả về được */ } }
+  try { fs.rmdirSync(dest); } catch (e) { /* còn tệp chưa trả về được: giữ thư mục để không mất dữ liệu */ }
 }
 
 /** Câu hỏi xác nhận khi cài MỚI cho công ty khác với dữ liệu đang có. */
@@ -67,4 +77,20 @@ function noticeFor({ firstBind, diffs, changedFrom, separated, company }) {
   else if (diffs && diffs.length) lines.push('Thông tin công ty đã được cập nhật theo giấy phép mới:\n' + diffs.map(d => `• ${d.label}: ${d.old || '(trống)'} → ${d.new || '(trống)'}`).join('\n'));
   return lines.length ? { title: 'Thông tin công ty theo giấy phép', text: lines.join('\n\n') } : null;
 }
-module.exports = { assess, warnText, separateDataDir, separateText, noticeFor };
+
+/** Cảnh báo SỚM trước khi giấy phép hết hạn (mặc định 7 ngày), tối đa một lần mỗi ngày. warnedOn = ngày đã cảnh báo gần nhất (yyyy-mm-dd, giờ máy). */
+function expiryNotice({ expiresAt, now, warnedOn, days = 7 }) {
+  const left = expiresAt - now;
+  if (!(left > 0) || left > days * 86400) return null;
+  const d = new Date(now * 1000), p2 = n => String(n).padStart(2, '0');
+  const today = `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`;
+  if (warnedOn === today) return null;
+  const n = Math.ceil(left / 86400);
+  return { today, notice: { title: 'Giấy phép sắp hết hạn', text: `Giấy phép HAK sẽ hết hạn vào ngày ${new Date(expiresAt * 1000).toLocaleDateString('vi-VN')} (còn ${n} ngày).\nNhờ HAK cấp lại mã phản hồi và file .haksetup, rồi vào Cài đặt → Đơn vị → "Cập nhật giấy phép" trước ngày đó để ứng dụng không bị dừng.` } };
+}
+/** Đồng hồ máy chậm hơn lần dùng gần nhất của app (nghi lùi đồng hồ): hạn giấy phép vẫn tính theo mốc giờ lớn nhất đã thấy. */
+function clockNotice(behindSec) {
+  const days = Math.max(1, Math.round(behindSec / 86400));
+  return { title: 'Đồng hồ máy bị lùi', text: `Ngày giờ của máy đang chậm hơn lần dùng gần nhất của ứng dụng khoảng ${days} ngày. Hạn giấy phép vẫn được tính theo mốc thời gian lớn nhất đã ghi nhận, nên lùi đồng hồ không kéo dài được giấy phép. Hãy chỉnh lại ngày giờ máy cho đúng.` };
+}
+module.exports = { assess, warnText, separateDataDir, undoSeparation, separateText, noticeFor, expiryNotice, clockNotice };
