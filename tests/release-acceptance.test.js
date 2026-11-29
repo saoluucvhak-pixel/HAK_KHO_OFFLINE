@@ -567,6 +567,17 @@ test('căn lề bảng báo cáo: số canh phải, chuỗi canh trái, ngày �
   assert.equal(attr('r'), ' class="num"'); assert.match(attr('c'), /text-align:center/); assert.equal(attr('l'), '');
 });
 
+test('căn lề mọi bảng trên màn hình: phân loại ô theo chữ hiển thị (số phải, ngày giữa, chuỗi trái) và theo đa số của cột', () => {
+  const { loaiO, loaiCot, canhLeBang } = new Function(section('const RE_NGAY =', 'function fmtCell(') + '; return { loaiO, loaiCot, canhLeBang };')();
+  for (const x of ['1.234,56', '-12,5', '−3', '0,00', '42', '12%', '1.200.000', '12,5 kg', '3,2 MT']) assert.equal(loaiO(x), 'r', x);
+  for (const x of ['28/11/2026', '2026-11-28', '28/11/2026 07:45']) assert.equal(loaiO(x), 'c', x);
+  for (const x of ['Kho DH', 'PN-0012', '0012345', '3.2025 lô', 'Đã đóng', 'HAKDN']) assert.equal(loaiO(x), 'l', x);
+  for (const x of ['', '  ', '—', '-', null, undefined]) assert.equal(loaiO(x), null, String(x));
+  assert.equal(loaiCot({ r: 6, l: 4 }), 'r'); assert.equal(loaiCot({ r: 5, l: 5 }), 'l', 'lẫn lộn thì để trái');
+  assert.equal(loaiCot({ c: 9, l: 1 }), 'c'); assert.equal(loaiCot({}), 'l');
+  assert.equal(typeof canhLeBang, 'function');
+});
+
 test('v3.2.2 nghiệm thu tính năng mới: file Excel mẫu, Smart Filters, phím tắt Ctrl+Shift+T, widget sao lưu', () => {
   // 1. Kiểm tra hàm tải file mẫu Excel và nút bấm trên header
   assert.match(src, /function downloadPhieuCanTemplate\(/);

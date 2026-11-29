@@ -77,13 +77,13 @@ function domBaoCao() { // đọc đúng các bảng đang hiển thị trên mà
   const bo = ths.map((th, i) => tables.every(t => [...t.querySelectorAll('tbody tr, tfoot tr')].every(tr => !tr.children[i] || !txt(tr.children[i]) || (tr.children.length === 1))) || (!txt(th) && tables.every(t => [...t.querySelectorAll('tbody tr')].every(tr => !tr.children[i] || !txt(tr.children[i])))));
   const cols = ths.map((th, i) => ({ h: txt(th), num: th.classList.contains('num'), i })).filter((c, i) => !bo[i]);
   const so = t => { const m = String(t).match(/^[+−-]?\s*\d[\d.]*(,\d+)?/); return m ? E.toNum(m[0].replace(/[\s+]/g, '').replace('−', '-')) : null; };
-  const rows = [], dec = cols.map(() => -1), dai = cols.map(() => 0), tong = cols.map(() => 0), dem = cols.map(() => 0);
+  const kieuCot = cols.map(() => ({})), rows = [], dec = cols.map(() => -1), dai = cols.map(() => 0), tong = cols.map(() => 0), dem = cols.map(() => 0);
   tables.forEach((t, ti) => {
     if (tables.length > 1) { const h = t.closest('.panel') && t.closest('.panel').querySelector('header h2'); rows.push({ label: h ? h.textContent.trim() : `Bảng ${ti + 1}` }); }
     const lay = (tr, kind) => { const raw = [...tr.children]; if (raw.length === 1 && raw[0].colSpan > 1) { const tx = txt(raw[0]); if (tx && !raw[0].classList.contains('empty')) rows.push({ label: tx }); return; }
       const td = []; raw.forEach(el => { td.push(el); for (let k = 1; k < (el.colSpan || 1); k++) td.push(null); }); // trải ô gộp cột về đúng vị trí cột
       if (false) { const tx = td[0].textContent.trim(); if (tx && !td[0].classList.contains('empty')) rows.push({ label: tx }); return; }
-      const cells = cols.map((c, k) => { const el = td[c.i]; if (!el) return null; const tx = txt(el), isN = c.num || el.classList.contains('num'), tk = isN ? (String(tx).match(/^[+−-]?\s*\d[\d.]*(,\d+)?/) || [tx])[0] : tx; if ((el.colSpan || 1) === 1) { dai[k] = Math.max(dai[k], Math.min(tk.length, 60)); if (tk) { tong[k] += Math.min(tk.length, 80); dem[k]++; } }
+      const cells = cols.map((c, k) => { const el = td[c.i]; if (!el) return null; const tx = txt(el), lk = loaiO(tx); if (lk && (el.colSpan || 1) === 1) kieuCot[k][lk] = (kieuCot[k][lk] || 0) + 1; const isN = c.num || el.classList.contains('num'), tk = isN ? (String(tx).match(/^[+−-]?\s*\d[\d.]*(,\d+)?/) || [tx])[0] : tx; if ((el.colSpan || 1) === 1) { dai[k] = Math.max(dai[k], Math.min(tk.length, 60)); if (tk) { tong[k] += Math.min(tk.length, 80); dem[k]++; } }
         if (c.num || el.classList.contains('num')) { const v = so(tx); if (v != null) { const m = (String(tx).match(/^[+−-]?\s*\d[\d.]*(,\d+)?/)[0]).match(/,(\d+)$/); dec[k] = Math.max(dec[k], m ? m[1].length : 0); return v; } } return tx || null; });
       if (cells.some(v => v != null && v !== '')) rows.push({ cells, kind }); };
     t.querySelectorAll('tbody tr').forEach(tr => { if (!tr.querySelector('td.empty') && !tr.classList.contains('sp')) lay(tr, tr.classList.contains('sub') ? 'sub' : undefined); });
@@ -94,7 +94,7 @@ function domBaoCao() { // đọc đúng các bảng đang hiển thị trên mà
   return mauBaoCao({ title: ($('#title').textContent || 'Báo cáo').toUpperCase(), sub: [boLocManHinh(), `Lập ngày ${dVN(todayISO())}`],
     cols: cols.filter((c, k) => keep[k]).map((c, k0) => { const k = cols.indexOf(c), hw = Math.max(...c.h.split(' ').map(x => x.length)) + 3, tb = dem[k] ? tong[k] / dem[k] : 0;
       const w = c.num ? Math.max(10, hw, dai[k] + 3) : Math.max(7, hw, Math.min(40, Math.max(Math.round(tb * 1.15) + 3, dai[k] <= 16 ? dai[k] + 2 : 0)));
-      return { h: c.h, w, a: c.num ? 'r' : (dai[k] <= 12 ? 'c' : 'l'), f: c.num ? (dec[k] >= 4 ? 'n4' : dec[k] <= 0 ? 'n0' : 'n2') : undefined }; }), rows });
+      return { h: c.h, w, a: c.num ? 'r' : loaiCot(kieuCot[k]), f: c.num ? (dec[k] >= 4 ? 'n4' : dec[k] <= 0 ? 'n0' : 'n2') : undefined }; }), rows });
 }
 async function xuatManHinh(kieu) {
   const r = route(); let m = null;

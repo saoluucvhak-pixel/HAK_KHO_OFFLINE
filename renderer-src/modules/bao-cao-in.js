@@ -288,6 +288,38 @@ function canhLe(v, col) {
   if (typeof x === 'string' && RE_NGAY.test(x.trim())) return 'c';
   return 'l';
 }
+// Phân loại chữ hiển thị của một ô: 'r' số, 'c' ngày, 'l' chuỗi, null = trống / dấu gạch (không tính vào cột).
+const RE_SO_HT = /^[+\u2212-]?\s*(\d{1,3}(\.\d{3})+|\d+)(,\d+)?\s*(%|kg|MT|đ|VND)?$/i;
+function loaiO(t) {
+  const x = String(t == null ? '' : t).replace(/\s+/g, ' ').trim();
+  if (!x || /^[—–\-.]+$/.test(x)) return null;
+  if (RE_NGAY.test(x)) return 'c';
+  if (RE_SO_HT.test(x) && !/^0\d{3,}$/.test(x.replace(/\s/g, ''))) return 'r'; // 0012… là mã, không phải số
+  return 'l';
+}
+// Kiểu của cả cột: lấy kiểu chiếm đa số (≥ 60% ô có chữ); lẫn lộn thì để mặc định (trái).
+function loaiCot(kieu) {
+  const n = (kieu.r || 0) + (kieu.c || 0) + (kieu.l || 0);
+  if (!n) return 'l';
+  for (const k of ['r', 'c']) if ((kieu[k] || 0) / n >= 0.6) return k;
+  return 'l';
+}
+// Căn lề bảng đang hiển thị theo nội dung từng cột: số → phải, ngày → giữa, chuỗi → trái (cả tiêu đề và dòng cộng).
+function canhLeBang(t) {
+  if (!t || t.classList.contains('info') || t.dataset.canhLe === 'tat') return;
+  const viTri = tr => { const out = []; let c = 0; for (const el of tr.children) { out.push([el, c]); c += el.colSpan || 1; } return out; };
+  const txt = el => { const c = el.cloneNode(true); c.querySelectorAll('button,input,select,.btn,script,style').forEach(x => x.remove()); return c.textContent; };
+  const kieu = [];
+  t.querySelectorAll('tbody tr').forEach(tr => {
+    if (tr.classList.contains('sub') || tr.querySelector('td.empty')) return;
+    for (const [el, c] of viTri(tr)) { if ((el.colSpan || 1) !== 1 || el.tagName !== 'TD') continue; const k = loaiO(txt(el)); if (k) (kieu[c] = kieu[c] || {})[k] = ((kieu[c] || {})[k] || 0) + 1; }
+  });
+  const ap = (el, a) => { if ((el.colSpan || 1) !== 1) return; if (a === 'r') { el.classList.add('num'); el.style.textAlign = 'right'; } else if (a === 'c') { el.classList.remove('num'); el.style.textAlign = 'center'; } else { el.classList.remove('num'); el.style.textAlign = 'left'; } };
+  t.querySelectorAll('thead tr, tbody tr, tfoot tr').forEach(tr => {
+    if (tr.querySelector('td.empty')) return;
+    for (const [el, c] of viTri(tr)) { if (!kieu[c]) continue; if (el.querySelector('input,select,textarea,button:not(.sort)') && el.tagName === 'TD') continue; ap(el, loaiCot(kieu[c])); }
+  });
+}
 // Thuộc tính căn lề cho ô <td>/<th> trên màn hình (đã có sẵn lớp .num = canh phải)
 const canhLeAttr = a => a === 'r' ? ' class="num"' : a === 'c' ? ' style="text-align:center"' : '';
 function fmtCell(v, f) {
