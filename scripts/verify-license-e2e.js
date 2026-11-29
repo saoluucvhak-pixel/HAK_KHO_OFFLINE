@@ -44,7 +44,7 @@ const ok = (n, c, x = '') => { console.log((c ? 'PASS ' : 'FAIL ') + n + (x ? ' 
     await mainWin.waitForFunction(() => window.native && document.querySelector('#account_dialog'), null, { timeout: 30000 });
     await mainWin.evaluate(() => window.native.accountSingle());
     const co = await mainWin.evaluate(async () => (await window.native.loadState()).company);
-    ok('công ty trong app lấy từ giấy phép (tên, MST, địa chỉ, SĐT)', co && co.ten === 'CÔNG TY A' && co.mst === '0401447476' && co.diaChi === '1 Đường A, Đà Nẵng' && co.sdt === '0236 111', JSON.stringify(co));
+    ok('công ty trong app lấy từ giấy phép (tên, MST, địa chỉ)', co && co.ten === 'CÔNG TY A' && co.mst === '0401447476' && co.diaChi === '1 Đường A, Đà Nẵng', JSON.stringify(co));
     ok('dữ liệu đã gắn mã số thuế', (await mainWin.evaluate(() => window.native.licenseInfo())).company.MST === '0401447476');
     await app.close();
     // 4) mở lại: vào thẳng

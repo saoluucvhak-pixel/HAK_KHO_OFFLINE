@@ -291,7 +291,8 @@ class Store {
   /** Gắn dữ liệu với công ty của giấy phép và đồng bộ thông tin công ty (tên, MST, địa chỉ…) vào cấu hình đơn vị. Trả {changed}. */
   applyLicensedCompany(c, info = {}) {
     let cur = {}; try { cur = JSON.parse(this.getMeta('company') || '{}') || {}; } catch (e) { cur = {}; }
-    const next = Object.assign({}, cur, { ten: c.TenCty, mst: c.MST, diaChi: c.DiaChi, sdt: c.SDT, diaChiThuMua: c.DiaChiThuMua, maHS: c.MaHS, nhaMay: c.NhaMay });
+    // chỉ các trường TRÙNG giữa công cụ cấp phép và cấu hình đơn vị của app (tên, mã số thuế, địa chỉ); trường khác người dùng tự sửa, giữ nguyên
+    const next = Object.assign({}, cur, { ten: c.TenCty, mst: c.MST, diaChi: c.DiaChi });
     const before = this.getCompanyBinding();
     const binding = { mst: c.MST, ten: c.TenCty, boundAt: before && before.mst === c.MST ? before.boundAt : new Date().toISOString(), mode: info.mode || null };
     const changed = !before || before.mst !== c.MST || JSON.stringify(cur) !== JSON.stringify(next) || before.ten !== c.TenCty;

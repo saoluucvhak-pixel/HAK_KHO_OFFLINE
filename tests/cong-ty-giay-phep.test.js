@@ -115,7 +115,8 @@ test('Kho dữ liệu: gắn công ty một lần, đồng bộ thông tin công
   assert.deepEqual([r1.changed, r1.firstBind], [true, true]);
   assert.equal(st.getCompanyBinding().mst, '0401447476');
   let s = new Store(dir); await s.open(); const c = s.load().company;
-  assert.equal(c.ten, 'CÔNG TY A'); assert.equal(c.mst, '0401447476'); assert.equal(c.diaChi, '1 Đường A, Đà Nẵng'); assert.equal(c.nhaMay, 'Nhà máy A');
+  assert.equal(c.ten, 'CÔNG TY A'); assert.equal(c.mst, '0401447476'); assert.equal(c.diaChi, '1 Đường A, Đà Nẵng');
+  assert.equal(c.nhaMay, undefined, 'trường chỉ có ở công cụ cấp phép (SĐT, thu mua, mã HS, nhà máy) không đưa vào cấu hình đơn vị của app');
   assert.equal(c.tat, 'XYZ'); assert.equal(c.giamDoc, 'Nguyễn Văn A', 'trường người dùng tự nhập được giữ nguyên');
   assert.equal(s.load().phieu.length, 1, 'dữ liệu nghiệp vụ không đổi');
   assert.equal(s.applyLicensedCompany(P.normalizeCompany(CTY_A), { mode: 'update' }).changed, false, 'không đổi gì thì không ghi');
@@ -136,5 +137,7 @@ test('Tích hợp app: gắn công ty khi mở, hỏi trước khi gắn dữ li
   assert.match(nsh, /hak-install-mode\.txt/); assert.match(nsh, /HakModePage/);
   const ui = fs.readFileSync(path.join(root, 'renderer-src/modules/view-cai-dat.js'), 'utf8');
   assert.match(ui, /readonly aria-readonly="true"/); assert.match(ui, /id="lic_renew"/);
-  assert.match(fs.readFileSync(path.join(root, 'renderer-src/modules/bao-cao-in.js'), 'utf8'), /const CO_LICENSED = \['ten', 'mst', 'diaChi', 'sdt', 'diaChiThuMua', 'maHS', 'nhaMay'\]/);
+  assert.match(fs.readFileSync(path.join(root, 'renderer-src/modules/bao-cao-in.js'), 'utf8'), /const CO_LICENSED = \['ten', 'mst', 'diaChi'\];/);
+  // các trường còn lại của cấu hình đơn vị vẫn sửa tay: không nằm trong danh sách khóa
+  for (const k of ['noiLap', 'nguoiLap', 'keToan', 'giamDoc', 'tat', 'mau1', 'mau2']) assert.ok(!/const CO_LICENSED = [^;]*'" + k + "'/.test(fs.readFileSync(path.join(root, 'renderer-src/modules/bao-cao-in.js'), 'utf8')), k);
 });

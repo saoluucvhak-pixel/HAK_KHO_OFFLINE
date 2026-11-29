@@ -4,8 +4,9 @@ const BC = { kind: 'nxt', from: '', to: '', kho: '', dot: '', den: '', ht: '', l
 const BC_KINDS = { nkk: 'Sổ nhật ký kho (tất cả phiếu)', nxt: 'Báo cáo nhập – xuất – tồn kho', ct: 'Bảng kê chi tiết phiếu nhập / xuất', the: 'Thẻ kho', cancT: 'Bảng kê chi tiết phiếu cân (từng xe)', muonCT: 'Sổ chi tiết mượn / trả / trao đổi', dcCT: 'Bảng kê điều chỉnh (DC)', kql: 'Báo cáo đóng lô – kết quả lô (kg)', hh: 'Báo cáo hao hụt theo lô (kg)', dh: 'Thực hiện đơn hàng xuất bán theo lô (kg)', dgl: 'Báo cáo cân đối kho định kỳ (kg)', cdxb: 'Cân đối kho theo kho xuất bán và lô (kg)', lo: 'Tồn kho theo lô – phiếu nhập còn tồn (kg)', can: 'Tổng hợp phiếu cân' };
 const CO_FIELDS = [['ten', 'Tên đơn vị'], ['diaChi', 'Địa chỉ'], ['mst', 'Mã số thuế'], ['noiLap', 'Nơi lập (ngày tháng)'], ['nguoiLap', 'Người lập biểu'], ['keToan', 'Kế toán trưởng'], ['giamDoc', 'Giám đốc'],
   ['tat', 'Tên viết tắt (dùng trong sổ mượn: "… còn mượn")'], ['mau1', 'Tên mẫu độ khô ưu tiên 1 (nhập sản xuất)'], ['mau2', 'Tên mẫu độ khô ưu tiên 2']];
-// Các trường do GIẤY PHÉP HAK quyết định (đổi ở công cụ cấp phép rồi cấp lại mã + file); không sửa tay trong app.
-const CO_LICENSED = ['ten', 'mst', 'diaChi', 'sdt', 'diaChiThuMua', 'maHS', 'nhaMay'];
+// Các trường TRÙNG giữa công cụ cấp phép HAK (TenCty, MST, DiaChi) và cấu hình đơn vị của app: lấy theo giấy phép, đổi ở HAK rồi cấp lại
+// mã phản hồi + file .haksetup; không sửa tay trong app. Các trường còn lại (người lập, kế toán, giám đốc, nơi lập, tên viết tắt…) sửa và lưu tay.
+const CO_LICENSED = ['ten', 'mst', 'diaChi'];
 let licInfo = null; // {enforced, company, expiresAt, installMode} từ giấy phép; null khi chạy từ mã nguồn
 function company() { return Object.assign({ tat: 'HAK', mau1: 'ĐN', mau2: 'ĐH', ten: 'CÔNG TY TNHH HOÀNG ANH KHÔI', diaChi: 'Thửa đất số 1182, tờ bản đồ số 38, Thôn Thạch Nham Tây, Xã Bà Nà, TP. Đà Nẵng', mst: '0401447476', noiLap: 'Đà Nẵng', nguoiLap: '', keToan: '', giamDoc: 'Võ Văn Phụng' }, S.company || {}); }
 const dVN = iso => (iso ? iso.slice(8, 10) + '/' + iso.slice(5, 7) + '/' + iso.slice(0, 4) : '');

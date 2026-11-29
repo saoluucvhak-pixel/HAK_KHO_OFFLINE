@@ -74,11 +74,10 @@ VIEWS['cai-dat'] = {
 , pDonVi = (() => {
   const lic = licInfo && licInfo.enforced && licInfo.company, ro = k => lic && CO_LICENSED.includes(k);
   const hanDung = licInfo && licInfo.expiresAt ? new Date(licInfo.expiresAt * 1000).toLocaleDateString('vi-VN') : '';
-  const extra = [['sdt', 'Số điện thoại'], ['diaChiThuMua', 'Địa chỉ thu mua'], ['maHS', 'Mã HS'], ['nhaMay', 'Nhà máy']].filter(([k]) => lic && company()[k]);
   return `<div class="panel"><header><h2>Thông tin đơn vị trên báo cáo</h2></header><div class="pad">
-        ${lic ? `<div class="msg ok" role="note">Thông tin công ty lấy từ <b>giấy phép HAK</b>${hanDung ? ` (hạn đến ${esc(hanDung)})` : ''} và gắn với dữ liệu trên máy theo mã số thuế <b>${esc(lic.MST)}</b>. Muốn đổi, nhờ HAK sửa trong công cụ cấp phép rồi cấp lại mã và file, sau đó bấm <b>Cập nhật giấy phép</b>.${licInfo.installMode ? ` Chế độ cài: ${licInfo.installMode === 'new' ? 'cài mới' : 'cập nhật'}.` : ''}</div>` : ''}
+        ${lic ? `<div class="msg ok" role="note">Thông tin công ty lấy từ <b>giấy phép HAK</b>${hanDung ? ` (hạn đến ${esc(hanDung)})` : ''} và gắn với dữ liệu trên máy theo mã số thuế <b>${esc(lic.MST)}</b>. Các trường <b>tên, mã số thuế, địa chỉ</b> lấy theo giấy phép: muốn đổi, nhờ HAK sửa trong công cụ cấp phép rồi cấp lại mã phản hồi và file, sau đó bấm <b>Cập nhật giấy phép</b>. Các trường còn lại sửa và lưu tay được.${licInfo.installMode ? ` Chế độ cài: ${licInfo.installMode === 'new' ? 'cài mới' : 'cập nhật'}.` : ''}</div>` : ''}
         <div class="form">
-        ${CO_FIELDS.concat(extra).map(([k, t]) => `<label for="co_${k}">${t}${ro(k) ? ' <span class="muted">(từ giấy phép)</span>' : ''}</label><input id="co_${k}" value="${esc(company()[k] || '')}"${ro(k) ? ' readonly aria-readonly="true"' : ''}>`).join('')}
+        ${CO_FIELDS.map(([k, t]) => `<label for="co_${k}">${t}${ro(k) ? ' <span class="muted">(từ giấy phép)</span>' : ''}</label><input id="co_${k}" value="${esc(company()[k] || '')}"${ro(k) ? ' readonly aria-readonly="true"' : ''}>`).join('')}
         <div class="full"><button class="btn pri" id="co_save">Lưu thông tin</button>${lic && NATIVE ? ' <button class="btn" id="lic_renew">Cập nhật giấy phép…</button>' : ''}</div></div></div></div>
 `;
 })(), pDoKho = `      <div class="panel"><header><h2>Cách tính độ khô theo kho</h2></header><div class="pad">
