@@ -296,7 +296,11 @@ class Store {
     const before = this.getCompanyBinding();
     const binding = { mst: c.MST, ten: c.TenCty, boundAt: before && before.mst === c.MST ? before.boundAt : new Date().toISOString(), mode: info.mode || null };
     const changed = !before || before.mst !== c.MST || JSON.stringify(cur) !== JSON.stringify(next) || before.ten !== c.TenCty;
-    if (!changed) return { changed: false, firstBind: false };
+    if (!changed) return { changed: false, firstBind: false, diffs: [] };
+    // thay đổi cụ thể (để báo người dùng): chỉ các trường theo giấy phép
+    const diffs = [['ten', 'Tên công ty'], ['mst', 'Mã số thuế'], ['diaChi', 'Địa chỉ']]
+      .filter(([k]) => String(cur[k] == null ? '' : cur[k]).trim() !== String(next[k] == null ? '' : next[k]).trim())
+      .map(([k, label]) => ({ field: k, label, old: String(cur[k] == null ? '' : cur[k]).trim(), new: String(next[k] == null ? '' : next[k]).trim() }));
     const d = this.db; d.exec('BEGIN');
     try {
       d.run('INSERT OR REPLACE INTO meta VALUES (?, ?)', ['company', JSON.stringify(next)]);
@@ -304,7 +308,7 @@ class Store {
       d.exec('COMMIT');
     } catch (e) { d.exec('ROLLBACK'); throw e; }
     this.flushOrReload();
-    return { changed: true, firstBind: !before };
+    return { changed: true, firstBind: !before, diffs };
   }
   /** Ghi một dòng vào nhật ký (audit_log) từ tiến trình chính, không đụng dữ liệu khác (vd. AUTH_RESET_BY_LICENSE khi chưa mở giao diện). */
   appendAudit(entry) {
