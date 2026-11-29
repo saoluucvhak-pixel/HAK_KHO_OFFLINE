@@ -1,5 +1,12 @@
 # CHANGELOG
 
+## 3.6.0
+- **Quên mật khẩu quản trị → khôi phục bằng cấp phép HAK:** màn đăng nhập có nút **Quên mật khẩu quản trị**. App tạo yêu cầu `HAK4.` mới (riêng với yêu cầu kích hoạt); HAK cấp mã `HAKA4` và file `.haksetup` trên HTML quản trị như hiện nay. App xác minh bằng bộ xác minh cấp phép hiện có (chữ ký HAK, yêu cầu còn chờ, đúng ứng dụng và máy, còn hạn); hợp lệ thì cho đặt mật khẩu mới trong 10 phút, dùng một lần. Tên đăng nhập và dữ liệu giữ nguyên. Mỗi lần khôi phục ghi nhật ký `AUTH_RESET_BY_LICENSE`. Đã thử với `HAK-CapPhep.html` thật của HAK.
+- **Bảo mật đăng nhập:** nhập sai mật khẩu nhiều lần thì thời gian chờ tăng dần (tối đa 15 phút); tải lại cửa sổ hủy quyền khôi phục đang mở.
+- **Khởi động:** mở app lần hai khi app đang chạy chỉ thoát, không mở lại dữ liệu hay màn kích hoạt chồng lên bản đang chạy; biến thử nghiệm `KHO_TEST_PDF` chỉ còn tác dụng ở bản chưa đóng gói.
+- **Giao diện:** nút hộp thoại đang xử lý có vòng quay (tắt chuyển động khi hệ thống chọn giảm chuyển động).
+- **Nhập phiếu cân:** chặn nhập đúp — một lượt đọc / xem trước tại một thời điểm, mỗi bản xem trước chỉ nhập một lần.
+
 ## 3.5.1
 - **Nhập phiếu cân:** cảnh báo lượt cân nghi trùng (cùng biển số, lệch tối đa 20 kg, cách nhau tối đa 30 phút, kể cả qua đêm) trước bước xem trước; không tự xóa lượt nào.
 - **Chênh lệch GHI_CL:** khi độ khô không hợp lệ, thao tác báo lỗi và không còn đổi khối lượng phiếu nhập như trước.
