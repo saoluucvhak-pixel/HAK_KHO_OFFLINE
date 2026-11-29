@@ -81,6 +81,33 @@ const ok = (n, c, x = '') => { console.log((c ? 'PASS ' : 'FAIL ') + n + (x ? ' 
       ok('địa chỉ công ty cập nhật theo giấy phép mới, cùng mã số thuế', co2.diaChi === '9 Địa chỉ mới' && co2.mst === '0401447476', JSON.stringify(co2));
     }
     await app.close();
+    // 5d) CÀI MỚI cho công ty khác (bộ cài ghi chế độ "new"): hỏi xác nhận rồi TÁCH dữ liệu công ty A (không xóa), mở dữ liệu trống cho công ty B
+    const modeMarker = path.join(path.dirname(electronPath), 'hak-install-mode.txt');
+    fs.writeFileSync(modeMarker, 'new'); fs.writeFileSync(marker, '{DDDDDDDD-0000-4000-8000-000000000004}');
+    try {
+      app = await launch(); win = await app.firstWindow(); await win.waitForSelector('#request');
+      const reqN = await win.inputValue('#request');
+      const rN = issue(issuer, reqN, { company: CTY_B }); const fileN = path.join(tmp, 'B-moi.haksetup'); fs.writeFileSync(fileN, rN.file);
+      await win.fill('#response', rN.code); await win.click('#check');
+      await win.waitForFunction(() => !document.getElementById('pick').disabled);
+      await app.evaluate(({ dialog }, f) => { global.__hoi = []; dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [f] }); dialog.showMessageBoxSync = (...a) => { global.__hoi.push(a[a.length - 1]); return 0; }; }, fileN);
+      await win.click('#pick');
+      const mwN = await app.waitForEvent('window', { predicate: w => !w.url().includes('activate.html'), timeout: 40000 }).catch(() => null);
+      ok('cài mới cho công ty khác: vào app', !!mwN);
+      const hoi = await app.evaluate(() => global.__hoi || []);
+      ok('đã hỏi xác nhận nêu cả hai công ty + mã số thuế', hoi.length === 1 && /CÔNG TY A/.test(hoi[0].detail) && /0401447476/.test(hoi[0].detail) && /CÔNG TY B/.test(hoi[0].detail) && /0312345678/.test(hoi[0].detail) && /không xóa/.test(hoi[0].detail), JSON.stringify(hoi).slice(0, 200));
+      const cuDir = fs.readdirSync(path.join(tmp, 'ud', 'DuLieu')).filter(n => /^DuLieuCu_0401447476_/.test(n));
+      ok('dữ liệu công ty A được tách sang thư mục riêng (còn nguyên)', cuDir.length === 1 && fs.existsSync(path.join(tmp, 'ud', 'DuLieu', cuDir[0], 'kho.sqlite')), cuDir.join(','));
+      if (mwN) {
+        await mwN.waitForFunction(() => document.querySelector('#main') && document.querySelector('#main').firstElementChild, null, { timeout: 30000 });
+        const coN = await mwN.evaluate(async () => (await window.native.loadState()).company);
+        ok('dữ liệu mới thuộc công ty B (dữ liệu trống, gắn mã số thuế B)', coN && coN.mst === '0312345678' && coN.ten === 'CÔNG TY B', JSON.stringify(coN));
+        await mwN.waitForSelector('#dlg[open]', { timeout: 15000 }).catch(() => null);
+        const txt = await mwN.evaluate(() => (document.querySelector('#dlg') || {}).textContent || '');
+        ok('người dùng được thông báo trong app (tách dữ liệu + gắn công ty)', /đã tách dữ liệu|Đã tách dữ liệu/.test(txt) && /DuLieuCu_/.test(txt) && /0312345678/.test(txt), txt.slice(0, 160));
+      }
+      await app.close();
+    } finally { try { fs.unlinkSync(modeMarker); } catch (e) { /* chưa có */ } }
     // 6) đóng cửa sổ kích hoạt = thoát app
     fs.writeFileSync(marker, '{CCCCCCCC-0000-4000-8000-000000000003}'); // (giả lập cài lại: giấy phép ở bước 5c đã hợp lệ nên cần mã lần cài mới để hiện lại màn kích hoạt)
     app = await launch(); win = await app.firstWindow(); await win.waitForSelector('#request');

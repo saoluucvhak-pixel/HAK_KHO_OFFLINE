@@ -50,7 +50,7 @@ function qaReader({ packaged, env = process.env }) {
 /** Có bắt buộc cấp phép không: luôn bắt buộc với bản đã đóng gói; chạy từ mã nguồn thì bỏ qua trừ khi đặt HAK_LICENSE_ENFORCE=1. */
 const enforced = ({ packaged, env = process.env }) => !!packaged || env.HAK_LICENSE_ENFORCE === '1';
 
-function createService({ dir, appRoot, packaged, exeDir, env = process.env, reader, dataCompany = () => null, now = () => Math.floor(Date.now() / 1000) }) {
+function createService({ dir, appRoot, packaged, exeDir, env = process.env, reader, dataCompany = () => null, onCompanyMismatch, now = () => Math.floor(Date.now() / 1000) }) {
   const issuerKey = loadIssuer({ packaged, appRoot, env });
   const files = { pending: path.join(dir, 'pending.json'), license: path.join(dir, 'license.json'), reset: path.join(dir, 'reset-pending.json') };
   const installId = () => currentInstallId({ exeDir, dir });
@@ -96,7 +96,11 @@ function createService({ dir, appRoot, packaged, exeDir, env = process.env, read
     if (!s.unlocked || !s.unlock) throw new P.LicenseError('order', 'Hãy nhập và kiểm tra mã phản hồi HAKA4 trước khi nạp file .haksetup.');
     P.verifyResponseCode(s.unlock, issuerKey, s.wire);
     const r = P.openSetup(bytes, { issuerKey, session: { wire: s.wire, secret: s.secret }, product: PRODUCT, machine: await machine(), now: now() });
-    const problem = companyProblem(r.company);
+    let problem = companyProblem(r.company);
+    // Cài MỚI cho công ty khác: cho app (qua onCompanyMismatch) hỏi người dùng và tách dữ liệu cũ; chỉ khi đồng ý và tách xong mới nhận giấy phép
+    if (problem && problem.code === 'company-mismatch' && typeof onCompanyMismatch === 'function') {
+      if (await onCompanyMismatch({ company: r.company, data: dataCompany() })) problem = companyProblem(r.company);
+    }
     if (problem) throw new P.LicenseError(problem.code, problem.message); // yêu cầu còn nguyên: HAK cấp lại đúng công ty cho cùng mã yêu cầu
     // giữ khóa bí mật của yêu cầu để đọc lại thông tin công ty (đã ký + mã hóa) mỗi lần mở app
     writeJson(files.license, { format: 2, product: PRODUCT, wire: s.wire, unlock: s.unlock, setup: Buffer.from(bytes).toString('utf8'), secret: s.secret, installId: s.installId, activatedAt: now() });
@@ -139,9 +143,9 @@ function createService({ dir, appRoot, packaged, exeDir, env = process.env, read
 const fmtDate = sec => new Date(sec * 1000).toLocaleDateString('vi-VN');
 
 /** Cổng lúc khởi động. Trả kết quả kiểm tra ({ok:true, company, expiresAt}) khi được phép vào app; false khi người dùng đóng cửa sổ kích hoạt. */
-async function gate({ app, BrowserWindow, ipcMain, dialog, shell, dataCompany, renewFlag }) {
+async function gate({ app, BrowserWindow, ipcMain, dialog, shell, dataCompany, renewFlag, onCompanyMismatch }) {
   if (!enforced({ packaged: app.isPackaged })) return { ok: true, company: null, skipped: true };
-  const svc = createService({ dir: path.join(app.getPath('userData'), 'license'), appRoot: app.getAppPath(), packaged: app.isPackaged, exeDir: path.dirname(process.execPath), reader: qaReader({ packaged: app.isPackaged }), dataCompany });
+  const svc = createService({ dir: path.join(app.getPath('userData'), 'license'), appRoot: app.getAppPath(), packaged: app.isPackaged, exeDir: path.dirname(process.execPath), reader: qaReader({ packaged: app.isPackaged }), dataCompany, onCompanyMismatch });
   let verdict = await svc.check();
   // Cập nhật giấy phép theo yêu cầu người dùng (thông tin công ty đổi ở HAK): vẫn mở màn kích hoạt dù giấy phép cũ còn hợp lệ.
   const renewing = !!(renewFlag && fs.existsSync(renewFlag) && verdict.ok);

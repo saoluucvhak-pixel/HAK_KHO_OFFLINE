@@ -3868,7 +3868,14 @@ async function startAccount() {
   try {
     access = await window.native.accountStatus();
     if (!access.canAccess) access = await accountDialog(access.mode === 'setup' ? 'setup' : 'login');
-    if (access.canAccess) { try { licInfo = await window.native.licenseInfo(); } catch (e) { licInfo = null; } }
+    if (access.canAccess) {
+      try { licInfo = await window.native.licenseInfo(); } catch (e) { licInfo = null; }
+      // Thông báo về công ty theo giấy phép (đã gắn / cập nhật / tách dữ liệu cũ): hiện một lần cho người dùng, không chỉ ghi nhật ký
+      if (licInfo && Array.isArray(licInfo.notices) && licInfo.notices.length) {
+        const ns = licInfo.notices; licInfo.notices = [];
+        setTimeout(() => modal(ns.length === 1 ? ns[0].title : 'Thông tin công ty theo giấy phép', ns.map(n => `<p style="white-space:pre-wrap">${esc(n.text)}</p>`).join(''), [{ label: 'Đã hiểu', cls: 'pri' }]), 900);
+      }
+    }
     return access.canAccess;
   } catch (error) {
     const d = $('#account_dialog');

@@ -28,4 +28,43 @@ function warnText({ company, oldMst, oldTen }) {
       'Nếu giấy phép cấp nhầm công ty, chọn "Thoát và xin cấp lại" rồi nhờ HAK cấp lại đúng công ty.',
   };
 }
-module.exports = { assess, warnText };
+
+const fs = require('fs');
+const path = require('path');
+/** Tách dữ liệu của công ty cũ sang một thư mục riêng cạnh nó (KHÔNG xóa gì): chuyển kho.sqlite, backups, ChungThu, LuuTru vào
+ *  DuLieuCu_<MST>_<yyyymmdd-hhmmss>/ trong thư mục dữ liệu. Trả đường dẫn thư mục mới. Có thể khôi phục bằng cách chuyển các mục đó ra lại. */
+function separateDataDir(dir, mst, now = new Date()) {
+  const p2 = n => String(n).padStart(2, '0');
+  const stamp = `${now.getFullYear()}${p2(now.getMonth() + 1)}${p2(now.getDate())}-${p2(now.getHours())}${p2(now.getMinutes())}${p2(now.getSeconds())}`;
+  const safe = String(mst || 'khong-ro-mst').replace(/[^0-9A-Za-z-]/g, '');
+  const dest = path.join(dir, `DuLieuCu_${safe}_${stamp}`);
+  fs.mkdirSync(dest, { recursive: false });
+  const moved = [];
+  for (const name of ['kho.sqlite', 'kho.sqlite.tmp', 'backups', 'ChungThu', 'LuuTru']) {
+    const from = path.join(dir, name);
+    if (!fs.existsSync(from)) continue;
+    fs.renameSync(from, path.join(dest, name)); moved.push(name);
+  }
+  if (!moved.includes('kho.sqlite')) throw new Error('Không tìm thấy file dữ liệu kho.sqlite để tách.');
+  return { dest, moved };
+}
+
+/** Câu hỏi xác nhận khi cài MỚI cho công ty khác với dữ liệu đang có. */
+function separateText({ company, data }) {
+  return {
+    message: 'Cài mới cho công ty khác',
+    detail: `Dữ liệu hiện tại thuộc công ty ${data.ten || 'không rõ tên'} (MST ${data.mst}).\n` +
+      `Cài mới cho công ty ${company.TenCty} (MST ${company.MST}) sẽ TÁCH dữ liệu cũ sang một thư mục riêng trong thư mục dữ liệu (không xóa), ` +
+      'rồi bắt đầu với dữ liệu trống cho công ty mới.\n\nTiếp tục?',
+  };
+}
+
+/** Thông báo cho người dùng sau khi app gắn / cập nhật công ty theo giấy phép (hiện trong app, không chỉ ghi nhật ký). */
+function noticeFor({ firstBind, diffs, changedFrom, separated, company }) {
+  const lines = [];
+  if (separated) lines.push(`Đã tách dữ liệu của công ty cũ sang thư mục: ${separated}\nDữ liệu cũ không bị xóa; bạn có thể chuyển các mục trong thư mục đó ra lại để dùng.`);
+  if (firstBind) lines.push(`Dữ liệu trên máy đã được gắn với công ty trong giấy phép: ${company.TenCty} · MST ${company.MST}.${changedFrom ? `\nThông tin công ty cũ trong dữ liệu đã được thay: ${changedFrom}.` : ''}`);
+  else if (diffs && diffs.length) lines.push('Thông tin công ty đã được cập nhật theo giấy phép mới:\n' + diffs.map(d => `• ${d.label}: ${d.old || '(trống)'} → ${d.new || '(trống)'}`).join('\n'));
+  return lines.length ? { title: 'Thông tin công ty theo giấy phép', text: lines.join('\n\n') } : null;
+}
+module.exports = { assess, warnText, separateDataDir, separateText, noticeFor };

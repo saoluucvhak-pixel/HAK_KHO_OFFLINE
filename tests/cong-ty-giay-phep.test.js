@@ -170,3 +170,62 @@ test('Cảnh báo khi MST trong giấy phép khác thông tin công ty cũ trong
   assert.match(main, /a\.action === 'warn'[\s\S]{0,500}Tiếp tục theo giấy phép[\s\S]{0,400}if \(c !== 0\) return false;/);
   assert.match(main, /COMPANY_CHANGED_BY_LICENSE/);
 });
+
+test('Cài MỚI cho công ty khác: hỏi xác nhận rồi TÁCH dữ liệu cũ (không xóa); Hủy thì giấy phép bị từ chối; chế độ khác không được hỏi', async () => {
+  const CC = require('../src/license/company-check');
+  // 1) tách thư mục dữ liệu: chuyển hết vào DuLieuCu_<MST>_<thời điểm>, không xóa gì
+  const d = tmp(); fs.mkdirSync(path.join(d, 'backups')); fs.mkdirSync(path.join(d, 'ChungThu')); fs.mkdirSync(path.join(d, 'LuuTru'));
+  fs.writeFileSync(path.join(d, 'kho.sqlite'), 'DU LIEU CONG TY B'); fs.writeFileSync(path.join(d, 'backups', 'a.sqlite'), 'bk'); fs.writeFileSync(path.join(d, 'ChungThu', 'x.pdf'), 'pdf');
+  const r = CC.separateDataDir(d, '0312345678', new Date(2026, 10, 29, 20, 30, 5));
+  assert.match(path.basename(r.dest), /^DuLieuCu_0312345678_20261129-203005$/);
+  assert.deepEqual(r.moved.sort(), ['ChungThu', 'LuuTru', 'backups', 'kho.sqlite']);
+  assert.equal(fs.readFileSync(path.join(r.dest, 'kho.sqlite'), 'utf8'), 'DU LIEU CONG TY B', 'dữ liệu cũ còn nguyên trong thư mục tách');
+  assert.equal(fs.readFileSync(path.join(r.dest, 'ChungThu', 'x.pdf'), 'utf8'), 'pdf');
+  assert.ok(!fs.existsSync(path.join(d, 'kho.sqlite')) && !fs.existsSync(path.join(d, 'backups')), 'thư mục dữ liệu chính trống để bắt đầu mới');
+  assert.throws(() => CC.separateDataDir(tmp(), '1'), /kho\.sqlite/); // không có dữ liệu để tách
+  // 2) câu hỏi nêu đủ hai công ty
+  const t = CC.separateText({ company: P.normalizeCompany(CTY_A), data: { ten: 'CÔNG TY B', mst: '0312345678' } });
+  for (const x of ['CÔNG TY B', '0312345678', 'CÔNG TY A', '0401447476', 'TÁCH', 'không xóa', 'Tiếp tục?']) assert.ok((t.message + t.detail).includes(x), x);
+  // 3) dịch vụ giấy phép: dữ liệu gắn công ty B, giấy phép công ty A
+  const dir = tmp(); let bound = { mst: '0312345678', ten: 'CÔNG TY B' }; const asked = [];
+  const svc = service(dir, () => bound, { onCompanyMismatch: async ({ company, data }) => { asked.push([company.MST, data.mst]); if (!asked.cancel) { bound = null; return true; } return false; } });
+  const s = await svc.pending(); const resp = issue(issuer, s.wire, { company: CTY_A });
+  await svc.submitResponse(resp.code);
+  asked.cancel = true; // người dùng bấm Hủy
+  await lic(svc.submitSetup(Buffer.from(resp.file)), 'company-mismatch');
+  assert.ok(fs.existsSync(svc.files.pending) && !fs.existsSync(svc.files.license), 'Hủy: không nhận giấy phép, yêu cầu còn nguyên');
+  asked.cancel = false; // đồng ý (app đã tách dữ liệu → dữ liệu không còn gắn công ty B)
+  const out = await svc.submitSetup(Buffer.from(resp.file));
+  assert.equal(out.company.MST, '0401447476'); assert.deepEqual(asked[0], ['0401447476', '0312345678']);
+  // 4) không có hook (chế độ cập nhật / portable): vẫn chặn
+  const svc2 = service(tmp(), () => ({ mst: '0312345678', ten: 'CÔNG TY B' })); const s2 = await svc2.pending(); const r2 = issue(issuer, s2.wire, { company: CTY_A });
+  await svc2.submitResponse(r2.code); await lic(svc2.submitSetup(Buffer.from(r2.file)), 'company-mismatch');
+  const main = fs.readFileSync(path.join(__dirname, '..', 'src/main.js'), 'utf8');
+  assert.match(main, /onCompanyMismatch: installMode\(\) === 'new' \? separateForNewCompany : undefined/);
+  assert.match(main, /DATA_SEPARATED_FOR_NEW_COMPANY/);
+});
+
+test('Thông báo cho người dùng khi gắn công ty lần đầu / cập nhật tên, địa chỉ theo giấy phép (không chỉ ghi nhật ký)', async () => {
+  const CC = require('../src/license/company-check');
+  const co = P.normalizeCompany(CTY_A);
+  const dir = tmp(), st = new Store(dir); await st.open();
+  // 2) dữ liệu chưa có MST → nhận MST từ giấy phép: có thông báo
+  let r = st.applyLicensedCompany(co, { mode: 'new' });
+  let n = CC.noticeFor({ firstBind: r.firstBind, diffs: r.diffs, company: co });
+  assert.ok(n && /đã được gắn với công ty trong giấy phép/.test(n.text) && n.text.includes('0401447476') && n.text.includes('CÔNG TY A'));
+  // 3) cùng MST, đổi tên + địa chỉ (SĐT chỉ có ở giấy phép, app không có ô) → thông báo từng thay đổi cụ thể
+  r = st.applyLicensedCompany(P.normalizeCompany({ ...CTY_A, TenCty: 'CÔNG TY A MỚI', DiaChi: '99 Địa chỉ mới', SDT: '0999' }), { mode: 'update' });
+  assert.equal(r.firstBind, false); assert.deepEqual(r.diffs.map(x => x.field), ['ten', 'diaChi']);
+  n = CC.noticeFor({ firstBind: r.firstBind, diffs: r.diffs, company: co });
+  assert.match(n.text, /Tên công ty: CÔNG TY A → CÔNG TY A MỚI/); assert.match(n.text, /Địa chỉ: 1 Đường A, Đà Nẵng → 99 Địa chỉ mới/);
+  assert.ok(!/Mã số thuế/.test(n.text), 'chỉ nêu trường thay đổi');
+  // không đổi gì → không thông báo
+  r = st.applyLicensedCompany(P.normalizeCompany({ ...CTY_A, TenCty: 'CÔNG TY A MỚI', DiaChi: '99 Địa chỉ mới' }), { mode: 'update' });
+  assert.deepEqual([r.changed, r.diffs.length, CC.noticeFor({ firstBind: false, diffs: r.diffs, company: co })], [false, 0, null]);
+  // sau cảnh báo MST khác + tách dữ liệu: thông báo nêu cả hai
+  n = CC.noticeFor({ firstBind: true, diffs: [], changedFrom: 'NHÀ MÁY ĐẠI HIỆP · MST chưa có', separated: 'D:\\Kho\\DuLieuCu_0312345678_x', company: co });
+  assert.ok(n.text.includes('DuLieuCu_0312345678_x') && n.text.includes('không bị xóa') && n.text.includes('NHÀ MÁY ĐẠI HIỆP'));
+  const main = fs.readFileSync(path.join(__dirname, '..', 'src/main.js'), 'utf8'), ui = fs.readFileSync(path.join(__dirname, '..', 'renderer-src/modules/account-ui.js'), 'utf8');
+  assert.match(main, /licenseNotices\.push\(note\)/); assert.match(main, /notices: licenseNotices\.splice\(0\)/);
+  assert.match(ui, /licInfo\.notices/); assert.match(ui, /label: 'Đã hiểu'/);
+});
