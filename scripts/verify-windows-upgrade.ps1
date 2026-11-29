@@ -89,4 +89,5 @@ const assert = require('node:assert/strict');
 Remove-Item $settingsFile
 $installed = Install-Setup $new
 Open-App $installed $version
-node ./scripts/verify-windows-account.cjs $installed.FullName
+# Bản đóng gói bắt buộc giấy phép HAK thật nên luồng tài khoản chạy bằng Electron + mã nguồn (không bật cấp phép), hồ sơ tạm riêng.
+node ./scripts/verify-windows-account.cjs (Resolve-Path ./node_modules/electron/dist/electron.exe).Path (Get-Location).Path

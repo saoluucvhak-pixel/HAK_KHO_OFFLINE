@@ -5,6 +5,9 @@ const { spawn } = require('node:child_process');
 const { createServer } = require('node:net');
 const { once } = require('node:events');
 const { setTimeout: delay } = require('node:timers/promises');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
 
 async function waitFor(check, label) {
   const deadline = Date.now() + 30000;
@@ -16,14 +19,18 @@ async function waitFor(check, label) {
   throw new Error(`Hết thời gian chờ ${label}`);
 }
 
-async function verify(exe) {
+// Bản đã đóng gói luôn bắt buộc giấy phép HAK thật (không có đường tắt cho CI), nên luồng tài khoản được chạy bằng
+// Electron + mã nguồn (appDir) với hồ sơ người dùng tạm; luồng cài đặt/nâng cấp của bản đóng gói đã được kiểm ở bước trước.
+async function verify(exe, appDir) {
+  const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'hak-account-'));
   const server = createServer();
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');
   const port = server.address().port;
   await new Promise(resolve => server.close(resolve));
 
-  const app = spawn(exe, [`--remote-debugging-port=${port}`], { stdio: 'ignore', windowsHide: false });
+  const args = [...(appDir ? [appDir] : []), `--user-data-dir=${profile}`, `--remote-debugging-port=${port}`];
+  const app = spawn(exe, args, { stdio: 'ignore', windowsHide: false });
   let socket;
   try {
     const page = await waitFor(async () => {
@@ -97,11 +104,13 @@ async function verify(exe) {
     await delay(1100);
     await submit(password);
     await accountIs('None');
-    console.log('Verified first setup, login gate, and both account mode changes in the installed application');
+    console.log('Verified first setup, login gate, and both account mode changes in the application');
   } finally {
     socket?.close();
     if (app.exitCode === null) app.kill();
+    await delay(500);
+    fs.rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 300 });
   }
 }
 
-verify(process.argv[2]).catch(error => { console.error(error); process.exitCode = 1; });
+verify(process.argv[2], process.argv[3]).catch(error => { console.error(error); process.exitCode = 1; });
