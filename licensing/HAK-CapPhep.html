@@ -26,6 +26,12 @@
   .profiles { margin: 1.15rem 0; }
   .status { margin: .8rem 0 0; }
   .error { color: #9f1e2c; }
+  .preview { border: 1px solid #99afb6; border-left: 4px solid #005864; background: #f3f9fa; border-radius: 6px; padding: .6rem .85rem; margin: .4rem 0 .9rem; font-size: .95rem; }
+  .preview p { margin: 0 0 .35rem; }
+  .preview ul { margin: .2rem 0 0; padding-left: 1.2rem; }
+  .preview .changed { color: #7a4b00; font-weight: 650; }
+  .logtable { width: 100%; border-collapse: collapse; font-size: .88rem; margin: .5rem 0; }
+  .logtable th, .logtable td { border-bottom: 1px solid #d5e0e3; padding: .3rem .4rem; text-align: left; vertical-align: top; }
   [hidden] { display: none !important; }
 </style>
 </head>
@@ -47,7 +53,7 @@
     <ol>
       <li>Người cài mở Setup, sao chép mã yêu cầu <code>HAK4.…</code>, gửi HAK và giữ cửa sổ đang mở.</li>
       <li>Dán mã vào trang này. Đối chiếu <strong>Ứng dụng</strong> và <strong>Máy</strong> hiện dưới ô mã rồi chọn ngày hết hạn. Mọi app nhận thông tin công ty trong file: <strong>bắt buộc</strong> Tên công ty, Địa chỉ, Mã số thuế (10 hoặc 13 số) và Số điện thoại; Nhà máy là tùy chọn. Báo cáo ngày cần thêm Địa chỉ thu mua, Mã HS và các link Google Sheets; Quản lý xuất hàng cần thêm Mã HS. <strong>Đổi thông tin công ty = tạo lại mã và file</strong> rồi gửi người dùng cập nhật.</li>
-      <li>Bấm <strong>Tạo mã và file HAK</strong>. Gửi cả mã phản hồi và file <code>.haksetup</code>. Người cài kiểm tra mã rồi nạp file vào Setup. Khi chuyển sang cấp cho app khác, dán mã yêu cầu của app đó vào cùng trang này.</li>
+      <li>Trước khi cấp, khung <strong>Tóm tắt</strong> hiện công ty, mã số thuế, ứng dụng, máy, hạn và những trường khác với lần cấp gần nhất cho cùng mã số thuế. Bấm <strong>Tạo mã và file HAK</strong>. Gửi cả mã phản hồi và file <code>HAK-CaiDat_&lt;MST&gt;_&lt;ngày&gt;.haksetup</code>. Người cài kiểm tra mã rồi nạp file vào Setup. Khi chuyển sang cấp cho app khác, dán mã yêu cầu của app đó vào cùng trang này.</li>
     </ol>
     <h3>3. Chuyển máy quản trị hoặc khôi phục sau sự cố</h3>
     <p>Mở HTML trên máy mới, nạp <code>HAK-KhoaChung.hakkey</code> và nhập mật khẩu cũ, rồi bấm <strong>Khôi phục khóa</strong>. Dùng <strong>Sao lưu danh sách công ty</strong> nếu cần chuyển cả hồ sơ công ty.</p>
@@ -102,6 +108,7 @@
         <label>Link Google Sheet xuất hàng (XUATHANG, tùy chọn) <input id="XuatHang" maxlength="2000" inputmode="url" placeholder="https://docs.google.com/spreadsheets/d/…/edit"></label>
         <button class="secondary" id="saveCompany" type="button">Lưu công ty</button>
       </details>
+      <div class="preview" id="issuePreview" role="status" aria-live="polite" hidden></div>
       <button type="submit" value="kit">Tạo mã và file HAK</button>
     </form>
     <details class="profiles">
@@ -109,6 +116,15 @@
       <button class="secondary" id="exportCompanies" type="button">Tải danh sách</button>
       <label>Nạp danh sách vào HTML mới
         <input id="importCompanies" type="file" accept=".json,application/json">
+      </label>
+    </details>
+    <details class="profiles" id="logDetails">
+      <summary>Nhật ký cấp phép (các lần cấp từ trình duyệt này)</summary>
+      <p class="status">Ghi lại công ty, mã số thuế, ứng dụng và hạn của mỗi lần cấp để đối chiếu khi cấp lại. Chỉ lưu trên máy này; tải về để chuyển sang máy khác.</p>
+      <div id="logList"></div>
+      <button class="secondary" id="exportLog" type="button">Tải nhật ký</button>
+      <label>Nạp nhật ký vào HTML mới
+        <input id="importLog" type="file" accept=".json,application/json">
       </label>
     </details>
     <div id="replyPanel" hidden>
@@ -396,10 +412,20 @@ function companyFromForm() {
 function showCompany(company = {}) {
   for (const field of companyFields) $(field).value = company[field] ?? '';
   $('companyDetails').open = true;
+  renderPreview();
 }
 
+/** Khóa công ty = mã số thuế chuẩn hóa (chưa có MST thì dùng tên). Hậu tố #n chỉ để không mất dữ liệu cũ bị trùng khóa. */
 function companyKey(company) {
-  return company.TenCty.normalize('NFC').toLocaleLowerCase('vi');
+  const mst = normalizeMst(company.MST);
+  return mst ? 'mst:' + mst : 'ten:' + company.TenCty.normalize('NFC').toLocaleLowerCase('vi');
+}
+const baseOf = (key) => key.split('#')[0];
+function uniqueKey(companies, company) {
+  const base = companyKey(company);
+  let key = base, n = 1;
+  while (companies.has(key)) key = base + '#' + (++n);
+  return key;
 }
 
 function decodeCompanies(data) {
@@ -413,9 +439,7 @@ function decodeCompanies(data) {
       field, typeof entry[field] === 'string' ? entry[field].trim() : entry[field] ?? ''
     ]));
     validateCompanyProfile(company);
-    const key = companyKey(company);
-    if (companies.has(key)) throw new Error('Danh sách có tên công ty trùng nhau.');
-    companies.set(key, company);
+    companies.set(uniqueKey(companies, company), company);
   }
   return companies;
 }
@@ -428,7 +452,7 @@ function readCompanies() {
 function showCompanyList(companies, selected = '') {
   const select = $('savedCompany');
   const entries = [...companies].sort(([, left], [, right]) => left.TenCty.localeCompare(right.TenCty, 'vi'));
-  select.replaceChildren(new Option('Chọn công ty', ''), ...entries.map(([key, company]) => new Option(company.TenCty, key)));
+  select.replaceChildren(new Option('Chọn công ty', ''), ...entries.map(([key, company]) => new Option(company.TenCty + (normalizeMst(company.MST) ? ' · ' + normalizeMst(company.MST) : ''), key)));
   select.value = selected;
 }
 
@@ -474,14 +498,20 @@ $('saveCompany').addEventListener('click', companyAction(() => {
   $('MST').value = company.MST;
   const companies = readCompanies();
   const previous = $('savedCompany').value;
-  const key = companyKey(company);
-  if (previous !== key && companies.has(key))
-    throw new Error('Tên này đã có trong danh sách. Chọn công ty đó để sửa hoặc nhập tên khác.');
+  const base = companyKey(company);
+  const dup = [...companies].find(([key]) => key !== previous && baseOf(key) === base);
+  if (dup && !confirm('Đã có công ty cùng mã số thuế ' + company.MST + ' ("' + dup[1].TenCty + '"). Cập nhật bản đó bằng thông tin này?'))
+    throw new Error('Đã hủy. Chọn công ty đó để sửa hoặc nhập mã số thuế khác.');
+  if (dup) companies.delete(dup[0]);
   if (previous) companies.delete(previous);
+  const key = uniqueKey(companies, company);
   companies.set(key, company);
   saveCompanies(companies);
   showCompanyList(companies, key);
-  return 'Đã lưu ' + company.TenCty + '.';
+  const nameOf = (entry) => entry.TenCty.normalize('NFC').toLocaleLowerCase('vi');
+  const sameName = [...companies].some(([other, entry]) => other !== key && nameOf(entry) === nameOf(company));
+  renderPreview();
+  return 'Đã lưu ' + company.TenCty + ' (MST ' + company.MST + ').' + (sameName ? ' Lưu ý: đã có công ty cùng tên nhưng khác mã số thuế.' : '');
 }));
 $('exportCompanies').addEventListener('click', companyAction(() => {
   const companies = readCompanies();
@@ -497,14 +527,15 @@ $('importCompanies').addEventListener('change', companyAction(async (event) => {
   const incoming = decodeCompanies(JSON.parse(await file.text()));
   const companies = readCompanies();
   let added = 0;
-  for (const [key, company] of incoming) {
-    if (companies.has(key)) continue;
-    companies.set(key, company);
+  for (const [, company] of incoming) {
+    const base = companyKey(company);
+    if ([...companies.keys()].some((key) => baseOf(key) === base)) continue;
+    companies.set(uniqueKey(companies, company), company);
     added++;
   }
   saveCompanies(companies);
   showCompanyList(companies, $('savedCompany').value);
-  return 'Đã thêm ' + added + ' công ty. Các công ty trùng tên giữ dữ liệu đang lưu.';
+  return 'Đã thêm ' + added + ' công ty. Các công ty trùng mã số thuế giữ dữ liệu đang lưu.';
 }));
 try {
   showCompanyList(readCompanies());
@@ -512,6 +543,148 @@ try {
   showCompanyList(new Map());
   report($('issueStatus'), 'Chưa đọc được danh sách công ty đã lưu trong trình duyệt.', true);
 }
+
+
+/** Tên file: HAK-CaiDat_<MST>_<yyyymmdd>.haksetup (MST chỉ gồm số và gạch nối; ngày theo giờ Việt Nam). */
+function setupFileName(company, issuedAt) {
+  const mst = String(company.MST).replace(/[^0-9-]/g, '');
+  const date = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh', year: 'numeric', month: '2-digit', day: '2-digit' })
+    .format(new Date(issuedAt * 1000)).replace(/-/g, '');
+  return 'HAK-CaiDat_' + mst + '_' + date + '.haksetup';
+}
+
+/* ---- Nhật ký cấp phép (chỉ lưu trên trình duyệt này) ---- */
+const logFormat = 'hak-issue-log-v1';
+const logFields = ['TenCty', 'DiaChi', 'MST', 'SDT', 'DiaChiThuMua', 'MaHS', 'NhaMay'];   // đúng các trường app đọc từ file cấp phép
+const logLabels = { TenCty: 'Tên công ty', DiaChi: 'Địa chỉ', MST: 'Mã số thuế', SDT: 'Số điện thoại', DiaChiThuMua: 'Địa chỉ thu mua', MaHS: 'Mã HS', NhaMay: 'Nhà máy' };
+const maxLogEntries = 500;
+const dateText = (seconds) => new Date(seconds * 1000).toLocaleDateString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' });
+function identityOf(company) {
+  return Object.fromEntries(logFields.map((field) => [field, String(company[field] ?? '').trim()]));
+}
+function cleanEntry(entry) {
+  if (!entry || typeof entry !== 'object' || !Number.isSafeInteger(entry.issuedAt) || !Number.isSafeInteger(entry.expiresAt) ||
+      typeof entry.product !== 'string' || typeof entry.machine !== 'string' || !entry.company || typeof entry.company !== 'object') return null;
+  const company = Object.fromEntries(logFields.map((field) => [field, typeof entry.company[field] === 'string' ? entry.company[field].trim().slice(0, 300) : '']));
+  return { issuedAt: entry.issuedAt, expiresAt: entry.expiresAt, product: entry.product.slice(0, 80), machine: entry.machine.slice(0, 40), company };
+}
+function readLog() {
+  try {
+    const data = JSON.parse(localStorage.getItem(logFormat) || 'null');
+    if (data?.format !== logFormat || !Array.isArray(data.entries)) return [];
+    return data.entries.map(cleanEntry).filter(Boolean);
+  } catch { return []; }
+}
+function saveLog(entries) {
+  entries.sort((left, right) => right.issuedAt - left.issuedAt);
+  localStorage.setItem(logFormat, JSON.stringify({ format: logFormat, entries: entries.slice(0, maxLogEntries) }));
+}
+function appendLog(entry) {
+  const entries = readLog();
+  entries.push(entry);
+  saveLog(entries);
+  renderLog();
+}
+const entryId = (entry) => [entry.issuedAt, entry.machine, entry.product, normalizeMst(entry.company.MST) || entry.company.MST].join('|');
+/** Lần cấp gần nhất cho cùng MST (ưu tiên cùng ứng dụng). */
+function lastIssue(mst, product) {
+  const same = readLog().filter((entry) => normalizeMst(entry.company.MST) === mst).sort((left, right) => right.issuedAt - left.issuedAt);
+  return same.find((entry) => entry.product === product) || same[0] || null;
+}
+function diffCompany(before, after) {
+  return logFields.filter((field) => {
+    const left = field === 'MST' ? normalizeMst(before[field]) || before[field] : before[field];
+    const right = field === 'MST' ? normalizeMst(after[field]) || after[field] : after[field];
+    return String(left ?? '').trim() !== String(right ?? '').trim();
+  }).map((field) => ({ field, before: before[field] ?? '', after: after[field] ?? '' }));
+}
+function paragraph(text, className) {
+  const element = document.createElement('p');
+  element.textContent = text;
+  if (className) element.className = className;
+  return element;
+}
+/** Khung "Tóm tắt trước khi cấp": công ty, MST, ứng dụng, máy, hạn + khác biệt so với lần cấp gần nhất cho cùng MST. */
+function renderPreview() {
+  const box = $('issuePreview');
+  let request;
+  try { request = parseRequest($('requestCode').value.replace(/\s+/g, '')); } catch { box.hidden = true; return; }
+  const company = identityOf(companyFromForm());
+  const mst = normalizeMst(company.MST);
+  if (!company.TenCty || !mst) { box.hidden = true; return; }
+  const expires = Date.parse($('expiry').value + 'T23:59:59+07:00') / 1000;
+  const children = [paragraph('Sẽ cấp cho ' + company.TenCty + ' · MST ' + mst + ' · ứng dụng ' + request.product +
+    ' · máy ' + request.machine.slice(0, 8) + '… · hạn ' + (Number.isFinite(expires) ? dateText(expires) : '(chưa chọn)') + '.')];
+  const previous = lastIssue(mst, request.product);
+  if (!previous) {
+    children.push(paragraph('Chưa có lần cấp nào trước đó cho mã số thuế này trong nhật ký của máy này.'));
+  } else {
+    children.push(paragraph('Lần cấp gần nhất cho mã số thuế này: ' + dateText(previous.issuedAt) + ' (ứng dụng ' + previous.product + ', hạn ' + dateText(previous.expiresAt) + ').'));
+    const changes = diffCompany(previous.company, company);
+    if (!changes.length) children.push(paragraph('Thông tin công ty không khác lần cấp trước.'));
+    else {
+      children.push(paragraph('Khác lần cấp trước (' + changes.length + ' trường):', 'changed'));
+      const list = document.createElement('ul');
+      for (const change of changes) {
+        const item = document.createElement('li');
+        item.textContent = logLabels[change.field] + ': ' + (change.before || '(trống)') + ' → ' + (change.after || '(trống)');
+        list.append(item);
+      }
+      children.push(list);
+    }
+  }
+  box.replaceChildren(...children);
+  box.hidden = false;
+}
+$('issueForm').addEventListener('input', renderPreview);
+$('issueForm').addEventListener('change', renderPreview);
+
+function renderLog() {
+  const entries = readLog().sort((left, right) => right.issuedAt - left.issuedAt);
+  const host = $('logList');
+  if (!entries.length) { host.replaceChildren(paragraph('Chưa có lần cấp nào.')); return; }
+  const table = document.createElement('table');
+  table.className = 'logtable';
+  const head = table.createTHead().insertRow();
+  for (const title of ['Ngày cấp', 'Công ty', 'Mã số thuế', 'Ứng dụng', 'Hạn']) head.append(Object.assign(document.createElement('th'), { textContent: title }));
+  const body = table.createTBody();
+  for (const entry of entries.slice(0, 50)) {
+    const row = body.insertRow();
+    for (const text of [dateText(entry.issuedAt), entry.company.TenCty, entry.company.MST, entry.product, dateText(entry.expiresAt)])
+      row.insertCell().textContent = text;
+  }
+  host.replaceChildren(table);
+  if (entries.length > 50) host.append(paragraph('Hiện 50 lần gần nhất / ' + entries.length + ' lần đã ghi.'));
+}
+$('exportLog').addEventListener('click', companyAction(() => {
+  const entries = readLog();
+  if (!entries.length) throw new Error('Chưa có nhật ký để tải.');
+  download('HAK-NhatKyCapPhep.json', { format: logFormat, entries });
+}));
+$('importLog').addEventListener('change', companyAction(async (event) => {
+  const input = event.currentTarget;
+  const file = input.files[0];
+  input.value = '';
+  if (!file) return;
+  if (file.size > 5 * 1024 * 1024) throw new Error('File nhật ký vượt quá 5 MB.');
+  const data = JSON.parse(await file.text());
+  if (data?.format !== logFormat || !Array.isArray(data.entries)) throw new Error('Chọn file nhật ký cấp phép HAK (.json) hợp lệ.');
+  const entries = readLog();
+  const known = new Set(entries.map(entryId));
+  let added = 0;
+  for (const raw of data.entries) {
+    const entry = cleanEntry(raw);
+    if (!entry || known.has(entryId(entry))) continue;
+    known.add(entryId(entry));
+    entries.push(entry);
+    added++;
+  }
+  saveLog(entries);
+  renderLog();
+  renderPreview();
+  return 'Đã thêm ' + added + ' dòng vào nhật ký cấp phép.';
+}));
+renderLog();
 
 $('issueForm').addEventListener('submit', async (event) => {
   event.preventDefault();
@@ -537,9 +710,11 @@ $('issueForm').addEventListener('submit', async (event) => {
     const response = await crypto.subtle.sign('Ed25519', key, encoder.encode('hak-unlock-v4\n' + wire));
     $('replyCode').value = 'HAKA4.' + toBase64Url(response);
     $('replyPanel').hidden = false;
-    download('HAK-CaiDat.haksetup', kit);
+    const fileName = setupFileName(company, issuedAt);
+    download(fileName, kit);
+    try { appendLog({ issuedAt, expiresAt, product: request.product, machine: request.machine, company: identityOf(company) }); } catch { /* nhật ký lỗi không chặn việc cấp */ }
     const expiryText = new Date(expiresAt * 1000).toLocaleDateString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' });
-    report(status, 'Đã cấp cho ' + company.TenCty + ' (MST ' + company.MST + '), hết hạn ' + expiryText + '. Gửi mã trả lời và file HAK-CaiDat.haksetup cho người cài.');
+    report(status, 'Đã cấp cho ' + company.TenCty + ' (MST ' + company.MST + '), hết hạn ' + expiryText + '. Gửi mã trả lời và file ' + fileName + ' cho người cài.');
   } catch (error) {
     report(status, error.message, true);
   } finally {

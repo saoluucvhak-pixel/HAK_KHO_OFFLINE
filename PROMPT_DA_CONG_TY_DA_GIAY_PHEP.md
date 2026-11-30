@@ -168,12 +168,12 @@ File người dùng gửi (`HAK-CapPhep-MoiApp_2.html`) **trùng byte-với-byte
 - File tải về luôn tên cố định `HAK-CaiDat.haksetup` ⇒ cấp cho nhiều công ty dễ ghi đè/nhầm file.
 - Mỗi lần chỉ xử lý **một** mã yêu cầu; không có nhật ký những gì đã cấp.
 
-**Cải tiến tùy chọn cho công cụ (tương thích ngược, KHÔNG đổi giao thức `HAK4/HAKA4/.haksetup`, khóa, định dạng `hak-company-profiles-v1`, regex `product`)** — chỉ làm khi chủ sản phẩm duyệt, vì trước đây ghi "HTML dùng chung, không đổi":
+**Cải tiến cho công cụ — ĐÃ LÀM (3 mục 1–3 bên dưới; mục 4 không làm) (tương thích ngược, KHÔNG đổi giao thức `HAK4/HAKA4/.haksetup`, khóa, định dạng `hak-company-profiles-v1`, regex `product`)** — chỉ làm khi chủ sản phẩm duyệt, vì trước đây ghi "HTML dùng chung, không đổi":
 1. Danh sách công ty **kiểm tra trùng theo MST chuẩn hóa**: cùng MST khác tên ⇒ cảnh báo/hỏi cập nhật bản đã có; cùng tên khác MST ⇒ cho phép nhưng cảnh báo. Danh sách cũ vẫn nạp được.
 2. Tên file tải: `HAK-CaiDat_<MST>_<yyyymmdd>.haksetup` (MST chỉ gồm `[0-9-]`).
 3. Hiển thị tóm tắt trước khi cấp (tên · MST · app · máy · hạn) và bảng khác biệt so với lần cấp gần nhất cho cùng MST (nhật ký cấp phép lưu cục bộ, có xuất/nhập), giúp kiểm tra "cập nhật giấy phép" đúng quy tắc cùng MST.
 4. ~~Cấp nhiều yêu cầu một lượt~~ — **đã chốt: không cần**; cấp lại cho nhiều công ty = HAK cấp lần lượt từng yêu cầu (màn "Cấp lại hàng loạt" ở 3.5 chỉ là màn quản lý phía app).
-Nếu không duyệt, app vẫn chạy đúng với công cụ hiện tại.
+Đã cài đặt trong `licensing/HAK-CapPhep.html` (bản kiểm thử `tests/fixtures/HAK-CapPhep.html` đồng bộ; test ở `tests/license-interop.test.js`). Khóa danh sách: `mst:<MST chuẩn hóa>` (chưa có MST → theo tên); danh sách cũ trùng khóa vẫn nạp được (hậu tố `#n`). Nhật ký lưu `localStorage` `hak-issue-log-v1` (tối đa 500 dòng, chỉ 7 trường app đọc, không lưu link Google Sheets).
 
 ### 3.10 Bảo mật & ràng buộc không được vi phạm
 - Không nới giao thức: vẫn kiểm chữ ký Ed25519 (mã phản hồi + file), `product`, **máy thực**, hạn, mã lần cài, khóa ghim `issuer-key.js`. Biến QA (`HAK_LICENSE_*`) vẫn bị bỏ qua ở bản đóng gói.

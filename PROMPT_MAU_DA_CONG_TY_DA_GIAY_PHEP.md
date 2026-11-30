@@ -381,7 +381,7 @@ Mỗi công ty có **danh sách người dùng riêng** (không dùng chung gi�
 
 **Kiểm thử**: từng vai trò × từng thao tác trong ma trận (UI và gọi thẳng kênh nội bộ); Nhập liệu không đổi được thư mục dữ liệu/sao lưu, không nạp được giấy phép; Xem không ghi được gì; quản trị cuối cùng không bị xóa/hạ quyền; reset bằng giấy phép chỉ mở lại quản trị đúng MST; chế độ 1 người có quyền quản trị; mật khẩu không xuất hiện ở tệp/nhật ký/IPC trả về.
 
-## 9C. Công cụ cấp phép phía nhà cung cấp (tham chiếu HAK-CapPhep.html)
+## 9C. Công cụ cấp phép phía nhà cung cấp (tham chiếu HAK-CapPhep.html — các mục khóa MST, tên file, nhật ký đã được cài đặt)
 Mô tả công cụ tham chiếu (một trang HTML chạy offline, trình duyệt Chrome/Edge): giữ **khóa riêng Ed25519** mã hóa bằng mật khẩu (PBKDF2 + AES-GCM, sao lưu `.hakkey`); nhận **mã yêu cầu**, nhập thông tin công ty + ngày hết hạn, trả **mã phản hồi** và **file giấy phép** (thông tin công ty mã hóa cho đúng yêu cầu). Mọi app của nhà cung cấp dùng chung một khóa công khai.
 - **Trường bắt buộc**: Tên, Địa chỉ, Mã số thuế (10 / 10-3 / 13 số, chuẩn hóa thành `10 số-3 số`), Số điện thoại (≥ 8 chữ số). Trường theo từng app (mã HS, địa chỉ thu mua, link nguồn dữ liệu…) chỉ bắt buộc với app cần chúng — mỗi app tự khai báo tập trường bắt buộc, app khác coi là tùy chọn.
 - **Khóa danh sách công ty của công cụ là MST chuẩn hóa** (không phải tên): cùng MST khác tên → cảnh báo/cập nhật bản đã có; cùng tên khác MST → cho phép nhưng cảnh báo.
