@@ -1,0 +1,259 @@
+# PROMPT MẪU — App nhiều công ty, mỗi công ty một giấy phép (dùng cho app desktop offline bất kỳ)
+
+> Bản mô tả độc lập, không phụ thuộc mã nguồn cụ thể. Dán cho Claude Code / dev để dựng tính năng trong app mới.
+> Tham chiếu thiết kế: cơ chế cấp phép HAK (yêu cầu → phản hồi → file cấu hình ký số, kiểm tra offline), mở rộng thành nhiều công ty trên một bản cài.
+
+---
+
+## 1. Vai trò & bài toán
+
+Bạn là kỹ sư phần mềm cao cấp. Hãy thiết kế và cài đặt tính năng **"Nhiều công ty – nhiều giấy phép trên một app"** cho ứng dụng desktop chạy **offline** (Electron/.NET/Tauri đều được; ví dụ dưới dùng thuật ngữ trung tính).
+
+Bối cảnh: một người dùng (kế toán, kho, quản lý) phụ trách nhiều pháp nhân (công ty A, B, C…) trên **cùng một máy, cùng một bản cài**. Mỗi công ty được nhà cung cấp cấp **một giấy phép riêng**, có **dữ liệu riêng** và **tài khoản đăng nhập riêng**. Người dùng phải:
+
+1. **Chọn công ty/tài khoản** khi mở app và đổi công ty khi đang dùng.
+2. **Tạo mới giấy phép** (thêm công ty mới).
+3. **Cập nhật giấy phép** (gia hạn, đổi thông tin công ty) cho từng công ty.
+4. Quản lý **dữ liệu từng công ty tách biệt** (sao lưu, chứng từ, nhật ký, khôi phục).
+
+Ràng buộc nền: chạy offline hoàn toàn; không có server của app; xác thực giấy phép bằng chữ ký số kiểm tra tại máy.
+
+## 2. Thuật ngữ
+
+| Thuật ngữ | Nghĩa |
+|---|---|
+| **Hồ sơ công ty** (Company Profile) | Đơn vị cô lập gồm: 1 giấy phép + 1 kho dữ liệu + 1 cấu hình tài khoản. Khóa chính = **mã số thuế (MST) chuẩn hóa**. |
+| **Nhà cấp phép** (Issuer) | Bên giữ khóa riêng ký giấy phép; app chỉ giữ **khóa công khai ghim cứng** (kiểm hash khi chạy). |
+| **Yêu cầu** (Request) | Mã do app sinh: `{sản phẩm, định danh máy, nonce, khóa công khai tạm}`. Mỗi công ty một yêu cầu riêng. |
+| **Mã phản hồi** (Unlock) | Chữ ký của nhà cấp phép trên yêu cầu. Chứng minh yêu cầu được chấp thuận. |
+| **File cấp phép** (Setup file) | Gói đã ký chứa hạn dùng + **thông tin công ty được mã hóa** cho đúng yêu cầu đó (chỉ máy sinh yêu cầu giải mã được). |
+| **Mã lần cài** (Install ID) | Mã đổi sau mỗi lần cài/cài lại; giấy phép gắn với mã này. |
+| **Mốc giờ cao nhất** (High-water clock) | Thời điểm lớn nhất app từng thấy; dùng chống lùi đồng hồ để kéo dài giấy phép. |
+
+## 3. Nguyên tắc thiết kế (bất biến)
+
+1. **Cô lập tuyệt đối theo hồ sơ**: không đọc/ghi chéo dữ liệu, tài khoản, chứng từ, sao lưu giữa hai công ty. Mọi đường dẫn suy ra từ ID hồ sơ đã chuẩn hóa, không từ chuỗi người dùng nhập.
+2. **Một hồ sơ ↔ một MST**: giấy phép chỉ mở được dữ liệu cùng MST. So sánh bằng MST chuẩn hóa, không so tên.
+3. **Không đổi giao thức cấp phép** hiện có; chỉ đổi cách app tổ chức nhiều giấy phép.
+4. **Lỗi cục bộ**: giấy phép/dữ liệu của hồ sơ này hỏng không làm hồ sơ khác dừng.
+5. **Không mất dữ liệu**: mọi thao tác phá hủy (gỡ công ty, tách, migrate) đều *di chuyển*, không xóa, và có đường quay lui.
+6. **Mốc chống lùi đồng hồ dùng chung toàn máy**: đổi công ty không được làm "sạch" mốc.
+7. **Mọi quyết định bảo mật nằm ở tiến trình chính/back-end**; giao diện chỉ hiển thị kết quả, không nhận khóa bí mật.
+
+## 4. Kiến trúc tổng thể
+
+```
+┌────────────────────────── Bản cài (1 app, 1 máy) ──────────────────────────┐
+│  Launcher / Chọn công ty  ◄── ProfileRegistry (danh sách hồ sơ + trạng thái)│
+│        │                                                                    │
+│        ▼ chọn hồ sơ X                                                       │
+│  ┌──────────── Session(X) — chỉ tồn tại khi X đang mở ─────────────┐        │
+│  │ LicenseService(X)  →  verify chữ ký / máy / hạn / lần cài / MST │        │
+│  │ AccountService(X)  →  đăng nhập, khóa tạm khi nhập sai          │        │
+│  │ DataStore(X)       →  CSDL, chứng từ, sao lưu, nhật ký          │        │
+│  └──────────────────────────────────────────────────────────────────┘        │
+│  Dùng chung toàn máy: ClockGuard (mốc giờ cao nhất), khóa công khai ghim,   │
+│                       mã lần cài, định danh máy                            │
+└─────────────────────────────────────────────────────────────────────────────┘
+```
+
+Các thành phần (tách module để test không cần UI):
+
+- **ProfileRegistry**: đọc/ghi sổ đăng ký hồ sơ (ghi nguyên tử: file tạm → rename). Thao tác: `list`, `get`, `create(pending)`, `commit`, `remove(soft)`, `touch(lastUsed)`.
+- **LicenseService(profile)**: `check()`, `createRequest()`, `submitResponse(code)`, `submitSetup(file)`, plus nhánh khôi phục mật khẩu. Một instance cho mỗi hồ sơ; không biến toàn cục dùng chung.
+- **AccountService(profile)**: tài khoản của hồ sơ (băm mật khẩu bằng KDF chậm, giới hạn thử sai tăng dần, lưu bộ đếm ra đĩa).
+- **DataStore(profile)**: mở/đóng CSDL của hồ sơ, sao lưu, gắn MST (binding) và đồng bộ thông tin công ty theo giấy phép.
+- **ClockGuard**: `highWater()`, `update()`; lưu 2 nơi (file cấp máy + metadata trong CSDL) để khó xóa.
+- **Launcher UI**: màn chọn công ty, thêm công ty, cấp lại hàng loạt, cập nhật giấy phép.
+
+## 5. Cấu trúc lưu trữ
+
+```
+<thư mục dữ liệu người dùng của app>/
+  companies.json                 # sổ đăng ký (xem 6.1)
+  clock.json                     # mốc giờ cao nhất, DÙNG CHUNG
+  machine-settings.json          # cài đặt theo máy (không theo công ty)
+  companies/
+    <MST-chuẩn-hóa>/
+      license/
+        license.json             # giấy phép đã kích hoạt (yêu cầu, mã phản hồi, file cấp phép, khóa bí mật của yêu cầu, installId)
+        pending.json             # yêu cầu đang chờ phản hồi (kích hoạt/cấp lại)
+        reset-pending.json       # yêu cầu khôi phục mật khẩu (tách riêng)
+        renew.flag               # cờ "đang cập nhật giấy phép"
+        expiry-warned.txt        # ngày cảnh báo hết hạn gần nhất
+      data/                      # CSDL, chứng từ, sao lưu, nhật ký lỗi  (có thể trỏ ra ổ khác)
+      account.json               # tài khoản của công ty
+  companies/_removed/<MST>_<yyyymmdd-hhmmss>/   # hồ sơ đã gỡ (không xóa thật)
+```
+
+- ID thư mục = MST đã lọc chỉ còn `[0-9-]` → chặn path traversal.
+- Đường dẫn `data/` cho phép tùy chỉnh theo từng công ty (ghi trong sổ đăng ký); khi tùy chỉnh thì không di chuyển file khi migrate.
+
+## 6. Mô hình dữ liệu
+
+### 6.1 `companies.json`
+```json
+{
+  "version": 1,
+  "activeId": "0401447476-001",
+  "profiles": [
+    {
+      "id": "0401447476-001",
+      "mst": "0401447476-001",
+      "name": "Công ty A",
+      "dataDir": "companies/0401447476-001/data",
+      "createdAt": "2026-11-30T03:00:00Z",
+      "lastUsedAt": "2026-11-30T03:10:00Z",
+      "status": "active"
+    }
+  ]
+}
+```
+`status`: `pending` (đang thêm, chưa có giấy phép) · `active` · `removed`.
+Trạng thái giấy phép (`valid / expiring / expired / reissue / unactivated / error`) **được tính lúc mở**, không lưu cứng, để không bao giờ lệch với thực tế.
+
+### 6.2 Thông tin công ty trong file cấp phép (đã mã hóa, chuẩn hóa khi đọc)
+Bắt buộc: `TenCty`, `DiaChi`, `MST`, `SDT`. Tùy chọn/theo module: `DiaChiThuMua`, `MaHS`, `NhaMay`, các link nguồn dữ liệu. MST chuẩn hóa: 10 số, hoặc `10 số-3 số` (13 số liền → thêm gạch nối); bỏ khoảng trắng, dấu chấm; gạch Unicode → `-`.
+
+Quy tắc đồng bộ: các trường trùng với cấu hình đơn vị trong app (tên, MST, địa chỉ) **lấy theo giấy phép và khóa chỉnh sửa**; trường còn lại người dùng sửa tay.
+
+### 6.3 Ràng buộc nhận một giấy phép
+Hợp lệ khi **tất cả** đúng: chữ ký nhà cấp phép (mã phản hồi và file) · sản phẩm khớp · định danh máy khớp · mã lần cài khớp · `issuedAt ≤ now < expiresAt` (với `now = max(giờ máy, mốc cao nhất)`) · giải mã công ty thành công · MST khớp hồ sơ.
+
+## 7. Máy trạng thái giấy phép của một hồ sơ
+
+```
+ (không có)──tạo yêu cầu──► PENDING ──mã phản hồi hợp lệ──► UNLOCKED ──file hợp lệ──► ACTIVE
+                                                                                         │
+        ┌────────────── hết hạn ──────────────┐   ┌─ còn ≤ N ngày ─► EXPIRING (vẫn dùng)│
+        ▼                                     │   │                                     │
+     EXPIRED ──cấp lại (yêu cầu mới)──► PENDING ◄─┘                                     │
+        ▲                                                                               │
+     REISSUE ◄── đổi mã lần cài / đổi máy ──────────────────────────────────────────────┘
+```
+- `EXPIRING`: vẫn vào được app, hiện cảnh báo (mặc định 7 ngày, tối đa 1 lần/ngày/hồ sơ).
+- `EXPIRED`/`REISSUE`: không vào dữ liệu; chuyển hồ sơ đó sang màn kích hoạt.
+- Hủy giữa chừng khi `PENDING` do **cập nhật**: giữ nguyên giấy phép cũ (`ACTIVE`).
+- Hủy giữa chừng khi `PENDING` do **thêm mới**: xóa hồ sơ `pending` và thư mục tạm.
+
+## 8. Các luồng xử lý chi tiết
+
+### 8.1 Khởi động
+```
+mở app
+ ├─ khóa 1 phiên duy nhất (bản chạy thứ hai chỉ thoát)
+ ├─ đọc ProfileRegistry (hỏng → báo lỗi + dùng bản sao .bak, không tự xóa)
+ ├─ có migrate bản cũ cần chạy? → 8.8
+ ├─ 0 hồ sơ → luồng 8.2 (thêm công ty đầu tiên)
+ └─ ≥1 hồ sơ → Launcher
+        ├─ tính trạng thái giấy phép từng hồ sơ (song song, lỗi cục bộ)
+        ├─ hiện thẻ: tên · MST · trạng thái · hạn · lần dùng gần nhất · cảnh báo
+        └─ người dùng chọn hồ sơ X
+             ├─ trạng thái dùng được → mở Session(X) → đăng nhập → vào app
+             └─ cần cấp lại / hết hạn → luồng 8.4/8.5 cho riêng X
+```
+Mở `Session(X)` theo thứ tự: LicenseService(X).check → (nếu OK) khớp MST với DataStore(X) → mở dữ liệu → AccountService(X) đăng nhập → cập nhật `lastUsedAt` + ClockGuard. Bất kỳ bước nào lỗi → dừng, hiện lý do nêu **tên + MST** của công ty liên quan.
+
+### 8.2 Tạo mới giấy phép (thêm công ty)
+1. Người dùng bấm **Thêm công ty** → tạo hồ sơ tạm `pending` (thư mục tạm riêng).
+2. App sinh **yêu cầu mới** (cặp khóa tạm riêng; khóa bí mật chỉ lưu trong hồ sơ tạm). Hiển thị mã + nút sao chép.
+3. Người dùng gửi mã cho nhà cấp phép; nhà cấp phép chọn/nhập thông tin công ty, ngày hết hạn → trả **mã phản hồi** + **file cấp phép**.
+4. Nhập mã phản hồi → kiểm chữ ký. Chỉ khi hợp lệ mới cho nạp file.
+5. Nạp file → kiểm toàn bộ mục 6.3 → giải mã thông tin công ty.
+6. Kiểm **MST chưa tồn tại** trong sổ: trùng → từ chối, hướng dẫn dùng "Cập nhật giấy phép" (không tạo bản sao ngầm; yêu cầu vẫn giữ để nhà cấp phép cấp lại đúng).
+7. Đổi tên thư mục tạm thành `companies/<MST>/`, khởi tạo `data/` **trống**, gắn MST, ghi thông tin công ty, thiết lập tài khoản quản trị đầu tiên của công ty, ghi nhật ký `COMPANY_ADDED`.
+8. Cập nhật sổ (nguyên tử) → `status: active`.
+Mọi lỗi giữa chừng → rollback: xóa thư mục tạm, sổ không đổi.
+
+### 8.3 Chọn công ty / đổi công ty khi đang dùng
+1. Menu **Đổi công ty** → xác nhận nếu còn thay đổi chưa lưu.
+2. Đóng `Session(X)`: ghi dữ liệu, sao lưu theo chính sách, khóa tài khoản, xóa bí mật khỏi bộ nhớ, ghi `COMPANY_SWITCHED`.
+3. **Khuyến nghị**: khởi động lại tiến trình với tham số chọn công ty Y (đảm bảo không rò trạng thái). Phương án thay thế: hủy toàn bộ singleton rồi tạo `Session(Y)` — chỉ làm nếu có test chứng minh không rò.
+4. Quay lại 8.1 từ bước "người dùng chọn hồ sơ Y".
+
+### 8.4 Cập nhật giấy phép (gia hạn / đổi thông tin công ty) — theo từng công ty
+1. Bấm **Cập nhật giấy phép** trên thẻ công ty (hoặc trong Cài đặt của công ty đang mở) → ghi cờ cập nhật trong hồ sơ đó.
+2. App sinh yêu cầu **mới** cho hồ sơ (không đụng giấy phép cũ).
+3. Nhập mã phản hồi + file như 8.2 (bước 4–5).
+4. **Quy tắc MST**: file mới phải **cùng MST** với hồ sơ. Khác MST → từ chối, giữ giấy phép cũ, nêu rõ tên + MST hai bên; **không** tạo hồ sơ mới và **không** tách dữ liệu trong luồng này.
+5. Thành công: thay giấy phép (ghi nguyên tử), đồng bộ tên/địa chỉ vào cấu hình đơn vị, hiện bảng khác biệt (cũ → mới), ghi `COMPANY_UPDATED`, xóa cờ cảnh báo hết hạn, đặt lại mốc giờ (nhà cấp phép đã xác nhận).
+6. Đóng cửa sổ giữa chừng → xóa cờ, giữ giấy phép cũ.
+
+### 8.5 Cấp lại hàng loạt (sau cài lại / nâng cấp làm đổi mã lần cài, hoặc đổi máy)
+1. Phát hiện: các hồ sơ có giấy phép gắn mã lần cài cũ → trạng thái `REISSUE`.
+2. Màn **Cấp lại giấy phép**: bảng N hồ sơ, mỗi dòng có yêu cầu mới + nút sao chép; nút **Sao chép tất cả** (định dạng `Tên — MST — mã`).
+3. Nhập mã phản hồi + file **theo từng dòng**, mỗi dòng độc lập (lỗi một dòng không chặn dòng khác; có thể làm dở và quay lại sau).
+4. Hồ sơ còn `REISSUE` vẫn hiện ở Launcher nhưng không mở được dữ liệu cho tới khi cấp lại.
+5. Nâng cấp phiên bản mà **không** đổi mã lần cài → không phát sinh luồng này.
+
+### 8.6 Khôi phục mật khẩu quản trị (theo công ty)
+- Tách yêu cầu riêng (`reset-pending`), dùng cùng giao thức; hợp lệ khi: chữ ký, đúng yêu cầu còn chờ, đúng sản phẩm + máy, còn hạn, **MST trong file khớp dữ liệu của hồ sơ**.
+- Hợp lệ → hủy yêu cầu (một lần), mở cửa sổ đặt mật khẩu mới ngắn hạn (vd 10 phút); ghi nhật ký **trước** khi đổi (không ghi được thì không đổi). Dữ liệu và tên đăng nhập giữ nguyên.
+- Phản hồi của hồ sơ khác hoặc của lần kích hoạt cũ không dùng được.
+
+### 8.7 Gỡ công ty khỏi danh sách
+- Cần đăng nhập hồ sơ + gõ lại MST để xác nhận.
+- Di chuyển `companies/<MST>/` sang `companies/_removed/<MST>_<time>/`; sổ đánh dấu `removed`. Không xóa file. Khôi phục = chuyển lại + sửa sổ (hướng dẫn trong tài liệu).
+- Nếu đang là công ty đang mở → đóng phiên trước.
+
+### 8.8 Di trú từ bản một-công-ty
+1. Phát hiện cấu trúc cũ (có `license.json`/CSDL ở gốc, chưa có `companies.json`).
+2. **Sao lưu CSDL** vào thư mục sao lưu riêng.
+3. Đọc MST từ giấy phép/dữ liệu cũ → tạo `companies/<MST>/`; **rename** (không copy-xóa) giấy phép + tài khoản vào đó; nếu thư mục dữ liệu là tùy chỉnh thì chỉ ghi đường dẫn vào sổ.
+4. Giấy phép chưa hợp lệ hoặc dữ liệu chưa gắn MST → tạo hồ sơ `pending`/hỏi xác nhận gắn (tránh gắn nhầm).
+5. Mỗi bước idempotent, ghi dấu tiến độ; lỗi giữa chừng → hoàn tác về trạng thái cũ và báo rõ. Chạy lại an toàn.
+
+## 9. Quy tắc bảo mật bắt buộc
+
+- Khóa công khai nhà cấp phép **đóng gói + ghim hash**; bản phát hành bỏ qua mọi biến môi trường dùng để thử nghiệm (khóa QA, máy giả, tắt kiểm tra).
+- Định danh máy lấy từ nhiều nguồn phần cứng/hệ điều hành; so khớp nghiêm ngặt.
+- Bí mật (khóa riêng của yêu cầu, mật khẩu) không bao giờ gửi sang giao diện, không ghi log; xóa khỏi bộ nhớ khi xong.
+- Mọi kênh giao tiếp giao diện ↔ tiến trình chính: kiểm tra nguồn gửi, validate đầu vào, đường dẫn tuyệt đối chỉ trong thư mục đã đăng ký. Bật cô lập ngữ cảnh/sandbox.
+- Đọc/ghi sổ và giấy phép **nguyên tử** (file tạm → rename); sổ hỏng thì dùng bản sao dự phòng, không tự ghi đè.
+- Giới hạn thử mật khẩu sai theo từng hồ sơ, lưu bền qua khởi động lại.
+- Nhật ký kiểm toán **trong CSDL của từng công ty**: `COMPANY_ADDED`, `COMPANY_UPDATED`, `COMPANY_SWITCHED`, `LICENSE_REISSUED`, `COMPANY_REMOVED`, `PASSWORD_RESET_BY_LICENSE`.
+
+## 10. Giao diện (mô tả)
+
+- **Launcher**: lưới thẻ công ty; mỗi thẻ có huy hiệu trạng thái (Còn hạn / Sắp hết hạn N ngày / Hết hạn / Cần cấp lại / Chưa kích hoạt), nút *Mở*, *Cập nhật giấy phép*, menu *Gỡ khỏi danh sách*. Nút *Thêm công ty*, *Cấp lại hàng loạt* (hiện khi có hồ sơ cần cấp lại). Có ô tìm theo tên/MST khi >6 công ty.
+- **Màn kích hoạt** (dùng chung cho thêm / cập nhật / cấp lại): 3 bước rõ ràng — ① sao chép yêu cầu ② dán mã phản hồi ③ chọn file; mỗi bước báo lỗi tiếng Việt cụ thể (sai máy, sai công ty, hết hạn, bị sửa…), hiển thị tên công ty đang xử lý.
+- **Trong app**: tiêu đề luôn hiện tên công ty + MST đang mở; menu *Đổi công ty*; Cài đặt → Đơn vị hiện thông tin từ giấy phép (trường khóa/không khóa), hạn dùng, nút *Cập nhật giấy phép*.
+- Thông báo không chặn (toast/hộp thoại) cho: sắp hết hạn, đồng hồ bị lùi, đã gắn/cập nhật công ty.
+
+## 11. Kiểm thử bắt buộc (viết trước khi code — TDD)
+
+1. Thêm 3 công ty → 3 giấy phép độc lập; phản hồi của A cho yêu cầu B bị từ chối.
+2. Thêm công ty trùng MST (kể cả `0401447476001` vs `0401447476-001`) → từ chối, không tạo thư mục.
+3. Cập nhật giấy phép khác MST → từ chối, giữ nguyên; cùng MST → cập nhật thông tin, số liệu nghiệp vụ không đổi.
+4. Một giấy phép hết hạn → chỉ hồ sơ đó bị khóa.
+5. Đổi mã lần cài → mọi hồ sơ `REISSUE`; cấp lại hàng loạt từng dòng độc lập.
+6. Cách ly dữ liệu: dữ liệu/chứng từ/sao lưu/nhật ký của A không xuất hiện ở B; không thoát thư mục hồ sơ qua `../`.
+7. Tài khoản riêng; khôi phục mật khẩu A bằng file của B → từ chối.
+8. Lùi đồng hồ ở A rồi sang B → vẫn dùng mốc lớn nhất.
+9. Di trú từ bản một-công-ty (có/không thư mục dữ liệu tùy chỉnh) → đủ số liệu; lỗi giữa chừng → hoàn tác; chạy lại không hỏng.
+10. Hủy giữa chừng khi thêm công ty → không để lại hồ sơ/thư mục; hủy khi cập nhật → giữ giấy phép cũ.
+11. Sổ đăng ký hỏng/ghi dở (mất điện) → khôi phục từ bản dự phòng, không mất hồ sơ.
+12. Chạy đồng thời hai phiên → phiên thứ hai bị chặn.
+
+## 12. Tiêu chí nghiệm thu
+
+- [ ] Một máy dùng ≥ 3 công ty, mỗi công ty giấy phép + dữ liệu + tài khoản riêng; chọn được khi mở app và đổi được khi đang dùng.
+- [ ] Thêm công ty / cập nhật giấy phép / cấp lại hàng loạt hoạt động độc lập theo từng công ty, đúng luật cùng-MST.
+- [ ] Không có đường nào để giấy phép hay dữ liệu công ty này mở công ty khác.
+- [ ] Nâng cấp từ bản cũ giữ nguyên dữ liệu và có đường quay lui.
+- [ ] Cảnh báo hết hạn hiển thị ở Launcher cho mọi công ty.
+- [ ] Toàn bộ test cũ vẫn xanh; test mục 11 xanh; báo kết quả chạy thật.
+
+## 13. Cách làm việc yêu cầu
+
+1. Chốt các điểm mở (mục 14) bằng một lượt hỏi ngắn.
+2. Viết kế hoạch ngắn gọn, chia bước nhỏ có thể kiểm chứng.
+3. Làm theo thứ tự: **ProfileRegistry + migration** → **LicenseService theo hồ sơ** → **Session/đổi công ty** → **Launcher & màn kích hoạt** → **cập nhật / cấp lại hàng loạt** → **tài liệu & changelog**.
+4. Commit nhỏ, mô tả rõ; không tự tạo PR; chỉ báo "xong" khi đã chạy test và thấy kết quả.
+
+## 14. Điểm cần chốt với chủ sản phẩm
+
+1. Tài khoản: **riêng từng công ty** (đề xuất) hay một tài khoản chung toàn app?
+2. Đổi công ty: **khởi động lại tiến trình** (đề xuất) hay hoán đổi trong tiến trình?
+3. Giới hạn số công ty tối đa trên một máy (nếu có) và việc có cho phép **cùng lúc mở nhiều công ty** (nhiều cửa sổ) hay không — mặc định: **không**, mỗi lần một công ty.
+4. Nhà cấp phép có cần công cụ cấp **nhiều yêu cầu một lượt** (nhập danh sách mã `Tên — MST — mã`, xuất loạt phản hồi) để giảm thao tác cho cấp lại hàng loạt không?
