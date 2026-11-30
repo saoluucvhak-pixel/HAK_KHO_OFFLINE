@@ -1,0 +1,124 @@
+# PROMPT — Nhiều công ty / nhiều giấy phép trong một app (Kho dăm keo HAK)
+
+> Dán nguyên văn phần dưới vạch cho Claude Code (hoặc dev) khi triển khai. Đã đối chiếu với code ở `master` (v3.7.1).
+
+---
+
+## 1. Bối cảnh — hiện trạng đã kiểm tra trong code
+
+Giấy phép HAK hiện chỉ phục vụ **1 công ty / 1 lần cài / 1 máy**:
+
+| Thành phần | Hiện trạng | File |
+|---|---|---|
+| Giấy phép | 1 file `userData/license/license.json` (+ `pending.json`, `reset-pending.json`, `renew.flag`, `clock.json`, `expiry-warned.txt`, `install-mode-used.txt`) | `src/license/index.js`, `src/main.js` |
+| Ràng buộc | Mỗi giấy phép gắn: `product` (`com.hakgroup.khodamkeo`) + định danh máy + **mã lần cài** (`hak-install-id.txt`) + khóa X25519 của đúng yêu cầu `HAK4.` đã tạo | `protocol.js`, `device.js` |
+| Công ty | `.haksetup` mã hóa AES-GCM chứa `TenCty, DiaChi, MST, SDT, DiaChiThuMua, MaHS, NhaMay`; app đọc lại mỗi lần mở | `protocol.js` (`normalizeCompany`) |
+| Dữ liệu | 1 thư mục dữ liệu (`kho.sqlite`, `backups`, `ChungThu`, `LuuTru`) gắn **1 MST** (`meta.giayPhepCongTy`) | `db.js` `getCompanyBinding/applyLicensedCompany`, `paths.js` |
+| Khác MST | Dữ liệu MST A + giấy phép MST B → **chặn**; cài mới → hỏi rồi *tách* dữ liệu cũ sang `DuLieuCu_<MST>_<time>/` | `company-check.js`, `main.js` `separateForNewCompany` |
+| Tài khoản | 1 tài khoản quản trị toàn app (`userData/tai_khoan.json`, mode `single`/`account`, scrypt, khóa tạm khi nhập sai) | `src/account.js` |
+| Cập nhật giấy phép | Cài đặt → Đơn vị → "Cập nhật giấy phép…" → ghi `renew.flag` → relaunch → màn kích hoạt | `view-cai-dat.js`, `main.js` `license:renew` |
+| Cấp phép (phía HAK) | `licensing/HAK-CapPhep.html` đã có danh sách nhiều công ty (`savedCompany`, Thêm/Xuất/Nhập danh sách) nhưng mỗi lần chỉ cấp **1 phản hồi cho 1 mã yêu cầu** | `licensing/HAK-CapPhep.html` |
+
+Hệ quả: một máy kế toán/kho phụ trách nhiều pháp nhân (HAK, HAKQN, Hiệp Vĩnh An…) hiện phải cài nhiều bản hoặc đổi thư mục dữ liệu thủ công, và mỗi lần đổi công ty đều dính cảnh báo "khác mã số thuế".
+
+## 2. Mục tiêu
+
+Trong **một bản cài**, người dùng có nhiều **Hồ sơ công ty** (mỗi hồ sơ = 1 giấy phép HAK + 1 bộ dữ liệu + 1 tài khoản riêng), và có thể:
+
+1. **Chọn công ty / tài khoản** ngay khi mở app (và đổi công ty khi đang dùng).
+2. **Tạo mới giấy phép** = thêm công ty mới (quy trình HAK4 → HAKA4 → `.haksetup`).
+3. **Cập nhật giấy phép** (gia hạn, đổi thông tin công ty) cho **từng** công ty, không ảnh hưởng công ty khác.
+4. **Dữ liệu tách biệt hoàn toàn** giữa các công ty; không bao giờ lẫn số liệu, chứng thư, bản sao lưu, tài khoản.
+
+Không đổi: giao thức `HAK4/HAKA4/.haksetup`, khóa công khai ghim, `product`, `appId`, `HAK-CapPhep.html` (dùng chung, không sửa tương thích).
+
+## 3. Thiết kế yêu cầu
+
+### 3.1 Cấu trúc lưu trữ (Hồ sơ công ty)
+```
+userData/
+  companies.json              # sổ đăng ký: [{id, mst, ten, dir, createdAt, lastUsedAt, status}], activeId
+  companies/<id>/             # id = MST chuẩn hóa (vd 0401447476-001) — duy nhất
+    license/                  # license.json, pending.json, reset-pending.json, renew.flag, expiry-warned.txt
+    DuLieu/                   # kho.sqlite, backups, ChungThu, LuuTru, loi.log
+    tai_khoan.json            # tài khoản riêng của công ty (mode single/account)
+  license/clock.json          # DÙNG CHUNG toàn máy (chống lùi đồng hồ không được "sạch" bằng cách đổi công ty)
+```
+- `dir` dữ liệu có thể trỏ ra ngoài `userData` (giữ tính năng chọn thư mục dữ liệu hiện có, nay theo từng công ty; `cai_dat_may.json` giữ phần cài đặt theo máy).
+- `createService({dir, ...})` đã nhận `dir` → khởi tạo **một service cho mỗi hồ sơ**; không tạo trạng thái toàn cục dùng chung giữa hồ sơ (`licSvc`, `licenseInfo`, `store`, `account` trong `main.js` hiện là singleton → phải theo hồ sơ đang mở).
+- **Mã lần cài** (`hak-install-id.txt`) vẫn là của bản cài, dùng chung cho mọi hồ sơ. Hệ quả cần xử lý: cài lại/nâng cấp ⇒ **mọi** giấy phép hết hiệu lực (xem 3.5).
+
+### 3.2 Luồng khởi động
+1. Chạy `account/registry` → nếu **0 hồ sơ**: màn "Thêm công ty đầu tiên" (chính là màn kích hoạt hiện tại).
+2. Nếu có hồ sơ: **màn Chọn công ty** (trước màn hình chính, trước đăng nhập). Mỗi thẻ hiển thị: tên công ty, MST, trạng thái giấy phép (`Còn hạn đến dd/mm/yyyy` · `Sắp hết hạn (còn N ngày)` · `Hết hạn` · `Cần cấp lại (cài lại/đổi máy)` · `Chưa kích hoạt`), lần dùng gần nhất. Mặc định chọn công ty dùng gần nhất.
+3. Chọn công ty → kiểm tra giấy phép của **đúng hồ sơ đó** (`svc.check()` + `companyProblem`) → mở dữ liệu `companies/<id>/DuLieu` → đăng nhập tài khoản của hồ sơ → vào app.
+4. Giấy phép hồ sơ lỗi ⇒ chỉ **hồ sơ đó** chuyển sang màn kích hoạt/cấp lại; các hồ sơ khác vẫn dùng bình thường.
+5. Trong app: nút/ menu **"Đổi công ty"** (đóng store hiện tại an toàn — flush, sao lưu, khóa tài khoản `account.lock()` — rồi quay về màn chọn). Khuyến nghị cài đặt: **relaunch kèm tham số `--company=<id>`** thay vì hoán đổi singleton trong tiến trình, để tránh rò trạng thái giữa hai công ty; `requestSingleInstanceLock` giữ nguyên.
+
+### 3.3 Tạo mới giấy phép (thêm công ty)
+- Nút **"Thêm công ty"** ở màn chọn (và Cài đặt → Đơn vị). Tạo hồ sơ tạm `status: pending` với `pending.json` riêng (`P.newSession(PRODUCT, machine)` → mã `HAK4.…`; bắt buộc **mỗi công ty một yêu cầu riêng**, không dùng chung khóa/nonce).
+- Người dùng gửi mã cho HAK → nhập `HAKA4.…` → nạp `.haksetup` (đúng thứ tự như hiện nay, `submitResponse` rồi `submitSetup`).
+- Sau khi hợp lệ: lấy MST từ giấy phép làm `id`. **Từ chối** nếu MST đã có hồ sơ (báo "Công ty này đã có, hãy dùng Cập nhật giấy phép") — không tạo bản sao ngầm.
+- Khởi tạo `DuLieu/` **trống** cho công ty mới, gắn `giayPhepCongTy` ngay (`applyLicensedCompany`, `mode:'new'`); ghi audit `COMPANY_ADDED_BY_LICENSE`.
+- Hủy giữa chừng (đóng cửa sổ) ⇒ xóa hồ sơ `pending`, **không** để lại thư mục rác; không đụng hồ sơ khác.
+
+### 3.4 Cập nhật giấy phép (theo từng công ty)
+- `renew.flag` chuyển thành theo hồ sơ (`companies/<id>/license/renew.flag`). Nút "Cập nhật giấy phép…" nằm trong thẻ công ty ở màn chọn và trong Cài đặt → Đơn vị của công ty đang mở.
+- Quy tắc giữ nguyên: giấy phép mới **phải cùng MST** với hồ sơ; khác MST ⇒ từ chối, giữ giấy phép cũ, nêu rõ tên + MST hai bên (không được tạo hồ sơ mới ngầm, không tách dữ liệu trong luồng này). Đóng màn kích hoạt khi đang cập nhật ⇒ giữ giấy phép cũ.
+- Cập nhật thành công: đồng bộ `tên/MST/địa chỉ` vào `meta.company` của dữ liệu hồ sơ đó (đã có `applyLicensedCompany`), thông báo diff, ghi audit `COMPANY_UPDATED_BY_LICENSE`, đặt lại `expiry-warned` của hồ sơ.
+- Cảnh báo sắp hết hạn (7 ngày, 1 lần/ngày) chạy **theo từng hồ sơ**; màn chọn công ty hiện huy hiệu cảnh báo cho mọi hồ sơ sắp hết hạn, kể cả hồ sơ đang không mở.
+- Quên mật khẩu quản trị: luồng `reset-pending.json` chạy **theo hồ sơ**; đối chiếu MST của file với **dữ liệu của hồ sơ đó**.
+
+### 3.5 Cài lại / nâng cấp / đổi máy
+- Cài mới hoặc cài lại ⇒ mã lần cài đổi ⇒ **tất cả** hồ sơ báo "Cần cấp lại". Với nâng cấp (`hak-install-mode.txt = update`) vẫn giữ dữ liệu như hiện nay.
+- Thêm **"Cấp lại hàng loạt"**: một màn liệt kê N hồ sơ cần cấp lại, tạo N mã `HAK4` (copy từng mã hoặc "Sao chép tất cả" dạng `Tên — MST — mã`), sau đó nhập lần lượt `HAKA4` + `.haksetup` cho từng hồ sơ. Mỗi hồ sơ độc lập: lỗi một hồ sơ không chặn hồ sơ khác.
+- Chế độ **cài mới** cho máy có hồ sơ cũ: hỏi rõ muốn *giữ danh sách công ty* hay *bắt đầu trống*; không tự xóa/tách dữ liệu hồ sơ nào (thay cho `separateForNewCompany` hiện chỉ xử lý 1 công ty).
+
+### 3.6 Migration từ bản 1-công-ty (bắt buộc, không mất dữ liệu)
+- Lần đầu mở bản mới với dữ liệu cũ: tạo `companies.json`, **di chuyển (rename, không copy-xóa)** `license/*` và `tai_khoan.json` hiện có vào `companies/<MST>/`; thư mục dữ liệu hiện hành (kể cả `duLieuDir` tùy chỉnh) được gán làm `dir` của hồ sơ — **không di chuyển file dữ liệu lớn** nếu đã ở thư mục tùy chỉnh.
+- Dữ liệu chưa gắn MST + giấy phép hợp lệ ⇒ gắn theo `company-check.assess` như hiện nay (refresh / bind / confirm / warn).
+- Tạo bản sao lưu `kho.sqlite` trước khi migrate; migrate chạy theo bước có thể làm lại (idempotent), lỗi giữa chừng ⇒ hoàn tác về trạng thái cũ (cùng tinh thần `undoSeparation`).
+- Hướng dẫn trong `DATABASE_MIGRATION.md`: thêm mục cấu trúc mới + cách quay lui.
+
+### 3.7 Bảo mật & ràng buộc không được vi phạm
+- Không nới giao thức: vẫn kiểm chữ ký Ed25519 (mã phản hồi + file), `product`, **máy thực**, hạn, mã lần cài, khóa ghim `issuer-key.js`. Biến QA (`HAK_LICENSE_*`) vẫn bị bỏ qua ở bản đóng gói.
+- Giấy phép công ty A **không bao giờ** mở được dữ liệu công ty B (kiểm tra MST theo hồ sơ, không dựa vào tên). Chặn path traversal khi tạo thư mục từ MST (chỉ `[0-9-]`).
+- Chống lùi đồng hồ dùng **một mốc chung** (`clock.json` + meta) cho mọi hồ sơ; đổi công ty không được "đặt lại" mốc.
+- IPC: mọi handler mới qua `chk(e)`/`guard`; renderer không nhận khóa bí mật (`secret`), đường dẫn tuyệt đối ngoài `userData`/thư mục dữ liệu đã đăng ký. `contextIsolation`, `sandbox` giữ nguyên.
+- Nhật ký (`audit_log`) của **từng** công ty ghi: `COMPANY_ADDED_BY_LICENSE`, `COMPANY_UPDATED_BY_LICENSE`, `COMPANY_SWITCHED`, `LICENSE_REISSUED`.
+- Xóa hồ sơ công ty: chỉ **"gỡ khỏi danh sách"** (di chuyển thư mục sang `companies/_DaGo_<MST>_<time>/`, không xóa), cần mật khẩu của hồ sơ và xác nhận gõ lại MST.
+
+## 4. Thay đổi code dự kiến
+- **Mới**: `src/companies.js` (sổ đăng ký + đường dẫn hồ sơ + migrate; thuần Node, kiểm thử được không cần Electron), `src/renderer/chon-cong-ty.html` + preload riêng (theo mẫu `src/license/activate.*`).
+- **Sửa**: `src/main.js` (bỏ singleton `store/account/licSvc/licenseInfo` → theo hồ sơ; `renewFlagFile`, `expiryWarnedFile`, `modeUsedFile` theo hồ sơ; clock dùng chung), `src/license/index.js` (`gate` nhận `companyId`, màn kích hoạt dùng cho "thêm" và "cấp lại"), `src/paths.js` (dữ liệu theo hồ sơ), `src/account.js` (`profileDir` = thư mục hồ sơ), `renderer-src/modules/view-cai-dat.js` + `account-ui.js` (đổi công ty, danh sách giấy phép, cập nhật giấy phép theo hồ sơ), `build/hak-license.nsh` (nếu cần: kiểu cài "mới" không xóa `companies/`).
+- **Tài liệu**: `licensing/README.md` (mục "Nhiều công ty trên một app"), `USER_GUIDE.md`, `CHANGELOG.md` (3.8.0), `DATABASE_MIGRATION.md`.
+
+## 5. Kiểm thử (viết trước, theo `superpowers:test-driven-development`)
+Thêm `tests/companies.test.js`, mở rộng `license.test.js`, `account-reset.test.js`, `cong-ty-giay-phep.test.js`, `scripts/verify-license-e2e.js`:
+1. Thêm 3 công ty (3 yêu cầu `HAK4` khác nhau) → 3 giấy phép độc lập; dùng phản hồi của công ty A cho yêu cầu B ⇒ bị từ chối.
+2. Thêm công ty trùng MST (đúng dạng `0401447476001` vs `0401447476-001`) ⇒ từ chối, không tạo thư mục.
+3. Cập nhật giấy phép khác MST ⇒ từ chối, giữ nguyên giấy phép cũ; cùng MST ⇒ cập nhật tên/địa chỉ, dữ liệu nghiệp vụ không đổi.
+4. Một giấy phép hết hạn ⇒ chỉ hồ sơ đó bị khóa; hồ sơ khác vẫn mở.
+5. Đổi mã lần cài ⇒ mọi hồ sơ "Cần cấp lại"; cấp lại hàng loạt từng hồ sơ, lỗi một hồ sơ không chặn các hồ sơ còn lại.
+6. Cách ly dữ liệu: tạo phiếu ở công ty A, đổi sang B ⇒ không thấy; `ChungThu`, `LuuTru`, `backups`, audit log tách riêng; `chungThuPath` không thoát khỏi thư mục hồ sơ.
+7. Tài khoản/mật khẩu riêng từng công ty; khôi phục mật khẩu A bằng file của B ⇒ từ chối.
+8. Lùi đồng hồ ở công ty A rồi đổi sang B ⇒ vẫn bị tính mốc lớn nhất.
+9. Migration: dữ liệu bản 3.7.1 (1 công ty, có/không `duLieuDir` tùy chỉnh) lên bản mới ⇒ mở được, đủ số liệu, hoàn tác khi lỗi giữa chừng.
+10. Hủy giữa chừng khi "Thêm công ty" ⇒ không để lại hồ sơ/thư mục.
+
+Chạy: `npm test`, `xvfb-run -a node scripts/verify-license-e2e.js`; Windows CI cho `license-windows.test.js`. Báo kết quả **thật**, không khẳng định "xong" khi chưa chạy (`superpowers:verification-before-completion`).
+
+## 6. Tiêu chí nghiệm thu
+- [ ] Một máy dùng ≥ 3 công ty, mỗi công ty giấy phép + dữ liệu + tài khoản riêng, chọn được ngay khi mở app.
+- [ ] "Thêm công ty" và "Cập nhật giấy phép" hoạt động độc lập theo từng công ty, đúng luật cùng-MST.
+- [ ] Không còn lối nào để dữ liệu/giấy phép công ty này mở dữ liệu công ty khác.
+- [ ] Nâng cấp từ 3.7.1 giữ nguyên dữ liệu; có đường quay lui.
+- [ ] Cảnh báo hết hạn hiển thị cho mọi công ty ở màn chọn.
+- [ ] Toàn bộ test cũ vẫn xanh; test mới ở mục 5 xanh.
+
+## 7. Cách làm việc
+Làm theo thứ tự: (1) brainstorming ngắn để chốt 2 điểm mở dưới đây → (2) viết kế hoạch (`superpowers:writing-plans`) → (3) TDD từng lớp: `companies.js` + migration → license theo hồ sơ → UI chọn công ty → cập nhật/cấp lại hàng loạt → tài liệu. Commit nhỏ, không tự tạo PR.
+
+**Điểm cần chốt trước khi code**
+1. Tài khoản: *riêng từng công ty* (đề xuất, an toàn nhất) hay một tài khoản chung toàn app?
+2. Đổi công ty: *relaunch* (đề xuất, ít rủi ro) hay hoán đổi ngay trong tiến trình?
