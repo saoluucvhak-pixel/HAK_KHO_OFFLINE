@@ -281,6 +281,58 @@ Người dùng thấy trường * cần đổi
 - Giới hạn thử mật khẩu sai theo từng hồ sơ, lưu bền qua khởi động lại.
 - Nhật ký kiểm toán **trong CSDL của từng công ty**: `COMPANY_ADDED`, `COMPANY_UPDATED`, `COMPANY_SWITCHED`, `LICENSE_REISSUED`, `COMPANY_REMOVED`, `PASSWORD_RESET_BY_LICENSE`.
 
+## 9A. Bộ cài đặt (Installer) và giao diện đồng bộ
+
+### 9A.1 Một giao diện cho mọi màn: bộ cài, Launcher, màn cấp phép, app
+- Bộ cài, màn chọn công ty (Launcher), màn cấp phép/kích hoạt và app chính **dùng chung một bộ theme**. Mặc định: **Kính sương mờ** (frosted glass: nền ảnh mờ, bảng kính trong mờ, chữ/nút đạt tương phản WCAG AA ≥ 4,5:1), có bản **sáng/tối**.
+- **Một nguồn sự thật cho token màu**: đặt trong một file dùng chung (vd `theme-tokens.css`) mà app, Launcher và màn cấp phép cùng nạp; không sao chép bảng màu vào từng màn. Có dự phòng khi hệ thống/GPU không hỗ trợ làm mờ nền (nền đặc cùng tông, vẫn đạt tương phản).
+- **Đồng bộ lựa chọn của người dùng**: khi người dùng đổi theme (kiểu kính, ảnh nền, sáng/tối) trong Cài đặt, app ghi thêm vào **cấu hình cấp máy** (không thuộc dữ liệu từng công ty) `{skin, mode, background}`. Launcher và màn cấp phép — chạy **trước khi mở bất kỳ dữ liệu công ty nào** — đọc cấu hình này nên không phụ thuộc công ty. Chưa có cấu hình (máy mới) → mặc định kính sương mờ, chế độ theo hệ điều hành.
+- **Bộ cài** dùng cùng bảng màu **Sương** (ảnh/bitmap và màu sinh sẵn từ token lúc build). Nếu máy đã có app, app ghi thêm tệp `theme.ini` (khóa-giá trị đơn giản) mà bộ cài đọc được để chọn biến thể sáng/tối cho đúng. Máy mới: Sương sáng.
+- Kiểm thử: tương phản AA cho mọi token; mọi màn (bộ cài, Launcher, cấp phép, app) cùng hiển thị theo `skin` đã lưu; xóa cấu hình → quay về Sương.
+
+### 9A.2 Luồng trang của bộ cài
+Bộ cài **phát hiện dữ liệu có sẵn** trước khi hiện lựa chọn: dấu hiệu = bản cài cũ (mục đăng ký / thư mục cài có mã lần cài), sổ công ty hoặc CSDL trong thư mục dữ liệu người dùng, đường dẫn dữ liệu tùy chỉnh ghi trong cấu hình cấp máy. Để bộ cài mô tả được dữ liệu tìm thấy (khó đọc CSDL từ bộ cài), app ghi sẵn **tệp tóm tắt** `data-summary.ini` mỗi lần đóng: danh sách công ty (tên, MST), đường dẫn dữ liệu, thời điểm cập nhật cuối.
+
+```
+Bắt đầu cài
+ ├─ KHÔNG có dữ liệu cũ ─► Trang kiểu cài chỉ có MỘT lựa chọn:
+ │        (●) Cài đặt mới – dữ liệu mới
+ │        └► [Chọn thư mục cài đặt] → [Chọn thư mục lưu trữ dữ liệu] → Cài → Hoàn tất
+ │
+ └─ CÓ dữ liệu cũ ─► Trang kiểu cài, HAI lựa chọn (hiện kèm tóm tắt dữ liệu tìm thấy):
+          (●) Tiếp tục với dữ liệu có sẵn   (mặc định)
+              └► giữ nguyên dữ liệu & danh sách công ty; chọn thư mục cài (mặc định = thư mục cũ)
+                 → Cài → Hoàn tất  (đối chiếu giấy phép làm ở lần mở app đầu, xem 9A.3)
+          ( ) Tạo mới dữ liệu
+              └► [Chọn thư mục cài đặt] → [Chọn thư mục lưu trữ dữ liệu MỚI] → Cài → Hoàn tất
+                 (không đụng dữ liệu cũ; dữ liệu cũ vẫn nằm nguyên ở chỗ cũ)
+```
+- **Thư mục cài đặt** và **thư mục lưu trữ dữ liệu** là hai màn riêng, có kiểm tra: ghi được, đủ dung lượng, thư mục dữ liệu mới phải **trống/mới** và **không** trùng hay lồng với thư mục dữ liệu đang có. Gợi ý mặc định cho dữ liệu: nằm ngoài thư mục cài (để gỡ/cài lại không ảnh hưởng dữ liệu).
+- Kết quả ghi vào tệp cạnh tệp thực thi (đã có cơ chế `mode`): `mode=new|update` và `dataDir=<đường dẫn>` (chỉ với "tạo mới"). App đọc ở lần mở đầu rồi **đánh dấu đã dùng** (không áp dụng lại ở lần mở sau).
+- Cài im lặng (`/S`): có dữ liệu cũ → mặc định "tiếp tục"; chưa có → "cài mới". Cho phép tham số `/D=` (thư mục cài) và `/DATADIR=` (thư mục dữ liệu mới).
+- Gỡ cài đặt **không** xóa dữ liệu. Mỗi lần cài/cài lại vẫn sinh mã lần cài mới (mọi giấy phép cần cấp lại — xem 8.5).
+
+### 9A.3 Lần mở app đầu sau khi cài
+| Lựa chọn lúc cài | Việc app làm |
+|---|---|
+| **Cài mới – dữ liệu mới** (hoặc "Tạo mới dữ liệu") | Vào luồng **Tạo công ty mới** (8.2) với **thư mục dữ liệu điền sẵn** theo bộ cài (cho phép đổi). Công ty cũ (nếu có) vẫn nằm nguyên trong danh sách ở Launcher. |
+| **Tiếp tục với dữ liệu có sẵn** | Launcher hiện các công ty đang có. Khi chọn một công ty, tới **màn giấy phép** thì phải **đối chiếu dữ liệu có sẵn với giấy phép** như dưới đây. |
+
+**Đối chiếu dữ liệu có sẵn ↔ giấy phép (chỉ khi "tiếp tục với dữ liệu có sẵn")**
+1. Lấy thông tin công ty đã gắn trong dữ liệu (tên, MST, địa chỉ, SĐT) và thông tin trong giấy phép vừa cấp/cấp lại.
+2. **MST là khóa**: trùng MST (sau chuẩn hóa) → khớp, mở dữ liệu. Nếu các trường khóa khác (tên/địa chỉ/SĐT) khác nhau nhưng cùng MST → hiện bảng khác biệt (cũ → mới) để xác nhận đồng bộ theo giấy phép (giấy phép là nguồn sự thật, xem 8.4A). Không khớp MST → **không mở** dữ liệu, nêu rõ hai bên (tên + MST).
+3. Khi **không khớp**, màn giấy phép đưa ra đúng hai lựa chọn:
+   - **Tạo dữ liệu và công ty mới với giấy phép này** → chuyển sang luồng 8.2 (chọn thư mục dữ liệu mới, tạo xong vào app). Dữ liệu cũ **giữ nguyên**, không gắn với giấy phép mới, không bị xóa/tách ngầm; vẫn hiện ở Launcher (trạng thái "cần giấy phép đúng công ty").
+   - **Quay lại / xin cấp lại giấy phép đúng công ty** (giữ yêu cầu để cấp lại).
+4. Ghi nhật ký lựa chọn: `INSTALL_CONTINUE_MATCHED`, `INSTALL_CONTINUE_MISMATCH_NEW_COMPANY`.
+
+### 9A.4 Kiểm thử bổ sung cho bộ cài
+- Máy sạch → chỉ một lựa chọn "cài mới" + hai màn chọn thư mục; máy có dữ liệu → hai lựa chọn kèm tóm tắt dữ liệu.
+- "Tiếp tục" + giấy phép cùng MST → mở bình thường; khác MST → không mở, hiện hai lựa chọn; chọn "tạo công ty mới" → dữ liệu cũ nguyên vẹn và vẫn còn trong Launcher.
+- "Tạo mới dữ liệu" → thư mục dữ liệu mới được điền sẵn ở 8.2, không ghi đè dữ liệu cũ; thư mục dữ liệu lồng/không trống bị từ chối.
+- Cài im lặng với/không có dữ liệu; gỡ cài đặt giữ dữ liệu; cài lại ⇒ mọi giấy phép "cần cấp lại" nhưng dữ liệu còn.
+- Theme: bộ cài, Launcher, màn cấp phép, app cùng bảng màu; mặc định Sương; đổi theme trong app → lần mở sau Launcher/cấp phép theo kịp.
+
 ## 10. Giao diện (mô tả)
 
 - **Launcher** (xem chi tiết 8.1): lưới thẻ công ty; mỗi thẻ có huy hiệu trạng thái (Còn hạn / Sắp hết hạn N ngày / Hết hạn / Cần cấp lại / Chưa kích hoạt), nút *Mở*, *Cập nhật giấy phép*, menu *Gỡ khỏi danh sách*. Nút *Thêm công ty*, *Cấp lại hàng loạt* (hiện khi có hồ sơ cần cấp lại). Có ô tìm theo tên/MST khi >6 công ty.
@@ -308,6 +360,8 @@ Người dùng thấy trường * cần đổi
 ## 12. Tiêu chí nghiệm thu
 
 - [ ] Màn mở app luôn cho chọn công ty/giấy phép, có mặc định cho lần sau và nút Tạo công ty mới; chọn công ty có tài khoản thì hiện form đăng nhập, 1 người dùng thì vào thẳng; tạo công ty mới có thư mục dữ liệu riêng và vào app ngay.
+- [ ] Bộ cài: máy sạch chỉ có "cài mới"; máy có dữ liệu có "tiếp tục" / "tạo mới"; theme kính sương mờ đồng bộ ở bộ cài, Launcher, màn cấp phép và app.
+- [ ] "Tiếp tục với dữ liệu có sẵn" đối chiếu đúng với giấy phép; không khớp → chỉ có "tạo công ty mới" hoặc xin cấp lại, không bao giờ mở nhầm dữ liệu.
 - [ ] Một máy dùng ≥ 3 công ty, mỗi công ty giấy phép + dữ liệu + tài khoản riêng; chọn được khi mở app và đổi được khi đang dùng.
 - [ ] Thêm công ty / cập nhật giấy phép / cấp lại hàng loạt hoạt động độc lập theo từng công ty, đúng luật cùng-MST.
 - [ ] Không có đường nào để giấy phép hay dữ liệu công ty này mở công ty khác.

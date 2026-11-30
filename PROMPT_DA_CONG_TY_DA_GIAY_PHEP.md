@@ -103,7 +103,47 @@ Yêu cầu:
 - Tài liệu/báo cáo đã in giữ thông tin cũ; chỉ bản tạo sau cập nhật dùng thông tin mới.
 - Test: `tests/cong-ty-giay-phep.test.js` thêm ca — lưu trực tiếp trường khóa (qua IPC, bỏ qua UI) bị từ chối/đặt lại; nhập sao lưu có công ty khác giấy phép bị đặt lại; `SDT` được đồng bộ; trường tự do vẫn lưu được; đổi trường khóa chỉ thành công qua đủ 3 bước.
 
-### 3.8 Bảo mật & ràng buộc không được vi phạm
+### 3.9 Bộ cài (NSIS) và giao diện đồng bộ — theme kính sương mờ
+**Hiện trạng đã kiểm tra**
+- Bộ cài NSIS (`package.json` → `build.nsis`: `oneClick:false`, `allowToChangeInstallationDirectory:true`, `include:build/hak-license.nsh`). `hak-license.nsh` đã có trang tùy chỉnh *Cài mới / Cập nhật* (`HakModePage`), ghi `hak-install-mode.txt` và `hak-install-id.txt` cạnh exe; trang kết thúc ở `build/installer.nsh` (câu chữ vẫn nhắc "chọn một người hoặc tài khoản" → sửa theo luồng mới).
+- Theme: token màu ở `src/renderer/index.html` (`html[data-skin="suong"|"luc"|"dem"…]`, mặc định `suong`; có test `tests/theme-kinh.test.js` kiểm AA). Lựa chọn skin lưu bằng **`localStorage "hak.kho.skin"` của cửa sổ chính** ⇒ cửa sổ kích hoạt (`src/license/activate.html`, có bảng màu riêng + `prefers-color-scheme`) và Launcher **không thấy** → hiện lệch theme với app.
+
+**Yêu cầu giao diện**
+- Tách token theme thành **một file dùng chung** (vd `src/renderer/theme.css`) mà `index.html`, `activate.html` và Launcher cùng nạp (CSP của `activate.html` đang `default-src 'none'; style-src 'self' 'unsafe-inline'` → nạp `'self'` được; cập nhật `scripts/build-renderer.js` nếu cần đóng gói). Cập nhật `tests/theme-kinh.test.js` đọc file mới; thêm test: activate/Launcher dùng đúng token, mặc định `suong`.
+- Thêm **cấu hình cấp máy** `skin`, `mode` (sáng/tối), `background` vào `cai_dat_may.json` (`src/paths.js` đã có `readSettings/writeSettings`); app ghi mỗi khi người dùng đổi theme (kèm `localStorage` như cũ). Launcher/activate đọc qua preload (chỉ-đọc) trước khi mở dữ liệu; chưa có ⇒ `suong` + chế độ theo hệ điều hành.
+- **Màn kích hoạt/cấp phép và Launcher** dùng kính sương mờ (`backdrop-filter` có dự phòng nền đặc khi không hỗ trợ), AA ≥ 4,5:1.
+- **Bộ cài**: NSIS không chạy CSS ⇒ dùng bảng màu **Sương** sinh từ token lúc build (`MUI_BGCOLOR`, ảnh header/sidebar `build/*.bmp`, màu nsDialogs); biến thể sáng/tối đọc từ `theme.ini` do app ghi ở `userData` (`ReadINIStr`), máy mới ⇒ Sương sáng. Chỉ làm đẹp trong khả năng của NSIS; **không** dựng lại bộ cài bằng công nghệ khác.
+
+**Luồng trang của bộ cài (thay trang *Cài mới / Cập nhật* hiện tại)**
+```
+Phát hiện dữ liệu có sẵn  = registry InstallLocation | $INSTDIR\hak-install-id.txt
+                            | %APPDATA%\<app>\companies.json | kho.sqlite ở DuLieu / duLieuDir (cai_dat_may.json)
+ ├─ KHÔNG có ─► 1 lựa chọn: (●) Cài đặt mới – dữ liệu mới
+ │             → màn thư mục CÀI ĐẶT → màn thư mục LƯU TRỮ DỮ LIỆU → cài → hoàn tất
+ └─ CÓ ─► 2 lựa chọn (kèm tóm tắt đọc từ %APPDATA%\<app>\data-summary.ini: công ty · MST · đường dẫn · cập nhật lúc)
+        (●) Tiếp tục với dữ liệu có sẵn → thư mục cài (mặc định = thư mục cũ) → cài (mode=update)
+        ( ) Tạo mới dữ liệu             → màn thư mục CÀI ĐẶT → màn thư mục LƯU TRỮ DỮ LIỆU MỚI → cài (mode=new, dataDir=…)
+```
+- `data-summary.ini` do app ghi mỗi lần đóng (không đọc SQLite từ NSIS). `hak-install-mode.txt` đổi sang dạng `mode=new|update` + `dataDir=` (đọc tương thích với bản cũ chỉ có `new`/`update`); app đọc ở lần mở đầu rồi ghi vào `install-mode-used.txt` (đã có) để không áp dụng lại.
+- Màn thư mục dữ liệu: ghi được, đủ dung lượng, **mới/trống**, không trùng hay lồng với thư mục dữ liệu hiện có; gợi ý nằm **ngoài** thư mục cài.
+- Cài im lặng `/S`: có dữ liệu ⇒ `update`, chưa có ⇒ `new`; hỗ trợ `/D=` và `/DATADIR=`. Gỡ cài đặt giữ dữ liệu (`deleteAppDataOnUninstall:false`, đã có).
+- Bỏ câu "chọn một người hoặc tạo tài khoản" ở `installer.nsh`; thay bằng nội dung phù hợp ("mở app để chọn công ty / tạo công ty mới").
+
+**Lần mở app đầu sau khi cài** (`main.js`, thay `installMode()`/`separateForNewCompany` chỉ xử lý 1 công ty)
+| Lúc cài | App làm |
+|---|---|
+| `new` (cài mới / tạo mới dữ liệu) | Vào **Tạo công ty mới** (3.3) với `dataDir` từ bộ cài điền sẵn; công ty cũ (nếu có) giữ nguyên ở Launcher |
+| `update` (tiếp tục dữ liệu có sẵn) | Launcher; khi mở một công ty → màn giấy phép **đối chiếu** như dưới |
+
+**Đối chiếu dữ liệu có sẵn ↔ giấy phép (chỉ ở `update`)** — dùng lại `company-check.assess` + `companyProblem`:
+1. So thông tin đã gắn trong dữ liệu (`getCompanyBinding`, `meta.company`: tên, MST, địa chỉ, SĐT) với `.haksetup`.
+2. **MST là khóa** (`normalizeMst`). Trùng MST ⇒ mở; khác tên/địa chỉ/SĐT cùng MST ⇒ hiện bảng cũ → mới để xác nhận đồng bộ (`noticeFor`). Khác MST ⇒ **không mở** dữ liệu, nêu cả hai bên.
+3. Khác MST: màn giấy phép chỉ đưa **hai lựa chọn**: **"Tạo dữ liệu và công ty mới với giấy phép này"** → luồng 3.3 (thư mục dữ liệu mới; dữ liệu cũ **giữ nguyên**, không gắn giấy phép mới, không tách ngầm — bỏ hành vi tách `DuLieuCu_<MST>…` tự động; vẫn hiện ở Launcher "cần giấy phép đúng công ty"); hoặc **"Xin cấp lại giấy phép đúng công ty"** (giữ yêu cầu).
+4. Audit: `INSTALL_CONTINUE_MATCHED`, `INSTALL_CONTINUE_MISMATCH_NEW_COMPANY`.
+
+**Kiểm thử**: máy sạch (1 lựa chọn + hai màn thư mục); máy có dữ liệu (2 lựa chọn + tóm tắt); `update` + cùng MST mở được, khác MST không mở và chọn "công ty mới" vẫn giữ dữ liệu cũ; `new` + `dataDir` điền sẵn ở 3.3; `/S` có/không dữ liệu; gỡ cài đặt giữ dữ liệu; theme: activate/Launcher/app cùng token, mặc định `suong`, đổi trong app → lần mở sau theo kịp; `tests/theme-kinh.test.js` xanh. CI Windows dựng bộ cài (`.github/workflows`) phải biên dịch được NSIS (cảnh báo bị coi là lỗi `-WX`, xem ghi chú trong `hak-license.nsh`).
+
+### 3.10 Bảo mật & ràng buộc không được vi phạm
 - Không nới giao thức: vẫn kiểm chữ ký Ed25519 (mã phản hồi + file), `product`, **máy thực**, hạn, mã lần cài, khóa ghim `issuer-key.js`. Biến QA (`HAK_LICENSE_*`) vẫn bị bỏ qua ở bản đóng gói.
 - Giấy phép công ty A **không bao giờ** mở được dữ liệu công ty B (kiểm tra MST theo hồ sơ, không dựa vào tên). Chặn path traversal khi tạo thư mục từ MST (chỉ `[0-9-]`).
 - Chống lùi đồng hồ dùng **một mốc chung** (`clock.json` + meta) cho mọi hồ sơ; đổi công ty không được "đặt lại" mốc.
@@ -135,6 +175,8 @@ Chạy: `npm test`, `xvfb-run -a node scripts/verify-license-e2e.js`; Windows CI
 
 ## 6. Tiêu chí nghiệm thu
 - [ ] Màn mở app luôn cho chọn công ty/giấy phép, có mặc định lần sau và nút Tạo công ty mới; công ty có tài khoản hiện form đăng nhập, 1 người dùng vào thẳng; tạo công ty mới có thư mục dữ liệu riêng và vào app ngay.
+- [ ] Bộ cài: máy sạch chỉ 1 lựa chọn "cài mới", máy có dữ liệu có "tiếp tục" / "tạo mới" (hai màn chọn thư mục); theme kính sương mờ đồng bộ ở bộ cài, Launcher, màn cấp phép và app.
+- [ ] "Tiếp tục với dữ liệu có sẵn": khớp MST mới mở; không khớp chỉ có "tạo công ty mới" / xin cấp lại, dữ liệu cũ không bị đụng.
 - [ ] Một máy dùng ≥ 3 công ty, mỗi công ty giấy phép + dữ liệu + tài khoản riêng, chọn được ngay khi mở app.
 - [ ] "Thêm công ty" và "Cập nhật giấy phép" hoạt động độc lập theo từng công ty, đúng luật cùng-MST.
 - [ ] Không còn lối nào để dữ liệu/giấy phép công ty này mở dữ liệu công ty khác.
