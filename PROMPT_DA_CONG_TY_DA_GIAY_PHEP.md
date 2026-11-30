@@ -80,7 +80,7 @@ userData/
 - Tạo bản sao lưu `kho.sqlite` trước khi migrate; migrate chạy theo bước có thể làm lại (idempotent), lỗi giữa chừng ⇒ hoàn tác về trạng thái cũ (cùng tinh thần `undoSeparation`).
 - Hướng dẫn trong `DATABASE_MIGRATION.md`: thêm mục cấu trúc mới + cách quay lui.
 
-### 3.8 Thông tin công ty: trường `*` theo giấy phép, không sửa trong app
+### 3.7 Thông tin công ty: trường `*` theo giấy phép, không sửa trong app
 Hiện trạng: `CO_LICENSED = ['ten','mst','diaChi']` (`renderer-src/modules/bao-cao-in.js:9`); form ở `view-cai-dat.js` (`pDonVi`) đặt `readonly` và bỏ qua khi lưu (`co_save`) — **chỉ chặn ở renderer**; `store.applyLicensedCompany` cũng chỉ đồng bộ 3 trường này, trong khi công cụ cấp phép **bắt buộc** thêm `SDT` (và `MaHS` cho Báo cáo ngày / Quản lý xuất hàng).
 
 Yêu cầu:
@@ -92,7 +92,7 @@ Yêu cầu:
 - Tài liệu/báo cáo đã in giữ thông tin cũ; chỉ bản tạo sau cập nhật dùng thông tin mới.
 - Test: `tests/cong-ty-giay-phep.test.js` thêm ca — lưu trực tiếp trường khóa (qua IPC, bỏ qua UI) bị từ chối/đặt lại; nhập sao lưu có công ty khác giấy phép bị đặt lại; `SDT` được đồng bộ; trường tự do vẫn lưu được; đổi trường khóa chỉ thành công qua đủ 3 bước.
 
-### 3.7 Bảo mật & ràng buộc không được vi phạm
+### 3.8 Bảo mật & ràng buộc không được vi phạm
 - Không nới giao thức: vẫn kiểm chữ ký Ed25519 (mã phản hồi + file), `product`, **máy thực**, hạn, mã lần cài, khóa ghim `issuer-key.js`. Biến QA (`HAK_LICENSE_*`) vẫn bị bỏ qua ở bản đóng gói.
 - Giấy phép công ty A **không bao giờ** mở được dữ liệu công ty B (kiểm tra MST theo hồ sơ, không dựa vào tên). Chặn path traversal khi tạo thư mục từ MST (chỉ `[0-9-]`).
 - Chống lùi đồng hồ dùng **một mốc chung** (`clock.json` + meta) cho mọi hồ sơ; đổi công ty không được "đặt lại" mốc.
