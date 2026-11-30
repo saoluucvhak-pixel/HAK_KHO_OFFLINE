@@ -11,6 +11,7 @@
     "dist": "electron-builder --win --x64",
     "test": "node --test tests/ocr.test.js tests/engine.test.js tests/db.test.js tests/paths.test.js tests/pdftext.test.js tests/startup.test.js tests/regression.test.js tests/xuatban.test.js tests/ssnam.test.js tests/khoinvariant.test.js tests/dcam.test.js tests/gbc.test.js tests/bao-cao-lo.test.js tests/nhap-lieu.test.js tests/html-escape-loi.test.js tests/dgl.test.js tests/release-acceptance.test.js tests/sync.test.js tests/saoluu.test.js tests/mau-excel.test.js tests/o-chon.test.js tests/theme-kinh.test.js tests/license.test.js tests/account-reset.test.js tests/cong-ty-giay-phep.test.js tests/license-interop.test.js tests/license-windows.test.js tests/nhieu-cong-ty.test.js",
     "pretest": "node scripts/check-deps.js",
+    "e2e": "node scripts/e2e-electron.js",
     "perf": "node scripts/perf.js",
     "acceptance": "node scripts/acceptance-report.cjs",
     "verify:flow": "node scripts/verify-flow.js",
@@ -32,7 +33,8 @@
     "electron": "^45.0.0",
     "electron-builder": "^26.15.3",
     "exceljs": "^3.4.0",
-    "marked": "^12.0.0"
+    "marked": "^12.0.0",
+    "playwright-core": "^1.49.1"
   },
   "build": {
     "appId": "vn.hak.khodamkeo",

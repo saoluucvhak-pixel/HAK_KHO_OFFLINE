@@ -27,6 +27,8 @@ jobs:
         with: { node-version: 22 }
       - run: npm ci
       - run: npm run acceptance
+      - name: E2E Electron (chọn công ty, giấy phép QA, màn tạo mới)
+        run: npm run build:renderer && npm run e2e
       - name: Measure warehouse save performance on Windows
         if: github.event_name == 'pull_request'
         run: npm run perf -- "10000,50000,100000" dist/acceptance/perf.json
