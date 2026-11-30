@@ -387,7 +387,7 @@ Mô tả công cụ tham chiếu (một trang HTML chạy offline, trình duyệ
 - **Khóa danh sách công ty của công cụ là MST chuẩn hóa** (không phải tên): cùng MST khác tên → cảnh báo/cập nhật bản đã có; cùng tên khác MST → cho phép nhưng cảnh báo.
 - **Tên file xuất** chứa MST và ngày (`..._<MST>_<yyyymmdd>`), tránh ghi đè khi cấp cho nhiều công ty.
 - **Nhật ký cấp phép cục bộ** (MST, app, máy, ngày cấp, hạn) có xuất/nhập; hiển thị khác biệt so với lần cấp trước cho cùng MST.
-- **Cấp nhiều yêu cầu một lượt** (tùy chọn): dán danh sách `Tên — MST — mã yêu cầu`, tạo hàng loạt mã phản hồi + file theo công ty — phục vụ cấp lại hàng loạt (8.5).
+- ~~Cấp nhiều yêu cầu một lượt~~ — **không làm** (đã chốt); cấp lại cho nhiều công ty = cấp lần lượt từng yêu cầu.
 - Không thay đổi giao thức/định dạng đã phát hành; thay đổi công cụ chỉ ở giao diện và quy trình, tương thích với app đã cài.
 
 ## 10. Giao diện (mô tả)
@@ -440,6 +440,6 @@ Mô tả công cụ tham chiếu (một trang HTML chạy offline, trình duyệ
 1. ~~Tài khoản~~ — **Đã chốt: mỗi công ty một tài khoản riêng** (xem nguyên tắc 7).
 2. ~~Đổi công ty~~ — **Đã chốt: tắt app, mở lại ra màn chọn công ty/giấy phép** (xem 8.3).
 3. ~~Giới hạn số công ty~~ — **Đã chốt: không giới hạn** số công ty trên một app / một máy (mỗi lần chỉ mở một công ty). Hệ quả thiết kế: Launcher phải dùng tốt với số lượng lớn (tìm theo tên/MST, sắp xếp theo lần dùng gần nhất, cuộn/phân trang, không tải hết dữ liệu từng công ty khi hiện danh sách); cấp lại hàng loạt xử lý danh sách dài; không có hằng số giới hạn nào trong mã.
-4. Nhà cấp phép có cần công cụ cấp **nhiều yêu cầu một lượt** (nhập danh sách mã `Tên — MST — mã`, xuất loạt phản hồi) để giảm thao tác cho cấp lại hàng loạt không?
+4. ~~Công cụ cấp nhiều yêu cầu một lượt~~ — **Đã chốt: không cần**. Nhà cấp phép cấp từng yêu cầu như hiện nay; "Cấp lại hàng loạt" (8.5) chỉ là màn quản lý phía app (liệt kê các yêu cầu, sao chép từng mã / tất cả), không đòi hỏi công cụ cấp phép xử lý nhiều mã cùng lúc.
 5. ~~Các quyền ◐~~ — **Đã chốt**: Xem được in/xuất; Nhập liệu được sao lưu ngay nhưng không khôi phục / chốt kỳ / nhập dữ liệu cũ hàng loạt (xem ma trận 9B).
 6. ~~Mật khẩu quản trị ở bộ cài~~ — **Đã chốt**: nhập ở màn "Thiết lập ban đầu" ở lần mở app đầu, không ghi mật khẩu ra đĩa dạng rõ (xem 9A.2b).

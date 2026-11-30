@@ -172,7 +172,7 @@ File người dùng gửi (`HAK-CapPhep-MoiApp_2.html`) **trùng byte-với-byte
 1. Danh sách công ty **kiểm tra trùng theo MST chuẩn hóa**: cùng MST khác tên ⇒ cảnh báo/hỏi cập nhật bản đã có; cùng tên khác MST ⇒ cho phép nhưng cảnh báo. Danh sách cũ vẫn nạp được.
 2. Tên file tải: `HAK-CaiDat_<MST>_<yyyymmdd>.haksetup` (MST chỉ gồm `[0-9-]`).
 3. Hiển thị tóm tắt trước khi cấp (tên · MST · app · máy · hạn) và bảng khác biệt so với lần cấp gần nhất cho cùng MST (nhật ký cấp phép lưu cục bộ, có xuất/nhập), giúp kiểm tra "cập nhật giấy phép" đúng quy tắc cùng MST.
-4. Cấp **nhiều yêu cầu một lượt** (điểm mở số 4 ở mục 7): dán danh sách `Tên — MST — mã`, tạo hàng loạt mã phản hồi + file, xuất gói theo công ty — phục vụ "Cấp lại hàng loạt" (3.5).
+4. ~~Cấp nhiều yêu cầu một lượt~~ — **đã chốt: không cần**; cấp lại cho nhiều công ty = HAK cấp lần lượt từng yêu cầu (màn "Cấp lại hàng loạt" ở 3.5 chỉ là màn quản lý phía app).
 Nếu không duyệt, app vẫn chạy đúng với công cụ hiện tại.
 
 ### 3.10 Bảo mật & ràng buộc không được vi phạm
