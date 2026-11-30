@@ -54,6 +54,7 @@ Thứ tự trong `app.whenReady` (`main.js`): khóa một phiên → đọc `com
 - **Luôn hiện** khi có ≥ 1 hồ sơ (đổi công ty = thoát app, mở lại ra màn này). 0 hồ sơ → vào thẳng "Tạo công ty mới" (3.3).
 - Mỗi thẻ: tên · MST · hạn giấy phép · huy hiệu trạng thái (`svc.check()` + `companyProblem` + `expiryNotice`) · chế độ đăng nhập của công ty (đọc `mode` trong `account` của hồ sơ: `account` / `single`) · lần dùng gần nhất. Hồ sơ hỏng vẫn hiện kèm lý do.
 - **Mặc định cho lần sau**: ô "Đặt làm mặc định cho những lần mở sau" lưu `defaultId` trong `companies.json`; lần sau chọn sẵn + đặt tiêu điểm vào công ty đó (không bỏ qua màn). Mặc định bị gỡ/hỏng → công ty dùng gần nhất.
+- **Không giới hạn số công ty** trên một app / một máy (đã chốt): không đặt hằng số trần; Launcher có ô tìm theo tên/MST, sắp xếp theo lần dùng gần nhất, cuộn danh sách; chỉ tính trạng thái giấy phép từ tệp giấy phép của từng hồ sơ (không mở CSDL của công ty khác) nên vẫn nhanh khi có hàng chục công ty.
 - Nút **Tạo công ty mới** luôn hiện; nút phụ trên thẻ: *Cập nhật giấy phép*, *Gỡ khỏi danh sách*.
 - Chọn công ty X → bấm *Mở*:
   1. `LicenseService(X).check()`; lỗi → màn giấy phép của X (cập nhật / cấp lại), dừng.

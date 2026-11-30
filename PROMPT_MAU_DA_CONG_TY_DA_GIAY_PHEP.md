@@ -392,7 +392,7 @@ Mô tả công cụ tham chiếu (một trang HTML chạy offline, trình duyệ
 
 ## 10. Giao diện (mô tả)
 
-- **Launcher** (xem chi tiết 8.1): lưới thẻ công ty; mỗi thẻ có huy hiệu trạng thái (Còn hạn / Sắp hết hạn N ngày / Hết hạn / Cần cấp lại / Chưa kích hoạt), nút *Mở*, *Cập nhật giấy phép*, menu *Gỡ khỏi danh sách*. Nút *Thêm công ty*, *Cấp lại hàng loạt* (hiện khi có hồ sơ cần cấp lại). Có ô tìm theo tên/MST khi >6 công ty.
+- **Launcher** (xem chi tiết 8.1): lưới thẻ công ty; mỗi thẻ có huy hiệu trạng thái (Còn hạn / Sắp hết hạn N ngày / Hết hạn / Cần cấp lại / Chưa kích hoạt), nút *Mở*, *Cập nhật giấy phép*, menu *Gỡ khỏi danh sách*. Nút *Thêm công ty*, *Cấp lại hàng loạt* (hiện khi có hồ sơ cần cấp lại). Có ô tìm theo tên/MST (luôn hiện), sắp xếp theo lần dùng gần nhất / tên, cuộn mượt khi số công ty lớn (không giới hạn số lượng).
 - **Màn kích hoạt** (dùng chung cho thêm / cập nhật / cấp lại): 3 bước rõ ràng — ① sao chép yêu cầu ② dán mã phản hồi ③ chọn file; mỗi bước báo lỗi tiếng Việt cụ thể (sai máy, sai công ty, hết hạn, bị sửa…), hiển thị tên công ty đang xử lý.
 - **Trong app**: tiêu đề luôn hiện tên công ty + MST đang mở; menu *Đổi công ty*; Cài đặt → Đơn vị hiện thông tin từ giấy phép (trường khóa/không khóa), hạn dùng, nút *Cập nhật giấy phép*.
 - Thông báo không chặn (toast/hộp thoại) cho: sắp hết hạn, đồng hồ bị lùi, đã gắn/cập nhật công ty.
@@ -439,7 +439,7 @@ Mô tả công cụ tham chiếu (một trang HTML chạy offline, trình duyệ
 
 1. ~~Tài khoản~~ — **Đã chốt: mỗi công ty một tài khoản riêng** (xem nguyên tắc 7).
 2. ~~Đổi công ty~~ — **Đã chốt: tắt app, mở lại ra màn chọn công ty/giấy phép** (xem 8.3).
-3. Giới hạn số công ty tối đa trên một máy (nếu có) và việc có cho phép **cùng lúc mở nhiều công ty** (nhiều cửa sổ) hay không — mặc định: **không**, mỗi lần một công ty.
+3. ~~Giới hạn số công ty~~ — **Đã chốt: không giới hạn** số công ty trên một app / một máy (mỗi lần chỉ mở một công ty). Hệ quả thiết kế: Launcher phải dùng tốt với số lượng lớn (tìm theo tên/MST, sắp xếp theo lần dùng gần nhất, cuộn/phân trang, không tải hết dữ liệu từng công ty khi hiện danh sách); cấp lại hàng loạt xử lý danh sách dài; không có hằng số giới hạn nào trong mã.
 4. Nhà cấp phép có cần công cụ cấp **nhiều yêu cầu một lượt** (nhập danh sách mã `Tên — MST — mã`, xuất loạt phản hồi) để giảm thao tác cho cấp lại hàng loạt không?
 5. ~~Các quyền ◐~~ — **Đã chốt**: Xem được in/xuất; Nhập liệu được sao lưu ngay nhưng không khôi phục / chốt kỳ / nhập dữ liệu cũ hàng loạt (xem ma trận 9B).
 6. ~~Mật khẩu quản trị ở bộ cài~~ — **Đã chốt**: nhập ở màn "Thiết lập ban đầu" ở lần mở app đầu, không ghi mật khẩu ra đĩa dạng rõ (xem 9A.2b).
