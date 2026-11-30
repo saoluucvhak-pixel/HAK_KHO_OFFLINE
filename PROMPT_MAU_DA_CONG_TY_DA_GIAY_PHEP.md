@@ -139,32 +139,57 @@ Hợp lệ khi **tất cả** đúng: chữ ký nhà cấp phép (mã phản h�
 
 ## 8. Các luồng xử lý chi tiết
 
-### 8.1 Khởi động
+### 8.1 Khởi động — màn chọn công ty / giấy phép (Launcher)
 ```
 mở app
  ├─ khóa 1 phiên duy nhất (bản chạy thứ hai chỉ thoát)
  ├─ đọc ProfileRegistry (hỏng → báo lỗi + dùng bản sao .bak, không tự xóa)
  ├─ có migrate bản cũ cần chạy? → 8.8
- ├─ 0 hồ sơ → luồng 8.2 (thêm công ty đầu tiên)
- └─ ≥1 hồ sơ → Launcher
-        ├─ tính trạng thái giấy phép từng hồ sơ (song song, lỗi cục bộ)
-        ├─ hiện thẻ: tên · MST · trạng thái · hạn · lần dùng gần nhất · cảnh báo
-        └─ người dùng chọn hồ sơ X
-             ├─ trạng thái dùng được → mở Session(X) → đăng nhập → vào app
-             └─ cần cấp lại / hết hạn → luồng 8.4/8.5 cho riêng X
+ ├─ 0 hồ sơ → vào thẳng luồng "Tạo công ty mới" (8.2)
+ └─ ≥1 hồ sơ → LUÔN hiện Launcher (kể cả khi có công ty mặc định)
 ```
-Mở `Session(X)` theo thứ tự: LicenseService(X).check → (nếu OK) khớp MST với DataStore(X) → mở dữ liệu → AccountService(X) đăng nhập → cập nhật `lastUsedAt` + ClockGuard. Bất kỳ bước nào lỗi → dừng, hiện lý do nêu **tên + MST** của công ty liên quan.
+**Màn Launcher** (là màn đầu tiên của app, mở trước mọi dữ liệu):
+- Danh sách mọi công ty/giấy phép đang lưu trên máy. Mỗi dòng/thẻ: **tên công ty · MST · số hiệu/hạn giấy phép · huy hiệu trạng thái** (Còn hạn / Sắp hết hạn N ngày / Hết hạn / Cần cấp lại / Chưa kích hoạt) · **chế độ đăng nhập của công ty** (biểu tượng ổ khóa nếu dùng tài khoản; "1 người dùng" nếu không) · lần dùng gần nhất. Hồ sơ lỗi vẫn hiện, kèm lý do; không làm hỏng danh sách.
+- **Công ty mặc định**: ô tích **"Đặt làm mặc định cho những lần mở sau"** trên công ty đang chọn. Lưu `defaultId` (cấp máy, trong sổ đăng ký). Những lần sau Launcher **chọn sẵn và đặt tiêu điểm** vào công ty mặc định, chỉ cần bấm *Mở* / Enter. Không tự vào bỏ qua màn này, để đổi công ty (8.3) luôn có chỗ chọn. Công ty mặc định bị gỡ/hỏng → chọn công ty dùng gần nhất.
+- Nút **"Tạo công ty mới"** (nổi bật, luôn hiện) → luồng 8.2.
+- Nút phụ trên thẻ: *Cập nhật giấy phép* (8.4), *Gỡ khỏi danh sách* (8.7). Có ô tìm theo tên/MST khi nhiều công ty.
 
-### 8.2 Tạo mới giấy phép (thêm công ty)
-1. Người dùng bấm **Thêm công ty** → tạo hồ sơ tạm `pending` (thư mục tạm riêng).
-2. App sinh **yêu cầu mới** (cặp khóa tạm riêng; khóa bí mật chỉ lưu trong hồ sơ tạm). Hiển thị mã + nút sao chép.
-3. Người dùng gửi mã cho nhà cấp phép; nhà cấp phép chọn/nhập thông tin công ty, ngày hết hạn → trả **mã phản hồi** + **file cấp phép**.
-4. Nhập mã phản hồi → kiểm chữ ký. Chỉ khi hợp lệ mới cho nạp file.
-5. Nạp file → kiểm toàn bộ mục 6.3 → giải mã thông tin công ty.
-6. Kiểm **MST chưa tồn tại** trong sổ: trùng → từ chối, hướng dẫn dùng "Cập nhật giấy phép" (không tạo bản sao ngầm; yêu cầu vẫn giữ để nhà cấp phép cấp lại đúng).
-7. Đổi tên thư mục tạm thành `companies/<MST>/`, khởi tạo `data/` **trống**, gắn MST, ghi thông tin công ty, thiết lập tài khoản quản trị đầu tiên của công ty, ghi nhật ký `COMPANY_ADDED`.
-8. Cập nhật sổ (nguyên tử) → `status: active`.
-Mọi lỗi giữa chừng → rollback: xóa thư mục tạm, sổ không đổi.
+**Khi người dùng chọn công ty X và bấm *Mở*:**
+```
+1. LicenseService(X).check()
+     ├─ không dùng được (hết hạn / cần cấp lại / MST lệch) → màn giấy phép của X (8.4/8.5), dừng ở đây
+     └─ OK → bước 2
+2. Mở DataStore(X); khớp MST giữa giấy phép và dữ liệu
+3. Đọc chế độ đăng nhập của X (do cấu hình trong Cài đặt của chính công ty đó quy định):
+     ├─ chế độ TÀI KHOẢN  → hiện form đăng nhập ngay trên Launcher:
+     │        • ô Tên đăng nhập: điền sẵn tên đăng nhập gần nhất của công ty X (nếu có)
+     │        • ô Mật khẩu: để trống, người dùng nhập (KHÔNG lưu/điền sẵn mật khẩu)
+     │        • sai quá số lần → khóa tạm tăng dần (theo hồ sơ X)
+     │        • có liên kết "Quên mật khẩu" (8.6)
+     │        • đúng → vào app
+     └─ chế độ 1 NGƯỜI SỬ DỤNG → vào thẳng app, không hỏi gì thêm
+4. Ghi lastUsedAt, ClockGuard, audit; đặt tiêu đề cửa sổ = tên công ty + MST
+```
+Ghi chú: *chế độ đăng nhập thuộc cấu hình của từng công ty* (Cài đặt → Tài khoản của công ty đó), Launcher chỉ **đọc** để quyết định hiện form hay vào luôn; Launcher không bao giờ cho đổi chế độ.
+
+### 8.2 Tạo công ty mới (tạo giấy phép + thư mục dữ liệu mới) — xong là vào app
+Bắt đầu từ nút **"Tạo công ty mới"** ở Launcher (hoặc tự động khi chưa có công ty nào).
+1. **Màn cấp phép** (như luồng kích hoạt): tạo hồ sơ tạm `pending` (thư mục tạm riêng).
+2. ① App sinh **mã yêu cầu mới** (cặp khóa tạm riêng; khóa bí mật chỉ lưu trong hồ sơ tạm) → hiển thị + nút sao chép. Mỗi công ty một yêu cầu riêng, không dùng chung.
+3. Người dùng gửi mã cho nhà cấp phép; nhà cấp phép nhập thông tin công ty + hạn → trả **mã phản hồi** và **file giấy phép**.
+4. ② Nhập mã phản hồi → kiểm chữ ký; chỉ khi hợp lệ mới mở bước ③. ③ Nạp file → kiểm toàn bộ mục 6.3 + giải mã thông tin công ty.
+5. Kiểm **MST chưa tồn tại** trong sổ. Trùng → từ chối, hướng dẫn dùng "Cập nhật giấy phép" của công ty đó (không tạo bản sao ngầm; yêu cầu giữ nguyên để nhà cấp phép cấp lại đúng).
+6. **Chọn thư mục lưu dữ liệu của công ty mới** (bước bắt buộc, trước khi hoàn tất):
+   - Mặc định gợi ý: `<thư mục dữ liệu app>/companies/<MST>/data`.
+   - Cho **chọn thư mục khác** (ổ khác, ổ mạng/USB nếu muốn): app tạo thư mục con `<MST>` bên trong thư mục được chọn.
+   - Điều kiện: thư mục mới/trống, ghi được, đủ dung lượng tối thiểu, **không** nằm trong hay chứa thư mục dữ liệu của công ty khác. Thư mục đã có dữ liệu → từ chối (không ghi đè, không nhập nhầm dữ liệu công ty khác); muốn dùng dữ liệu có sẵn thì đi đường khôi phục/nhập riêng, không qua luồng này.
+7. Hoàn tất (một giao dịch, lỗi bước nào thì hoàn tác toàn bộ):
+   - đổi tên hồ sơ tạm → `companies/<MST>/`, lưu `dataDir` vào sổ;
+   - tạo CSDL **trống**, gắn MST, ghi thông tin công ty từ giấy phép (trường `*` khóa — xem 8.4A);
+   - **chế độ đăng nhập mặc định = 1 NGƯỜI SỬ DỤNG, chưa tạo tài khoản**; người dùng muốn dùng tài khoản thì bật sau trong Cài đặt → Tài khoản của công ty này;
+   - ghi audit `COMPANY_ADDED`; cập nhật sổ (nguyên tử) `status: active`, `lastUsedAt`.
+8. **Vào app luôn** với công ty vừa tạo (không quay lại Launcher, không hỏi đăng nhập). Có thể hỏi một lần "Đặt làm công ty mặc định?" (không bắt buộc).
+Hủy giữa chừng ở bất kỳ bước nào → xóa hồ sơ tạm và thư mục tạm; sổ và các công ty khác không đổi.
 
 ### 8.3 Đổi công ty khi đang dùng (đã chốt: thoát app rồi mở lại màn chọn)
 1. Menu **Đổi công ty** → xác nhận nếu còn thay đổi chưa lưu.
@@ -258,7 +283,7 @@ Người dùng thấy trường * cần đổi
 
 ## 10. Giao diện (mô tả)
 
-- **Launcher**: lưới thẻ công ty; mỗi thẻ có huy hiệu trạng thái (Còn hạn / Sắp hết hạn N ngày / Hết hạn / Cần cấp lại / Chưa kích hoạt), nút *Mở*, *Cập nhật giấy phép*, menu *Gỡ khỏi danh sách*. Nút *Thêm công ty*, *Cấp lại hàng loạt* (hiện khi có hồ sơ cần cấp lại). Có ô tìm theo tên/MST khi >6 công ty.
+- **Launcher** (xem chi tiết 8.1): lưới thẻ công ty; mỗi thẻ có huy hiệu trạng thái (Còn hạn / Sắp hết hạn N ngày / Hết hạn / Cần cấp lại / Chưa kích hoạt), nút *Mở*, *Cập nhật giấy phép*, menu *Gỡ khỏi danh sách*. Nút *Thêm công ty*, *Cấp lại hàng loạt* (hiện khi có hồ sơ cần cấp lại). Có ô tìm theo tên/MST khi >6 công ty.
 - **Màn kích hoạt** (dùng chung cho thêm / cập nhật / cấp lại): 3 bước rõ ràng — ① sao chép yêu cầu ② dán mã phản hồi ③ chọn file; mỗi bước báo lỗi tiếng Việt cụ thể (sai máy, sai công ty, hết hạn, bị sửa…), hiển thị tên công ty đang xử lý.
 - **Trong app**: tiêu đề luôn hiện tên công ty + MST đang mở; menu *Đổi công ty*; Cài đặt → Đơn vị hiện thông tin từ giấy phép (trường khóa/không khóa), hạn dùng, nút *Cập nhật giấy phép*.
 - Thông báo không chặn (toast/hộp thoại) cho: sắp hết hạn, đồng hồ bị lùi, đã gắn/cập nhật công ty.
@@ -277,9 +302,12 @@ Người dùng thấy trường * cần đổi
 10. Hủy giữa chừng khi thêm công ty → không để lại hồ sơ/thư mục; hủy khi cập nhật → giữ giấy phép cũ.
 11. Sổ đăng ký hỏng/ghi dở (mất điện) → khôi phục từ bản dự phòng, không mất hồ sơ.
 12. Chạy đồng thời hai phiên → phiên thứ hai bị chặn.
+13. Launcher: công ty mặc định được chọn sẵn ở lần mở sau; công ty chế độ tài khoản hiện form (tên đăng nhập điền sẵn, mật khẩu trống), chế độ 1 người dùng vào thẳng; mật khẩu không bao giờ được lưu/điền sẵn.
+14. Tạo công ty mới: thư mục dữ liệu mới bắt buộc, từ chối thư mục đã có dữ liệu hoặc lồng nhau; xong vào thẳng app ở chế độ 1 người dùng; hủy giữa chừng không để lại thư mục.
 
 ## 12. Tiêu chí nghiệm thu
 
+- [ ] Màn mở app luôn cho chọn công ty/giấy phép, có mặc định cho lần sau và nút Tạo công ty mới; chọn công ty có tài khoản thì hiện form đăng nhập, 1 người dùng thì vào thẳng; tạo công ty mới có thư mục dữ liệu riêng và vào app ngay.
 - [ ] Một máy dùng ≥ 3 công ty, mỗi công ty giấy phép + dữ liệu + tài khoản riêng; chọn được khi mở app và đổi được khi đang dùng.
 - [ ] Thêm công ty / cập nhật giấy phép / cấp lại hàng loạt hoạt động độc lập theo từng công ty, đúng luật cùng-MST.
 - [ ] Không có đường nào để giấy phép hay dữ liệu công ty này mở công ty khác.

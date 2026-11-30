@@ -48,19 +48,30 @@ userData/
 - `createService({dir, ...})` đã nhận `dir` → khởi tạo **một service cho mỗi hồ sơ**; không tạo trạng thái toàn cục dùng chung giữa hồ sơ (`licSvc`, `licenseInfo`, `store`, `account` trong `main.js` hiện là singleton → phải theo hồ sơ đang mở).
 - **Mã lần cài** (`hak-install-id.txt`) vẫn là của bản cài, dùng chung cho mọi hồ sơ. Hệ quả cần xử lý: cài lại/nâng cấp ⇒ **mọi** giấy phép hết hiệu lực (xem 3.5).
 
-### 3.2 Luồng khởi động
-1. Chạy `account/registry` → nếu **0 hồ sơ**: màn "Thêm công ty đầu tiên" (chính là màn kích hoạt hiện tại).
-2. Nếu có hồ sơ: **màn Chọn công ty** (trước màn hình chính, trước đăng nhập). Mỗi thẻ hiển thị: tên công ty, MST, trạng thái giấy phép (`Còn hạn đến dd/mm/yyyy` · `Sắp hết hạn (còn N ngày)` · `Hết hạn` · `Cần cấp lại (cài lại/đổi máy)` · `Chưa kích hoạt`), lần dùng gần nhất. Mặc định chọn công ty dùng gần nhất.
-3. Chọn công ty → kiểm tra giấy phép của **đúng hồ sơ đó** (`svc.check()` + `companyProblem`) → mở dữ liệu `companies/<id>/DuLieu` → đăng nhập tài khoản của hồ sơ → vào app.
-4. Giấy phép hồ sơ lỗi ⇒ chỉ **hồ sơ đó** chuyển sang màn kích hoạt/cấp lại; các hồ sơ khác vẫn dùng bình thường.
-5. Trong app: nút/ menu **"Đổi công ty"** (đóng store hiện tại an toàn — flush, sao lưu, khóa tài khoản `account.lock()` — rồi quay về màn chọn). Đã chốt: **đổi công ty = thoát hẳn app, mở lại ở màn chọn** (không truyền `--company`; người dùng tự chọn), thay vì hoán đổi singleton trong tiến trình, để tránh rò trạng thái giữa hai công ty; `requestSingleInstanceLock` giữ nguyên.
+### 3.2 Màn mở app (Launcher) và luồng khởi động
+Thứ tự trong `app.whenReady` (`main.js`): khóa một phiên → đọc `companies.json` (+ migrate, 3.6) → **Launcher** → mở hồ sơ đã chọn → cổng cấp phép → (đăng nhập) → `createWindow()`. Dữ liệu của một công ty chỉ được mở **sau khi** người dùng chọn công ty đó.
+- Launcher là cửa sổ nhỏ riêng, theo mẫu `src/license/activate.html` + preload tối giản (`contextIsolation`, `sandbox`, không `nodeIntegration`; IPC qua `guard`).
+- **Luôn hiện** khi có ≥ 1 hồ sơ (đổi công ty = thoát app, mở lại ra màn này). 0 hồ sơ → vào thẳng "Tạo công ty mới" (3.3).
+- Mỗi thẻ: tên · MST · hạn giấy phép · huy hiệu trạng thái (`svc.check()` + `companyProblem` + `expiryNotice`) · chế độ đăng nhập của công ty (đọc `mode` trong `account` của hồ sơ: `account` / `single`) · lần dùng gần nhất. Hồ sơ hỏng vẫn hiện kèm lý do.
+- **Mặc định cho lần sau**: ô "Đặt làm mặc định cho những lần mở sau" lưu `defaultId` trong `companies.json`; lần sau chọn sẵn + đặt tiêu điểm vào công ty đó (không bỏ qua màn). Mặc định bị gỡ/hỏng → công ty dùng gần nhất.
+- Nút **Tạo công ty mới** luôn hiện; nút phụ trên thẻ: *Cập nhật giấy phép*, *Gỡ khỏi danh sách*.
+- Chọn công ty X → bấm *Mở*:
+  1. `LicenseService(X).check()`; lỗi → màn giấy phép của X (cập nhật / cấp lại), dừng.
+  2. Mở `Store` của X (`companies/<id>/data` hoặc `dataDir` trong sổ); khớp MST (`getCompanyBinding`).
+  3. Đọc `mode` của `openAccount(<thư mục hồ sơ X>)`:
+     - `account` → hiện form đăng nhập ngay trên Launcher: **tên đăng nhập điền sẵn** (lưu tên gần nhất trong hồ sơ), **mật khẩu để trống, không lưu**; sai → khóa tạm theo `dang_nhap_sai.json` của hồ sơ; có liên kết "Quên mật khẩu" (3.4). Đúng → vào app.
+     - `single` → **vào thẳng app**. Chế độ này do chính công ty đó quy định trong Cài đặt → Tài khoản (đã có `useSingle/enable`); Launcher chỉ đọc, không đổi.
+  4. `bindLicensedCompany`, cảnh báo hết hạn, `writeClock`, rồi `createWindow()`.
+- Không còn biến toàn cục dùng chung: `store`, `account`, `licSvc`, `licenseInfo`, `renewFlagFile`, `expiryWarnedFile`, `modeUsedFile` đều suy ra từ hồ sơ đang mở.
 
-### 3.3 Tạo mới giấy phép (thêm công ty)
-- Nút **"Thêm công ty"** ở màn chọn (và Cài đặt → Đơn vị). Tạo hồ sơ tạm `status: pending` với `pending.json` riêng (`P.newSession(PRODUCT, machine)` → mã `HAK4.…`; bắt buộc **mỗi công ty một yêu cầu riêng**, không dùng chung khóa/nonce).
-- Người dùng gửi mã cho HAK → nhập `HAKA4.…` → nạp `.haksetup` (đúng thứ tự như hiện nay, `submitResponse` rồi `submitSetup`).
-- Sau khi hợp lệ: lấy MST từ giấy phép làm `id`. **Từ chối** nếu MST đã có hồ sơ (báo "Công ty này đã có, hãy dùng Cập nhật giấy phép") — không tạo bản sao ngầm.
-- Khởi tạo `DuLieu/` **trống** cho công ty mới, gắn `giayPhepCongTy` ngay (`applyLicensedCompany`, `mode:'new'`); ghi audit `COMPANY_ADDED_BY_LICENSE`.
-- Hủy giữa chừng (đóng cửa sổ) ⇒ xóa hồ sơ `pending`, **không** để lại thư mục rác; không đụng hồ sơ khác.
+### 3.3 Tạo công ty mới (tạo giấy phép + thư mục dữ liệu mới) — xong vào app luôn
+Bắt đầu từ nút **Tạo công ty mới** ở Launcher (hoặc tự động khi chưa có công ty nào).
+1. Hồ sơ tạm `pending` + `pending.json` riêng; `P.newSession(PRODUCT, machine)` → mã `HAK4.…` **mới cho từng công ty** (không dùng chung khóa/nonce). Màn kích hoạt (`activate.html`) giữ 3 bước: ① sao chép yêu cầu → ② nhập `HAKA4` → ③ nạp `.haksetup`.
+2. Sau khi hợp lệ: MST từ giấy phép làm `id`; **trùng MST → từ chối** (hướng dẫn dùng *Cập nhật giấy phép*, yêu cầu giữ nguyên để HAK cấp lại đúng).
+3. **Chọn thư mục lưu dữ liệu mới** (bắt buộc, trước khi hoàn tất): gợi ý `userData/companies/<MST>/data`; cho chọn thư mục khác (dùng `dialog.showOpenDialog`, tạo thư mục con `<MST>` bên trong). Điều kiện: trống/mới, ghi được, đủ dung lượng, **không** trùng hay lồng với thư mục dữ liệu công ty khác; thư mục đã có `kho.sqlite` ⇒ từ chối (không nhập nhầm dữ liệu công ty khác; dùng đường khôi phục sao lưu riêng). Lưu `dataDir` vào sổ.
+4. Hoàn tất như một giao dịch (lỗi bước nào hoàn tác tất cả): tạo `kho.sqlite` trống; `applyLicensedCompany(company, {mode:'new'})`; **ghi `{ "mode": "single" }` vào `account` của hồ sơ ngay từ đầu** (mặc định "1 người sử dụng", không tạo tài khoản; hiện tại cấu hình mới có mode `setup` nên phải ghi rõ `single`); audit `COMPANY_ADDED_BY_LICENSE`; cập nhật sổ `status:'active'`.
+5. **Vào app ngay** với công ty vừa tạo (không quay lại Launcher, không hỏi đăng nhập). Có thể hỏi một lần "Đặt làm công ty mặc định?". Người dùng muốn dùng tài khoản thì bật sau ở Cài đặt → Tài khoản của công ty đó.
+6. Hủy giữa chừng ⇒ xóa hồ sơ tạm + thư mục tạm; không động đến hồ sơ khác.
 
 ### 3.4 Cập nhật giấy phép (theo từng công ty)
 - `renew.flag` chuyển thành theo hồ sơ (`companies/<id>/license/renew.flag`). Nút "Cập nhật giấy phép…" nằm trong thẻ công ty ở màn chọn và trong Cài đặt → Đơn vị của công ty đang mở.
@@ -117,10 +128,13 @@ Thêm `tests/companies.test.js`, mở rộng `license.test.js`, `account-reset.t
 8. Lùi đồng hồ ở công ty A rồi đổi sang B ⇒ vẫn bị tính mốc lớn nhất.
 9. Migration: dữ liệu bản 3.7.1 (1 công ty, có/không `duLieuDir` tùy chỉnh) lên bản mới ⇒ mở được, đủ số liệu, hoàn tác khi lỗi giữa chừng.
 10. Hủy giữa chừng khi "Thêm công ty" ⇒ không để lại hồ sơ/thư mục.
+11. Launcher: công ty mặc định được chọn sẵn ở lần mở sau; công ty `account` hiện form (tên đăng nhập điền sẵn, mật khẩu trống, không lưu), `single` vào thẳng.
+12. Tạo công ty mới: bắt buộc chọn thư mục dữ liệu mới, từ chối thư mục đã có `kho.sqlite` hoặc lồng nhau; xong vào thẳng app với `mode:'single'`.
 
 Chạy: `npm test`, `xvfb-run -a node scripts/verify-license-e2e.js`; Windows CI cho `license-windows.test.js`. Báo kết quả **thật**, không khẳng định "xong" khi chưa chạy (`superpowers:verification-before-completion`).
 
 ## 6. Tiêu chí nghiệm thu
+- [ ] Màn mở app luôn cho chọn công ty/giấy phép, có mặc định lần sau và nút Tạo công ty mới; công ty có tài khoản hiện form đăng nhập, 1 người dùng vào thẳng; tạo công ty mới có thư mục dữ liệu riêng và vào app ngay.
 - [ ] Một máy dùng ≥ 3 công ty, mỗi công ty giấy phép + dữ liệu + tài khoản riêng, chọn được ngay khi mở app.
 - [ ] "Thêm công ty" và "Cập nhật giấy phép" hoạt động độc lập theo từng công ty, đúng luật cùng-MST.
 - [ ] Không còn lối nào để dữ liệu/giấy phép công ty này mở dữ liệu công ty khác.
