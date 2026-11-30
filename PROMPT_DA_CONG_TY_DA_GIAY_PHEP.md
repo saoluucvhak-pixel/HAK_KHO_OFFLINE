@@ -53,7 +53,7 @@ userData/
 2. Nếu có hồ sơ: **màn Chọn công ty** (trước màn hình chính, trước đăng nhập). Mỗi thẻ hiển thị: tên công ty, MST, trạng thái giấy phép (`Còn hạn đến dd/mm/yyyy` · `Sắp hết hạn (còn N ngày)` · `Hết hạn` · `Cần cấp lại (cài lại/đổi máy)` · `Chưa kích hoạt`), lần dùng gần nhất. Mặc định chọn công ty dùng gần nhất.
 3. Chọn công ty → kiểm tra giấy phép của **đúng hồ sơ đó** (`svc.check()` + `companyProblem`) → mở dữ liệu `companies/<id>/DuLieu` → đăng nhập tài khoản của hồ sơ → vào app.
 4. Giấy phép hồ sơ lỗi ⇒ chỉ **hồ sơ đó** chuyển sang màn kích hoạt/cấp lại; các hồ sơ khác vẫn dùng bình thường.
-5. Trong app: nút/ menu **"Đổi công ty"** (đóng store hiện tại an toàn — flush, sao lưu, khóa tài khoản `account.lock()` — rồi quay về màn chọn). Khuyến nghị cài đặt: **relaunch kèm tham số `--company=<id>`** thay vì hoán đổi singleton trong tiến trình, để tránh rò trạng thái giữa hai công ty; `requestSingleInstanceLock` giữ nguyên.
+5. Trong app: nút/ menu **"Đổi công ty"** (đóng store hiện tại an toàn — flush, sao lưu, khóa tài khoản `account.lock()` — rồi quay về màn chọn). Đã chốt: **đổi công ty = thoát hẳn app, mở lại ở màn chọn** (không truyền `--company`; người dùng tự chọn), thay vì hoán đổi singleton trong tiến trình, để tránh rò trạng thái giữa hai công ty; `requestSingleInstanceLock` giữ nguyên.
 
 ### 3.3 Tạo mới giấy phép (thêm công ty)
 - Nút **"Thêm công ty"** ở màn chọn (và Cài đặt → Đơn vị). Tạo hồ sơ tạm `status: pending` với `pending.json` riêng (`P.newSession(PRODUCT, machine)` → mã `HAK4.…`; bắt buộc **mỗi công ty một yêu cầu riêng**, không dùng chung khóa/nonce).
@@ -121,4 +121,4 @@ Làm theo thứ tự: (1) brainstorming ngắn để chốt 2 điểm mở dư�
 
 **Điểm cần chốt trước khi code**
 1. ~~Tài khoản~~ — **Đã chốt: mỗi công ty một tài khoản riêng** (`companies/<id>/tai_khoan.json`; bỏ `tai_khoan.json` dùng chung ở gốc `userData`, migrate vào hồ sơ đầu tiên).
-2. Đổi công ty: *relaunch* (đề xuất, ít rủi ro) hay hoán đổi ngay trong tiến trình?
+2. ~~Đổi công ty~~ — **Đã chốt: thoát app, mở lại ra màn chọn công ty** (không truyền sẵn công ty; không hoán đổi trong tiến trình).

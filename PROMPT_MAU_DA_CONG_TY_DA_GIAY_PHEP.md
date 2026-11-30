@@ -166,11 +166,11 @@ Mở `Session(X)` theo thứ tự: LicenseService(X).check → (nếu OK) khớp
 8. Cập nhật sổ (nguyên tử) → `status: active`.
 Mọi lỗi giữa chừng → rollback: xóa thư mục tạm, sổ không đổi.
 
-### 8.3 Chọn công ty / đổi công ty khi đang dùng
+### 8.3 Đổi công ty khi đang dùng (đã chốt: thoát app rồi mở lại màn chọn)
 1. Menu **Đổi công ty** → xác nhận nếu còn thay đổi chưa lưu.
-2. Đóng `Session(X)`: ghi dữ liệu, sao lưu theo chính sách, khóa tài khoản, xóa bí mật khỏi bộ nhớ, ghi `COMPANY_SWITCHED`.
-3. **Khuyến nghị**: khởi động lại tiến trình với tham số chọn công ty Y (đảm bảo không rò trạng thái). Phương án thay thế: hủy toàn bộ singleton rồi tạo `Session(Y)` — chỉ làm nếu có test chứng minh không rò.
-4. Quay lại 8.1 từ bước "người dùng chọn hồ sơ Y".
+2. Đóng `Session(X)` an toàn: ghi dữ liệu, sao lưu theo chính sách, khóa tài khoản, xóa bí mật khỏi bộ nhớ, ghi `COMPANY_SWITCHED`.
+3. **Thoát hẳn tiến trình** rồi mở lại app ở **màn chọn công ty (Launcher)**, **không** truyền sẵn công ty nào. Người dùng chọn công ty / giấy phép cần làm việc → 8.1.
+4. Không hoán đổi phiên trong cùng tiến trình; không có hai công ty mở cùng lúc. Người dùng tự tắt app (đóng cửa sổ) rồi mở lại cũng vào đúng màn chọn này.
 
 ### 8.4 Cập nhật giấy phép (gia hạn / đổi thông tin công ty) — theo từng công ty
 1. Bấm **Cập nhật giấy phép** trên thẻ công ty (hoặc trong Cài đặt của công ty đang mở) → ghi cờ cập nhật trong hồ sơ đó.
@@ -255,6 +255,6 @@ Mọi lỗi giữa chừng → rollback: xóa thư mục tạm, sổ không đ�
 ## 14. Điểm cần chốt với chủ sản phẩm
 
 1. ~~Tài khoản~~ — **Đã chốt: mỗi công ty một tài khoản riêng** (xem nguyên tắc 7).
-2. Đổi công ty: **khởi động lại tiến trình** (đề xuất) hay hoán đổi trong tiến trình?
+2. ~~Đổi công ty~~ — **Đã chốt: tắt app, mở lại ra màn chọn công ty/giấy phép** (xem 8.3).
 3. Giới hạn số công ty tối đa trên một máy (nếu có) và việc có cho phép **cùng lúc mở nhiều công ty** (nhiều cửa sổ) hay không — mặc định: **không**, mỗi lần một công ty.
 4. Nhà cấp phép có cần công cụ cấp **nhiều yêu cầu một lượt** (nhập danh sách mã `Tên — MST — mã`, xuất loạt phản hồi) để giảm thao tác cho cấp lại hàng loạt không?
