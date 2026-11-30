@@ -381,6 +381,15 @@ Mỗi công ty có **danh sách người dùng riêng** (không dùng chung gi�
 
 **Kiểm thử**: từng vai trò × từng thao tác trong ma trận (UI và gọi thẳng kênh nội bộ); Nhập liệu không đổi được thư mục dữ liệu/sao lưu, không nạp được giấy phép; Xem không ghi được gì; quản trị cuối cùng không bị xóa/hạ quyền; reset bằng giấy phép chỉ mở lại quản trị đúng MST; chế độ 1 người có quyền quản trị; mật khẩu không xuất hiện ở tệp/nhật ký/IPC trả về.
 
+## 9C. Công cụ cấp phép phía nhà cung cấp (tham chiếu HAK-CapPhep.html)
+Mô tả công cụ tham chiếu (một trang HTML chạy offline, trình duyệt Chrome/Edge): giữ **khóa riêng Ed25519** mã hóa bằng mật khẩu (PBKDF2 + AES-GCM, sao lưu `.hakkey`); nhận **mã yêu cầu**, nhập thông tin công ty + ngày hết hạn, trả **mã phản hồi** và **file giấy phép** (thông tin công ty mã hóa cho đúng yêu cầu). Mọi app của nhà cung cấp dùng chung một khóa công khai.
+- **Trường bắt buộc**: Tên, Địa chỉ, Mã số thuế (10 / 10-3 / 13 số, chuẩn hóa thành `10 số-3 số`), Số điện thoại (≥ 8 chữ số). Trường theo từng app (mã HS, địa chỉ thu mua, link nguồn dữ liệu…) chỉ bắt buộc với app cần chúng — mỗi app tự khai báo tập trường bắt buộc, app khác coi là tùy chọn.
+- **Khóa danh sách công ty của công cụ là MST chuẩn hóa** (không phải tên): cùng MST khác tên → cảnh báo/cập nhật bản đã có; cùng tên khác MST → cho phép nhưng cảnh báo.
+- **Tên file xuất** chứa MST và ngày (`..._<MST>_<yyyymmdd>`), tránh ghi đè khi cấp cho nhiều công ty.
+- **Nhật ký cấp phép cục bộ** (MST, app, máy, ngày cấp, hạn) có xuất/nhập; hiển thị khác biệt so với lần cấp trước cho cùng MST.
+- **Cấp nhiều yêu cầu một lượt** (tùy chọn): dán danh sách `Tên — MST — mã yêu cầu`, tạo hàng loạt mã phản hồi + file theo công ty — phục vụ cấp lại hàng loạt (8.5).
+- Không thay đổi giao thức/định dạng đã phát hành; thay đổi công cụ chỉ ở giao diện và quy trình, tương thích với app đã cài.
+
 ## 10. Giao diện (mô tả)
 
 - **Launcher** (xem chi tiết 8.1): lưới thẻ công ty; mỗi thẻ có huy hiệu trạng thái (Còn hạn / Sắp hết hạn N ngày / Hết hạn / Cần cấp lại / Chưa kích hoạt), nút *Mở*, *Cập nhật giấy phép*, menu *Gỡ khỏi danh sách*. Nút *Thêm công ty*, *Cấp lại hàng loạt* (hiện khi có hồ sơ cần cấp lại). Có ô tìm theo tên/MST khi >6 công ty.

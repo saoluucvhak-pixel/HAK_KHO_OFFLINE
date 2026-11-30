@@ -160,6 +160,20 @@ Hiện trạng: `src/account.js` chỉ có **1 tài khoản** (`mode: single|acc
 - Launcher (3.2) hiện form đăng nhập theo `mode` của công ty; sau đăng nhập, vai trò quyết định menu/Cài đặt hiển thị.
 - Test: ma trận vai trò × thao tác (qua giao diện và gọi thẳng IPC), `tests/account-reset.test.js` mở rộng, migration tệp tài khoản cũ, quản trị cuối cùng.
 
+### 3.9b Công cụ cấp phép `licensing/HAK-CapPhep.html` — hiện trạng đã đối chiếu và cải tiến tùy chọn
+File người dùng gửi (`HAK-CapPhep-MoiApp_2.html`) **trùng byte-với-byte** với `licensing/HAK-CapPhep.html` trong repo ⇒ không có thay đổi nào cần đồng bộ thêm. Những điểm rút ra từ công cụ:
+- **Trường bắt buộc theo từng app** (quyết định trường khóa ở 3.7): mọi app bắt buộc `TenCty, DiaChi, MST, SDT` (SĐT ≥ 8 chữ số; MST 10 / 10-3 / 13 số, chuẩn hóa `0401447476-001`); `DiaChiThuMua` chỉ bắt buộc cho Báo cáo ngày; `MaHS` (đủ 10 số) chỉ bắt buộc cho `com.hakgroup.baocaongay` và `com.hakgroup.xuathang` — **không** bắt buộc với `com.hakgroup.khodamkeo`. ⇒ Với app này chỉ **4 trường `TenCty, DiaChi, MST, SDT` luôn có và luôn khóa `*`**; `MaHS/NhaMay/DiaChiThuMua` chỉ khóa khi giấy phép có giá trị (đúng như 3.7). Các link Google Sheets nằm trong `.haksetup` nhưng `normalizeCompany` của app chỉ đọc 7 trường (`TenCty, DiaChi, MST, SDT, DiaChiThuMua, MaHS, NhaMay`) — giữ nguyên.
+- **Danh sách công ty của công cụ khóa theo TÊN** (`companyKey = TenCty` viết thường; trùng tên bị chặn) trong khi hệ thống chốt **MST là khóa**. Hệ quả: hai pháp nhân khác MST trùng tên không lưu được; cùng MST đặt hai tên lại lưu được thành hai bản.
+- File tải về luôn tên cố định `HAK-CaiDat.haksetup` ⇒ cấp cho nhiều công ty dễ ghi đè/nhầm file.
+- Mỗi lần chỉ xử lý **một** mã yêu cầu; không có nhật ký những gì đã cấp.
+
+**Cải tiến tùy chọn cho công cụ (tương thích ngược, KHÔNG đổi giao thức `HAK4/HAKA4/.haksetup`, khóa, định dạng `hak-company-profiles-v1`, regex `product`)** — chỉ làm khi chủ sản phẩm duyệt, vì trước đây ghi "HTML dùng chung, không đổi":
+1. Danh sách công ty **kiểm tra trùng theo MST chuẩn hóa**: cùng MST khác tên ⇒ cảnh báo/hỏi cập nhật bản đã có; cùng tên khác MST ⇒ cho phép nhưng cảnh báo. Danh sách cũ vẫn nạp được.
+2. Tên file tải: `HAK-CaiDat_<MST>_<yyyymmdd>.haksetup` (MST chỉ gồm `[0-9-]`).
+3. Hiển thị tóm tắt trước khi cấp (tên · MST · app · máy · hạn) và bảng khác biệt so với lần cấp gần nhất cho cùng MST (nhật ký cấp phép lưu cục bộ, có xuất/nhập), giúp kiểm tra "cập nhật giấy phép" đúng quy tắc cùng MST.
+4. Cấp **nhiều yêu cầu một lượt** (điểm mở số 4 ở mục 7): dán danh sách `Tên — MST — mã`, tạo hàng loạt mã phản hồi + file, xuất gói theo công ty — phục vụ "Cấp lại hàng loạt" (3.5).
+Nếu không duyệt, app vẫn chạy đúng với công cụ hiện tại.
+
 ### 3.10 Bảo mật & ràng buộc không được vi phạm
 - Không nới giao thức: vẫn kiểm chữ ký Ed25519 (mã phản hồi + file), `product`, **máy thực**, hạn, mã lần cài, khóa ghim `issuer-key.js`. Biến QA (`HAK_LICENSE_*`) vẫn bị bỏ qua ở bản đóng gói.
 - Giấy phép công ty A **không bao giờ** mở được dữ liệu công ty B (kiểm tra MST theo hồ sơ, không dựa vào tên). Chặn path traversal khi tạo thư mục từ MST (chỉ `[0-9-]`).
