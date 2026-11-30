@@ -180,6 +180,48 @@ Mọi lỗi giữa chừng → rollback: xóa thư mục tạm, sổ không đ�
 5. Thành công: thay giấy phép (ghi nguyên tử), đồng bộ tên/địa chỉ vào cấu hình đơn vị, hiện bảng khác biệt (cũ → mới), ghi `COMPANY_UPDATED`, xóa cờ cảnh báo hết hạn, đặt lại mốc giờ (nhà cấp phép đã xác nhận).
 6. Đóng cửa sổ giữa chừng → xóa cờ, giữ giấy phép cũ.
 
+### 8.4A Thông tin công ty: trường theo giấy phép (đánh dấu `*`, khóa sửa) và trường tự sửa
+Mục đích: dữ liệu pháp lý của công ty chỉ có một nguồn sự thật là **giấy phép đã ký**; app không cho sửa tay để không lệch với giấy phép.
+
+**Phân loại trường**
+
+| Nhóm | Trường | Hiển thị trong app | Sửa trong app |
+|---|---|---|---|
+| **Bắt buộc theo giấy phép** (nhãn `*`) | Tên công ty*, Địa chỉ*, Mã số thuế*, Số điện thoại* — và Mã HS* nếu module đang dùng yêu cầu | Chỉ đọc (`readonly`, nền xám, biểu tượng khóa) + chú thích "Lấy từ giấy phép — muốn đổi, cập nhật giấy phép" | **Không** |
+| Tùy chọn trong giấy phép | Nhà máy, địa chỉ thu mua, link nguồn dữ liệu… | Có giá trị từ giấy phép → coi như nhóm `*`; để trống trong giấy phép → cho nhập tay | Theo từng trường: có trong giấy phép thì khóa, không có thì sửa được |
+| Cấu hình riêng của app | Nơi lập, người lập, kế toán trưởng, giám đốc, logo… | Bình thường | **Có** |
+
+- Danh sách trường khóa là **một hằng số duy nhất** dùng chung cho giao diện, kiểm tra khi lưu và đồng bộ khi cập nhật giấy phép (không sao chép danh sách ở nhiều nơi).
+- Dấu `*` kèm chú giải ở đầu form: "`*` Thông tin theo giấy phép HAK, không sửa trực tiếp trong app".
+
+**Chặn sửa ở tầng xử lý, không chỉ ở giao diện**
+- Khi lưu cấu hình công ty, tiến trình chính/back-end **bỏ qua hoặc từ chối** mọi thay đổi trên trường khóa (so sánh với giá trị trong giấy phép đã xác minh); trả lỗi rõ "Trường này lấy từ giấy phép, hãy dùng Cập nhật giấy phép".
+- Nhập/khôi phục dữ liệu từ bản sao lưu hoặc file trao đổi cũng **không được ghi đè** trường khóa; nếu khác giấy phép hiện hành → đặt lại theo giấy phép và ghi nhật ký `LOCKED_FIELD_RESET`.
+- Mỗi lần mở hồ sơ: đồng bộ lại các trường khóa theo giấy phép (tự sửa nếu dữ liệu bị chỉnh ngoài app).
+
+**Luồng đổi thông tin khóa (duy nhất một đường)**
+```
+Người dùng thấy trường * cần đổi
+  → bấm "Cập nhật giấy phép" (trong form hoặc trên thẻ công ty)
+  → [Màn giấy phép] ① lấy MÃ YÊU CẦU mới (sao chép/hiện mã)
+  → gửi nhà cấp phép; nhà cấp phép SỬA thông tin công ty trong công cụ cấp phép
+  → nhận MÃ PHẢN HỒI + FILE giấy phép (.haksetup)
+  → [Màn giấy phép] ② nhập mã phản hồi → ③ nạp file
+  → kiểm toàn bộ (chữ ký, máy, hạn, lần cài, cùng MST) → thay giấy phép
+  → app đồng bộ các trường `*` theo giấy phép mới, hiện bảng "cũ → mới", ghi nhật ký
+```
+- Thứ tự cưỡng chế: **chưa nhập mã phản hồi hợp lệ thì không cho nạp file**; file phải thuộc **đúng yêu cầu vừa tạo**. Không có nút "bỏ qua", không sửa tay thay thế.
+- Đổi **mã số thuế** không phải là cập nhật: file khác MST bị từ chối (xem 8.4). Muốn công ty mới → luồng 8.2.
+- Trước khi đồng bộ, hiển thị xác nhận: danh sách trường đổi (cũ → mới). Hủy → giữ giấy phép cũ.
+- Báo cáo/chứng từ đã phát hành giữ nguyên thông tin lúc phát hành; chỉ tài liệu tạo **sau** khi cập nhật mới dùng thông tin mới.
+- Nhật ký `COMPANY_UPDATED` ghi từng trường đổi (cũ → mới), thời điểm, người đăng nhập.
+
+**Kiểm thử bổ sung**
+- Trường `*` hiển thị chỉ đọc; gửi yêu cầu lưu trực tiếp (bỏ qua giao diện) vẫn bị từ chối.
+- Nhập bản sao lưu có thông tin công ty khác giấy phép → bị đặt lại theo giấy phép.
+- Đổi trường `*` chỉ thành công qua đủ 3 bước (yêu cầu → mã phản hồi → file); file thuộc yêu cầu cũ/công ty khác bị từ chối.
+- Sửa trường tự do (người lập, giám đốc…) vẫn lưu bình thường và không bị ảnh hưởng khi cập nhật giấy phép.
+
 ### 8.5 Cấp lại hàng loạt (sau cài lại / nâng cấp làm đổi mã lần cài, hoặc đổi máy)
 1. Phát hiện: các hồ sơ có giấy phép gắn mã lần cài cũ → trạng thái `REISSUE`.
 2. Màn **Cấp lại giấy phép**: bảng N hồ sơ, mỗi dòng có yêu cầu mới + nút sao chép; nút **Sao chép tất cả** (định dạng `Tên — MST — mã`).

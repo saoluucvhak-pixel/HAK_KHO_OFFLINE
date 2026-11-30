@@ -80,6 +80,18 @@ userData/
 - Tạo bản sao lưu `kho.sqlite` trước khi migrate; migrate chạy theo bước có thể làm lại (idempotent), lỗi giữa chừng ⇒ hoàn tác về trạng thái cũ (cùng tinh thần `undoSeparation`).
 - Hướng dẫn trong `DATABASE_MIGRATION.md`: thêm mục cấu trúc mới + cách quay lui.
 
+### 3.8 Thông tin công ty: trường `*` theo giấy phép, không sửa trong app
+Hiện trạng: `CO_LICENSED = ['ten','mst','diaChi']` (`renderer-src/modules/bao-cao-in.js:9`); form ở `view-cai-dat.js` (`pDonVi`) đặt `readonly` và bỏ qua khi lưu (`co_save`) — **chỉ chặn ở renderer**; `store.applyLicensedCompany` cũng chỉ đồng bộ 3 trường này, trong khi công cụ cấp phép **bắt buộc** thêm `SDT` (và `MaHS` cho Báo cáo ngày / Quản lý xuất hàng).
+
+Yêu cầu:
+- **Danh sách trường khóa theo giấy phép** = `TenCty`, `DiaChi`, `MST`, `SDT` (bắt buộc ở công cụ cấp phép) + `MaHS`, `NhaMay`, `DiaChiThuMua` **khi giấy phép có giá trị** (trống thì cho nhập tay). Tạo **một hằng số/hàm duy nhất** dùng cho form, kiểm tra khi lưu và `applyLicensedCompany` (map `TenCty→ten`, `DiaChi→diaChi`, `MST→mst`, `SDT→sdt`, `MaHS→maHS`…; đối chiếu đúng khóa trong `meta.company`).
+- **Giao diện**: nhãn trường khóa có **dấu `*`** + chú thích đầu form "`*` Thông tin theo giấy phép HAK — không sửa trong app"; ô `readonly` có biểu tượng khóa; nút **"Cập nhật giấy phép…"** ngay cạnh. Nhóm không khóa (nơi lập, người lập, kế toán trưởng, giám đốc…) vẫn sửa và lưu như cũ.
+- **Cưỡng chế ở tiến trình chính** (không chỉ renderer): handler lưu dữ liệu/cấu hình công ty trong `main.js`/`db.js` so với `licenseInfo.company`, trường khóa nào khác giấy phép thì **đặt lại theo giấy phép** và ghi audit `LOCKED_FIELD_RESET`; nhập JSON trao đổi (`view-trao-doi-json.js`, `import-kho-cu.js`) và khôi phục bản sao lưu cũng đi qua cùng kiểm tra.
+- **Luồng đổi duy nhất**: bấm *Cập nhật giấy phép* → (relaunch theo hồ sơ) màn kích hoạt: ① **mã yêu cầu `HAK4` mới** → HAK sửa thông tin trong `HAK-CapPhep.html` → ② nhập **mã phản hồi `HAKA4`** → ③ nạp **file `.haksetup`** (đúng thứ tự hiện có: chưa nhập mã phản hồi hợp lệ thì không nạp file; file phải đúng yêu cầu vừa tạo). Không có đường sửa tay thay thế.
+- Sau khi nạp: `applyLicensedCompany` đồng bộ các trường khóa; hiện hộp "cũ → mới" (`noticeFor`) và ghi `COMPANY_UPDATED_BY_LICENSE` kèm từng trường đổi. **Đổi MST không được coi là cập nhật** (khác MST ⇒ từ chối theo 3.4).
+- Tài liệu/báo cáo đã in giữ thông tin cũ; chỉ bản tạo sau cập nhật dùng thông tin mới.
+- Test: `tests/cong-ty-giay-phep.test.js` thêm ca — lưu trực tiếp trường khóa (qua IPC, bỏ qua UI) bị từ chối/đặt lại; nhập sao lưu có công ty khác giấy phép bị đặt lại; `SDT` được đồng bộ; trường tự do vẫn lưu được; đổi trường khóa chỉ thành công qua đủ 3 bước.
+
 ### 3.7 Bảo mật & ràng buộc không được vi phạm
 - Không nới giao thức: vẫn kiểm chữ ký Ed25519 (mã phản hồi + file), `product`, **máy thực**, hạn, mã lần cài, khóa ghim `issuer-key.js`. Biến QA (`HAK_LICENSE_*`) vẫn bị bỏ qua ở bản đóng gói.
 - Giấy phép công ty A **không bao giờ** mở được dữ liệu công ty B (kiểm tra MST theo hồ sơ, không dựa vào tên). Chặn path traversal khi tạo thư mục từ MST (chỉ `[0-9-]`).
