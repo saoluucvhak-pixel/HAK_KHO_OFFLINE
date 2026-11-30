@@ -119,15 +119,22 @@ Yêu cầu:
 Phát hiện dữ liệu có sẵn  = registry InstallLocation | $INSTDIR\hak-install-id.txt
                             | %APPDATA%\<app>\companies.json | kho.sqlite ở DuLieu / duLieuDir (cai_dat_may.json)
  ├─ KHÔNG có ─► 1 lựa chọn: (●) Cài đặt mới – dữ liệu mới
- │             → màn thư mục CÀI ĐẶT → màn thư mục LƯU TRỮ DỮ LIỆU → cài → hoàn tất
+ │             → thư mục CÀI ĐẶT → thư mục LƯU TRỮ DỮ LIỆU → thư mục SAO LƯU → CHẾ ĐỘ SỬ DỤNG → cài → hoàn tất
  └─ CÓ ─► 2 lựa chọn (kèm tóm tắt đọc từ %APPDATA%\<app>\data-summary.ini: công ty · MST · đường dẫn · cập nhật lúc)
         (●) Tiếp tục với dữ liệu có sẵn → thư mục cài (mặc định = thư mục cũ) → cài (mode=update)
-        ( ) Tạo mới dữ liệu             → màn thư mục CÀI ĐẶT → màn thư mục LƯU TRỮ DỮ LIỆU MỚI → cài (mode=new, dataDir=…)
+        ( ) Tạo mới dữ liệu             → thư mục CÀI ĐẶT → thư mục DỮ LIỆU MỚI → thư mục SAO LƯU → CHẾ ĐỘ SỬ DỤNG → cài (mode=new, dataDir=…, backupDir=…, accountMode=…)
 ```
 - `data-summary.ini` do app ghi mỗi lần đóng (không đọc SQLite từ NSIS). `hak-install-mode.txt` đổi sang dạng `mode=new|update` + `dataDir=` (đọc tương thích với bản cũ chỉ có `new`/`update`); app đọc ở lần mở đầu rồi ghi vào `install-mode-used.txt` (đã có) để không áp dụng lại.
 - Màn thư mục dữ liệu: ghi được, đủ dung lượng, **mới/trống**, không trùng hay lồng với thư mục dữ liệu hiện có; gợi ý nằm **ngoài** thư mục cài.
 - Cài im lặng `/S`: có dữ liệu ⇒ `update`, chưa có ⇒ `new`; hỗ trợ `/D=` và `/DATADIR=`. Gỡ cài đặt giữ dữ liệu (`deleteAppDataOnUninstall:false`, đã có).
 - Bỏ câu "chọn một người hoặc tạo tài khoản" ở `installer.nsh`; thay bằng nội dung phù hợp ("mở app để chọn công ty / tạo công ty mới").
+
+**Trang cấu hình thêm của bộ cài (chỉ ở `new`)**
+- **Thư mục sao lưu** (trang riêng, sau trang dữ liệu): kiểm ghi được + dung lượng, cảnh báo nếu trùng thư mục dữ liệu; mặc định khác ổ nếu có. Hiện app sao lưu vào `backups/` trong thư mục dữ liệu (`db.js`, `separateDataDir` có tên `backups`) → thêm khả năng cấu hình thư mục sao lưu theo công ty: `<backupDir>/<MST>/`, đổi được ở Cài đặt → Thư mục lưu dữ liệu (chỉ quản trị).
+- **Chế độ sử dụng**: ( ) 1 người sử dụng ( ) Tài khoản phân quyền; chọn phân quyền ⇒ bắt buộc tạo **tài khoản quản trị** (tên + mật khẩu + nhập lại). Ánh xạ `account.js`: `single` / `account`.
+- **Mật khẩu không được ghi dạng rõ** (đĩa, dòng lệnh, nhật ký NSIS). Khuyến nghị: `hak-install-mode.txt` chỉ ghi `accountMode=roles` + `adminUser=<tên>`; mật khẩu nhập ở **màn "Thiết lập ban đầu"** ở lần mở đầu (cùng theme, không bỏ qua được) rồi băm scrypt như `account.js`. Phương án băm ngay trong NSIS chỉ chấp nhận nếu có KDF an toàn (không có sẵn) ⇒ chọn phương án khuyến nghị trừ khi bạn quyết khác.
+- Chỉ là **mặc định cho công ty tạo ở lần mở đầu** (3.3); `update` không hiện các trang này. Tham số im lặng: `/BACKUPDIR=`, `/ACCOUNTMODE=`, `/ADMINUSER=`.
+- Sửa `HakModePage`/`customPageAfterChangeDir` trong `build/hak-license.nsh` để chèn các trang; vẫn chỉ nạp `build/installer.nsh` khi tồn tại (ràng buộc `-WX`).
 
 **Lần mở app đầu sau khi cài** (`main.js`, thay `installMode()`/`separateForNewCompany` chỉ xử lý 1 công ty)
 | Lúc cài | App làm |
@@ -137,13 +144,23 @@ Phát hiện dữ liệu có sẵn  = registry InstallLocation | $INSTDIR\hak-in
 
 **Đối chiếu dữ liệu có sẵn ↔ giấy phép (chỉ ở `update`)** — dùng lại `company-check.assess` + `companyProblem`:
 1. So thông tin đã gắn trong dữ liệu (`getCompanyBinding`, `meta.company`: tên, MST, địa chỉ, SĐT) với `.haksetup`.
-2. **MST là khóa** (`normalizeMst`). Trùng MST ⇒ mở; khác tên/địa chỉ/SĐT cùng MST ⇒ hiện bảng cũ → mới để xác nhận đồng bộ (`noticeFor`). Khác MST ⇒ **không mở** dữ liệu, nêu cả hai bên.
+2. **MST là khóa đối chiếu (đã chốt)** (`normalizeMst`). Trùng MST ⇒ mở; khác tên/địa chỉ/SĐT cùng MST ⇒ hiện bảng cũ → mới để xác nhận đồng bộ (`noticeFor`). Khác MST ⇒ **không mở** dữ liệu, nêu cả hai bên.
 3. Khác MST: màn giấy phép chỉ đưa **hai lựa chọn**: **"Tạo dữ liệu và công ty mới với giấy phép này"** → luồng 3.3 (thư mục dữ liệu mới; dữ liệu cũ **giữ nguyên**, không gắn giấy phép mới, không tách ngầm — bỏ hành vi tách `DuLieuCu_<MST>…` tự động; vẫn hiện ở Launcher "cần giấy phép đúng công ty"); hoặc **"Xin cấp lại giấy phép đúng công ty"** (giữ yêu cầu).
 4. Audit: `INSTALL_CONTINUE_MATCHED`, `INSTALL_CONTINUE_MISMATCH_NEW_COMPANY`.
 
 **Kiểm thử**: máy sạch (1 lựa chọn + hai màn thư mục); máy có dữ liệu (2 lựa chọn + tóm tắt); `update` + cùng MST mở được, khác MST không mở và chọn "công ty mới" vẫn giữ dữ liệu cũ; `new` + `dataDir` điền sẵn ở 3.3; `/S` có/không dữ liệu; gỡ cài đặt giữ dữ liệu; theme: activate/Launcher/app cùng token, mặc định `suong`, đổi trong app → lần mở sau theo kịp; `tests/theme-kinh.test.js` xanh. CI Windows dựng bộ cài (`.github/workflows`) phải biên dịch được NSIS (cảnh báo bị coi là lỗi `-WX`, xem ghi chú trong `hak-license.nsh`).
 
-### 3.9 Bảo mật & ràng buộc không được vi phạm
+### 3.9 Tài khoản nhiều người dùng và phân quyền (theo từng công ty)
+Hiện trạng: `src/account.js` chỉ có **1 tài khoản** (`mode: single|account`, `username`, `salt`, `hash`; scrypt; khóa tạm `dang_nhap_sai.json`; `allowReset` 10 phút). Cần nâng thành **danh sách người dùng có vai trò**, vẫn tách theo hồ sơ công ty (`companies/<id>/tai_khoan.json`).
+- Dữ liệu: `{ mode, users:[{username, role:'admin'|'entry'|'view', salt, hash, disabled, createdAt}] }`; tương thích ngược: tệp cũ `{mode:'account', username, salt, hash}` ⇒ tự chuyển thành 1 user `admin`.
+- Vai trò: **Quản trị** (toàn quyền) · **Nhập liệu** (nghiệp vụ; **không** đổi thư mục lưu trữ/sao lưu, **không** nhập/cập nhật giấy phép) · **Xem** (chỉ xem/in theo cấu hình). Chế độ `single` = quyền Quản trị.
+- Bảng quyền duy nhất (vai trò → tập quyền) dùng cho cả UI và IPC. **Cưỡng chế ở `main.js`**: mọi `ipcMain.handle` nhạy cảm (`dir:*`, `license:renew`, handler nạp `.haksetup`, tạo/gỡ công ty, khôi phục sao lưu `saoluu`, chốt kỳ, nhập `import-kho-cu`, quản lý người dùng, đổi chế độ tài khoản) kiểm quyền của phiên (`account.can(perm)`); từ chối ⇒ audit `PERMISSION_DENIED`. Chỉ ẩn nút ở `view-cai-dat.js`/`account-ui.js` không đủ.
+- Trong ma trận: Nhập liệu **không** có `dir:set`, `dir:choose`, đổi thư mục sao lưu, `license:renew`, nạp giấy phép, tạo/gỡ công ty, quản lý người dùng, đổi chế độ; các quyền còn lại (sao lưu ngay, khôi phục, chốt kỳ, in/xuất cho Xem) theo mục "điểm cần chốt".
+- Quên mật khẩu bằng giấy phép (`resetSubmitSetup`) chỉ đặt lại **quản trị** và chỉ khi MST khớp dữ liệu của hồ sơ; không đụng người dùng khác. Không xóa/hạ quyền quản trị cuối cùng. `single → account` bắt buộc tạo quản trị; `account → single` chỉ quản trị + xác nhận mật khẩu, giữ danh sách người dùng.
+- Launcher (3.2) hiện form đăng nhập theo `mode` của công ty; sau đăng nhập, vai trò quyết định menu/Cài đặt hiển thị.
+- Test: ma trận vai trò × thao tác (qua giao diện và gọi thẳng IPC), `tests/account-reset.test.js` mở rộng, migration tệp tài khoản cũ, quản trị cuối cùng.
+
+### 3.10 Bảo mật & ràng buộc không được vi phạm
 - Không nới giao thức: vẫn kiểm chữ ký Ed25519 (mã phản hồi + file), `product`, **máy thực**, hạn, mã lần cài, khóa ghim `issuer-key.js`. Biến QA (`HAK_LICENSE_*`) vẫn bị bỏ qua ở bản đóng gói.
 - Giấy phép công ty A **không bao giờ** mở được dữ liệu công ty B (kiểm tra MST theo hồ sơ, không dựa vào tên). Chặn path traversal khi tạo thư mục từ MST (chỉ `[0-9-]`).
 - Chống lùi đồng hồ dùng **một mốc chung** (`clock.json` + meta) cho mọi hồ sơ; đổi công ty không được "đặt lại" mốc.
@@ -177,6 +194,8 @@ Chạy: `npm test`, `xvfb-run -a node scripts/verify-license-e2e.js`; Windows CI
 - [ ] Màn mở app luôn cho chọn công ty/giấy phép, có mặc định lần sau và nút Tạo công ty mới; công ty có tài khoản hiện form đăng nhập, 1 người dùng vào thẳng; tạo công ty mới có thư mục dữ liệu riêng và vào app ngay.
 - [ ] Bộ cài: máy sạch chỉ 1 lựa chọn "cài mới", máy có dữ liệu có "tiếp tục" / "tạo mới" (hai màn chọn thư mục); theme kính sương mờ đồng bộ ở bộ cài, Launcher, màn cấp phép và app.
 - [ ] "Tiếp tục với dữ liệu có sẵn": khớp MST mới mở; không khớp chỉ có "tạo công ty mới" / xin cấp lại, dữ liệu cũ không bị đụng.
+- [ ] Phân quyền Quản trị / Nhập liệu / Xem đúng bảng quyền, cưỡng chế ở `main.js`; Nhập liệu không đổi được thư mục lưu trữ/sao lưu, không nạp được giấy phép.
+- [ ] Bộ cài có trang thư mục cài, dữ liệu, sao lưu và chế độ sử dụng; chọn phân quyền thì tạo quản trị, mật khẩu không ghi dạng rõ.
 - [ ] Một máy dùng ≥ 3 công ty, mỗi công ty giấy phép + dữ liệu + tài khoản riêng, chọn được ngay khi mở app.
 - [ ] "Thêm công ty" và "Cập nhật giấy phép" hoạt động độc lập theo từng công ty, đúng luật cùng-MST.
 - [ ] Không còn lối nào để dữ liệu/giấy phép công ty này mở dữ liệu công ty khác.
@@ -185,8 +204,10 @@ Chạy: `npm test`, `xvfb-run -a node scripts/verify-license-e2e.js`; Windows CI
 - [ ] Toàn bộ test cũ vẫn xanh; test mới ở mục 5 xanh.
 
 ## 7. Cách làm việc
-Làm theo thứ tự: (1) brainstorming ngắn để chốt 2 điểm mở dưới đây → (2) viết kế hoạch (`superpowers:writing-plans`) → (3) TDD từng lớp: `companies.js` + migration → license theo hồ sơ → UI chọn công ty → cập nhật/cấp lại hàng loạt → tài liệu. Commit nhỏ, không tự tạo PR.
+Làm theo thứ tự: (1) brainstorming ngắn để chốt các điểm mở dưới đây → (2) viết kế hoạch (`superpowers:writing-plans`) → (3) TDD từng lớp: `companies.js` + migration → license theo hồ sơ → UI chọn công ty → cập nhật/cấp lại hàng loạt → tài liệu. Commit nhỏ, không tự tạo PR.
 
 **Điểm cần chốt trước khi code**
 1. ~~Tài khoản~~ — **Đã chốt: mỗi công ty một tài khoản riêng** (`companies/<id>/tai_khoan.json`; bỏ `tai_khoan.json` dùng chung ở gốc `userData`, migrate vào hồ sơ đầu tiên).
 2. ~~Đổi công ty~~ — **Đã chốt: thoát app, mở lại ra màn chọn công ty** (không truyền sẵn công ty; không hoán đổi trong tiến trình).
+3. Quyền còn để ngỏ trong ma trận: Xem được in/xuất không; Nhập liệu được *sao lưu ngay* / *khôi phục* / *chốt kỳ* không (đề xuất: Xem được in/xuất; Nhập liệu sao lưu ngay được, khôi phục & chốt kỳ không).
+4. Mật khẩu quản trị ở bộ cài: màn "Thiết lập ban đầu" ở lần mở đầu (khuyến nghị, không lộ mật khẩu ra đĩa) hay cách khác?

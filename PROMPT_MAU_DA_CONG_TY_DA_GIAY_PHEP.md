@@ -297,20 +297,29 @@ Bộ cài **phát hiện dữ liệu có sẵn** trước khi hiện lựa chọ
 Bắt đầu cài
  ├─ KHÔNG có dữ liệu cũ ─► Trang kiểu cài chỉ có MỘT lựa chọn:
  │        (●) Cài đặt mới – dữ liệu mới
- │        └► [Chọn thư mục cài đặt] → [Chọn thư mục lưu trữ dữ liệu] → Cài → Hoàn tất
+ │        └► [Thư mục cài đặt] → [Thư mục lưu trữ dữ liệu] → [Thư mục sao lưu] → [Chế độ sử dụng] → Cài → Hoàn tất
  │
  └─ CÓ dữ liệu cũ ─► Trang kiểu cài, HAI lựa chọn (hiện kèm tóm tắt dữ liệu tìm thấy):
           (●) Tiếp tục với dữ liệu có sẵn   (mặc định)
               └► giữ nguyên dữ liệu & danh sách công ty; chọn thư mục cài (mặc định = thư mục cũ)
                  → Cài → Hoàn tất  (đối chiếu giấy phép làm ở lần mở app đầu, xem 9A.3)
           ( ) Tạo mới dữ liệu
-              └► [Chọn thư mục cài đặt] → [Chọn thư mục lưu trữ dữ liệu MỚI] → Cài → Hoàn tất
+              └► [Thư mục cài đặt] → [Thư mục dữ liệu MỚI] → [Thư mục sao lưu] → [Chế độ sử dụng] → Cài → Hoàn tất
                  (không đụng dữ liệu cũ; dữ liệu cũ vẫn nằm nguyên ở chỗ cũ)
 ```
 - **Thư mục cài đặt** và **thư mục lưu trữ dữ liệu** là hai màn riêng, có kiểm tra: ghi được, đủ dung lượng, thư mục dữ liệu mới phải **trống/mới** và **không** trùng hay lồng với thư mục dữ liệu đang có. Gợi ý mặc định cho dữ liệu: nằm ngoài thư mục cài (để gỡ/cài lại không ảnh hưởng dữ liệu).
 - Kết quả ghi vào tệp cạnh tệp thực thi (đã có cơ chế `mode`): `mode=new|update` và `dataDir=<đường dẫn>` (chỉ với "tạo mới"). App đọc ở lần mở đầu rồi **đánh dấu đã dùng** (không áp dụng lại ở lần mở sau).
 - Cài im lặng (`/S`): có dữ liệu cũ → mặc định "tiếp tục"; chưa có → "cài mới". Cho phép tham số `/D=` (thư mục cài) và `/DATADIR=` (thư mục dữ liệu mới).
 - Gỡ cài đặt **không** xóa dữ liệu. Mỗi lần cài/cài lại vẫn sinh mã lần cài mới (mọi giấy phép cần cấp lại — xem 8.5).
+
+### 9A.2b Các trang cấu hình của bộ cài (chỉ khi cài mới / tạo mới dữ liệu)
+1. **Thư mục cài đặt** (chương trình).
+2. **Thư mục lưu trữ dữ liệu** (CSDL, chứng từ).
+3. **Thư mục sao lưu**: mặc định khác ổ/khác thư mục với dữ liệu nếu có thể (cảnh báo nếu trùng thư mục dữ liệu); kiểm tra ghi được + đủ dung lượng. App lưu bản sao lưu vào `<thư mục sao lưu>/<MST>/`.
+4. **Chế độ sử dụng**: ( ) **1 người sử dụng** — không đăng nhập, người dùng có toàn quyền; ( ) **Tài khoản phân quyền** — đăng nhập, có vai trò (xem 9B). Chọn tài khoản phân quyền thì bắt buộc **tạo tài khoản quản trị** (tên đăng nhập + mật khẩu + nhập lại).
+- **Bảo mật mật khẩu**: mật khẩu **không** được ghi ra đĩa dạng rõ, không đưa vào tham số dòng lệnh, biến môi trường dài hạn, nhật ký bộ cài hay tệp tạm. Hai cách đạt yêu cầu: **(a) khuyến nghị** — bộ cài chỉ ghi chế độ đã chọn và tên đăng nhập quản trị; mật khẩu nhập ở **màn "Thiết lập ban đầu"** ngay lần mở app đầu (cùng giao diện, trước khi vào app, không bỏ qua được); **(b)** chỉ khi bộ cài có phương tiện băm mật khẩu bằng KDF chậm an toàn ngay trong bộ cài thì mới được ghi bản băm. Chốt cách (a) hay (b) ở mục 14.
+- Các lựa chọn ghi vào tệp cạnh tệp thực thi (`mode`, `dataDir`, `backupDir`, `accountMode`, `adminUser`); app đọc ở lần mở đầu rồi đánh dấu đã dùng. Chúng chỉ là **mặc định cho công ty được tạo ở lần mở đầu** (8.2); công ty sau đó đặt riêng ở Cài đặt. Với "tiếp tục dữ liệu có sẵn" các trang 2–4 **không hiện** (giữ cấu hình hiện có của từng công ty).
+- Cài im lặng: thêm `/BACKUPDIR=`, `/ACCOUNTMODE=single|roles`; chế độ `roles` im lặng chỉ hợp lệ khi có `/ADMINUSER=` và mật khẩu được nhập ở màn Thiết lập ban đầu.
 
 ### 9A.3 Lần mở app đầu sau khi cài
 | Lựa chọn lúc cài | Việc app làm |
@@ -320,7 +329,7 @@ Bắt đầu cài
 
 **Đối chiếu dữ liệu có sẵn ↔ giấy phép (chỉ khi "tiếp tục với dữ liệu có sẵn")**
 1. Lấy thông tin công ty đã gắn trong dữ liệu (tên, MST, địa chỉ, SĐT) và thông tin trong giấy phép vừa cấp/cấp lại.
-2. **MST là khóa**: trùng MST (sau chuẩn hóa) → khớp, mở dữ liệu. Nếu các trường khóa khác (tên/địa chỉ/SĐT) khác nhau nhưng cùng MST → hiện bảng khác biệt (cũ → mới) để xác nhận đồng bộ theo giấy phép (giấy phép là nguồn sự thật, xem 8.4A). Không khớp MST → **không mở** dữ liệu, nêu rõ hai bên (tên + MST).
+2. **MST là khóa đối chiếu (đã chốt)**: trùng MST (sau chuẩn hóa) → khớp, mở dữ liệu. Nếu các trường khóa khác (tên/địa chỉ/SĐT) khác nhau nhưng cùng MST → hiện bảng khác biệt (cũ → mới) để xác nhận đồng bộ theo giấy phép (giấy phép là nguồn sự thật, xem 8.4A). Không khớp MST → **không mở** dữ liệu, nêu rõ hai bên (tên + MST).
 3. Khi **không khớp**, màn giấy phép đưa ra đúng hai lựa chọn:
    - **Tạo dữ liệu và công ty mới với giấy phép này** → chuyển sang luồng 8.2 (chọn thư mục dữ liệu mới, tạo xong vào app). Dữ liệu cũ **giữ nguyên**, không gắn với giấy phép mới, không bị xóa/tách ngầm; vẫn hiện ở Launcher (trạng thái "cần giấy phép đúng công ty").
    - **Quay lại / xin cấp lại giấy phép đúng công ty** (giữ yêu cầu để cấp lại).
@@ -332,6 +341,45 @@ Bắt đầu cài
 - "Tạo mới dữ liệu" → thư mục dữ liệu mới được điền sẵn ở 8.2, không ghi đè dữ liệu cũ; thư mục dữ liệu lồng/không trống bị từ chối.
 - Cài im lặng với/không có dữ liệu; gỡ cài đặt giữ dữ liệu; cài lại ⇒ mọi giấy phép "cần cấp lại" nhưng dữ liệu còn.
 - Theme: bộ cài, Launcher, màn cấp phép, app cùng bảng màu; mặc định Sương; đổi theme trong app → lần mở sau Launcher/cấp phép theo kịp.
+
+## 9B. Tài khoản và phân quyền (theo từng công ty)
+
+Mỗi công ty có **danh sách người dùng riêng** (không dùng chung giữa công ty). Hai chế độ (đổi được ở Cài đặt → Tài khoản, chỉ quản trị): **1 người sử dụng** (không đăng nhập, quyền như Quản trị) và **Tài khoản phân quyền**.
+
+**Vai trò**
+| Vai trò | Mô tả |
+|---|---|
+| **Quản trị** | Toàn quyền. Mỗi công ty có ít nhất 1 quản trị (không xóa/hạ quyền được quản trị cuối cùng). |
+| **Nhập liệu** | Làm nghiệp vụ hằng ngày (nhập, sửa, in, xuất báo cáo) **nhưng không** được đổi thư mục lưu trữ/sao lưu và **không** được nhập/cập nhật giấy phép. |
+| **Xem** (tài khoản khác) | Chỉ xem và in/xuất theo cấu hình; không thêm/sửa/xóa gì. |
+
+**Ma trận quyền** (✔ được · ✖ không · ◐ tùy chọn, xem mục 14)
+| Chức năng | Quản trị | Nhập liệu | Xem |
+|---|:-:|:-:|:-:|
+| Xem dữ liệu, báo cáo, tra cứu | ✔ | ✔ | ✔ |
+| In / xuất Excel – PDF báo cáo | ✔ | ✔ | ◐ |
+| Nhập, sửa, xóa nghiệp vụ (phiếu, cân, kiểm kê…) | ✔ | ✔ | ✖ |
+| Thông tin công ty trường **tự do** (người lập, giám đốc…) | ✔ | ✔ | ✖ |
+| Thông tin công ty trường `*` theo giấy phép | ✖ (chỉ đổi qua giấy phép) | ✖ | ✖ |
+| **Đổi thư mục lưu trữ dữ liệu / thư mục sao lưu** | ✔ | **✖** | ✖ |
+| **Nhập / cập nhật giấy phép, tạo công ty mới** | ✔ | **✖** | ✖ |
+| Sao lưu ngay | ✔ | ◐ | ✖ |
+| Khôi phục từ bản sao lưu, chốt kỳ/khóa sổ, nhập dữ liệu cũ hàng loạt | ✔ | ◐ | ✖ |
+| Quản lý người dùng (tạo, đổi vai trò, khóa, đặt lại mật khẩu) | ✔ | ✖ | ✖ |
+| Đổi chế độ 1 người ↔ tài khoản phân quyền | ✔ | ✖ | ✖ |
+| Đổi mật khẩu của chính mình | ✔ | ✔ | ✔ |
+| Gỡ công ty khỏi danh sách | ✔ | ✖ | ✖ |
+
+**Quy tắc kỹ thuật**
+- **Cưỡng chế ở tiến trình chính/back-end**: mỗi thao tác kiểm quyền theo vai trò của phiên hiện tại; giao diện chỉ ẩn/khóa nút cho gọn, không phải lớp bảo vệ. Gọi thẳng kênh nội bộ bằng vai trò thấp phải bị từ chối và ghi nhật ký `PERMISSION_DENIED`.
+- Khai báo quyền ở **một bảng duy nhất** (vai trò → tập quyền), mọi nơi dùng chung.
+- Mật khẩu băm bằng KDF chậm có muối; khóa tạm khi nhập sai tăng dần (theo hồ sơ, lưu bền); đổi mật khẩu bắt buộc nhập lại mật khẩu cũ.
+- Khôi phục mật khẩu bằng giấy phép (8.6) **chỉ đặt lại tài khoản Quản trị**; các tài khoản khác do quản trị đặt lại.
+- Nhật ký kiểm toán ghi người thực hiện (tên đăng nhập + vai trò) cho các thao tác nhạy cảm: đổi thư mục, giấy phép, người dùng, khôi phục, xóa.
+- Chuyển từ "1 người" sang "phân quyền": bắt buộc tạo quản trị (tên + mật khẩu) trước khi áp dụng. Từ "phân quyền" về "1 người": chỉ quản trị, xác nhận bằng mật khẩu; **không xóa** danh sách người dùng (giữ để bật lại).
+- Phiên: khóa phiên khi đóng app; đổi công ty = thoát app nên phiên không rò sang công ty khác.
+
+**Kiểm thử**: từng vai trò × từng thao tác trong ma trận (UI và gọi thẳng kênh nội bộ); Nhập liệu không đổi được thư mục dữ liệu/sao lưu, không nạp được giấy phép; Xem không ghi được gì; quản trị cuối cùng không bị xóa/hạ quyền; reset bằng giấy phép chỉ mở lại quản trị đúng MST; chế độ 1 người có quyền quản trị; mật khẩu không xuất hiện ở tệp/nhật ký/IPC trả về.
 
 ## 10. Giao diện (mô tả)
 
@@ -359,6 +407,8 @@ Bắt đầu cài
 
 ## 12. Tiêu chí nghiệm thu
 
+- [ ] Phân quyền Quản trị / Nhập liệu / Xem đúng ma trận 9B, cưỡng chế ở back-end; Nhập liệu không đổi được thư mục lưu trữ/sao lưu và không nhập được giấy phép.
+- [ ] Bộ cài cho chọn thư mục cài, thư mục dữ liệu, thư mục sao lưu và chế độ sử dụng; chọn phân quyền thì tạo quản trị, mật khẩu không lộ ra đĩa dạng rõ.
 - [ ] Màn mở app luôn cho chọn công ty/giấy phép, có mặc định cho lần sau và nút Tạo công ty mới; chọn công ty có tài khoản thì hiện form đăng nhập, 1 người dùng thì vào thẳng; tạo công ty mới có thư mục dữ liệu riêng và vào app ngay.
 - [ ] Bộ cài: máy sạch chỉ có "cài mới"; máy có dữ liệu có "tiếp tục" / "tạo mới"; theme kính sương mờ đồng bộ ở bộ cài, Launcher, màn cấp phép và app.
 - [ ] "Tiếp tục với dữ liệu có sẵn" đối chiếu đúng với giấy phép; không khớp → chỉ có "tạo công ty mới" hoặc xin cấp lại, không bao giờ mở nhầm dữ liệu.
@@ -382,3 +432,5 @@ Bắt đầu cài
 2. ~~Đổi công ty~~ — **Đã chốt: tắt app, mở lại ra màn chọn công ty/giấy phép** (xem 8.3).
 3. Giới hạn số công ty tối đa trên một máy (nếu có) và việc có cho phép **cùng lúc mở nhiều công ty** (nhiều cửa sổ) hay không — mặc định: **không**, mỗi lần một công ty.
 4. Nhà cấp phép có cần công cụ cấp **nhiều yêu cầu một lượt** (nhập danh sách mã `Tên — MST — mã`, xuất loạt phản hồi) để giảm thao tác cho cấp lại hàng loạt không?
+5. Các quyền ◐ trong ma trận 9B (in/xuất cho vai trò Xem; sao lưu ngay, khôi phục, chốt kỳ cho Nhập liệu): cho hay không? Mặc định đề xuất: Xem được in/xuất; Nhập liệu được sao lưu ngay nhưng **không** khôi phục/chốt kỳ.
+6. Mật khẩu quản trị ở bộ cài: dùng cách (a) màn Thiết lập ban đầu (khuyến nghị) hay (b) băm ngay trong bộ cài (xem 9A.2b)?
