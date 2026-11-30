@@ -5,6 +5,9 @@
 - **Nhớ đường dẫn dữ liệu theo công ty:** khi cấp phép / tạo mới, đường dẫn dữ liệu được lưu cùng công ty (cai_dat_may.json); đổi thư mục dữ liệu trong Cài đặt cũng cập nhật đường dẫn của công ty đang mở. Giấy phép lưu riêng từng công ty (license/c-<MST>); bản cũ tự chuyển vào danh sách ở lần mở đầu.
 - **Giấy phép sai lệch công ty → màn "Tạo dữ liệu mới":** nhập giấy phép của công ty khác với dữ liệu đang mở (hoặc chưa có dữ liệu nào) thì hiện màn tạo mới theo đúng tên / MST trong giấy phép và cho chọn thư mục lưu. Dữ liệu cũ giữ nguyên tại chỗ (thay cho việc tự tách dữ liệu như 3.7.x); áp dụng cả khi cập nhật, không chỉ cài mới. Hủy thì giấy phép không được nhận, mã yêu cầu còn nguyên.
 - **Mã lần cài (portable)** luôn lưu ở một chỗ cố định, không đổi theo công ty.
+- **Đổi công ty ngay trong app:** thanh trên có nút "<tên công ty> ⇄" (hiện công ty đang làm việc); bấm để lưu dữ liệu rồi quay lại màn chọn công ty (cũng có ở menu Tệp).
+- **Màn chọn công ty:** thêm "Đổi đường dẫn…" cho từng công ty (khi chuyển thư mục / ổ đĩa).
+- **Giấy phép hết hạn → chế độ chỉ xem:** đóng màn kích hoạt thì được mở dữ liệu để XEM (có dải cảnh báo, mọi thao tác ghi bị chặn ở tiến trình chính) thay vì bắt thoát app; đổi công ty hoặc cấp lại giấy phép để sửa tiếp.
 - Bộ cài NSIS vẫn cho chọn thư mục cài app (`allowToChangeInstallationDirectory`).
 
 ## 3.7.1

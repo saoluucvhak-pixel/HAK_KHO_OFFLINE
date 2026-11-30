@@ -30,7 +30,17 @@ function drawList(last) {
     info.appendChild(el('span', 'path', c.dir + (c.exists ? '' : '  — không thấy dữ liệu (ổ đĩa chưa cắm?)')));
     const del = el('button', 'link', 'Bỏ khỏi danh sách'); del.type = 'button';
     del.onclick = async ev => { ev.preventDefault(); if (!confirm('Bỏ công ty này khỏi danh sách? Dữ liệu trong thư mục KHÔNG bị xóa; có thể mở lại bằng "Mở dữ liệu có sẵn".')) return; entries = await window.hakLauncher.remove(c.mst); drawList(sel); };
-    row.append(r, info, del); box.appendChild(row);
+    const mv = el('button', 'link', 'Đổi đường dẫn…'); mv.type = 'button';
+    mv.onclick = async ev => {
+      ev.preventDefault();
+      const d = await window.hakLauncher.browse({ title: 'Chọn thư mục chứa dữ liệu của công ty này (có kho.sqlite)', defaultPath: c.dir });
+      if (!d) return;
+      const res = await window.hakLauncher.relocate(c.mst, d.path);
+      if (!res || !res.ok) return say((res && res.error) || 'Không đổi được đường dẫn.', false);
+      entries = res.entries; say('✓ Đã đổi đường dẫn dữ liệu của ' + (c.ten || c.mst) + '.', true); drawList(c.mst);
+    };
+    const acts = el('span', 'acts'); acts.append(mv, del);
+    row.append(r, info, acts); box.appendChild(row);
   }
   $('open').disabled = false;
 }

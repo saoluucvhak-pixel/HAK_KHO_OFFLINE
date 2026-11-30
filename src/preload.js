@@ -6,6 +6,7 @@ contextBridge.exposeInMainWorld('native', {
   accountEnable: (username, password) => ipcRenderer.invoke('account:enable', username, password),
   accountSingle: (username, password) => ipcRenderer.invoke('account:single', username, password),
   licenseInfo: () => ipcRenderer.invoke('license:info'),
+  switchCompany: () => ipcRenderer.invoke('company:switch'),
   licenseRenew: () => ipcRenderer.invoke('license:renew'),
   accountResetRequest: forceNew => ipcRenderer.invoke('account:reset-request', !!forceNew),
   accountResetResponse: code => ipcRenderer.invoke('account:reset-response', String(code || '')),

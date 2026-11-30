@@ -130,12 +130,28 @@ function accountDialog(initialMode) {
   });
 }
 
+// Công ty đang làm việc + nút đổi công ty (hiện khi bật cấp phép) + dải báo chế độ chỉ xem khi giấy phép hết hạn
+function showCompanyBar() {
+  const b = $('#bCty'); if (!b) return;
+  const ten = licInfo && (licInfo.companyName || (licInfo.company && licInfo.company.TenCty));
+  const on = !!(licInfo && (licInfo.enforced || licInfo.readOnly) && ten);
+  b.hidden = !on;
+  if (on) {
+    $('#bCtyTen').textContent = ten; b.title = 'Đang làm việc với: ' + ten + '. Bấm để đổi sang công ty khác.';
+    b.onclick = () => modal('Đổi công ty', `<p>Đang làm việc với <b>${esc(ten)}</b>.</p><p>Chọn "Đổi công ty" để lưu dữ liệu đang mở rồi quay lại màn chọn công ty (hoặc thêm công ty mới bằng giấy phép khác).</p>`,
+      [{ label: 'Đổi công ty', cls: 'pri', fn: async () => { try { await window.native.switchCompany(); } catch (e) { toast('Không đổi được công ty: ' + (e && e.message || e)); } } }, { label: 'Ở lại' }]);
+  }
+  const old = $('#roBanner'); if (old) old.remove();
+  if (licInfo && licInfo.readOnly) { const d = document.createElement('div'); d.id = 'roBanner'; d.setAttribute('role', 'alert'); d.textContent = 'Giấy phép đã hết hạn: dữ liệu chỉ xem được, không sửa được. Nhờ HAK cấp lại giấy phép hoặc đổi sang công ty khác.'; $('#top').after(d); }
+}
+
 async function startAccount() {
   try {
     access = await window.native.accountStatus();
     if (!access.canAccess) access = await accountDialog(access.mode === 'setup' ? 'setup' : 'login');
     if (access.canAccess) {
       try { licInfo = await window.native.licenseInfo(); } catch (e) { licInfo = null; }
+      showCompanyBar();
       // Thông báo về công ty theo giấy phép (đã gắn / cập nhật / tách dữ liệu cũ): hiện một lần cho người dùng, không chỉ ghi nhật ký
       if (licInfo && Array.isArray(licInfo.notices) && licInfo.notices.length) {
         const ns = licInfo.notices; licInfo.notices = [];

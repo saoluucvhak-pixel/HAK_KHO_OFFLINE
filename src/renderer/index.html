@@ -59,6 +59,8 @@ nav a .cnt{font:600 11px/18px var(--f-body);background:var(--neg);color:#fff;bor
 #top h1{margin:0;font:600 17px/1.2 var(--f-body);flex:1;letter-spacing:-.1px}
 #top .src{font-size:12.5px;color:var(--ink2);margin-right:4px;display:flex;align-items:center;gap:6px}
 #top select{height:30px}
+#bCty{max-width:260px;display:inline-flex;align-items:center;gap:6px}#bCty[hidden]{display:none}#bCtyTen{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+#roBanner{background:var(--neg-bg,#FDECEA);color:var(--neg,#9B2C22);padding:8px 24px;font-size:13px;border-bottom:1px solid var(--line)}
 main{overflow:auto;padding:20px 24px 60px}
 
 /* Buttons */
@@ -451,6 +453,7 @@ html[data-theme]:is([data-skin="suong"],[data-skin="luc"],[data-skin="dem"]) mai
   <h1 id="title">Tổng quan</h1>
   <span class="src" id="src"></span>
   <span class="src">Tài khoản <b id="current_account">None</b></span>
+  <button class="btn" id="bCty" hidden title="Đổi sang công ty khác (mở lại màn chọn công ty)" aria-label="Đổi công ty"><span id="bCtyTen">Công ty</span> ⇄</button>
   <button class="btn pri" id="bImport" title="Nhập file báo cáo xe đã cân (Ctrl+O)">Nhập phiếu cân</button>
   <button class="btn" id="bExport" title="Xuất Excel bảng đang xem, đúng bộ lọc đang chọn">Xuất Excel</button>
   <button class="btn" id="bPdf" title="Xuất PDF bảng đang xem, đúng bộ lọc đang chọn">Xuất PDF</button>
@@ -3864,12 +3867,28 @@ function accountDialog(initialMode) {
   });
 }
 
+// Công ty đang làm việc + nút đổi công ty (hiện khi bật cấp phép) + dải báo chế độ chỉ xem khi giấy phép hết hạn
+function showCompanyBar() {
+  const b = $('#bCty'); if (!b) return;
+  const ten = licInfo && (licInfo.companyName || (licInfo.company && licInfo.company.TenCty));
+  const on = !!(licInfo && (licInfo.enforced || licInfo.readOnly) && ten);
+  b.hidden = !on;
+  if (on) {
+    $('#bCtyTen').textContent = ten; b.title = 'Đang làm việc với: ' + ten + '. Bấm để đổi sang công ty khác.';
+    b.onclick = () => modal('Đổi công ty', `<p>Đang làm việc với <b>${esc(ten)}</b>.</p><p>Chọn "Đổi công ty" để lưu dữ liệu đang mở rồi quay lại màn chọn công ty (hoặc thêm công ty mới bằng giấy phép khác).</p>`,
+      [{ label: 'Đổi công ty', cls: 'pri', fn: async () => { try { await window.native.switchCompany(); } catch (e) { toast('Không đổi được công ty: ' + (e && e.message || e)); } } }, { label: 'Ở lại' }]);
+  }
+  const old = $('#roBanner'); if (old) old.remove();
+  if (licInfo && licInfo.readOnly) { const d = document.createElement('div'); d.id = 'roBanner'; d.setAttribute('role', 'alert'); d.textContent = 'Giấy phép đã hết hạn: dữ liệu chỉ xem được, không sửa được. Nhờ HAK cấp lại giấy phép hoặc đổi sang công ty khác.'; $('#top').after(d); }
+}
+
 async function startAccount() {
   try {
     access = await window.native.accountStatus();
     if (!access.canAccess) access = await accountDialog(access.mode === 'setup' ? 'setup' : 'login');
     if (access.canAccess) {
       try { licInfo = await window.native.licenseInfo(); } catch (e) { licInfo = null; }
+      showCompanyBar();
       // Thông báo về công ty theo giấy phép (đã gắn / cập nhật / tách dữ liệu cũ): hiện một lần cho người dùng, không chỉ ghi nhật ký
       if (licInfo && Array.isArray(licInfo.notices) && licInfo.notices.length) {
         const ns = licInfo.notices; licInfo.notices = [];

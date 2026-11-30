@@ -5,7 +5,7 @@
 // show() trả về dữ liệu người dùng gửi lên (đã được `validate` chấp nhận) hoặc null nếu đóng cửa sổ / bấm Hủy.
 const path = require('path');
 
-function show({ BrowserWindow, ipcMain, dialog, parent, title }, init, { validate, remove } = {}) {
+function show({ BrowserWindow, ipcMain, dialog, parent, title }, init, { validate, remove, relocate } = {}) {
   const win = new BrowserWindow({
     width: 720, height: 640, minWidth: 520, minHeight: 480, show: false, parent: parent || undefined, modal: !!parent, title: title || 'Kho dăm keo HAK', backgroundColor: '#EEF1EE',
     icon: path.join(__dirname, '..', '..', 'build', 'icon.png'), autoHideMenuBar: true,
@@ -17,7 +17,7 @@ function show({ BrowserWindow, ipcMain, dialog, parent, title }, init, { validat
   const guard = fn => async (e, ...a) => { if (!mine(e)) throw new Error('Yêu cầu không hợp lệ'); return fn(...a); };
   return new Promise(resolve => {
     let done = false;
-    const channels = ['ln:init', 'ln:browse', 'ln:submit', 'ln:remove'];
+    const channels = ['ln:init', 'ln:browse', 'ln:submit', 'ln:remove', 'ln:relocate'];
     const finish = v => { if (done) return; done = true; for (const c of channels) ipcMain.removeHandler(c); resolve(v); if (!win.isDestroyed()) win.destroy(); };
     ipcMain.handle('ln:init', guard(() => init));
     ipcMain.handle('ln:browse', guard(async o => {
@@ -31,6 +31,7 @@ function show({ BrowserWindow, ipcMain, dialog, parent, title }, init, { validat
       if (!v || !v.ok) return { ok: false, error: (v && v.error) || 'Không thực hiện được.' };
       finish(p); return { ok: true };
     }));
+    ipcMain.handle('ln:relocate', guard(async (mst, dir) => (relocate ? relocate(mst, dir) : { ok: false, error: 'Không hỗ trợ.' })));
     ipcMain.handle('ln:remove', guard(async mst => (remove ? remove(mst) : [])));
     win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
     win.webContents.on('will-navigate', e => e.preventDefault());

@@ -101,7 +101,7 @@ test('Cổng khởi động trong main.js: chọn công ty, nhớ đường dẫ
   assert.match(main, /licenseDirFor: c => CT\.licenseDir\(ud, c\.MST\)/);
   assert.match(main, /Boot\.registerCompany\(\{ userDataDir: ud, settings: PATHS\.readSettings\(ud\), company: passed\.company, dataDir: store\.dir/, 'đường dẫn dữ liệu được lưu khi cấp phép');
   assert.ok(main.indexOf('Boot.registerCompany(') > main.indexOf('bindLicensedCompany(passed.company)'), 'ghi nhớ sau khi gắn công ty thành công');
-  assert.ok(main.indexOf('account = openAccount(accountProfile || ud)') > main.indexOf('Boot.registerCompany(') && main.indexOf('account = openAccount(accountProfile || ud)') < main.indexOf('  createWindow();\n  booting'), 'tài khoản mở sau khi biết công ty, trước cửa sổ chính');
+  assert.ok(main.lastIndexOf('account = openAccount(accountProfile || ud)') > main.indexOf('Boot.registerCompany(') && main.lastIndexOf('account = openAccount(accountProfile || ud)') < main.indexOf('  createWindow();\n  booting'), 'tài khoản mở sau khi biết công ty, trước cửa sổ chính');
   assert.match(main, /Đổi công ty \/ thêm công ty/);
   const ln = fs.readFileSync(path.join(__dirname, '..', 'src', 'launcher', 'launcher.html'), 'utf8');
   assert.match(ln, /script-src 'self'/); assert.ok(!/innerHTML/.test(fs.readFileSync(path.join(__dirname, '..', 'src', 'launcher', 'launcher.js'), 'utf8')), 'không dùng innerHTML với dữ liệu công ty');
@@ -155,4 +155,15 @@ test('Hai công ty trên một máy: dữ liệu, giấy phép và TÀI KHOẢN 
   assert.equal(sA.getCompanyBinding().mst, CTY_A.MST); assert.equal(sB.getCompanyBinding().mst, CTY_B.MST);
   assert.deepEqual(CT.list(regB.settings).map(c => [c.mst, c.dir]).sort(), [[CTY_A.MST, dA], [CTY_B.MST, dB]].sort());
   assert.equal(Boot.planStart({ settings: regB.settings, enforced: true, dataDir: ud, fileExists: fs.existsSync }).kind, 'pick');
+});
+
+test('Chế độ chỉ xem khi giấy phép hết hạn: mọi IPC ghi dữ liệu đi qua chkW; nút đổi công ty có trong app', () => {
+  const main = fs.readFileSync(path.join(__dirname, '..', 'src', 'main.js'), 'utf8');
+  for (const ch of ['state:save', 'state:delta', 'backup:restore', 'bundle:apply', 'lt:restore', 'archive:write', 'archive:merge', 'ct:attach', 'ct:remove', 'ct:restore', 'dir:apply', 'dir:reset']) {
+    const i = main.indexOf("ipcMain.handle('" + ch + "'"); assert.ok(i > 0, ch);
+    assert.ok(main.slice(i, i + 220).includes('chkW(e)'), ch + ' phải chặn khi chỉ xem');
+  }
+  assert.match(main, /ipcMain\.handle\('company:switch'/);
+  const shell = fs.readFileSync(path.join(__dirname, '..', 'renderer-src', 'shell.html'), 'utf8');
+  assert.match(shell, /id="bCty"/);
 });

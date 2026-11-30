@@ -13,8 +13,8 @@ const SP = fs.mkdtempSync(path.join(os.tmpdir(), 'hak-e2e-')), ud = path.join(SP
 const dirA = path.join(SP, 'DuLieuA'), dirB = path.join(SP, 'DuLieuB');
 const issuer = makeIssuer(), keyFile = path.join(SP, 'qa.jwk'); fs.writeFileSync(keyFile, JSON.stringify(issuer.jwk));
 const co = (TenCty, MST) => ({ TenCty, DiaChi: 'Địa chỉ ' + TenCty, MST, SDT: '', DiaChiThuMua: '', MaHS: '', NhaMay: '' });
-const A = co('CÔNG TY A', '0401447476'), B = co('CÔNG TY B', '0312345678');
-const env = { ...process.env, HAK_LICENSE_ENFORCE: '1', HAK_LICENSE_QA_KEY: keyFile, HAK_LICENSE_QA_MACHINE: JSON.stringify({ machineGuid: '12345678-ABCD-4EF0-8123-ABCDEF123456', board: 'B', uuid: 'U', disk: 'D' }) };
+const A = co('CÔNG TY A', '0401447476'), B = co('CÔNG TY B', '0312345678'), C = co('CÔNG TY C', '0100109106');
+const env = { ...process.env, KHO_E2E: '1', HAK_LICENSE_ENFORCE: '1', HAK_LICENSE_QA_KEY: keyFile, HAK_LICENSE_QA_MACHINE: JSON.stringify({ machineGuid: '12345678-ABCD-4EF0-8123-ABCDEF123456', board: 'B', uuid: 'U', disk: 'D' }) };
 const wait = ms => new Promise(r => setTimeout(r, ms));
 const launch = () => electron.launch({ executablePath: require('electron'), args: [ROOT, '--no-sandbox', '--disable-gpu', '--user-data-dir=' + ud], env, cwd: ROOT });
 const settings = () => JSON.parse(fs.readFileSync(path.join(ud, 'cai_dat_may.json'), 'utf8'));
@@ -24,8 +24,8 @@ const titled = (app, re) => until(async () => { for (const w of alive(app)) { tr
 const stubFile = (app, f) => app.evaluate(({ dialog }, f) => { dialog.showOpenDialog = async (w, o) => (/haksetup/.test((o && o.title) || '') ? { canceled: false, filePaths: [f] } : { canceled: true, filePaths: [] }); }, f);
 
 /** Nhập mã + file giấy phép của `company` ở màn kích hoạt; trả cửa sổ "tạo dữ liệu mới" (hoặc null nếu app không hỏi). */
-async function activate(app, act, company, tag) {
-  const wire = await act.inputValue('#request'), r = issue(issuer, wire, { company });
+async function activate(app, act, company, tag, expiresAt) {
+  const wire = await act.inputValue('#request'), r = issue(issuer, wire, expiresAt ? { company, expiresAt } : { company });
   await act.fill('#response', r.code); await act.click('#check');
   await until(async () => !(await act.isDisabled('#pick')), 'mã phản hồi hợp lệ');
   const f = path.join(SP, tag + '.haksetup'); fs.writeFileSync(f, r.file); await stubFile(app, f);
@@ -77,5 +77,48 @@ const step = m => console.log('•', m);
   assert.ok(!fs.existsSync(dirB), 'không tự tạo dữ liệu trống ở chỗ cũ');
   await pick.locator('.co', { hasText: 'CÔNG TY A' }).locator('input').check(); await pick.click('#open');
   await titled(app, /^Kho dăm keo HAK$/); step('Chọn công ty A từ danh sách: mở đúng dữ liệu'); await app.close();
+  // ---- 5. Đang làm việc trong app: nút "Công ty ⇄" ở thanh trên → quay lại màn chọn
+  app = await launch(); pick = await titled(app, /Chọn dữ liệu/); await pick.waitForLoadState('domcontentloaded');
+  await pick.locator('.co', { hasText: 'CÔNG TY A' }).locator('input').check(); await pick.click('#open');
+  let main = await titled(app, /^Kho dăm keo HAK$/); await main.waitForLoadState('domcontentloaded');
+  // tài khoản: chọn "1 người dùng" nếu app hỏi thiết lập
+  await until(async () => (await main.locator('#bCty:visible').count()) > 0 || (await main.locator('#account_dialog[open]').count()) > 0, 'thanh công ty hoặc hộp thoại tài khoản');
+  if ((await main.locator('#account_dialog[open]').count()) > 0) { await main.evaluate(() => window.native.accountSingle('admin', '')).catch(() => {}); await main.reload(); await main.waitForLoadState('domcontentloaded'); }
+  await until(async () => (await main.locator('#bCty:visible').count()) > 0, 'nút Công ty hiện trên thanh trên');
+  assert.match(await main.textContent('#bCtyTen'), /CÔNG TY A/); step('Trong app: nút hiển thị công ty đang làm việc');
+  await main.click('#bCty'); await main.locator('#dlg footer button', { hasText: 'Đổi công ty' }).click();
+  await app.waitForEvent('close', { timeout: 30000 }); // app lưu dữ liệu rồi đóng để mở lại ở màn chọn
+  assert.equal(settings().hoiCongTy, true); step('Bấm nút trong app → app đóng và đặt cờ mở lại ở màn chọn công ty');
+  app = await launch(); const again = await titled(app, /Chọn dữ liệu/); await again.waitForLoadState('domcontentloaded');
+  await again.locator('.co', { hasText: 'CÔNG TY B' }).locator('input').check();
+  fs.renameSync(dirB + '_tam', dirB); await again.click('#open'); await titled(app, /^Kho dăm keo HAK$/); step('Chuyển sang công ty B'); await app.close();
+
+  // ---- 6. Đổi đường dẫn công ty trong màn chọn
+  const dirB2 = path.join(SP, 'DuLieuB_moi'); fs.renameSync(dirB, dirB2);
+  app = await launch(); pick = await titled(app, /Chọn dữ liệu/); await pick.waitForLoadState('domcontentloaded');
+  await app.evaluate(({ dialog }, d) => { dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [d] }); }, dirB2);
+  await pick.locator('.co', { hasText: 'CÔNG TY B' }).getByText('Đổi đường dẫn').click();
+  await until(async () => /Đã đổi đường dẫn/.test(await pick.textContent('#msg')), 'đổi đường dẫn');
+  assert.equal(settings().congTy.find(c => c.mst === B.MST).dir, dirB2); step('Đổi đường dẫn dữ liệu của công ty trong màn chọn');
+  await app.close();
+  // ---- 7. Giấy phép hết hạn → màn kích hoạt; đóng màn đó thì được mở CHỈ XEM (không sửa được)
+  const sf = path.join(ud, 'cai_dat_may.json'), s0 = settings(); s0.hoiCongTy = true; fs.writeFileSync(sf, JSON.stringify(s0));
+  const dirC = path.join(SP, 'DuLieuC');
+  app = await launch(); pick = await titled(app, /Chọn dữ liệu/); await pick.waitForLoadState('domcontentloaded'); await pick.click('#add');
+  act = await titled(app, /Kích hoạt giấy phép/); await act.waitForLoadState('domcontentloaded');
+  await until(async () => (await act.inputValue('#request')).startsWith('HAK4.'), 'mã yêu cầu công ty C');
+  ln = await activate(app, act, C, 'c', Math.floor(Date.now() / 1000) + 14); assert.ok(ln); await createAt(ln, dirC); await titled(app, /^Kho dăm keo HAK$/); await app.close();
+  step('Công ty C có giấy phép ngắn hạn (14 giây); chờ hết hạn'); await wait(15000);
+  app = await launch(); pick = await titled(app, /Chọn dữ liệu/); await pick.waitForLoadState('domcontentloaded');
+  await pick.locator('.co', { hasText: 'CÔNG TY C' }).locator('input').check(); await pick.click('#open');
+  act = await titled(app, /Kích hoạt giấy phép/); await act.waitForLoadState('domcontentloaded');
+  assert.match(await act.textContent('#reason'), /hết hạn/i); step('Hết hạn: hiện màn kích hoạt kèm lý do');
+  await app.evaluate(({ dialog }) => { dialog.showMessageBoxSync = () => 0; }); // chọn "Mở dữ liệu để xem (chỉ đọc)"
+  await act.click('#quit', { noWaitAfter: true, timeout: 5000 }).catch(() => {}); main = await titled(app, /^Kho dăm keo HAK$/); await main.waitForLoadState('domcontentloaded');
+  await until(async () => (await main.locator('#roBanner').count()) > 0 || (await main.locator('#account_dialog[open]').count()) > 0, 'dải chỉ xem');
+  if ((await main.locator('#account_dialog[open]').count()) > 0) { await main.evaluate(() => window.native.accountSingle('admin', '')).catch(() => {}); await main.reload(); await main.waitForLoadState('domcontentloaded'); }
+  await until(async () => (await main.locator('#roBanner').count()) > 0, 'dải báo chỉ xem');
+  const err = await main.evaluate(async () => { try { await window.native.saveState({}); return 'KHÔNG CHẶN'; } catch (e) { return String(e.message || e); } });
+  assert.match(err, /chỉ xem được/); step('Chỉ xem: có dải cảnh báo, ghi dữ liệu bị chặn ở tiến trình chính'); await app.close();
   console.log('E2E ĐẠT'); fs.rmSync(SP, { recursive: true, force: true });
 })().catch(e => { console.error('E2E LỖI:', e); console.error('Dữ liệu thử giữ ở', SP); process.exit(1); });

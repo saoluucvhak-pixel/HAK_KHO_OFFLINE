@@ -205,7 +205,7 @@ async function gate({ app, BrowserWindow, ipcMain, dialog, shell, dataCompany, r
     let done = false;
     const finish = ok => { if (done) return; done = true; for (const ch of Object.keys(handlers)) ipcMain.removeHandler(ch); resolve(ok); };
     ipcMain.once('lic:done', e => { if (!mine(e)) return; svc.check().then(v => { if (v.ok) { if (renewFlag) remove(renewFlag); if (onActivated) { try { onActivated(); } catch (e) { /* không ghi được mốc giờ: bỏ qua */ } } finish({ ...v, licenseDir: svc.dir() }); win.destroy(); } }); });
-    win.on('closed', () => { if (renewFlag) remove(renewFlag); finish(previous || false); }); // đóng khi đang cập nhật: giữ giấy phép cũ
+    win.on('closed', () => { if (renewFlag) remove(renewFlag); finish(previous || (verdict && verdict.code === 'expired' ? { ok: false, readOnly: true, code: 'expired', message: verdict.message } : false)); }); // hết hạn: app có thể cho XEM dữ liệu (chỉ đọc) // đóng khi đang cập nhật: giữ giấy phép cũ
   });
 }
 
