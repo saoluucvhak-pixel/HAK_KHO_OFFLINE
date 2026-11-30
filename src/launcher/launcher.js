@@ -5,9 +5,15 @@ const say = (text, ok) => { const m = $('msg'); m.className = text ? 'msg ' + (o
 let sel = null, entries = [];
 
 async function send(payload) {
-  say('');
-  const r = await window.hakLauncher.submit(payload);
-  if (r && !r.ok) say(r.error, false);
+  const btns = [...document.querySelectorAll('button')];
+  btns.forEach(b => { b.disabled = true; });
+  say('Đang xử lý…', true);
+  try {
+    const r = await window.hakLauncher.submit(payload);
+    if (r && !r.ok) say(r.error, false); else if (payload.action !== 'cancel') say('Đang mở…', true);
+  } catch (e) { say('Có lỗi: ' + (e && e.message || e), false); }
+  if ($('msg').classList.contains('err')) btns.forEach(b => { b.disabled = false; });
+  if (entries && !entries.length && $('open')) $('open').disabled = true;
 }
 function drawList(last) {
   const box = $('list'); box.textContent = '';

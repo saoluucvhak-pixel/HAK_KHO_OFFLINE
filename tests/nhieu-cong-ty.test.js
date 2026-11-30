@@ -95,13 +95,64 @@ test('Giấy phép khác công ty của dữ liệu đang mở: hỏi tạo mớ
 test('Cổng khởi động trong main.js: chọn công ty, nhớ đường dẫn, tạo mới theo giấy phép, nối đúng thứ tự', () => {
   const lf = t => t.replace(/\r\n/g, '\n');
   const main = lf(fs.readFileSync(path.join(__dirname, '..', 'src', 'main.js'), 'utf8'));
-  assert.match(main, /CT\.needPicker\(settings\)/);
+  assert.match(main, /Boot\.planStart\(\{ settings, enforced: true/);
   assert.match(main, /Launcher\.show\(\{ BrowserWindow, ipcMain, dialog, title: APP_NAME \+ ' – Chọn dữ liệu công ty' \}/);
   assert.match(main, /dataCompany: \(\) => store \? store\.getCompanyBinding\(\) : undefined/);
   assert.match(main, /licenseDirFor: c => CT\.licenseDir\(ud, c\.MST\)/);
-  assert.match(main, /CT\.upsert\(s3, \{ mst, ten: passed\.company\.TenCty, dir: store\.dir \}\)/, 'đường dẫn dữ liệu được lưu khi cấp phép');
-  assert.ok(main.indexOf("CT.upsert(s3") > main.indexOf('bindLicensedCompany(passed.company)'), 'ghi nhớ sau khi gắn công ty thành công');
+  assert.match(main, /Boot\.registerCompany\(\{ userDataDir: ud, settings: PATHS\.readSettings\(ud\), company: passed\.company, dataDir: store\.dir/, 'đường dẫn dữ liệu được lưu khi cấp phép');
+  assert.ok(main.indexOf('Boot.registerCompany(') > main.indexOf('bindLicensedCompany(passed.company)'), 'ghi nhớ sau khi gắn công ty thành công');
+  assert.ok(main.indexOf('account = openAccount(accountProfile || ud)') > main.indexOf('Boot.registerCompany(') && main.indexOf('account = openAccount(accountProfile || ud)') < main.indexOf('  createWindow();\n  booting'), 'tài khoản mở sau khi biết công ty, trước cửa sổ chính');
   assert.match(main, /Đổi công ty \/ thêm công ty/);
   const ln = fs.readFileSync(path.join(__dirname, '..', 'src', 'launcher', 'launcher.html'), 'utf8');
   assert.match(ln, /script-src 'self'/); assert.ok(!/innerHTML/.test(fs.readFileSync(path.join(__dirname, '..', 'src', 'launcher', 'launcher.js'), 'utf8')), 'không dùng innerHTML với dữ liệu công ty');
+});
+
+const { openAccount } = require('../src/account');
+const { Store } = require('../src/db');
+const Boot = require('../src/boot');
+
+test('Kế hoạch khởi động (boot.js): chọn đúng nhánh theo danh sách công ty và dữ liệu có sẵn', () => {
+  const d1 = path.resolve(tmp()), d2 = path.resolve(tmp()), def = path.resolve(tmp());
+  const none = () => false, has = () => true;
+  assert.equal(Boot.planStart({ settings: {}, enforced: false, dataDir: def, fileExists: none }).kind, 'plain');
+  assert.equal(Boot.planStart({ settings: {}, enforced: true, dataDir: def, fileExists: none }).kind, 'none');
+  assert.equal(Boot.planStart({ settings: {}, enforced: true, dataDir: def, fileExists: has }).kind, 'legacy');
+  const one = { congTy: [{ mst: '1', ten: 'A', dir: d1 }] };
+  const p1 = Boot.planStart({ settings: one, enforced: true, dataDir: def, fileExists: has });
+  assert.equal(p1.kind, 'single'); assert.equal(p1.dir, d1);
+  assert.equal(Boot.planStart({ settings: { ...one, hoiCongTy: true }, enforced: true, dataDir: def, fileExists: has }).kind, 'pick');
+  assert.equal(Boot.planStart({ settings: { congTy: [...one.congTy, { mst: '2', dir: d2 }] }, enforced: true, dataDir: def, fileExists: has }).kind, 'pick');
+  const ud = tmp();
+  assert.equal(Boot.licenseDirFor({ userDataDir: ud, entry: { mst: '1' } }), CT.licenseDir(ud, '1'));
+  assert.equal(Boot.licenseDirFor({ userDataDir: ud, binding: { mst: '2' }, opened: true }), CT.licenseDir(ud, '2'));
+  assert.equal(Boot.licenseDirFor({ userDataDir: ud, opened: true }), path.join(ud, 'license'));
+  assert.equal(Boot.licenseDirFor({ userDataDir: ud, opened: false }), path.join(ud, 'license', 'them-moi'));
+});
+
+test('Hai công ty trên một máy: dữ liệu, giấy phép và TÀI KHOẢN tách riêng; tài khoản bản cũ thuộc công ty đầu tiên', async () => {
+  const ud = tmp(), dA = path.join(tmp(), 'A'), dB = path.join(tmp(), 'B');
+  // bản cũ: tài khoản + giấy phép nằm thẳng trong userData
+  const legacy = openAccount(ud); await legacy.enable('admin-cu', 'matkhau-cu');
+  fs.mkdirSync(path.join(ud, 'license'), { recursive: true }); fs.writeFileSync(path.join(ud, 'license', 'license.json'), '{}');
+  assert.ok(fs.existsSync(path.join(ud, 'tai_khoan.json')));
+  // công ty A đăng ký đầu tiên
+  const regA = Boot.registerCompany({ userDataDir: ud, settings: {}, company: P.normalizeCompany(CTY_A), dataDir: dA, licenseDirUsed: path.join(ud, 'license') });
+  assert.ok(!fs.existsSync(path.join(ud, 'tai_khoan.json')), 'tài khoản cũ đã chuyển đi');
+  assert.ok(fs.existsSync(path.join(regA.accountDir, 'tai_khoan.json')) && fs.existsSync(path.join(regA.licenseDir, 'license.json')));
+  // công ty B đăng ký sau: bắt đầu trống, không thừa hưởng tài khoản của A
+  const regB = Boot.registerCompany({ userDataDir: ud, settings: regA.settings, company: P.normalizeCompany(CTY_B), dataDir: dB, licenseDirUsed: CT.licenseDir(ud, CTY_B.MST) });
+  assert.notEqual(regA.accountDir, regB.accountDir);
+  assert.equal(openAccount(regB.accountDir).status().mode, 'setup', 'B chưa có tài khoản');
+  const a = openAccount(regA.accountDir);
+  assert.equal(a.status().mode, 'account');
+  assert.equal((await a.login('admin-cu', 'matkhau-cu')).ok !== false, true);
+  const b = openAccount(regB.accountDir); await b.enable('ketoan-b', 'mk-cua-B');
+  assert.equal(openAccount(regA.accountDir).status().mode, 'account');
+  await assert.rejects(Promise.resolve().then(() => openAccount(regA.accountDir).login('ketoan-b', 'mk-cua-B')), /.*/, 'tài khoản của B không đăng nhập được vào A');
+  // dữ liệu hai công ty độc lập, danh sách ghi đủ đường dẫn
+  const sA = new Store(dA); await sA.open(); sA.applyLicensedCompany(P.normalizeCompany(CTY_A), { mode: 'new' }); sA.flush();
+  const sB = new Store(dB); await sB.open(); sB.applyLicensedCompany(P.normalizeCompany(CTY_B), { mode: 'new' }); sB.flush();
+  assert.equal(sA.getCompanyBinding().mst, CTY_A.MST); assert.equal(sB.getCompanyBinding().mst, CTY_B.MST);
+  assert.deepEqual(CT.list(regB.settings).map(c => [c.mst, c.dir]).sort(), [[CTY_A.MST, dA], [CTY_B.MST, dB]].sort());
+  assert.equal(Boot.planStart({ settings: regB.settings, enforced: true, dataDir: ud, fileExists: fs.existsSync }).kind, 'pick');
 });

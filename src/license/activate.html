@@ -14,7 +14,7 @@ section{background:var(--panel);border:1px solid var(--line);border-radius:12px;
 h2{font-size:14.5px;margin:0 0 6px}.kv{display:grid;grid-template-columns:120px 1fr;gap:4px 10px;font-size:13px}.kv b{font-weight:600;word-break:break-all}
 textarea,input{width:100%;border:1px solid #6F8696;border-radius:8px;padding:8px 10px;background:var(--panel);color:var(--ink);font:12.5px/1.4 Consolas,monospace}textarea{height:96px;resize:vertical}
 button{border:1.5px solid var(--pri);background:var(--panel);color:var(--pri);border-radius:8px;padding:7px 14px;font:600 13px "Segoe UI",sans-serif;cursor:pointer}
-button.pri{background:var(--pri);color:#fff}button:hover{border-color:var(--pri-h)}button:disabled{opacity:.5;cursor:not-allowed}
+button.pri{background:var(--pri);color:#fff}button:hover{border-color:var(--pri-h)}button:disabled{opacity:.5;cursor:not-allowed}button[aria-busy=true]{opacity:1;cursor:progress;border-style:dashed}button:active:not(:disabled){transform:translateY(1px)}
 :focus-visible{outline:2px solid var(--pri);outline-offset:2px}.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
 .msg{padding:8px 10px;border-radius:8px;margin-top:8px;font-size:13px}.msg.err{background:var(--neg-bg);color:var(--neg)}.msg.ok{background:var(--pos-bg);color:var(--pos)}
 </style>
@@ -28,7 +28,7 @@ button.pri{background:var(--pri);color:#fff}button:hover{border-color:var(--pri-
   <section aria-labelledby="h-1"><h2 id="h-1">Bước 1 · Gửi mã yêu cầu cho HAK</h2>
     <p class="muted">Mỗi lần cài hoặc cài lại cần một mã yêu cầu mới. Gửi mã dưới đây cho HAK và giữ cửa sổ này đang mở.</p>
     <textarea id="request" readonly aria-label="Mã yêu cầu HAK4"></textarea>
-    <div class="row"><button id="copy" class="pri" type="button">Sao chép mã yêu cầu</button><button id="renew" type="button">Tạo mã yêu cầu mới</button></div></section>
+    <div class="row"><button id="copy" class="pri" type="button">Sao chép mã yêu cầu</button><button id="renew" type="button">Tạo mã yêu cầu mới</button></div><div id="m1" role="status"></div></section>
   <section aria-labelledby="h-2"><h2 id="h-2">Bước 2 · Nhập mã phản hồi HAKA4</h2>
     <input id="response" autocomplete="off" spellcheck="false" placeholder="HAKA4.…" aria-label="Mã phản hồi HAKA4">
     <div class="row"><button id="check" class="pri" type="button">Kiểm tra mã phản hồi</button></div><div id="m2" role="status"></div></section>

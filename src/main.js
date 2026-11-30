@@ -11,6 +11,7 @@ const SL = require('./saoluu');
 const License = require('./license');
 const CT = require('./cong-ty');
 const Launcher = require('./launcher');
+const Boot = require('./boot');
 app.on('before-quit', () => { try { require('./ocr').shutdown(); } catch (e) { /* chưa dùng OCR */ } });
 
 const APP_NAME = 'Kho dăm keo HAK';
@@ -358,6 +359,7 @@ const onBackupError = err => { try { if (win) win.webContents.send('app:notice',
 // ---- Công ty theo giấy phép HAK: giấy phép là nguồn thông tin công ty; dữ liệu trên máy gắn với MỘT mã số thuế.
 let licenseInfo = null;
 const licenseNotices = []; // thông báo cho người dùng (hiện trong app một lần): đã gắn / cập nhật công ty, đã tách dữ liệu cũ
+let accountProfile = null; // thư mục hồ sơ tài khoản đăng nhập của công ty đang mở (mỗi công ty một bộ tài khoản)
 let activeCompany = null; // {mst, ten} của công ty đang mở (đã ghi vào danh sách công ty)
 /** Mở / tạo dữ liệu ở một thư mục: dùng đường phục hồi khi file hỏng hoặc mất. */
 const openStoreAt = (dir, custom) => openWithRecovery({
@@ -446,13 +448,6 @@ function bindLicensedCompany(company) {
 
 app.whenReady().then(async () => {
   if (!gotInstanceLock) return; // bản chạy thứ hai chỉ thoát, không mở dữ liệu / màn kích hoạt chồng lên bản đang chạy
-  try {
-    account = openAccount(app.getPath('userData'));
-  } catch (error) {
-    dialog.showErrorBox(APP_NAME, error.message);
-    app.quit();
-    return;
-  }
   const ud = app.getPath('userData'), rootLic = path.join(ud, 'license');
   const enforcedNow = License.enforced({ packaged: app.isPackaged });
   const settings = PATHS.readSettings(ud);
@@ -467,12 +462,12 @@ app.whenReady().then(async () => {
     if (!CT.list(settings).length && fs.existsSync(path.join(rootLic, 'license.json'))) {
       try {
         const v = await License.createService({ dir: rootLic, appRoot: app.getAppPath(), packaged: app.isPackaged, exeDir: path.dirname(process.execPath), reader: License.qaReader({ packaged: app.isPackaged }) }).check();
-        if (v.company && v.company.MST) { CT.upsert(settings, { mst: v.company.MST, ten: v.company.TenCty, dir: dataDir() }); CT.migrateLegacyLicense(ud, v.company.MST); PATHS.writeSettings(ud, settings); }
+        if (v.company && v.company.MST) { CT.upsert(settings, { mst: v.company.MST, ten: v.company.TenCty, dir: dataDir() }); CT.migrateLegacyLicense(ud, v.company.MST); CT.migrateLegacyAccount(ud, v.company.MST); PATHS.writeSettings(ud, settings); }
       } catch (e) { ghiLoi(e); }
     }
     let sel = null, start = null; // sel: công ty chọn từ danh sách; start: thư mục dữ liệu cần mở (null = chưa mở dữ liệu nào)
-    const entries = CT.list(settings);
-    if (CT.needPicker(settings)) {
+    const plan = Boot.planStart({ settings, enforced: true, dataDir: dataDir(), fileExists: fs.existsSync });
+    if (plan.kind === 'pick') {
       for (;;) {
         const view = CT.list(PATHS.readSettings(ud)).map(c => ({ ...c, exists: fs.existsSync(path.join(c.dir, 'kho.sqlite')) }));
         const pick = await Launcher.show({ BrowserWindow, ipcMain, dialog, title: APP_NAME + ' – Chọn dữ liệu công ty' }, { mode: 'pick', entries: view, last: settings.congTyCuoi || '' }, {
@@ -493,16 +488,14 @@ app.whenReady().then(async () => {
         else if (pick.action === 'existing') start = path.normalize(pick.dir);
         break; // 'add': chưa mở dữ liệu nào, nhập giấy phép của công ty mới rồi chọn nơi lưu
       }
-    } else if (entries.length === 1) { sel = CT.preferred(settings); start = sel.dir; }
-    else if (fs.existsSync(path.join(dataDir(), 'kho.sqlite'))) start = dataDir(); // đã có dữ liệu nhưng chưa có công ty nào trong danh sách (bản cũ chưa kích hoạt)
+    } else if (plan.kind === 'single') { sel = plan.entry; start = plan.dir; }
+    else if (plan.kind === 'legacy') start = plan.dir; // đã có dữ liệu nhưng chưa có công ty nào trong danh sách (bản cũ chưa kích hoạt)
     if (start) {
       const r = await openStoreAt(start, !!sel);
       if (!r) { app.quit(); return; }
       store = r.store; tamThoiDir = !!r.tamThoi; activeDir = store.dir;
-      const b = store.getCompanyBinding(); // dữ liệu mở bằng "Mở dữ liệu có sẵn" đã gắn công ty: dùng giấy phép riêng của công ty đó
-      if (sel) licDir = CT.licenseDir(ud, sel.mst); else if (b && b.mst) licDir = CT.licenseDir(ud, b.mst);
     }
-    else licDir = path.join(rootLic, 'them-moi'); // chưa mở dữ liệu: yêu cầu cấp phép của công ty mới nằm riêng, không lẫn giấy phép đã có
+    licDir = Boot.licenseDirFor({ userDataDir: ud, entry: sel, binding: store ? store.getCompanyBinding() : null, opened: !!store }); // dữ liệu mở bằng "Mở dữ liệu có sẵn" đã gắn công ty: dùng giấy phép riêng của công ty đó
   }
   // sao lưu lỗi (đĩa đầy, thư mục bị khóa…) phải báo cho người dùng, không im lặng
   if (store) store.onBackupError = onBackupError;
@@ -519,10 +512,11 @@ app.whenReady().then(async () => {
   if (!passed.skipped && !bindLicensedCompany(passed.company)) { app.quit(); return; }
   if (!passed.skipped) {
     // Ghi nhớ đường dẫn dữ liệu cùng công ty của giấy phép; lần mở sau chọn công ty là mở đúng thư mục này
-    const mst = CT.normMst(passed.company.MST);
-    if (passed.licenseDir && passed.licenseDir !== CT.licenseDir(ud, mst)) { try { CT.migrateLegacyLicense(ud, mst); } catch (e) { ghiLoi(e); } }
-    activeLicenseDir = CT.licenseDir(ud, mst); licSvc = null;
-    const s3 = PATHS.readSettings(ud); CT.upsert(s3, { mst, ten: passed.company.TenCty, dir: store.dir }); delete s3.hoiCongTy; PATHS.writeSettings(ud, s3);
+    let reg;
+    try { reg = Boot.registerCompany({ userDataDir: ud, settings: PATHS.readSettings(ud), company: passed.company, dataDir: store.dir, licenseDirUsed: passed.licenseDir }); PATHS.writeSettings(ud, reg.settings); }
+    catch (e) { ghiLoi(e); dialog.showErrorBox(APP_NAME, 'Không ghi nhớ được công ty và đường dẫn dữ liệu: ' + e.message); app.quit(); return; }
+    activeLicenseDir = reg.licenseDir; licSvc = null; accountProfile = reg.accountDir;
+    const mst = reg.mst;
     activeCompany = { mst, ten: passed.company.TenCty };
   }
   if (!passed.skipped) {
@@ -535,6 +529,9 @@ app.whenReady().then(async () => {
     if (passed.clockBehind) licenseNotices.push(CC2.clockNotice(passed.clockBehind));
     writeClock(Math.max(real, eff));
   }
+  // Tài khoản đăng nhập riêng từng công ty: mở sau khi biết công ty (chạy thử không cấp phép dùng hồ sơ chung như trước)
+  try { account = openAccount(accountProfile || ud); }
+  catch (error) { dialog.showErrorBox(APP_NAME, error.message); app.quit(); return; }
   createWindow();
   booting = false;
 });

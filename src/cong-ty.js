@@ -60,6 +60,21 @@ function migrateLegacyLicense(userDataDir, mst) {
   return moved;
 }
 
+/** Hồ sơ tài khoản đăng nhập riêng của một công ty (tách quyền giữa các công ty trên cùng máy). */
+const accountDir = (userDataDir, mst) => path.join(userDataDir, 'tai-khoan', 'c-' + (normMst(mst) || 'khong-ro'));
+
+/** Bản cũ lưu tài khoản thẳng trong userData: giao cho công ty ĐẦU TIÊN được đăng ký (bản cũ chỉ có một công ty); công ty sau bắt đầu trống. */
+function migrateLegacyAccount(userDataDir, mst) {
+  const to = accountDir(userDataDir, mst), moved = [];
+  if (fs.existsSync(path.join(to, 'tai_khoan.json'))) return moved;
+  for (const n of ['tai_khoan.json', 'dang_nhap_sai.json']) {
+    const f = path.join(userDataDir, n);
+    if (!fs.existsSync(f)) continue;
+    fs.mkdirSync(to, { recursive: true }); fs.renameSync(f, path.join(to, n)); moved.push(n);
+  }
+  return moved;
+}
+
 /** Kiểm tra thư mục chọn để TẠO dữ liệu mới: phải ghi được và chưa có dữ liệu kho. → null nếu dùng được, ngược lại là câu báo lỗi. */
 function checkNewDir(dir) {
   if (typeof dir !== 'string' || !path.isAbsolute(dir)) return 'Thư mục không hợp lệ.';
@@ -71,4 +86,4 @@ function checkNewDir(dir) {
   return null;
 }
 
-module.exports = { list, find, upsert, remove, needPicker, preferred, licenseDir, migrateLegacyLicense, checkNewDir, normMst };
+module.exports = { list, find, upsert, remove, needPicker, preferred, licenseDir, migrateLegacyLicense, accountDir, migrateLegacyAccount, checkNewDir, normMst };
