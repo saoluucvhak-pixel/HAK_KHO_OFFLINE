@@ -132,7 +132,7 @@ Phát hiện dữ liệu có sẵn  = registry InstallLocation | $INSTDIR\hak-in
 **Trang cấu hình thêm của bộ cài (chỉ ở `new`)**
 - **Thư mục sao lưu** (trang riêng, sau trang dữ liệu): kiểm ghi được + dung lượng, cảnh báo nếu trùng thư mục dữ liệu; mặc định khác ổ nếu có. Hiện app sao lưu vào `backups/` trong thư mục dữ liệu (`db.js`, `separateDataDir` có tên `backups`) → thêm khả năng cấu hình thư mục sao lưu theo công ty: `<backupDir>/<MST>/`, đổi được ở Cài đặt → Thư mục lưu dữ liệu (chỉ quản trị).
 - **Chế độ sử dụng**: ( ) 1 người sử dụng ( ) Tài khoản phân quyền; chọn phân quyền ⇒ bắt buộc tạo **tài khoản quản trị** (tên + mật khẩu + nhập lại). Ánh xạ `account.js`: `single` / `account`.
-- **Mật khẩu không được ghi dạng rõ** (đĩa, dòng lệnh, nhật ký NSIS). Khuyến nghị: `hak-install-mode.txt` chỉ ghi `accountMode=roles` + `adminUser=<tên>`; mật khẩu nhập ở **màn "Thiết lập ban đầu"** ở lần mở đầu (cùng theme, không bỏ qua được) rồi băm scrypt như `account.js`. Phương án băm ngay trong NSIS chỉ chấp nhận nếu có KDF an toàn (không có sẵn) ⇒ chọn phương án khuyến nghị trừ khi bạn quyết khác.
+- **Mật khẩu không được ghi dạng rõ** (đĩa, dòng lệnh, nhật ký NSIS). **Đã chốt:** `hak-install-mode.txt` chỉ ghi `accountMode=roles` + `adminUser=<tên>`; mật khẩu nhập ở **màn "Thiết lập ban đầu"** ở lần mở đầu (cùng theme, không bỏ qua được) rồi băm scrypt như `account.js`. Phương án băm ngay trong NSIS chỉ chấp nhận nếu có KDF an toàn (không có sẵn) ⇒ dùng đúng phương án đã chốt này.
 - Chỉ là **mặc định cho công ty tạo ở lần mở đầu** (3.3); `update` không hiện các trang này. Tham số im lặng: `/BACKUPDIR=`, `/ACCOUNTMODE=`, `/ADMINUSER=`.
 - Sửa `HakModePage`/`customPageAfterChangeDir` trong `build/hak-license.nsh` để chèn các trang; vẫn chỉ nạp `build/installer.nsh` khi tồn tại (ràng buộc `-WX`).
 
@@ -155,7 +155,7 @@ Hiện trạng: `src/account.js` chỉ có **1 tài khoản** (`mode: single|acc
 - Dữ liệu: `{ mode, users:[{username, role:'admin'|'entry'|'view', salt, hash, disabled, createdAt}] }`; tương thích ngược: tệp cũ `{mode:'account', username, salt, hash}` ⇒ tự chuyển thành 1 user `admin`.
 - Vai trò: **Quản trị** (toàn quyền) · **Nhập liệu** (nghiệp vụ; **không** đổi thư mục lưu trữ/sao lưu, **không** nhập/cập nhật giấy phép) · **Xem** (chỉ xem/in theo cấu hình). Chế độ `single` = quyền Quản trị.
 - Bảng quyền duy nhất (vai trò → tập quyền) dùng cho cả UI và IPC. **Cưỡng chế ở `main.js`**: mọi `ipcMain.handle` nhạy cảm (`dir:*`, `license:renew`, handler nạp `.haksetup`, tạo/gỡ công ty, khôi phục sao lưu `saoluu`, chốt kỳ, nhập `import-kho-cu`, quản lý người dùng, đổi chế độ tài khoản) kiểm quyền của phiên (`account.can(perm)`); từ chối ⇒ audit `PERMISSION_DENIED`. Chỉ ẩn nút ở `view-cai-dat.js`/`account-ui.js` không đủ.
-- Trong ma trận: Nhập liệu **không** có `dir:set`, `dir:choose`, đổi thư mục sao lưu, `license:renew`, nạp giấy phép, tạo/gỡ công ty, quản lý người dùng, đổi chế độ; các quyền còn lại (sao lưu ngay, khôi phục, chốt kỳ, in/xuất cho Xem) theo mục "điểm cần chốt".
+- Trong ma trận: Nhập liệu **không** có `dir:set`, `dir:choose`, đổi thư mục sao lưu, `license:renew`, nạp giấy phép, tạo/gỡ công ty, quản lý người dùng, đổi chế độ; các quyền còn lại (sao lưu ngay, khôi phục, chốt kỳ, in/xuất cho Xem) (đã chốt: Xem được in/xuất; Nhập liệu được sao lưu ngay, không khôi phục / chốt kỳ).
 - Quên mật khẩu bằng giấy phép (`resetSubmitSetup`) chỉ đặt lại **quản trị** và chỉ khi MST khớp dữ liệu của hồ sơ; không đụng người dùng khác. Không xóa/hạ quyền quản trị cuối cùng. `single → account` bắt buộc tạo quản trị; `account → single` chỉ quản trị + xác nhận mật khẩu, giữ danh sách người dùng.
 - Launcher (3.2) hiện form đăng nhập theo `mode` của công ty; sau đăng nhập, vai trò quyết định menu/Cài đặt hiển thị.
 - Test: ma trận vai trò × thao tác (qua giao diện và gọi thẳng IPC), `tests/account-reset.test.js` mở rộng, migration tệp tài khoản cũ, quản trị cuối cùng.
@@ -209,5 +209,5 @@ Làm theo thứ tự: (1) brainstorming ngắn để chốt các điểm mở d�
 **Điểm cần chốt trước khi code**
 1. ~~Tài khoản~~ — **Đã chốt: mỗi công ty một tài khoản riêng** (`companies/<id>/tai_khoan.json`; bỏ `tai_khoan.json` dùng chung ở gốc `userData`, migrate vào hồ sơ đầu tiên).
 2. ~~Đổi công ty~~ — **Đã chốt: thoát app, mở lại ra màn chọn công ty** (không truyền sẵn công ty; không hoán đổi trong tiến trình).
-3. Quyền còn để ngỏ trong ma trận: Xem được in/xuất không; Nhập liệu được *sao lưu ngay* / *khôi phục* / *chốt kỳ* không (đề xuất: Xem được in/xuất; Nhập liệu sao lưu ngay được, khôi phục & chốt kỳ không).
-4. Mật khẩu quản trị ở bộ cài: màn "Thiết lập ban đầu" ở lần mở đầu (khuyến nghị, không lộ mật khẩu ra đĩa) hay cách khác?
+3. ~~Quyền còn để ngỏ~~ — **Đã chốt**: Xem được in/xuất; Nhập liệu được *sao lưu ngay* nhưng **không** khôi phục / chốt kỳ / nhập dữ liệu cũ hàng loạt.
+4. ~~Mật khẩu quản trị ở bộ cài~~ — **Đã chốt**: nhập ở màn "Thiết lập ban đầu" ở lần mở app đầu; bộ cài chỉ ghi `accountMode` + `adminUser`.

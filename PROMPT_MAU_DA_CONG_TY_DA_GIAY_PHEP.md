@@ -317,7 +317,7 @@ Bắt đầu cài
 2. **Thư mục lưu trữ dữ liệu** (CSDL, chứng từ).
 3. **Thư mục sao lưu**: mặc định khác ổ/khác thư mục với dữ liệu nếu có thể (cảnh báo nếu trùng thư mục dữ liệu); kiểm tra ghi được + đủ dung lượng. App lưu bản sao lưu vào `<thư mục sao lưu>/<MST>/`.
 4. **Chế độ sử dụng**: ( ) **1 người sử dụng** — không đăng nhập, người dùng có toàn quyền; ( ) **Tài khoản phân quyền** — đăng nhập, có vai trò (xem 9B). Chọn tài khoản phân quyền thì bắt buộc **tạo tài khoản quản trị** (tên đăng nhập + mật khẩu + nhập lại).
-- **Bảo mật mật khẩu**: mật khẩu **không** được ghi ra đĩa dạng rõ, không đưa vào tham số dòng lệnh, biến môi trường dài hạn, nhật ký bộ cài hay tệp tạm. Hai cách đạt yêu cầu: **(a) khuyến nghị** — bộ cài chỉ ghi chế độ đã chọn và tên đăng nhập quản trị; mật khẩu nhập ở **màn "Thiết lập ban đầu"** ngay lần mở app đầu (cùng giao diện, trước khi vào app, không bỏ qua được); **(b)** chỉ khi bộ cài có phương tiện băm mật khẩu bằng KDF chậm an toàn ngay trong bộ cài thì mới được ghi bản băm. Chốt cách (a) hay (b) ở mục 14.
+- **Bảo mật mật khẩu**: mật khẩu **không** được ghi ra đĩa dạng rõ, không đưa vào tham số dòng lệnh, biến môi trường dài hạn, nhật ký bộ cài hay tệp tạm. Hai cách đạt yêu cầu: **(a) ĐÃ CHỐT** — bộ cài chỉ ghi chế độ đã chọn và tên đăng nhập quản trị; mật khẩu nhập ở **màn "Thiết lập ban đầu"** ngay lần mở app đầu (cùng giao diện, trước khi vào app, không bỏ qua được); **(b)** chỉ khi bộ cài có phương tiện băm mật khẩu bằng KDF chậm an toàn ngay trong bộ cài thì mới được ghi bản băm. Đã chốt cách (a); không dùng (b).
 - Các lựa chọn ghi vào tệp cạnh tệp thực thi (`mode`, `dataDir`, `backupDir`, `accountMode`, `adminUser`); app đọc ở lần mở đầu rồi đánh dấu đã dùng. Chúng chỉ là **mặc định cho công ty được tạo ở lần mở đầu** (8.2); công ty sau đó đặt riêng ở Cài đặt. Với "tiếp tục dữ liệu có sẵn" các trang 2–4 **không hiện** (giữ cấu hình hiện có của từng công ty).
 - Cài im lặng: thêm `/BACKUPDIR=`, `/ACCOUNTMODE=single|roles`; chế độ `roles` im lặng chỉ hợp lệ khi có `/ADMINUSER=` và mật khẩu được nhập ở màn Thiết lập ban đầu.
 
@@ -353,18 +353,18 @@ Mỗi công ty có **danh sách người dùng riêng** (không dùng chung gi�
 | **Nhập liệu** | Làm nghiệp vụ hằng ngày (nhập, sửa, in, xuất báo cáo) **nhưng không** được đổi thư mục lưu trữ/sao lưu và **không** được nhập/cập nhật giấy phép. |
 | **Xem** (tài khoản khác) | Chỉ xem và in/xuất theo cấu hình; không thêm/sửa/xóa gì. |
 
-**Ma trận quyền** (✔ được · ✖ không · ◐ tùy chọn, xem mục 14)
+**Ma trận quyền** (✔ được · ✖ không — đã chốt)
 | Chức năng | Quản trị | Nhập liệu | Xem |
 |---|:-:|:-:|:-:|
 | Xem dữ liệu, báo cáo, tra cứu | ✔ | ✔ | ✔ |
-| In / xuất Excel – PDF báo cáo | ✔ | ✔ | ◐ |
+| In / xuất Excel – PDF báo cáo | ✔ | ✔ | ✔ |
 | Nhập, sửa, xóa nghiệp vụ (phiếu, cân, kiểm kê…) | ✔ | ✔ | ✖ |
 | Thông tin công ty trường **tự do** (người lập, giám đốc…) | ✔ | ✔ | ✖ |
 | Thông tin công ty trường `*` theo giấy phép | ✖ (chỉ đổi qua giấy phép) | ✖ | ✖ |
 | **Đổi thư mục lưu trữ dữ liệu / thư mục sao lưu** | ✔ | **✖** | ✖ |
 | **Nhập / cập nhật giấy phép, tạo công ty mới** | ✔ | **✖** | ✖ |
-| Sao lưu ngay | ✔ | ◐ | ✖ |
-| Khôi phục từ bản sao lưu, chốt kỳ/khóa sổ, nhập dữ liệu cũ hàng loạt | ✔ | ◐ | ✖ |
+| Sao lưu ngay | ✔ | ✔ | ✖ |
+| Khôi phục từ bản sao lưu, chốt kỳ/khóa sổ, nhập dữ liệu cũ hàng loạt | ✔ | ✖ | ✖ |
 | Quản lý người dùng (tạo, đổi vai trò, khóa, đặt lại mật khẩu) | ✔ | ✖ | ✖ |
 | Đổi chế độ 1 người ↔ tài khoản phân quyền | ✔ | ✖ | ✖ |
 | Đổi mật khẩu của chính mình | ✔ | ✔ | ✔ |
@@ -432,5 +432,5 @@ Mỗi công ty có **danh sách người dùng riêng** (không dùng chung gi�
 2. ~~Đổi công ty~~ — **Đã chốt: tắt app, mở lại ra màn chọn công ty/giấy phép** (xem 8.3).
 3. Giới hạn số công ty tối đa trên một máy (nếu có) và việc có cho phép **cùng lúc mở nhiều công ty** (nhiều cửa sổ) hay không — mặc định: **không**, mỗi lần một công ty.
 4. Nhà cấp phép có cần công cụ cấp **nhiều yêu cầu một lượt** (nhập danh sách mã `Tên — MST — mã`, xuất loạt phản hồi) để giảm thao tác cho cấp lại hàng loạt không?
-5. Các quyền ◐ trong ma trận 9B (in/xuất cho vai trò Xem; sao lưu ngay, khôi phục, chốt kỳ cho Nhập liệu): cho hay không? Mặc định đề xuất: Xem được in/xuất; Nhập liệu được sao lưu ngay nhưng **không** khôi phục/chốt kỳ.
-6. Mật khẩu quản trị ở bộ cài: dùng cách (a) màn Thiết lập ban đầu (khuyến nghị) hay (b) băm ngay trong bộ cài (xem 9A.2b)?
+5. ~~Các quyền ◐~~ — **Đã chốt**: Xem được in/xuất; Nhập liệu được sao lưu ngay nhưng không khôi phục / chốt kỳ / nhập dữ liệu cũ hàng loạt (xem ma trận 9B).
+6. ~~Mật khẩu quản trị ở bộ cài~~ — **Đã chốt**: nhập ở màn "Thiết lập ban đầu" ở lần mở app đầu, không ghi mật khẩu ra đĩa dạng rõ (xem 9A.2b).
