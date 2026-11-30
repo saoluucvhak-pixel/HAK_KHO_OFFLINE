@@ -38,7 +38,8 @@ Ràng buộc nền: chạy offline hoàn toàn; không có server của app; xá
 4. **Lỗi cục bộ**: giấy phép/dữ liệu của hồ sơ này hỏng không làm hồ sơ khác dừng.
 5. **Không mất dữ liệu**: mọi thao tác phá hủy (gỡ công ty, tách, migrate) đều *di chuyển*, không xóa, và có đường quay lui.
 6. **Mốc chống lùi đồng hồ dùng chung toàn máy**: đổi công ty không được làm "sạch" mốc.
-7. **Mọi quyết định bảo mật nằm ở tiến trình chính/back-end**; giao diện chỉ hiển thị kết quả, không nhận khóa bí mật.
+7. **Mỗi công ty là một tài khoản riêng (đã chốt)**: tên đăng nhập, mật khẩu, bộ đếm thử sai, quyền khôi phục mật khẩu đều thuộc hồ sơ; đăng nhập công ty A không cấp quyền gì với công ty B, và đổi công ty luôn khóa phiên cũ rồi đăng nhập lại ở công ty mới. Không có tài khoản chung toàn app.
+8. **Mọi quyết định bảo mật nằm ở tiến trình chính/back-end**; giao diện chỉ hiển thị kết quả, không nhận khóa bí mật.
 
 ## 4. Kiến trúc tổng thể
 
@@ -253,7 +254,7 @@ Mọi lỗi giữa chừng → rollback: xóa thư mục tạm, sổ không đ�
 
 ## 14. Điểm cần chốt với chủ sản phẩm
 
-1. Tài khoản: **riêng từng công ty** (đề xuất) hay một tài khoản chung toàn app?
+1. ~~Tài khoản~~ — **Đã chốt: mỗi công ty một tài khoản riêng** (xem nguyên tắc 7).
 2. Đổi công ty: **khởi động lại tiến trình** (đề xuất) hay hoán đổi trong tiến trình?
 3. Giới hạn số công ty tối đa trên một máy (nếu có) và việc có cho phép **cùng lúc mở nhiều công ty** (nhiều cửa sổ) hay không — mặc định: **không**, mỗi lần một công ty.
 4. Nhà cấp phép có cần công cụ cấp **nhiều yêu cầu một lượt** (nhập danh sách mã `Tên — MST — mã`, xuất loạt phản hồi) để giảm thao tác cho cấp lại hàng loạt không?

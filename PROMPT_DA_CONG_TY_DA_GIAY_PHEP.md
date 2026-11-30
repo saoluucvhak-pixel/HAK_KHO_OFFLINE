@@ -120,5 +120,5 @@ Chạy: `npm test`, `xvfb-run -a node scripts/verify-license-e2e.js`; Windows CI
 Làm theo thứ tự: (1) brainstorming ngắn để chốt 2 điểm mở dưới đây → (2) viết kế hoạch (`superpowers:writing-plans`) → (3) TDD từng lớp: `companies.js` + migration → license theo hồ sơ → UI chọn công ty → cập nhật/cấp lại hàng loạt → tài liệu. Commit nhỏ, không tự tạo PR.
 
 **Điểm cần chốt trước khi code**
-1. Tài khoản: *riêng từng công ty* (đề xuất, an toàn nhất) hay một tài khoản chung toàn app?
+1. ~~Tài khoản~~ — **Đã chốt: mỗi công ty một tài khoản riêng** (`companies/<id>/tai_khoan.json`; bỏ `tai_khoan.json` dùng chung ở gốc `userData`, migrate vào hồ sơ đầu tiên).
 2. Đổi công ty: *relaunch* (đề xuất, ít rủi ro) hay hoán đổi ngay trong tiến trình?
