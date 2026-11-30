@@ -44,3 +44,6 @@ __pycache__/
 /web*.html
 /test*.html
 /*.png
+
+# trạng thái công cụ cục bộ
+.claude-flow/
