@@ -1,5 +1,12 @@
 # CHANGELOG
 
+## 3.8.0
+- **Chọn công ty khi mở app:** mỗi công ty có thư mục dữ liệu và giấy phép riêng. Khi máy có từ 2 công ty trở lên (hoặc chọn menu Tệp → "Đổi công ty / thêm công ty…") app hiện màn chọn công ty; chỉ có 1 công ty thì mở thẳng. Có thể thêm công ty mới, mở thư mục dữ liệu có sẵn, bỏ công ty khỏi danh sách (không xóa dữ liệu).
+- **Nhớ đường dẫn dữ liệu theo công ty:** khi cấp phép / tạo mới, đường dẫn dữ liệu được lưu cùng công ty (cai_dat_may.json); đổi thư mục dữ liệu trong Cài đặt cũng cập nhật đường dẫn của công ty đang mở. Giấy phép lưu riêng từng công ty (license/c-<MST>); bản cũ tự chuyển vào danh sách ở lần mở đầu.
+- **Giấy phép sai lệch công ty → màn "Tạo dữ liệu mới":** nhập giấy phép của công ty khác với dữ liệu đang mở (hoặc chưa có dữ liệu nào) thì hiện màn tạo mới theo đúng tên / MST trong giấy phép và cho chọn thư mục lưu. Dữ liệu cũ giữ nguyên tại chỗ (thay cho việc tự tách dữ liệu như 3.7.x); áp dụng cả khi cập nhật, không chỉ cài mới. Hủy thì giấy phép không được nhận, mã yêu cầu còn nguyên.
+- **Mã lần cài (portable)** luôn lưu ở một chỗ cố định, không đổi theo công ty.
+- Bộ cài NSIS vẫn cho chọn thư mục cài app (`allowToChangeInstallationDirectory`).
+
 ## 3.7.1
 - **Cảnh báo sớm khi giấy phép sắp hết hạn:** từ 7 ngày trước hạn, mỗi ngày một lần app báo "còn N ngày" kèm cách xử lý (nhờ HAK cấp lại mã + file rồi bấm Cập nhật giấy phép); Cài đặt → Đơn vị cũng hiện số ngày còn lại. Trước đây giấy phép hết hạn là bị chặn đột ngột.
 - **Chống chỉnh đồng hồ:** hạn giấy phép tính theo mốc giờ lớn nhất app từng thấy, không chỉ giờ máy; lùi đồng hồ không kéo dài được giấy phép và app báo khi giờ máy bị lùi. Cấp lại giấy phép mới (HAK xác nhận) thì đặt lại mốc giờ.

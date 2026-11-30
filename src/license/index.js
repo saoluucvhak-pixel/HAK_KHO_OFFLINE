@@ -50,10 +50,12 @@ function qaReader({ packaged, env = process.env }) {
 /** Có bắt buộc cấp phép không: luôn bắt buộc với bản đã đóng gói; chạy từ mã nguồn thì bỏ qua trừ khi đặt HAK_LICENSE_ENFORCE=1. */
 const enforced = ({ packaged, env = process.env }) => !!packaged || env.HAK_LICENSE_ENFORCE === '1';
 
-function createService({ dir, appRoot, packaged, exeDir, env = process.env, reader, dataCompany = () => null, onCompanyMismatch, highWater = () => 0, now = () => Math.floor(Date.now() / 1000) }) {
+function createService({ dir, idDir = dir, appRoot, packaged, exeDir, env = process.env, reader, dataCompany = () => null, onCompanyMismatch, licenseDirFor, highWater = () => 0, now = () => Math.floor(Date.now() / 1000) }) {
   const issuerKey = loadIssuer({ packaged, appRoot, env });
-  const files = { pending: path.join(dir, 'pending.json'), license: path.join(dir, 'license.json'), reset: path.join(dir, 'reset-pending.json') };
-  const installId = () => currentInstallId({ exeDir, dir });
+  // Mỗi công ty có thư mục giấy phép riêng: licenseDirFor(company) cho biết nơi lưu khi nhận giấy phép; từ đó dịch vụ đọc / ghi ở thư mục mới.
+  let curDir = dir;
+  const files = { get pending() { return path.join(curDir, 'pending.json'); }, get license() { return path.join(curDir, 'license.json'); }, get reset() { return path.join(curDir, 'reset-pending.json'); } };
+  const installId = () => currentInstallId({ exeDir, dir: idDir }); // mã lần cài riêng của máy (bản portable) luôn ở một chỗ cố định, không đổi theo công ty
   const machine = () => deviceFingerprint(reader);
   // Chống chỉnh đồng hồ: thời điểm dùng để xét hạn = max(giờ máy, mốc giờ lớn nhất đã thấy). Lùi đồng hồ không kéo dài được giấy phép.
   const CLOCK_TOL = 86400; // lệch nhỏ (múi giờ, đồng bộ giờ) không coi là lùi đồng hồ
@@ -63,6 +65,7 @@ function createService({ dir, appRoot, packaged, exeDir, env = process.env, read
   function companyProblem(company) {
     if (!company || !company.MST || !company.TenCty) return { code: 'company-missing', message: 'Giấy phép chưa có thông tin công ty (tên công ty và mã số thuế). Hãy xin HAK cấp lại bằng công cụ cấp phép có điền thông tin công ty.' };
     const data = dataCompany();
+    if (data === undefined) return { code: 'no-data', message: 'Chưa tạo dữ liệu cho công ty trong giấy phép. Nạp lại file .haksetup rồi chọn thư mục lưu dữ liệu mới.' }; // chưa mở dữ liệu (thêm công ty mới / cài lần đầu): app sẽ hỏi nơi tạo dữ liệu
     if (data && data.mst && P.normalizeMst(data.mst) !== company.MST) {
       return { code: 'company-mismatch', message: `Giấy phép cấp cho công ty "${company.TenCty}" (MST ${company.MST}) nhưng dữ liệu trên máy thuộc công ty "${data.ten || 'không rõ tên'}" (MST ${P.normalizeMst(data.mst)}). Hãy xin HAK cấp lại giấy phép đúng công ty của dữ liệu này; nếu cài cho công ty khác, hãy chọn một thư mục dữ liệu trống.` };
     }
@@ -78,7 +81,7 @@ function createService({ dir, appRoot, packaged, exeDir, env = process.env, read
       if (typeof record.secret !== 'string') return { ok: false, code: 'company-missing', message: 'Giấy phép này được cấp trước khi có thông tin công ty. Hãy xin HAK cấp lại (tạo mã yêu cầu mới) để gắn thông tin công ty.' };
       const company = P.readCompany(record.setup, { issuerKey, wire: record.wire, secret: record.secret, product: PRODUCT, machine: machineId, now: t });
       const problem = companyProblem(company);
-      if (problem) return { ok: false, ...problem, company };
+      if (problem && problem.code !== 'no-data') return { ok: false, ...problem, company };
       return { ...r, company, clockBehind: behind, effectiveNow: t };
     } catch (e) {
       if (e instanceof P.LicenseError) {
@@ -107,12 +110,15 @@ function createService({ dir, appRoot, packaged, exeDir, env = process.env, read
     P.verifyResponseCode(s.unlock, issuerKey, s.wire);
     const r = P.openSetup(bytes, { issuerKey, session: { wire: s.wire, secret: s.secret }, product: PRODUCT, machine: await machine(), now: nowT() });
     let problem = companyProblem(r.company);
-    // Cài MỚI cho công ty khác: cho app (qua onCompanyMismatch) hỏi người dùng và tách dữ liệu cũ; chỉ khi đồng ý và tách xong mới nhận giấy phép
-    if (problem && problem.code === 'company-mismatch' && typeof onCompanyMismatch === 'function') {
+    // Giấy phép của công ty khác với dữ liệu đang mở (hoặc chưa mở dữ liệu nào): cho app (qua onCompanyMismatch) hiện màn TẠO MỚI theo giấy phép,
+    // người dùng chọn thư mục lưu; dữ liệu cũ giữ nguyên. Chỉ khi tạo xong mới nhận giấy phép.
+    if (problem && (problem.code === 'company-mismatch' || problem.code === 'no-data') && typeof onCompanyMismatch === 'function') {
       if (await onCompanyMismatch({ company: r.company, data: dataCompany() })) problem = companyProblem(r.company);
     }
     if (problem) throw new P.LicenseError(problem.code, problem.message); // yêu cầu còn nguyên: HAK cấp lại đúng công ty cho cùng mã yêu cầu
     // giữ khóa bí mật của yêu cầu để đọc lại thông tin công ty (đã ký + mã hóa) mỗi lần mở app
+    const target = typeof licenseDirFor === 'function' ? licenseDirFor(r.company) : curDir, oldPending = files.pending;
+    if (target !== curDir) { curDir = target; remove(oldPending); }
     writeJson(files.license, { format: 2, product: PRODUCT, wire: s.wire, unlock: s.unlock, setup: Buffer.from(bytes).toString('utf8'), secret: s.secret, installId: s.installId, activatedAt: now() });
     remove(files.pending);
     return { ok: true, expiresAt: r.expiresAt, company: r.company };
@@ -147,21 +153,21 @@ function createService({ dir, appRoot, packaged, exeDir, env = process.env, read
     remove(files.reset);
     return { ok: true, expiresAt: r.expiresAt, company: r.company };
   }
-  return { check, pending, submitResponse, submitSetup, resetPending, resetSubmitResponse, resetSubmitSetup, product: PRODUCT, appName: APP_NAME, machine, files };
+  return { dir: () => curDir, check, pending, submitResponse, submitSetup, resetPending, resetSubmitResponse, resetSubmitSetup, product: PRODUCT, appName: APP_NAME, machine, files };
 }
 
 const fmtDate = sec => new Date(sec * 1000).toLocaleDateString('vi-VN');
 
 /** Cổng lúc khởi động. Trả kết quả kiểm tra ({ok:true, company, expiresAt}) khi được phép vào app; false khi người dùng đóng cửa sổ kích hoạt. */
-async function gate({ app, BrowserWindow, ipcMain, dialog, shell, dataCompany, renewFlag, onCompanyMismatch, highWater, onActivated }) {
+async function gate({ app, BrowserWindow, ipcMain, dialog, shell, dataCompany, renewFlag, onCompanyMismatch, highWater, onActivated, licenseDir, licenseDirFor }) {
   if (!enforced({ packaged: app.isPackaged })) return { ok: true, company: null, skipped: true };
-  const svc = createService({ dir: path.join(app.getPath('userData'), 'license'), appRoot: app.getAppPath(), packaged: app.isPackaged, exeDir: path.dirname(process.execPath), reader: qaReader({ packaged: app.isPackaged }), dataCompany, onCompanyMismatch, highWater });
+  const svc = createService({ dir: licenseDir || path.join(app.getPath('userData'), 'license'), idDir: path.join(app.getPath('userData'), 'license'), appRoot: app.getAppPath(), packaged: app.isPackaged, exeDir: path.dirname(process.execPath), reader: qaReader({ packaged: app.isPackaged }), dataCompany, onCompanyMismatch, licenseDirFor, highWater });
   let verdict = await svc.check();
   // Cập nhật giấy phép theo yêu cầu người dùng (thông tin công ty đổi ở HAK): vẫn mở màn kích hoạt dù giấy phép cũ còn hợp lệ.
   const renewing = !!(renewFlag && fs.existsSync(renewFlag) && verdict.ok);
   const previous = renewing ? verdict : null;
   if (renewing) { verdict = { ok: false, code: 'renew', message: 'Cập nhật giấy phép: gửi mã yêu cầu mới cho HAK, rồi nhập mã phản hồi và nạp file .haksetup. Đóng cửa sổ này để giữ giấy phép hiện tại.' }; await svc.pending(true); }
-  else if (verdict.ok) return verdict;
+  else if (verdict.ok) return { ...verdict, licenseDir: svc.dir() };
 
   const win = new BrowserWindow({
     width: 760, height: 880, minWidth: 560, minHeight: 640, show: false, title: APP_NAME + ' – Kích hoạt giấy phép', backgroundColor: '#EEF1EE',
@@ -198,7 +204,7 @@ async function gate({ app, BrowserWindow, ipcMain, dialog, shell, dataCompany, r
   return new Promise(resolve => {
     let done = false;
     const finish = ok => { if (done) return; done = true; for (const ch of Object.keys(handlers)) ipcMain.removeHandler(ch); resolve(ok); };
-    ipcMain.once('lic:done', e => { if (!mine(e)) return; svc.check().then(v => { if (v.ok) { if (renewFlag) remove(renewFlag); if (onActivated) { try { onActivated(); } catch (e) { /* không ghi được mốc giờ: bỏ qua */ } } finish(v); win.destroy(); } }); });
+    ipcMain.once('lic:done', e => { if (!mine(e)) return; svc.check().then(v => { if (v.ok) { if (renewFlag) remove(renewFlag); if (onActivated) { try { onActivated(); } catch (e) { /* không ghi được mốc giờ: bỏ qua */ } } finish({ ...v, licenseDir: svc.dir() }); win.destroy(); } }); });
     win.on('closed', () => { if (renewFlag) remove(renewFlag); finish(previous || false); }); // đóng khi đang cập nhật: giữ giấy phép cũ
   });
 }

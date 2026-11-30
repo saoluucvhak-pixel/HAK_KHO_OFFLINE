@@ -202,8 +202,9 @@ test('Cài MỚI cho công ty khác: hỏi xác nhận rồi TÁCH dữ liệu c
   const svc2 = service(tmp(), () => ({ mst: '0312345678', ten: 'CÔNG TY B' })); const s2 = await svc2.pending(); const r2 = issue(issuer, s2.wire, { company: CTY_A });
   await svc2.submitResponse(r2.code); await lic(svc2.submitSetup(Buffer.from(r2.file)), 'company-mismatch');
   const main = fs.readFileSync(path.join(__dirname, '..', 'src/main.js'), 'utf8');
-  assert.match(main, /onCompanyMismatch: installMode\(\) === 'new' \? separateForNewCompany : undefined/);
-  assert.match(main, /DATA_SEPARATED_FOR_NEW_COMPANY/);
+  // từ 3.8.0: sai lệch công ty → màn TẠO MỚI cho chọn thư mục (dữ liệu cũ giữ nguyên), không còn tách dữ liệu tự động
+  assert.match(main, /onCompanyMismatch: createNewForCompany/);
+  assert.match(main, /DATA_CREATED_FOR_NEW_COMPANY/);
 });
 
 test('Thông báo cho người dùng khi gắn công ty lần đầu / cập nhật tên, địa chỉ theo giấy phép (không chỉ ghi nhật ký)', async () => {
@@ -264,7 +265,6 @@ test('Sửa lỗi rà soát 3.7.1: MST 13 số liền, tách dữ liệu hoàn t
   // chế độ cài chỉ có tác dụng cho lần cài đó
   const main = fs.readFileSync(path.join(root, 'src/main.js'), 'utf8');
   assert.match(main, /install-mode-used\.txt/); assert.match(main, /if \(!passed\.skipped\) \{\s*markInstallModeUsed\(\);/);
-  assert.match(main, /CC\.undoSeparation\(store\.dir, r\.dest, r\.moved\)/);
 });
 
 test('3.7.1 · thời gian chờ nhập sai mật khẩu bền qua khởi động lại; tạo yêu cầu khôi phục mới bị giới hạn tần suất; hasBusinessData rộng hơn', async () => {

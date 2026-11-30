@@ -9,10 +9,13 @@ const { openWithRecovery } = require('./startup');
 const { openAccount } = require('./account');
 const SL = require('./saoluu');
 const License = require('./license');
+const CT = require('./cong-ty');
+const Launcher = require('./launcher');
 app.on('before-quit', () => { try { require('./ocr').shutdown(); } catch (e) { /* chưa dùng OCR */ } });
 
 const APP_NAME = 'Kho dăm keo HAK';
 let win = null, store = null, quitting = false, closing = false, tamThoiDir = false;
+let activeDir = null, activeLicenseDir = null; // thư mục dữ liệu / giấy phép của công ty đang mở
 let account;
 
 const gotInstanceLock = app.requestSingleInstanceLock();
@@ -31,7 +34,8 @@ const chk = e => {
 };
 
 function dataDir() {
-  // Thư mục người dùng chọn (Cài đặt) > bản portable (cạnh file exe) > mặc định
+  // Công ty đang mở > thư mục người dùng chọn (Cài đặt) > bản portable (cạnh file exe) > mặc định
+  if (activeDir) return activeDir;
   return PATHS.resolveDataDir({ portableDir: process.env.PORTABLE_EXECUTABLE_DIR, userDataDir: app.getPath('userData') });
 }
 const defaultDir = () => PATHS.defaultDataDir({ portableDir: process.env.PORTABLE_EXECUTABLE_DIR, userDataDir: app.getPath('userData') });
@@ -95,6 +99,7 @@ function buildMenu() {
       { label: 'Khôi phục từ file (.json / .zip)…', click: () => send('restore-file') },
       { label: 'Khôi phục từ bản sao lưu…', click: () => send('restore-backup') },
       { label: 'Mở thư mục dữ liệu', click: () => { if (account.canAccess()) shell.openPath(store.dir); } },
+      { label: 'Đổi công ty / thêm công ty…', click: () => { if (!account.canAccess()) return; const s = PATHS.readSettings(userDir()); s.hoiCongTy = true; PATHS.writeSettings(userDir(), s); app.relaunch(); if (win) win.close(); } },
       { type: 'separator' },
       { label: 'Thoát', accelerator: 'Alt+F4', click: () => win && win.close() },
     ] },
@@ -133,7 +138,7 @@ ipcMain.handle('license:info', e => { chk(e); return { enforced: !!licenseInfo, 
 ipcMain.handle('license:renew', e => { chk(e); const f = renewFlagFile(); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, String(Date.now())); app.relaunch(); app.exit(0); return true; });
 // ---- Quên mật khẩu quản trị → khôi phục bằng cấp phép HAK (HAK4 → HAKA4 + .haksetup). Chỉ ở màn đăng nhập (chưa vào được app).
 let licSvc = null;
-const licenseService = () => licSvc || (licSvc = License.createService({ dir: path.join(app.getPath('userData'), 'license'), appRoot: app.getAppPath(), packaged: app.isPackaged, exeDir: path.dirname(process.execPath), reader: License.qaReader({ packaged: app.isPackaged }), dataCompany: () => store.getCompanyBinding() }));
+const licenseService = () => licSvc || (licSvc = License.createService({ dir: activeLicenseDir || path.join(app.getPath('userData'), 'license'), idDir: path.join(app.getPath('userData'), 'license'), appRoot: app.getAppPath(), packaged: app.isPackaged, exeDir: path.dirname(process.execPath), reader: License.qaReader({ packaged: app.isPackaged }), dataCompany: () => store.getCompanyBinding() }));
 const resetGate = e => { checkSender(e); if (account.status().mode !== 'account' || account.canAccess()) throw new Error('Chỉ khôi phục được khi đang ở màn đăng nhập bằng tài khoản.'); };
 let lastResetNew = 0;
 ipcMain.handle('account:reset-request', async (e, forceNew) => {
@@ -252,10 +257,19 @@ ipcMain.handle('dir:apply', async (e, target) => {
     fs.copyFileSync(path.join(cur, 'kho.sqlite'), path.join(target, 'kho.sqlite'));
     copied = true;
   }
-  const s = PATHS.readSettings(userDir()); s.duLieuDir = target; PATHS.writeSettings(userDir(), s);
+  const s = PATHS.readSettings(userDir()); s.duLieuDir = target;
+  if (activeCompany) CT.upsert(s, { mst: activeCompany.mst, ten: activeCompany.ten, dir: target }); // đường dẫn của công ty đang mở được ghi nhớ theo công ty
+  PATHS.writeSettings(userDir(), s);
   return { path: target, copied };
 });
-ipcMain.handle('dir:reset', e => { chk(e); const s = PATHS.readSettings(userDir()); delete s.duLieuDir; PATHS.writeSettings(userDir(), s); return { path: defaultDir() }; });
+ipcMain.handle('dir:reset', e => {
+  chk(e); const s = PATHS.readSettings(userDir()); delete s.duLieuDir;
+  if (activeCompany) {
+    if (CT.list(s).some(c => c.mst !== activeCompany.mst && path.normalize(c.dir) === path.normalize(defaultDir()))) throw new Error('Thư mục mặc định đang là nơi lưu dữ liệu của công ty khác. Hãy chọn một thư mục riêng cho công ty này.');
+    CT.upsert(s, { mst: activeCompany.mst, ten: activeCompany.ten, dir: defaultDir() });
+  }
+  PATHS.writeSettings(userDir(), s); return { path: defaultDir() };
+});
 ipcMain.handle('dir:restart', e => { chk(e); app.relaunch(); app.exit(0); return true; });
 // file chứng thư vừa chọn để đọc: giữ đường dẫn trong tiến trình chính (giao diện chỉ nhận mã), để đính kèm sau khi đọc xong
 const ctPicked = new Map();
@@ -344,26 +358,36 @@ const onBackupError = err => { try { if (win) win.webContents.send('app:notice',
 // ---- Công ty theo giấy phép HAK: giấy phép là nguồn thông tin công ty; dữ liệu trên máy gắn với MỘT mã số thuế.
 let licenseInfo = null;
 const licenseNotices = []; // thông báo cho người dùng (hiện trong app một lần): đã gắn / cập nhật công ty, đã tách dữ liệu cũ
-let separatedTo = null;
-/** Cài MỚI cho công ty khác với dữ liệu đang gắn công ty cũ: hỏi, rồi TÁCH dữ liệu cũ (không xóa) và mở dữ liệu trống cho công ty mới. */
-async function separateForNewCompany({ company, data }) {
-  if (!data || !data.mst) return false;
-  const CC = require('./license/company-check'), t = CC.separateText({ company, data });
-  const c = dialog.showMessageBoxSync({ type: 'warning', buttons: ['Tách dữ liệu cũ và tiếp tục', 'Hủy'], defaultId: 1, cancelId: 1, title: APP_NAME, message: t.message, detail: t.detail });
-  if (c !== 0) return false;
-  try { store.flush(); } catch (e) { ghiLoi(e); }
-  let r;
-  try { r = CC.separateDataDir(store.dir, data.mst); }
-  catch (e) { ghiLoi(e); dialog.showErrorBox(APP_NAME, e.message); return false; } // đã hoàn tác trong separateDataDir
-  let fresh;
-  try { fresh = new Store(store.dir); await fresh.open(app.getVersion()); }
-  catch (e) { // không mở được dữ liệu trống: trả dữ liệu cũ về chỗ cũ, giữ nguyên store đang dùng
-    ghiLoi(e); CC.undoSeparation(store.dir, r.dest, r.moved); dialog.showErrorBox(APP_NAME, 'Không tạo được dữ liệu mới nên đã giữ nguyên dữ liệu cũ: ' + e.message); return false;
-  }
-  fresh.onBackupError = onBackupError; store = fresh;
-  separatedTo = r.dest;
-  try { store.appendAudit({ at: new Date().toLocaleString('vi-VN'), action: 'DATA_SEPARATED_FOR_NEW_COMPANY', id: null, detail: `Cài mới cho ${company.TenCty} (MST ${company.MST}): tách dữ liệu của ${data.ten || 'công ty cũ'} (MST ${data.mst}) sang ${r.dest}.` }); } catch (e) { ghiLoi(e); }
-  return true;
+let activeCompany = null; // {mst, ten} của công ty đang mở (đã ghi vào danh sách công ty)
+/** Mở / tạo dữ liệu ở một thư mục: dùng đường phục hồi khi file hỏng hoặc mất. */
+const openStoreAt = (dir, custom) => openWithRecovery({
+  Store, version: app.getVersion(), dir, defaultDir: defaultDir(), custom,
+  ui: { choose: async o => dialog.showMessageBoxSync({ type: 'warning', title: o.title || APP_NAME, message: o.message, detail: o.detail, buttons: o.buttons, defaultId: 0, cancelId: o.buttons.length - 1, noLink: true }) },
+  openFolder: d => shell.openPath(d),
+});
+/** Giấy phép của công ty khác với dữ liệu đang mở (hoặc chưa mở dữ liệu nào): hiện màn TẠO MỚI theo giấy phép đang nhập, người dùng chọn thư mục lưu.
+ *  Dữ liệu cũ KHÔNG bị di chuyển hay xóa. Trả true khi đã tạo xong dữ liệu mới và app đang dùng nó. */
+let creatingNew = false;
+async function createNewForCompany({ company, data }) {
+  if (creatingNew) return false;
+  creatingNew = true;
+  try {
+    const reason = data
+      ? `Giấy phép đang nhập cấp cho công ty khác với dữ liệu đang mở (${data.ten || 'không rõ tên'} · MST ${data.mst}). Dữ liệu đó được giữ nguyên.`
+      : 'Chưa có dữ liệu cho công ty trong giấy phép này. Hãy chọn nơi lưu dữ liệu.';
+    let docs; try { docs = app.getPath('documents'); } catch (e) { docs = app.getPath('userData'); }
+    const r = await Launcher.show({ BrowserWindow, ipcMain, dialog, parent: BrowserWindow.getFocusedWindow(), title: APP_NAME + ' – Tạo dữ liệu mới' },
+      { mode: 'create', company: { TenCty: company.TenCty, MST: company.MST, DiaChi: company.DiaChi || '' }, reason, suggested: path.join(docs, 'KhoDamKeo_' + CT.normMst(company.MST)) },
+      { validate: async p => { if (p.action !== 'create') return { ok: false, error: 'Yêu cầu không hợp lệ.' }; const err = CT.checkNewDir(p.dir); return err ? { ok: false, error: err } : { ok: true }; } });
+    if (!r) return false;
+    let fresh;
+    try { fresh = new Store(path.normalize(r.dir)); await fresh.open(app.getVersion()); }
+    catch (e) { ghiLoi(e); dialog.showErrorBox(APP_NAME, 'Không tạo được dữ liệu mới ở thư mục đã chọn: ' + e.message); return false; }
+    if (store) { try { store.flush(); } catch (e) { ghiLoi(e); } }
+    fresh.onBackupError = onBackupError; store = fresh; activeDir = fresh.dir; tamThoiDir = false;
+    try { store.appendAudit({ at: new Date().toLocaleString('vi-VN'), action: 'DATA_CREATED_FOR_NEW_COMPANY', id: null, detail: `Tạo dữ liệu mới cho ${company.TenCty} (MST ${company.MST}) tại ${fresh.dir}${data ? `; dữ liệu của ${data.ten || 'công ty cũ'} (MST ${data.mst}) giữ nguyên ở chỗ cũ` : ''}.` }); } catch (e) { ghiLoi(e); }
+    return true;
+  } finally { creatingNew = false; }
 }
 const renewFlagFile = () => path.join(app.getPath('userData'), 'license', 'renew.flag');
 /** Chế độ do bộ cài ghi: 'new' (cài mới) | 'update' (cập nhật). Bản portable / chạy từ mã nguồn không có file này → null. */
@@ -412,7 +436,7 @@ function bindLicensedCompany(company) {
     if (c !== 0) return false;
   }
   const r = store.applyLicensedCompany(company, { mode });
-  const note = CC.noticeFor({ firstBind: r.firstBind, diffs: r.diffs, changedFrom, separated: separatedTo, company });
+  const note = CC.noticeFor({ firstBind: r.firstBind, diffs: r.diffs, changedFrom, company });
   if (note) licenseNotices.push(note);
   if (r.changed) {
     try { store.appendAudit({ at: new Date().toLocaleString('vi-VN'), action: changedFrom ? 'COMPANY_CHANGED_BY_LICENSE' : r.firstBind ? 'COMPANY_BOUND_BY_LICENSE' : 'COMPANY_UPDATED_BY_LICENSE', id: null, detail: `${company.TenCty} · MST ${company.MST} (chế độ cài: ${mode || 'không rõ'})${changedFrom ? `; thay thông tin công ty cũ trong dữ liệu: ${changedFrom}` : ''}.` }); } catch (e) { ghiLoi(e); }
@@ -429,24 +453,78 @@ app.whenReady().then(async () => {
     app.quit();
     return;
   }
-  const settings = PATHS.readSettings(app.getPath('userData'));
-  const r = await openWithRecovery({
-    Store, version: app.getVersion(), dir: dataDir(), defaultDir: defaultDir(), custom: !!(settings.duLieuDir && String(settings.duLieuDir).trim()),
-    ui: { choose: async o => dialog.showMessageBoxSync({ type: 'warning', title: o.title || APP_NAME, message: o.message, detail: o.detail, buttons: o.buttons, defaultId: 0, cancelId: o.buttons.length - 1, noLink: true }) },
-    openFolder: d => shell.openPath(d),
-  });
-  if (!r) { app.quit(); return; }
-  store = r.store; tamThoiDir = !!r.tamThoi;
+  const ud = app.getPath('userData'), rootLic = path.join(ud, 'license');
+  const enforcedNow = License.enforced({ packaged: app.isPackaged });
+  const settings = PATHS.readSettings(ud);
+  let licDir = rootLic;
+  if (!enforcedNow) {
+    // chạy thử từ mã nguồn (không cấp phép): mở thư mục dữ liệu như trước
+    const r = await openStoreAt(dataDir(), !!(settings.duLieuDir && String(settings.duLieuDir).trim()));
+    if (!r) { app.quit(); return; }
+    store = r.store; tamThoiDir = !!r.tamThoi; activeDir = store.dir;
+  } else {
+    // Bản cũ chỉ có MỘT công ty và giấy phép nằm thẳng trong license/: gom vào danh sách công ty (mỗi công ty một thư mục giấy phép riêng)
+    if (!CT.list(settings).length && fs.existsSync(path.join(rootLic, 'license.json'))) {
+      try {
+        const v = await License.createService({ dir: rootLic, appRoot: app.getAppPath(), packaged: app.isPackaged, exeDir: path.dirname(process.execPath), reader: License.qaReader({ packaged: app.isPackaged }) }).check();
+        if (v.company && v.company.MST) { CT.upsert(settings, { mst: v.company.MST, ten: v.company.TenCty, dir: dataDir() }); CT.migrateLegacyLicense(ud, v.company.MST); PATHS.writeSettings(ud, settings); }
+      } catch (e) { ghiLoi(e); }
+    }
+    let sel = null, start = null; // sel: công ty chọn từ danh sách; start: thư mục dữ liệu cần mở (null = chưa mở dữ liệu nào)
+    const entries = CT.list(settings);
+    if (CT.needPicker(settings)) {
+      for (;;) {
+        const view = CT.list(PATHS.readSettings(ud)).map(c => ({ ...c, exists: fs.existsSync(path.join(c.dir, 'kho.sqlite')) }));
+        const pick = await Launcher.show({ BrowserWindow, ipcMain, dialog, title: APP_NAME + ' – Chọn dữ liệu công ty' }, { mode: 'pick', entries: view, last: settings.congTyCuoi || '' }, {
+          validate: async p => {
+            if (p.action === 'open') {
+              const c = view.find(x => x.mst === p.mst);
+              if (!c) return { ok: false, error: 'Hãy chọn một công ty.' };
+              if (!c.exists) return { ok: false, error: `Không thấy dữ liệu ở ${c.dir}. Nếu là ổ đĩa rời, hãy cắm lại rồi chọn lại.` };
+              return { ok: true };
+            }
+            if (p.action === 'existing') return typeof p.dir === 'string' && path.isAbsolute(p.dir) && fs.existsSync(path.join(p.dir, 'kho.sqlite')) ? { ok: true } : { ok: false, error: 'Thư mục này không có file dữ liệu kho.sqlite.' };
+            return p.action === 'add' ? { ok: true } : { ok: false, error: 'Yêu cầu không hợp lệ.' };
+          },
+          remove: async mst => { const s2 = PATHS.readSettings(ud); CT.remove(s2, mst); PATHS.writeSettings(ud, s2); return CT.list(s2).map(c => ({ ...c, exists: fs.existsSync(path.join(c.dir, 'kho.sqlite')) })); },
+        });
+        if (!pick) { app.quit(); return; }
+        if (pick.action === 'open') { sel = view.find(x => x.mst === pick.mst); start = sel.dir; }
+        else if (pick.action === 'existing') start = path.normalize(pick.dir);
+        break; // 'add': chưa mở dữ liệu nào, nhập giấy phép của công ty mới rồi chọn nơi lưu
+      }
+    } else if (entries.length === 1) { sel = CT.preferred(settings); start = sel.dir; }
+    else if (fs.existsSync(path.join(dataDir(), 'kho.sqlite'))) start = dataDir(); // đã có dữ liệu nhưng chưa có công ty nào trong danh sách (bản cũ chưa kích hoạt)
+    if (start) {
+      const r = await openStoreAt(start, !!sel);
+      if (!r) { app.quit(); return; }
+      store = r.store; tamThoiDir = !!r.tamThoi; activeDir = store.dir;
+      const b = store.getCompanyBinding(); // dữ liệu mở bằng "Mở dữ liệu có sẵn" đã gắn công ty: dùng giấy phép riêng của công ty đó
+      if (sel) licDir = CT.licenseDir(ud, sel.mst); else if (b && b.mst) licDir = CT.licenseDir(ud, b.mst);
+    }
+    else licDir = path.join(rootLic, 'them-moi'); // chưa mở dữ liệu: yêu cầu cấp phép của công ty mới nằm riêng, không lẫn giấy phép đã có
+  }
   // sao lưu lỗi (đĩa đầy, thư mục bị khóa…) phải báo cho người dùng, không im lặng
-  store.onBackupError = onBackupError;
+  if (store) store.onBackupError = onBackupError;
   // Cấp phép HAK: dữ liệu đã mở xong (kể cả bản sao lưu an toàn khi nâng cấp) nhưng cửa sổ chính CHƯA tạo, nên chưa có gì truy cập được
   // dữ liệu. Giấy phép không hợp lệ thì mở màn kích hoạt; đóng màn đó = thoát app. Chỉ khi hợp lệ mới vào màn hình chính.
-  const passed = await License.gate({ app, BrowserWindow, ipcMain, dialog, shell, dataCompany: () => store.getCompanyBinding(), renewFlag: renewFlagFile(), onCompanyMismatch: installMode() === 'new' ? separateForNewCompany : undefined,
+  // Chưa mở dữ liệu nào (thêm công ty mới / cài lần đầu): dataCompany = undefined → khi nhập giấy phép app hiện màn tạo dữ liệu mới và cho chọn thư mục lưu.
+  const passed = await License.gate({ app, BrowserWindow, ipcMain, dialog, shell, dataCompany: () => store ? store.getCompanyBinding() : undefined, renewFlag: renewFlagFile(), onCompanyMismatch: createNewForCompany,
+    licenseDir: licDir, licenseDirFor: c => CT.licenseDir(ud, c.MST),
     highWater: readClock, onActivated: () => writeClock(Math.floor(Date.now() / 1000)) }); // kích hoạt / cấp lại giấy phép mới: HAK đã xác nhận → đặt lại mốc giờ
   if (!passed) { app.quit(); return; }
+  if (!store) { dialog.showErrorBox(APP_NAME, 'Chưa mở được dữ liệu của công ty.'); app.quit(); return; }
   licenseInfo = passed.skipped ? null : { company: passed.company, expiresAt: passed.expiresAt };
   // Gắn dữ liệu với công ty của giấy phép (mã số thuế) và đồng bộ thông tin công ty. Không cho vào app nếu người dùng từ chối gắn.
   if (!passed.skipped && !bindLicensedCompany(passed.company)) { app.quit(); return; }
+  if (!passed.skipped) {
+    // Ghi nhớ đường dẫn dữ liệu cùng công ty của giấy phép; lần mở sau chọn công ty là mở đúng thư mục này
+    const mst = CT.normMst(passed.company.MST);
+    if (passed.licenseDir && passed.licenseDir !== CT.licenseDir(ud, mst)) { try { CT.migrateLegacyLicense(ud, mst); } catch (e) { ghiLoi(e); } }
+    activeLicenseDir = CT.licenseDir(ud, mst); licSvc = null;
+    const s3 = PATHS.readSettings(ud); CT.upsert(s3, { mst, ten: passed.company.TenCty, dir: store.dir }); delete s3.hoiCongTy; PATHS.writeSettings(ud, s3);
+    activeCompany = { mst, ten: passed.company.TenCty };
+  }
   if (!passed.skipped) {
     markInstallModeUsed();
     // Cảnh báo sớm trước khi hết hạn (tối đa một lần mỗi ngày) và nhắc khi đồng hồ máy bị lùi; cập nhật mốc giờ lớn nhất

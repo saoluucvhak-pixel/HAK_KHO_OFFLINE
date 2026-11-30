@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kho dăm keo HAK – Chọn dữ liệu</title>
+<style>
+:root{--bg:#EEF1EE;--panel:#fff;--ink:#12212B;--ink2:#41525E;--line:#C9D3CC;--pri:#175C9C;--pri-h:#124A80;--neg:#9B2C22;--neg-bg:#FDECEA;--pos:#1B6B44;--pos-bg:#E5F4EC}
+@media (prefers-color-scheme:dark){:root{--bg:#0F1B26;--panel:#16283A;--ink:#E8F0F6;--ink2:#AFC1CF;--line:#33495C;--pri:#7DB9EE;--pri-h:#9CCBF4;--neg:#FFB4A8;--neg-bg:#3A1F1C;--pos:#8EE0B0;--pos-bg:#14302A}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 "Segoe UI",system-ui,sans-serif}
+main{max-width:680px;margin:0 auto;padding:22px 20px 32px}h1{font-size:19px;margin:0 0 4px}p{margin:6px 0}.muted{color:var(--ink2)}
+section{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin:12px 0}[hidden]{display:none!important}
+.kv{display:grid;grid-template-columns:110px 1fr;gap:4px 10px;font-size:13.5px}.kv b{font-weight:600;word-break:break-word}
+input[type=text]{width:100%;border:1px solid #6F8696;border-radius:8px;padding:8px 10px;background:var(--panel);color:var(--ink);font:12.5px/1.4 Consolas,monospace}
+button{border:1.5px solid var(--pri);background:var(--panel);color:var(--pri);border-radius:8px;padding:7px 14px;font:600 13px "Segoe UI",sans-serif;cursor:pointer}
+button.pri{background:var(--pri);color:#fff}button:hover{border-color:var(--pri-h)}button:disabled{opacity:.5;cursor:not-allowed}
+button.link{border:0;background:none;padding:2px 4px;font-weight:400;text-decoration:underline;font-size:12px}
+:focus-visible{outline:2px solid var(--pri);outline-offset:2px}.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.msg{padding:8px 10px;border-radius:8px;margin-top:10px;font-size:13px}.msg.err{background:var(--neg-bg);color:var(--neg)}.msg.ok{background:var(--pos-bg);color:var(--pos)}
+.co{display:flex;gap:10px;align-items:flex-start;padding:10px;border:1px solid var(--line);border-radius:10px;margin:8px 0;cursor:pointer}
+.co:has(input:checked){border-color:var(--pri);box-shadow:0 0 0 1px var(--pri)}.co.missing .path{color:var(--neg)}
+.info{flex:1;display:flex;flex-direction:column;gap:1px;min-width:0}.path{font:12px Consolas,monospace;word-break:break-all;color:var(--ink2)}
+</style>
+</head>
+<body>
+<main>
+  <h1 id="title">Kho dăm keo HAK</h1>
+  <p class="muted" id="sub"></p>
+  <section id="pick" hidden aria-labelledby="title">
+    <div id="list" role="radiogroup" aria-label="Danh sách công ty"></div>
+    <div class="row"><button id="open" class="pri" type="button">Mở dữ liệu công ty đã chọn</button><button id="add" type="button">Thêm công ty mới (nhập giấy phép)…</button><button id="existing" type="button">Mở dữ liệu có sẵn…</button></div>
+    <div class="row"><button id="quit" type="button">Thoát</button></div>
+  </section>
+  <section id="create" hidden aria-labelledby="title">
+    <div class="kv"><span>Công ty</span><b id="cName"></b><span>Mã số thuế</span><b id="cMst"></b><span id="addrL">Địa chỉ</span><b id="cAddr"></b></div>
+    <p>Dữ liệu cũ (nếu có) được giữ nguyên ở chỗ cũ, không bị xóa hay thay đổi. Dữ liệu của công ty này sẽ được tạo mới (trống) ở thư mục bạn chọn dưới đây và đường dẫn được ghi nhớ cùng giấy phép.</p>
+    <label for="dir"><b>Thư mục lưu dữ liệu</b></label>
+    <div class="row" style="margin-top:4px"><input id="dir" type="text" spellcheck="false" aria-label="Thư mục lưu dữ liệu"><button id="browse" type="button">Chọn thư mục…</button></div>
+    <div class="row"><button id="go" class="pri" type="button">Tạo dữ liệu mới</button><button id="back" type="button">Quay lại</button></div>
+  </section>
+  <div id="msg" role="status"></div>
+</main>
+<script src="launcher.js"></script>
+</body>
+</html>
