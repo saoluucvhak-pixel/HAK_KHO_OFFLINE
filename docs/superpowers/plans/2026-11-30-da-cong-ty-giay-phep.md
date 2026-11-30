@@ -23,6 +23,10 @@
 - Trường khóa theo giấy phép (nhãn `*`, không sửa trong app): `TenCty→ten`, `DiaChi→diaChi`, `MST→mst`, `SDT→sdt`; thêm `MaHS→maHS`, `NhaMay→nhaMay`, `DiaChiThuMua→diaChiThuMua` **chỉ khi giấy phép có giá trị**. Khác MST không bao giờ là "cập nhật giấy phép".
 - Vai trò: `admin` (toàn quyền) · `entry` (nghiệp vụ; **không** đổi thư mục lưu trữ/sao lưu, **không** nạp/cập nhật giấy phép, không quản lý người dùng, không khôi phục / chốt kỳ / nhập dữ liệu cũ) · `view` (chỉ xem, in, xuất). Chế độ `single` = quyền `admin`.
 - Mật khẩu: không ghi dạng rõ ra đĩa, dòng lệnh, nhật ký, IPC trả về; băm scrypt như `src/account.js`. Quên mật khẩu bằng giấy phép chỉ đặt lại tài khoản quản trị đầu tiên (`primaryAdmin`) và chỉ khi MST khớp.
+- **Độ dài mật khẩu tối thiểu = 8 ký tự** (hằng `MIN_PASSWORD_LENGTH = 8` export từ `src/account.js`, tối đa 256, không được toàn khoảng trắng). Áp dụng cho mọi mật khẩu **đặt mới**: tạo quản trị (`enable`, màn Thiết lập ban đầu), `addUser`, `resetUserPassword`, `changeOwnPassword`, `resetPassword` (khôi phục bằng giấy phép). Tài khoản cũ có mật khẩu ngắn hơn vẫn đăng nhập được (không khóa người dùng), nhưng khi đổi mật khẩu phải đạt mức tối thiểu.
+- **Cách ly dữ liệu giữa công ty**: khôi phục bản sao lưu / gói `.zip` / nhập JSON mà mã số thuế bên trong **khác** MST của hồ sơ đang mở bị **từ chối** (`MST_MISMATCH`); dữ liệu cũ chưa có MST chỉ nhận khi quản trị xác nhận rõ.
+- **Nhật ký ghi người thực hiện**: mọi dòng `audit_log` do tiến trình chính ghi cho thao tác nhạy cảm mang `user` và `role` (lưu trong cột `extra`).
+- **Bản portable** (`build.win.target` có `portable`) không có tệp của bộ cài: luôn vào màn chọn công ty; mặc định thư mục dữ liệu `<thư mục exe>/KhoDamKeo_DuLieu/<MST>`; chế độ tài khoản và thư mục sao lưu hỏi ở màn Thiết lập ban đầu.
 - Mọi ghi `companies.json`, giấy phép, tài khoản: file tạm → `rename` (nguyên tử). Thao tác phá hủy (gỡ công ty, migrate) chỉ *di chuyển*, không xóa.
 - Theme mặc định `suong`; token đạt tương phản AA ≥ 4,5:1 (giữ `tests/theme-kinh.test.js` xanh).
 - `package.json` script `test` liệt kê từng file test: **mỗi test mới phải được thêm vào danh sách đó**. Môi trường mới cần `npm ci` trước (thiếu `sql.js` sẽ lỗi `Cannot find module 'sql.js'`).
@@ -40,6 +44,9 @@ Các tình huống spec ngụ ý nhưng task dễ bỏ sót (mỗi dòng có tes
 6. **Thư mục dữ liệu mới là thư mục con/cha của công ty khác, hoặc đã chứa `kho.sqlite`, hoặc chỉ-đọc** (Task 4).
 7. **Cài lại → mã lần cài đổi → mọi hồ sơ `reissue` nhưng dữ liệu còn nguyên**; hồ sơ lỗi không làm hỏng danh sách (Task 3, 7).
 8. **Lùi đồng hồ ở công ty A rồi mở công ty B** (mốc giờ dùng chung ở `userData/license/clock.json`) (Task 6).
+9. **Khôi phục / nhập gói sao lưu của công ty B vào công ty A** → bị từ chối, dữ liệu A nguyên vẹn (Task 12A).
+10. **Bản portable chạy lần đầu, không có tệp bộ cài** → vẫn vào màn chọn công ty, không lỗi (Task 16A).
+11. **Mật khẩu 7 ký tự khi tạo/đổi; tài khoản cũ mật khẩu ngắn vẫn đăng nhập được** (Task 9).
 
 ---
 
@@ -226,9 +233,10 @@ Các tình huống spec ngụ ý nhưng task dễ bỏ sót (mỗi dòng có tes
 **Interfaces:**
 - Consumes: `can` (Task 2).
 - Produces: `openAccount(profileDir)` trả thêm: `role(): 'admin'|'entry'|'view'|null`, `can(perm): boolean` (`single` → quyền admin; chưa đăng nhập → `false`), `lastUser(): string|null`, `listUsers(): Array<{username, role, disabled, createdAt}>` (không bao giờ có `hash/salt`), `addUser(username, password, role)`, `setRole(username, role)`, `setDisabled(username, disabled)`, `resetUserPassword(username, newPassword)`, `changeOwnPassword(oldPassword, newPassword)`, `removeUser(username)`; `enable(adminUsername, password)` tạo người dùng quản trị đầu tiên (`primaryAdmin`). `status()` thêm `role`. Tệp: `{mode:'account', primaryAdmin, users:[{username,role,salt,hash,disabled,createdAt}], lastUser}`; **đọc được tệp cũ** `{mode:'account', username, salt, hash}` → một user `admin`.
+- Quy tắc mật khẩu: export `MIN_PASSWORD_LENGTH = 8`; `validPassword(p)` đòi `8 ≤ p.length ≤ 256` và `p.trim()` không rỗng — áp dụng cho `enable`, `addUser`, `resetUserPassword`, `changeOwnPassword`, `resetPassword`, `checkNewPassword`; **không** áp dụng cho `login` (tài khoản cũ mật khẩu ngắn vẫn vào được); thông báo lỗi nêu rõ "tối thiểu 8 ký tự".
 - Quy tắc: không xóa / hạ quyền / khóa quản trị cuối cùng; `resetPassword` (qua giấy phép) chỉ đặt lại `primaryAdmin`; tên `None`, rỗng, > 64 ký tự, ký tự điều khiển bị từ chối (giữ `validName` hiện có); khóa tạm theo hồ sơ giữ nguyên (`dang_nhap_sai.json`).
 
-- [ ] **Step 1: Test lỗi** `tests/account-roles.test.js`: `'tệp tài khoản cũ → một admin'`; `'addUser/setRole/setDisabled; user bị khóa không đăng nhập được'`; `'quản trị cuối cùng: removeUser/setRole/setDisabled đều bị từ chối'`; `'can(): entry không có storage.change & license.manage; view chỉ data.read & report.export; single có đủ quyền'`; `'listUsers không chứa hash/salt'`; `'resetPassword chỉ đặt lại primaryAdmin, người dùng khác giữ mật khẩu'`; `'mật khẩu toàn khoảng trắng bị từ chối'`.
+- [ ] **Step 1: Test lỗi** `tests/account-roles.test.js`: `'tệp tài khoản cũ → một admin'`; `'addUser/setRole/setDisabled; user bị khóa không đăng nhập được'`; `'quản trị cuối cùng: removeUser/setRole/setDisabled đều bị từ chối'`; `'can(): entry không có storage.change & license.manage; view chỉ data.read & report.export; single có đủ quyền'`; `'listUsers không chứa hash/salt'`; `'resetPassword chỉ đặt lại primaryAdmin, người dùng khác giữ mật khẩu'`; `'mật khẩu toàn khoảng trắng bị từ chối'`; `'mật khẩu 7 ký tự bị từ chối ở enable/addUser/resetUserPassword/changeOwnPassword/resetPassword, 8 ký tự được'`; `'tệp tài khoản cũ có mật khẩu 3 ký tự vẫn login được nhưng changeOwnPassword sang 3 ký tự bị từ chối'`. Cập nhật các test cũ trong `tests/account-reset.test.js` dùng mật khẩu ngắn (vd `'lan-hai'`) cho đúng quy tắc mới.
 - [ ] **Step 2:** Chạy; FAIL → cài → PASS; chạy lại `node --test tests/account-reset.test.js`.
 - [ ] **Step 3:** Thêm test vào script `test`; **Commit** `feat(account): nhiều người dùng và vai trò theo từng công ty`.
 
@@ -278,7 +286,38 @@ Các tình huống spec ngụ ý nhưng task dễ bỏ sót (mỗi dòng có tes
 
 - [ ] **Step 1: Test lỗi** `tests/locked-fields.test.js`: `'lockedKeys luôn có ten,diaChi,mst,sdt; maHS chỉ khi giấy phép có MaHS'`; `'enforce: sửa trực tiếp meta.company.ten → bị đặt lại, nguoiLap/giamDoc giữ nguyên'`; `'nhập sao lưu có công ty khác giấy phép → bị đặt lại + audit LOCKED_FIELD_RESET'`; `'applyLicensedCompany đồng bộ sdt'`; `'cập nhật giấy phép cùng MST đổi địa chỉ → diffs có diaChi'`.
 - [ ] **Step 2:** Chạy; FAIL → cài → PASS; `npm run build:renderer` và `node --test tests/cong-ty-giay-phep.test.js tests/o-chon.test.js`.
-- [ ] **Step 3: Commit** `feat(license): trường * khóa theo giấy phép, cưỡng chế ở tiến trình chính` — **kết thúc M3** (chạy `npm test`).
+- [ ] **Step 3: Commit** `feat(license): trường * khóa theo giấy phép, cưỡng chế ở tiến trình chính` (còn Task 12A, 12B rồi mới hết M3).
+
+### Task 12A: Chặn khôi phục / nhập dữ liệu của công ty khác (MST_MISMATCH)
+
+**Files:**
+- Create: `src/restore-guard.js`
+- Modify: `src/main.js` (`backup:restore`, `bundle:open`, `bundle:apply`, `lt:restore`, `ct:restore`, `state:save`), `src/db.js` (`inspectBackup` trả thêm `mst`), `src/saoluu.js` (`moGoi` trả thêm `mst`)
+- Test: `tests/restore-guard.test.js`
+
+**Interfaces:**
+- Consumes: `store.getCompanyBinding()`, `P.normalizeMst`.
+- Produces: `sourceMst(state: object|null): string|null` — MST chuẩn hóa từ `state.company.mst` hoặc `state._meta.giayPhepCongTy.mst`; `assertSameCompany(opts: { sourceMst: string|null, profileMst: string, confirmUnbound?: boolean }): void` — ném `Error` có `code='MST_MISMATCH'` (thông báo nêu **tên + MST hai bên**) khi `sourceMst` có và khác `profileMst`; khi `sourceMst===null` chỉ qua nếu `confirmUnbound===true` (và chỉ vai trò `admin`, kiểm bằng `can('backup.restore')`).
+- Quy tắc: `state:save` / `state:delta` cũng gọi `assertSameCompany` với MST trong dữ liệu gửi lên (khác ⇒ **từ chối**, không đặt lại im lặng; các trường `*` khác MST vẫn xử lý bằng `enforce` ở Task 12).
+
+- [ ] **Step 1: Test lỗi:** `'gói sao lưu của công ty B vào hồ sơ A → MST_MISMATCH, kho.sqlite của A không đổi băm SHA-256'`; `'MST 13 số liền vs 10-3 → coi là cùng công ty'`; `'bản sao lưu cũ chưa có MST: bị từ chối nếu không confirmUnbound, nhận khi admin xác nhận'`; `'entry không thể confirmUnbound'`; `'state:save với company.mst khác → từ chối, state:save cùng MST → qua'`; `'thông báo lỗi nêu tên và MST cả hai công ty'`.
+- [ ] **Step 2:** Chạy `node --test tests/restore-guard.test.js`; Expected FAIL.
+- [ ] **Step 3:** Cài `src/restore-guard.js`; `bundle:open` trả `mst` trong kết quả để giao diện hiện cảnh báo trước khi người dùng xác nhận; thêm `inspectBackup().mst` bằng cách đọc `meta` của bản sao lưu.
+- [ ] **Step 4:** Chạy lại test + `node --test tests/saoluu.test.js tests/db.test.js`; PASS; thêm vào script `test`.
+- [ ] **Step 5: Commit** `feat(restore): từ chối khôi phục / nhập dữ liệu của công ty khác`.
+
+### Task 12B: Nhật ký ghi người thực hiện và vai trò
+
+**Files:**
+- Modify: `src/db.js` (`appendAudit` nhận `user`, `role` → lưu vào cột `extra`), `src/main.js` (hàm `audit(action, id, detail)` bọc `store.appendAudit` thêm tên đăng nhập và vai trò của phiên), `renderer-src/modules/*.js` nơi tạo dòng nhật ký phía giao diện (thêm `user`, `role` từ phiên hiện tại)
+- Test: `tests/audit-user.test.js`
+
+**Interfaces:**
+- Produces: `appendAudit(entry: {at, action, id, detail, user?: string|null, role?: string|null}): void`. Thao tác bắt buộc ghi người thực hiện: `COMPANY_ADDED_BY_LICENSE`, `COMPANY_UPDATED_BY_LICENSE`, `COMPANY_SWITCHED`, `LICENSE_REISSUED`, `COMPANY_REMOVED`, `LOCKED_FIELD_RESET`, `PERMISSION_DENIED`, `USER_ADDED`, `USER_ROLE_CHANGED`, `USER_DISABLED`, `USER_PASSWORD_RESET`, `DATA_DIR_CHANGED`, `BACKUP_DIR_CHANGED`, `BACKUP_RESTORED`. `AUTH_RESET_BY_LICENSE` **giữ nguyên tên** (không làm hỏng nhật ký đã có) và ghi `user = null` vì chưa đăng nhập.
+
+- [ ] **Step 1: Test lỗi:** `'appendAudit lưu user và role, đọc lại qua store.load().log'`; `'đổi thư mục dữ liệu bởi admin ghi DATA_DIR_CHANGED có user + role'`; `'dòng nhật ký cũ không có user vẫn đọc được'`; `'AUTH_RESET_BY_LICENSE có user null'`.
+- [ ] **Step 2:** Chạy; FAIL → cài → PASS; chạy `node --test tests/db.test.js tests/sync.test.js`; thêm vào script `test`.
+- [ ] **Step 3: Commit** `feat(audit): ghi người thực hiện và vai trò cho thao tác nhạy cảm` — **kết thúc M3** (chạy `npm test`).
 
 ---
 
@@ -321,10 +360,10 @@ Các tình huống spec ngụ ý nhưng task dễ bỏ sót (mỗi dòng có tes
 **Interfaces:**
 - Produces:
   - `readInstallConfig(exeDir: string, usedMarker?: string): { mode: 'new'|'update'|null, dataDir: string|null, backupDir: string|null, accountMode: 'single'|'roles'|null, adminUser: string|null }` — đọc `hak-install-mode.txt` dạng `key=value` mỗi dòng; **tương thích bản cũ** chỉ có một dòng `new`/`update`; trả `mode:null` khi đã đánh dấu dùng (`install-mode-used.txt` bằng mã lần cài hiện tại).
-  - `first-run/index.js`: `runFirstRun({ config, ctx, account, BrowserWindow, ipcMain }): Promise<boolean>` — khi `accountMode==='roles'`: hiện màn **bắt buộc** (không đóng/bỏ qua được) nhập mật khẩu quản trị cho `adminUser` (hai ô, ≥ 1 ký tự không toàn khoảng trắng) rồi `account.enable(adminUser, password)`; mật khẩu **chỉ đi qua IPC rồi băm**, không ghi tệp/nhật ký.
+  - `first-run/index.js`: `runFirstRun({ config, ctx, account, BrowserWindow, ipcMain }): Promise<boolean>` — khi `accountMode==='roles'`: hiện màn **bắt buộc** (không đóng/bỏ qua được) nhập mật khẩu quản trị cho `adminUser` (hai ô khớp nhau, **tối thiểu 8 ký tự** theo `MIN_PASSWORD_LENGTH`, không toàn khoảng trắng) rồi `account.enable(adminUser, password)`; mật khẩu **chỉ đi qua IPC rồi băm**, không ghi tệp/nhật ký.
 - Chạy sau khi tạo công ty ở lần mở đầu (Task 7 `purpose:'new'`), áp `dataDir`/`backupDir` từ bộ cài làm giá trị điền sẵn; đánh dấu đã dùng bằng `markInstallModeUsed()`.
 
-- [ ] **Step 1: Test lỗi:** `'đọc tệp cũ một dòng new/update vẫn chạy'`; `'đọc key=value: dataDir, backupDir, accountMode=roles, adminUser'`; `'đã dùng rồi → mode null'`; `'first-run roles: không có mật khẩu → không vào app; có → account.enable với đúng adminUser và vai trò admin'`; `'không có chuỗi mật khẩu trong tệp nào dưới thư mục hồ sơ sau first-run'` (quét toàn bộ tệp bằng `fs.readdirSync` đệ quy).
+- [ ] **Step 1: Test lỗi:** `'đọc tệp cũ một dòng new/update vẫn chạy'`; `'đọc key=value: dataDir, backupDir, accountMode=roles, adminUser'`; `'đã dùng rồi → mode null'`; `'first-run roles: mật khẩu 7 ký tự → bị từ chối, hai ô không khớp → bị từ chối; có → account.enable với đúng adminUser và vai trò admin'`; `'không có chuỗi mật khẩu trong tệp nào dưới thư mục hồ sơ sau first-run'` (quét toàn bộ tệp bằng `fs.readdirSync` đệ quy).
 - [ ] **Step 2:** Chạy; FAIL → cài → PASS; thêm hai file test vào script `test`.
 - [ ] **Step 3: Commit** `feat(install): đọc cấu hình bộ cài và màn Thiết lập ban đầu`.
 
@@ -345,14 +384,30 @@ Các tình huống spec ngụ ý nhưng task dễ bỏ sót (mỗi dòng có tes
 - [ ] **Step 4: Kiểm tay trên Windows (ghi kết quả vào mô tả PR):** (a) máy sạch → chỉ một lựa chọn; (b) máy có dữ liệu → hai lựa chọn kèm tóm tắt; (c) `/S` có/không dữ liệu; (d) gỡ cài đặt giữ dữ liệu; (e) chọn "phân quyền" → mở app lần đầu hiện Thiết lập ban đầu; (f) trang bộ cài màu Sương.
 - [ ] **Step 5: Commit** `feat(installer): trang cài đặt mới / tiếp tục / tạo mới dữ liệu, thư mục sao lưu, chế độ sử dụng`.
 
+### Task 16A: Bản portable và kiểm thử cài im lặng trên CI Windows
+
+**Files:**
+- Modify: `src/install-config.js` (nhánh không có tệp bộ cài), `src/first-run/index.js` (hỏi thư mục sao lưu + chế độ tài khoản khi `portable`), `src/paths.js` (thư mục dữ liệu portable theo công ty), `.github/workflows/ci.yml`
+- Create: `scripts/verify-silent-install.ps1`
+- Test: `tests/portable.test.js`
+
+**Interfaces:**
+- Produces: `portableDataDir(portableDir: string, mst: string): string` trong `src/paths.js` = `<portableDir>/KhoDamKeo_DuLieu/<MST>`, ném lỗi nếu `mst` có ký tự ngoài `[0-9-]`; `readInstallConfig` (Task 15) trả `{mode:null,…}` khi không có tệp, và `first-run` coi đó là "máy chưa cấu hình" khi `process.env.PORTABLE_EXECUTABLE_DIR` có giá trị → hiện màn Thiết lập ban đầu (chọn thư mục sao lưu, chế độ sử dụng, tạo quản trị nếu chọn phân quyền).
+- `scripts/verify-silent-install.ps1`: chạy `KhoDamKeoHAK-Setup-<version>.exe /S /D=<dir> /DATADIR=<dir2> /BACKUPDIR=<dir3> /ACCOUNTMODE=single`, kiểm `hak-install-mode.txt` có `mode=new`, `dataDir=<dir2>`, `backupDir=<dir3>`, `accountMode=single` và `hak-install-id.txt` tồn tại; chạy lại `/S` trên cùng thư mục kiểm `mode=update`; gỡ cài đặt rồi kiểm `<dir2>` còn nguyên.
+
+- [ ] **Step 1: Test lỗi** `tests/portable.test.js`: `'portableDataDir ghép đúng đường dẫn và từ chối MST có ký tự lạ'`; `'portable không có tệp bộ cài → readInstallConfig mode null, first-run hiện màn thiết lập'`; `'portable: hai công ty có hai thư mục dữ liệu khác nhau cạnh exe'`.
+- [ ] **Step 2:** Chạy; FAIL → cài → PASS; thêm vào script `test`.
+- [ ] **Step 3:** Thêm bước vào job `windows-latest` của `ci.yml` sau `npm run dist`: `pwsh scripts/verify-silent-install.ps1`; Expected: bước CI xanh (xem trên GitHub Actions; không chạy được trên Linux).
+- [ ] **Step 4: Commit** `feat(portable): thiết lập lần đầu cho bản portable và kiểm thử cài im lặng trên CI`.
+
 ### Task 17: Tài liệu, phiên bản, nghiệm thu
 
 **Files:**
 - Modify: `licensing/README.md`, `USER_GUIDE.md`, `renderer-src/huong_dan.md`, `CHANGELOG.md`, `DATABASE_MIGRATION.md`, `package.json` (`version` → `3.8.0`), `tests/release-acceptance.test.js` nếu nó kiểm số phiên bản
 - Test: toàn bộ
 
-- [ ] **Step 1:** Viết mục "Nhiều công ty trên một app" (cấu trúc `companies/`, quy tắc cùng MST, cấp lại hàng loạt, vai trò, trường `*`, thư mục sao lưu, cách quay lui migrate) vào `licensing/README.md` và `USER_GUIDE.md`; `CHANGELOG.md` mục `3.8.0`.
-- [ ] **Step 2:** Chạy `npm run build:renderer && npm test`; Expected: mọi test xanh (trừ các lỗi có sẵn đã ghi ở Task 0). Chạy `xvfb-run -a node scripts/verify-license-e2e.js` và `scripts/verify-launcher-e2e.js`; Expected `OK`.
+- [ ] **Step 1:** Viết thêm các mục: "Chuyển công ty sang máy khác" (giấy phép gắn máy: xin giấy phép mới trên máy mới với cùng MST → *Tạo công ty mới* → khôi phục gói sao lưu đầy đủ của công ty đó; gói của công ty khác bị từ chối), "Mật khẩu tối thiểu 8 ký tự", "Bản portable", và quy trình cho nhân viên HAK trong `docs/BAN_GIAO.md` (cấp cho nhiều công ty: tên file `HAK-CaiDat_<MST>_<ngày>.haksetup`, đọc nhật ký cấp phép, kiểm khác biệt so với lần cấp trước). Viết mục "Nhiều công ty trên một app" (cấu trúc `companies/`, quy tắc cùng MST, cấp lại hàng loạt, vai trò, trường `*`, thư mục sao lưu, cách quay lui migrate) vào `licensing/README.md` và `USER_GUIDE.md`; `CHANGELOG.md` mục `3.8.0`.
+- [ ] **Step 2:** Chạy `npm run build:renderer && npm test`; Expected: mọi test xanh (trừ các lỗi có sẵn đã ghi ở Task 0). Chạy `xvfb-run -a node scripts/verify-license-e2e.js` và `scripts/verify-launcher-e2e.js`; Expected `OK`. Kiểm bước CI cài im lặng (Task 16A) xanh trên GitHub Actions.
 - [ ] **Step 3:** Rà checklist nghiệm thu ở spec (mục 6 bản repo): 3 công ty trên một máy; thêm/cập nhật/cấp lại độc lập; không công ty nào mở được dữ liệu công ty khác; nâng cấp từ 3.7.1 giữ dữ liệu; cảnh báo hết hạn hiện ở Launcher; Nhập liệu không đổi được thư mục / nạp giấy phép.
 - [ ] **Step 4: Commit** `chore: phát hành 3.8.0 — nhiều công ty / nhiều giấy phép` (không tự tạo PR).
 
@@ -360,6 +415,7 @@ Các tình huống spec ngụ ý nhưng task dễ bỏ sót (mỗi dòng có tes
 
 ## Self-review
 
+- **Bổ sung sau rà soát (đã đưa vào):** chặn khôi phục dữ liệu công ty khác (12A), nhật ký người thực hiện (12B), portable + kiểm thử cài im lặng CI (16A), mật khẩu tối thiểu 8 ký tự (Task 9, 15), tài liệu chuyển công ty sang máy khác và quy trình cho nhân viên HAK (17).
 - **Độ phủ spec:** hồ sơ + sổ (T1), quyền (T2, 9–11), migrate (T3), tạo công ty + thư mục dữ liệu + `single` mặc định (T4, 7), `main.js` theo hồ sơ (T5), Launcher + mặc định + đăng nhập theo chế độ (T6), cập nhật/cấp lại (T7), đối chiếu MST + đổi công ty bằng tắt app (T8), trường `*` (T12), thư mục sao lưu (T13), theme (T14), bộ cài + thiết lập ban đầu (T15–16), tài liệu (T17), công cụ cấp phép (đã làm ở commit trước, không thuộc plan này).
 - **Nhất quán kiểu:** `Profile`, `Registry`, `Card`, `profilePaths`, `makeContext`, `statusOf`, `can`, `IPC_PERMS`, `LOCKED_MAP`, `readInstallConfig` dùng cùng tên ở mọi task.
 - **Chỗ cần xác nhận khi thực thi:** (1) Task 10 Step 2 — danh sách luồng nhập/khôi phục đi qua `backup:safety` quyết định việc chặn "nhập dữ liệu cũ hàng loạt" với `entry`; nếu có luồng nhập không gọi `safetyBackup`, thêm kênh kiểm quyền `data.import` riêng. (2) Task 16 — NSIS chỉ kiểm được trên Windows/CI; không có test tự động cho giao diện bộ cài, nên Step 4 là bắt buộc.

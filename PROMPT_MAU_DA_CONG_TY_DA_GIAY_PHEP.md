@@ -373,6 +373,8 @@ Mỗi công ty có **danh sách người dùng riêng** (không dùng chung gi�
 **Quy tắc kỹ thuật**
 - **Cưỡng chế ở tiến trình chính/back-end**: mỗi thao tác kiểm quyền theo vai trò của phiên hiện tại; giao diện chỉ ẩn/khóa nút cho gọn, không phải lớp bảo vệ. Gọi thẳng kênh nội bộ bằng vai trò thấp phải bị từ chối và ghi nhật ký `PERMISSION_DENIED`.
 - Khai báo quyền ở **một bảng duy nhất** (vai trò → tập quyền), mọi nơi dùng chung.
+- **Mật khẩu tối thiểu 8 ký tự** (không toàn khoảng trắng) cho mọi mật khẩu đặt mới; tài khoản cũ mật khẩu ngắn vẫn đăng nhập được, nhưng khi đổi phải đạt mức tối thiểu.
+- **Khôi phục / nhập dữ liệu của công ty khác bị từ chối**: kiểm MST chuẩn hóa trong gói sao lưu/JSON với MST của công ty đang mở; dữ liệu cũ không có MST chỉ nhận khi quản trị xác nhận.
 - Mật khẩu băm bằng KDF chậm có muối; khóa tạm khi nhập sai tăng dần (theo hồ sơ, lưu bền); đổi mật khẩu bắt buộc nhập lại mật khẩu cũ.
 - Khôi phục mật khẩu bằng giấy phép (8.6) **chỉ đặt lại tài khoản Quản trị**; các tài khoản khác do quản trị đặt lại.
 - Nhật ký kiểm toán ghi người thực hiện (tên đăng nhập + vai trò) cho các thao tác nhạy cảm: đổi thư mục, giấy phép, người dùng, khôi phục, xóa.
