@@ -103,7 +103,7 @@ Yêu cầu:
 - Tài liệu/báo cáo đã in giữ thông tin cũ; chỉ bản tạo sau cập nhật dùng thông tin mới.
 - Test: `tests/cong-ty-giay-phep.test.js` thêm ca — lưu trực tiếp trường khóa (qua IPC, bỏ qua UI) bị từ chối/đặt lại; nhập sao lưu có công ty khác giấy phép bị đặt lại; `SDT` được đồng bộ; trường tự do vẫn lưu được; đổi trường khóa chỉ thành công qua đủ 3 bước.
 
-### 3.9 Bộ cài (NSIS) và giao diện đồng bộ — theme kính sương mờ
+### 3.8 Bộ cài (NSIS) và giao diện đồng bộ — theme kính sương mờ
 **Hiện trạng đã kiểm tra**
 - Bộ cài NSIS (`package.json` → `build.nsis`: `oneClick:false`, `allowToChangeInstallationDirectory:true`, `include:build/hak-license.nsh`). `hak-license.nsh` đã có trang tùy chỉnh *Cài mới / Cập nhật* (`HakModePage`), ghi `hak-install-mode.txt` và `hak-install-id.txt` cạnh exe; trang kết thúc ở `build/installer.nsh` (câu chữ vẫn nhắc "chọn một người hoặc tài khoản" → sửa theo luồng mới).
 - Theme: token màu ở `src/renderer/index.html` (`html[data-skin="suong"|"luc"|"dem"…]`, mặc định `suong`; có test `tests/theme-kinh.test.js` kiểm AA). Lựa chọn skin lưu bằng **`localStorage "hak.kho.skin"` của cửa sổ chính** ⇒ cửa sổ kích hoạt (`src/license/activate.html`, có bảng màu riêng + `prefers-color-scheme`) và Launcher **không thấy** → hiện lệch theme với app.
@@ -143,7 +143,7 @@ Phát hiện dữ liệu có sẵn  = registry InstallLocation | $INSTDIR\hak-in
 
 **Kiểm thử**: máy sạch (1 lựa chọn + hai màn thư mục); máy có dữ liệu (2 lựa chọn + tóm tắt); `update` + cùng MST mở được, khác MST không mở và chọn "công ty mới" vẫn giữ dữ liệu cũ; `new` + `dataDir` điền sẵn ở 3.3; `/S` có/không dữ liệu; gỡ cài đặt giữ dữ liệu; theme: activate/Launcher/app cùng token, mặc định `suong`, đổi trong app → lần mở sau theo kịp; `tests/theme-kinh.test.js` xanh. CI Windows dựng bộ cài (`.github/workflows`) phải biên dịch được NSIS (cảnh báo bị coi là lỗi `-WX`, xem ghi chú trong `hak-license.nsh`).
 
-### 3.10 Bảo mật & ràng buộc không được vi phạm
+### 3.9 Bảo mật & ràng buộc không được vi phạm
 - Không nới giao thức: vẫn kiểm chữ ký Ed25519 (mã phản hồi + file), `product`, **máy thực**, hạn, mã lần cài, khóa ghim `issuer-key.js`. Biến QA (`HAK_LICENSE_*`) vẫn bị bỏ qua ở bản đóng gói.
 - Giấy phép công ty A **không bao giờ** mở được dữ liệu công ty B (kiểm tra MST theo hồ sơ, không dựa vào tên). Chặn path traversal khi tạo thư mục từ MST (chỉ `[0-9-]`).
 - Chống lùi đồng hồ dùng **một mốc chung** (`clock.json` + meta) cho mọi hồ sơ; đổi công ty không được "đặt lại" mốc.
