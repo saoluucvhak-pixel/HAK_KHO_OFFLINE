@@ -1,0 +1,1294 @@
+{
+  "status": "INVENTORY_ONLY",
+  "note": "Tracked paths, not content audit or test; refresh at acceptance.",
+  "snapshots": [
+    {
+      "ref": "main",
+      "sha": "b89453dbd5969423a90b94c1b47cc38528df7c77",
+      "treeSha": "b89453dbd5969423a90b94c1b47cc38528df7c77",
+      "entries": [
+        {
+          "path": ".github/workflows/ci.yml",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "1c13b83a0ddf42dcae8f1f5c193c5fe6ed575e81",
+          "size": 3572
+        },
+        {
+          "path": ".github/workflows/publish-installer.yml",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "1b3fa107772f00bc944f61f57ef7bd2e217b2143",
+          "size": 1721
+        },
+        {
+          "path": ".github/workflows/release-installer.yml",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "b35085b769fce17ae04e7039290be0fcdefdcbdc",
+          "size": 2137
+        },
+        {
+          "path": ".gitignore",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "bbf6b3cf680b02077253baa65a4d8443af4c392c",
+          "size": 665
+        },
+        {
+          "path": "AUDIT_AND_UPGRADE_PROMPT.md",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "1aa17aa21b0a3226d600e771af5c90bc3e4c7374",
+          "size": 18639
+        },
+        {
+          "path": "BAO_CAO_RA_SOAT_V3.2.1.md",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "4a604d19961fbd016a03e5e134038127f70b85c4",
+          "size": 12248
+        },
+        {
+          "path": "BUGFIX_REPORT.md",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "3791d917446fcfdfef48254989d556a7d2da8f6a",
+          "size": 3682
+        },
+        {
+          "path": "CHANGELOG.md",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "73b9be510e30b2b8fd2831d2bb35959902ab20c5",
+          "size": 63441
+        },
+        {
+          "path": "CODE_AUDIT_V3.1.33.md",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "1f2268c05256fd60b483f6a0fa05a6e6fa27d07d",
+          "size": 6698
+        },
+        {
+          "path": "DATABASE_MIGRATION.md",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "b6fa71eb07871c0c69b5d4118b930d1d8c00d73d",
+          "size": 1186
+        },
+        {
+          "path": "HUONG_DAN_DONG_GOI.md",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "db4e92f3693dfc0364f2d905c365f493e1fbb49f",
+          "size": 2191
+        },
+        {
+          "path": "PROMPT_TONG_HOP_TEST_VA_NANG_CAP.md",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "eb1a2c6d117b36dfeb98a13157e8d8cadb018d1c",
+          "size": 14717
+        },
+        {
+          "path": "PUBLIC_RELEASE_NOTES.md",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "576e07e0fcf5161490680e2a18673222a9c1f9b9",
+          "size": 816
+        },
+        {
+          "path": "README.md",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "20e6bd9ab1b52be47c82451d55fa2dcdc2175d09",
+          "size": 2632
+        },
+        {
+          "path": "ROADMAP.md",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "55221ed8bda27e01487b7a167fec049b22470936",
+          "size": 894
+        },
+        {
+          "path": "TEST_REPORT.md",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "1b031aaac60472f7b45b17250c11175d09e5cd0d",
+          "size": 2228
+        },
+        {
+          "path": "USER_GUIDE.md",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "6c43fb6c7cef44150f1d9874e8b8a9095eb2faea",
+          "size": 62412
+        },
+        {
+          "path": "build.bat",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "a275e797d7468e2e660613ac47eb3795f44cbe0a",
+          "size": 772
+        },
+        {
+          "path": "build/hak-license.nsh",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "0446c76db4c6e2e97d53ee0afa244c84ff8d6314",
+          "size": 5957
+        },
+        {
+          "path": "build/icon.ico",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "fd25f702ed803a0b3468488b0b1cda2a1c0d3186",
+          "size": 13356
+        },
+        {
+          "path": "build/icon.png",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "34ee29a922f57e0154b3c6fe50f3562b6e4998ed",
+          "size": 17491
+        },
+        {
+          "path": "build/icon.svg",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "341a78613aab96ae5f67028cb069734c702ba362",
+          "size": 718
+        },
+        {
+          "path": "build/installer.nsh",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "a62cf5cc7ac8f1ffdf4247e4f2ff29be8c6df4a9",
+          "size": 413
+        },
+        {
+          "path": "docs/BAN_GIAO.md",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "653495e9910240aa4c7efd8c2ac4a764cda01cc5",
+          "size": 3337
+        },
+        {
+          "path": "docs/Code.gs",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "4bf80e974a1fe0a07157e59800f193e5b6cee471",
+          "size": 363725
+        },
+        {
+          "path": "docs/Index.html",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "84bb1ef686cc28e6e46345bd97bd468b8b3c3c21",
+          "size": 219634
+        },
+        {
+          "path": "docs/Mau_Nhap_Phieu_Can_Chuan_HAK.xlsx",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "9454986409dcea789ef5a2119e64302ed3684e8b",
+          "size": 8410
+        },
+        {
+          "path": "docs/WEBAPP_DONG_BO.md",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "3aa6c16c303034e0995ca0b33937b5f835d27152",
+          "size": 4521
+        },
+        {
+          "path": "docs/render-step1-2.html",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "ba2258e42f871dc805a2267dcb1df2f0298d607b",
+          "size": 17856
+        },
+        {
+          "path": "docs/screenshots/screenshot-1-ghep-cot.png",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "1ae8816bb9b6770d23c76e2a753a54a9c3a86d09",
+          "size": 138518
+        },
+        {
+          "path": "docs/screenshots/screenshot-2-doc-thu.png",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "bd48168d27d34ed5c002e28ad22f0537ba3d0a73",
+          "size": 161526
+        },
+        {
+          "path": "docs/screenshots/screenshot-3-trang-thai-mac-dinh.png",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "9330e99d315b456f39c703c96f732154887889f6",
+          "size": 151745
+        },
+        {
+          "path": "docs/xem-anh-nghiem-thu.html",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "e8728d23abe6c0eae5ea47d6708b3d7700176e89",
+          "size": 604415
+        },
+        {
+          "path": "licensing/HAK-CapPhep.html",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "da865d49af5b15317a54085ee6e6d20f40f929b1",
+          "size": 30079
+        },
+        {
+          "path": "licensing/HAK-PublicKey.jwk",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "8c3daea6a63a6936c93224ad9981e94d523bfe77",
+          "size": 93
+        },
+        {
+          "path": "licensing/README.md",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "1a8036325fa15fbeff6f7c8a676d75da0ca5e28f",
+          "size": 5198
+        },
+        {
+          "path": "licensing/license-config.json",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "bfc318387403b7320798daf43be95eef2c23d289",
+          "size": 290
+        },
+        {
+          "path": "package-lock.json",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "eb6f7211df610ea9c2af5daf570a58139d1216c0",
+          "size": 216538
+        },
+        {
+          "path": "package.json",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "109485c1b8a322f3355fd0a1ba150cc73569f39d",
+          "size": 3701
+        },
+        {
+          "path": "perf-result.json",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "d1e549323c6ec1acf3bd790f3efc34a3b2da08e0",
+          "size": 1118
+        },
+        {
+          "path": "renderer-src/app.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "ef92cf4c90ebadb80dc1038876371117fe67250a",
+          "size": 29138
+        },
+        {
+          "path": "renderer-src/assets/NGUON_ANH.md",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "c5606dd496afc06f975071da2ab7ccab686f2cd0",
+          "size": 548
+        },
+        {
+          "path": "renderer-src/assets/kinh-keo-dem.jpg",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "ef8e3ca8d2c03dcb20297f6711663287d3b729a2",
+          "size": 69395
+        },
+        {
+          "path": "renderer-src/assets/kinh-keo-luc.jpg",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "4cd07fa63fa873c65c26a8fd9351360924ef0eb8",
+          "size": 128174
+        },
+        {
+          "path": "renderer-src/assets/kinh-keo-suong.jpg",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "ad65f1e237981feffa3820914298cd6973d3b278",
+          "size": 113129
+        },
+        {
+          "path": "renderer-src/assets/kinh-thung-dem.jpg",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "2649b55fc73062c6efa9614b7ece3ce9db88b4ad",
+          "size": 38932
+        },
+        {
+          "path": "renderer-src/assets/kinh-thung-luc.jpg",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "2b938b95dfcfba347c8aef7e2abb88e0ef3a835a",
+          "size": 83967
+        },
+        {
+          "path": "renderer-src/assets/kinh-thung-suong.jpg",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "2bc5641d49136595cb09e14673ebb65fdc9a6649",
+          "size": 73382
+        },
+        {
+          "path": "renderer-src/engine.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "f4fcce4c007f1aa1bdb1ffd5de459df7f0dd1d8c",
+          "size": 186482
+        },
+        {
+          "path": "renderer-src/huong_dan.md",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "4ab7441af5c047d082aa64f837aa55f8230a61a1",
+          "size": 70575
+        },
+        {
+          "path": "renderer-src/modules/account-ui.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "902df33eef556ef4359ccb570e526d97e48eeea8",
+          "size": 9711
+        },
+        {
+          "path": "renderer-src/modules/bao-cao-in.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "86f8698c7ec35f57959671784843a2a107ed9613",
+          "size": 54447
+        },
+        {
+          "path": "renderer-src/modules/bao-cao-xuat-ban.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "8fffa7d0d41b08c0414b0658706fa7104f19dc23",
+          "size": 15439
+        },
+        {
+          "path": "renderer-src/modules/chot-kho.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "8ca47c417e8db7387d2208ade22758bdc71ac40a",
+          "size": 17354
+        },
+        {
+          "path": "renderer-src/modules/core-danh-muc.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "48f12fed2457a17247dc0b37c54bc04683ded87e",
+          "size": 12597
+        },
+        {
+          "path": "renderer-src/modules/core-state.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "9c1486125fd0573e5c31bea4d2fb597fe4c1516b",
+          "size": 10277
+        },
+        {
+          "path": "renderer-src/modules/core-tien-ich.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "e2f3116ce62459a0816f5957f2da620259e51bb4",
+          "size": 11896
+        },
+        {
+          "path": "renderer-src/modules/danh-muc.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "8de87505a827d13419166baf725b4bb133dcf261",
+          "size": 29305
+        },
+        {
+          "path": "renderer-src/modules/dcam-ui.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "0b511f43f85374d845997f333e8951624abf5fe2",
+          "size": 16074
+        },
+        {
+          "path": "renderer-src/modules/dieu-huong-xuat-man-hinh.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "706b9e957c1ecfdb445a49cdf12ce6813a7030f5",
+          "size": 17770
+        },
+        {
+          "path": "renderer-src/modules/dong-lo.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "c003d59547e177aa449845ae7147df81a315343f",
+          "size": 18966
+        },
+        {
+          "path": "renderer-src/modules/export-du-lieu.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "0132434caa8b424cb078ca8a375624583c954688",
+          "size": 24339
+        },
+        {
+          "path": "renderer-src/modules/gui-bao-cao.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "87af8958689ab62acfb0387f6367f09386e227b2",
+          "size": 45842
+        },
+        {
+          "path": "renderer-src/modules/import-kho-cu.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "2ebeadd461e4361e769f4bcfae3477c511283d84",
+          "size": 3293
+        },
+        {
+          "path": "renderer-src/modules/kiem-tra-ton-kho.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "fd6dd75dd5ba69cf8b5205ea6787419ad010d4e4",
+          "size": 13744
+        },
+        {
+          "path": "renderer-src/modules/luu-tru.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "c18b33a72d60ec2d0895f68cf017595fa1d96781",
+          "size": 30390
+        },
+        {
+          "path": "renderer-src/modules/muon-giua-don-vi.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "447421997d8af9cef0667f70525bbaa7bca435ef",
+          "size": 13110
+        },
+        {
+          "path": "renderer-src/modules/nghiem-thu.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "27ccd51aa8bd5acbe4b3bbe17438ba530b39d936",
+          "size": 6555
+        },
+        {
+          "path": "renderer-src/modules/phieu-can-nhap.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "819727313ea8efb222ac1a13a0e50e429208db0c",
+          "size": 89149
+        },
+        {
+          "path": "renderer-src/modules/so-sanh-nam.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "0a6e0a5c1568b9d4ca807f78377fb4a9580ddbd1",
+          "size": 17055
+        },
+        {
+          "path": "renderer-src/modules/view-bc-can-hang.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "a55a845362429ba19ea4941bdb2c61cd4971f7d5",
+          "size": 32889
+        },
+        {
+          "path": "renderer-src/modules/view-cai-dat.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "f4826c9635243f67fd635b2eb4327e26502c537a",
+          "size": 21360
+        },
+        {
+          "path": "renderer-src/modules/view-can-doi.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "21cdd8d85aa7b8b1a0c5e108c847592777890e54",
+          "size": 23164
+        },
+        {
+          "path": "renderer-src/modules/view-danh-gia-lai.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "bf81f899ba6426822a09b870b0d5a12e8bc60730",
+          "size": 15567
+        },
+        {
+          "path": "renderer-src/modules/view-doi-chieu.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "c1b2ce0c32d5cd0b04f8f26a84235502e2f179d7",
+          "size": 49169
+        },
+        {
+          "path": "renderer-src/modules/view-hao-hut.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "5dc0c7cec88b01c5215f0f24d8604054dbec2961",
+          "size": 15124
+        },
+        {
+          "path": "renderer-src/modules/view-huong-dan.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "849d4e1bd5d3816d38b2b010729fa8b96156fe18",
+          "size": 9644
+        },
+        {
+          "path": "renderer-src/modules/view-in-phieu.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "b385ea89c0b392b9654b12e1085d6004ecef9306",
+          "size": 9816
+        },
+        {
+          "path": "renderer-src/modules/view-kiem-ke.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "847327883fbbe498693f6e230ba5795570ffdb92",
+          "size": 3906
+        },
+        {
+          "path": "renderer-src/modules/view-lap-phieu.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "4bfafd50a6b38b09bed7b4760a3fc721d6184bad",
+          "size": 30629
+        },
+        {
+          "path": "renderer-src/modules/view-mau-excel.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "89c0038df708af3da23bcb36a4b7c5dfa051d789",
+          "size": 46633
+        },
+        {
+          "path": "renderer-src/modules/view-nghi-van.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "b1b633c13715285f3859a2e19fa305f73444c1a2",
+          "size": 6018
+        },
+        {
+          "path": "renderer-src/modules/view-nxt-kho.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "cc1a91d98c1e34a038dc3309442cec931564cd7f",
+          "size": 9752
+        },
+        {
+          "path": "renderer-src/modules/view-phieu-cho-duyet.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "70177d630bab2e0cd781de8b7e5f720b46e2e5b2",
+          "size": 6749
+        },
+        {
+          "path": "renderer-src/modules/view-phieu-nghiep-vu.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "e9f084762281796639f409bcc04daac706635aac",
+          "size": 39106
+        },
+        {
+          "path": "renderer-src/modules/view-phieu.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "366e0efc413606444c6605f6a236e364728549f9",
+          "size": 98512
+        },
+        {
+          "path": "renderer-src/modules/view-pivot-tuy-bien.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "89fe32c7fd1aae43785424a2ad87e7db267d4230",
+          "size": 17923
+        },
+        {
+          "path": "renderer-src/modules/view-pivot.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "1ac60ba3c3a79ff696e17a5870b84beb9066aaba",
+          "size": 3248
+        },
+        {
+          "path": "renderer-src/modules/view-radar-doi-soat.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "ccc00cf7a83e4b2b17b24dc014095843225e94fa",
+          "size": 4931
+        },
+        {
+          "path": "renderer-src/modules/view-so-muon.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "70009bea914d620e186ef85b48b27cf93996248d",
+          "size": 13981
+        },
+        {
+          "path": "renderer-src/modules/view-tablet.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "b614a5aa1698a7ca20bd0d6e49e5b8250987c596",
+          "size": 5578
+        },
+        {
+          "path": "renderer-src/modules/view-thong-ke-do-kho.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "8eaeea1726f79f3c70266e8686a98575c6cf04d6",
+          "size": 12980
+        },
+        {
+          "path": "renderer-src/modules/view-tieu-hao.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "11dde4ae80bd40c913a8f4cd03875f665fe7c590",
+          "size": 7446
+        },
+        {
+          "path": "renderer-src/modules/view-ton-lo.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "331cddb2d4d50becef53bea1a593685cf3366613",
+          "size": 5204
+        },
+        {
+          "path": "renderer-src/modules/view-tong-quan.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "49cf325ac899dd1c4f361d2a28e5b61f2adb5d74",
+          "size": 14620
+        },
+        {
+          "path": "renderer-src/modules/view-tra-cuu.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "d366be03e4728e2a3a541bdcdf296432aa68cfcd",
+          "size": 8428
+        },
+        {
+          "path": "renderer-src/modules/view-trao-doi-json.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "1df267740e93f44221faf9e38a21830d62ccdf82",
+          "size": 7007
+        },
+        {
+          "path": "renderer-src/modules/webapp-source.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "ec0b9fc5ab1bbc71d2a8da02a948a8aec29b71e8",
+          "size": 212853
+        },
+        {
+          "path": "renderer-src/saoluu-kiem.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "782c80626a1e018008a31f982670db3840711bca",
+          "size": 4940
+        },
+        {
+          "path": "renderer-src/shell.html",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "fe2c5e554ae79ce4857b3482b8078adaacc5d9fe",
+          "size": 51307
+        },
+        {
+          "path": "renderer-src/smart-filter.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "966c4cc3a92a3e6797aab80eb55e771701135357",
+          "size": 16295
+        },
+        {
+          "path": "renderer-src/sync.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "658d8d39cd164ddf03430defddef60fe8b0feb49",
+          "size": 14933
+        },
+        {
+          "path": "run.bat",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "6e327b2ff0c997ec0a2430a40b5aa07c3869a285",
+          "size": 195
+        },
+        {
+          "path": "scripts/acceptance-report.cjs",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "d9c52d9485215af6e161df4b06a85dbcf1e8a226",
+          "size": 1674
+        },
+        {
+          "path": "scripts/build-renderer.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "f56b76eaac0cf2f946911d97a28392abfa3cc5da",
+          "size": 3985
+        },
+        {
+          "path": "scripts/capture-step1-2.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "9ad9245bf2437c4beabb5e64e6d02fcd14d361ed",
+          "size": 19178
+        },
+        {
+          "path": "scripts/check-deps.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "47691e90bf841d9db1484b6936714724bdca5ea9",
+          "size": 561
+        },
+        {
+          "path": "scripts/create-sample-excel.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "f8086f382687ef4ad8742d8ceb092fbf8c38a13c",
+          "size": 4027
+        },
+        {
+          "path": "scripts/hak-public-key.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "3fb64d3cad675ccf9ea3a918f257bd1e313aa9f0",
+          "size": 2923
+        },
+        {
+          "path": "scripts/make-viewer.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "9e72ab6be851cd0d7f24a298a2f4bd525fc83280",
+          "size": 4705
+        },
+        {
+          "path": "scripts/make-webapp-assets.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "6875b2206ab326f095a5e08e530ba235d15e346d",
+          "size": 2728
+        },
+        {
+          "path": "scripts/perf.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "e1a3eedfc5ef29978e5e38b6f23d85856635d783",
+          "size": 4852
+        },
+        {
+          "path": "scripts/test-engine.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "a3300940eddaec3b06eca939901b38180a7862df",
+          "size": 1272
+        },
+        {
+          "path": "scripts/verify-flow.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "9e741666745060a0c0c6b6f390e4000758632c75",
+          "size": 5143
+        },
+        {
+          "path": "scripts/verify-license-e2e.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "dbe01acfebf18536b4d6debea647ba1d1135cd6c",
+          "size": 11789
+        },
+        {
+          "path": "scripts/verify-windows-account.cjs",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "756f7e5b6d502a4a24f6d79667655c02c9abcc46",
+          "size": 8012
+        },
+        {
+          "path": "scripts/verify-windows-upgrade.ps1",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "1d7df104217c6a685e0a09410cfb39cfd2f2216a",
+          "size": 4798
+        },
+        {
+          "path": "scripts/xu-ly-anh-nen.py",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "81fe34ae01ee06d062a3ce5b5fd9ba10ea43fdbc",
+          "size": 1728
+        },
+        {
+          "path": "src/account.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "ca3ed24737c0bca192bed46dad5d4753f0c19578",
+          "size": 6558
+        },
+        {
+          "path": "src/db.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "ce2ca8f0c9c7547dd84f8fe14e971ae0ab271662",
+          "size": 40732
+        },
+        {
+          "path": "src/license/activate-preload.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "e9068dd108478992e44293ef718fdb81acb91c5e",
+          "size": 471
+        },
+        {
+          "path": "src/license/activate.html",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "3141a92ada57400e7a6f06b0657f3fc86f14b88d",
+          "size": 3815
+        },
+        {
+          "path": "src/license/activate.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "e61d00a12f63c4929b95e54a42abdf552c947305",
+          "size": 1895
+        },
+        {
+          "path": "src/license/company-check.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "02f95ec7038dfcb72c8fb9f41be13a36fd5d3a5a",
+          "size": 8090
+        },
+        {
+          "path": "src/license/device.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "85aacbd5927af5c9e6fde6f18cddf78d0aca3e0e",
+          "size": 3413
+        },
+        {
+          "path": "src/license/index.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "4a212f32ac8f8db589aab8d585aad30a5e43edf0",
+          "size": 17000
+        },
+        {
+          "path": "src/license/issuer-key.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "e098b36872bc8bef3784fb47365deb3553c18838",
+          "size": 2413
+        },
+        {
+          "path": "src/license/protocol.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "1c443691dedb5a4445df9c8a98deeab7746d5392",
+          "size": 10961
+        },
+        {
+          "path": "src/main.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "b160dc507987cc0457c637cb1b4034fa344ccc79",
+          "size": 38097
+        },
+        {
+          "path": "src/ocr.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "7dd5199c3898944bfc30abb096b57791b866cf21",
+          "size": 5014
+        },
+        {
+          "path": "src/ocr/lang/vie.traineddata.gz",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "1bea8846e553fa31a93d556b58f757086ab2bb43",
+          "size": 1423003
+        },
+        {
+          "path": "src/ocr/raster.html",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "f0a6013d1e9b5f2a5e32f4de4c2655b4a6f520d6",
+          "size": 285
+        },
+        {
+          "path": "src/ocr/raster.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "4e08d3f2e1507b0343e66cd9158604d972f94a85",
+          "size": 1132
+        },
+        {
+          "path": "src/ocr/tess-worker.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "7b4a0cd2e76796e8380f56f23f1f377ecce42731",
+          "size": 511
+        },
+        {
+          "path": "src/paths.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "8499c398b65f278b19c009d5df71f23a497c4ae8",
+          "size": 2128
+        },
+        {
+          "path": "src/pdftext.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "ae2a73d5bb8f1b09ee0a9607d84aea7eecf85e47",
+          "size": 1452
+        },
+        {
+          "path": "src/preload.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "5985083af349cc95fa258683c4843134fdd751d9",
+          "size": 3613
+        },
+        {
+          "path": "src/renderer/index.html",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "2a2c0dc6810c27c0247c82a213c9c3016218d821",
+          "size": 4137054
+        },
+        {
+          "path": "src/saoluu.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "6616a6c486f98180c2c7460da8c04c20553ac4ad",
+          "size": 18902
+        },
+        {
+          "path": "src/startup.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "911dc601b5fb748ffed3955fce2984737e9ee02a",
+          "size": 3646
+        },
+        {
+          "path": "tests/account-reset.test.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "1579fc5b4fe8422d30d10ee6cb5a2725b814ba4e",
+          "size": 11031
+        },
+        {
+          "path": "tests/bao-cao-lo.test.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "83a6f4c9b7c106d6342b1e84887b9913b02e89b9",
+          "size": 1634
+        },
+        {
+          "path": "tests/cong-ty-giay-phep.test.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "34643bf5e4d7b349736d53954bdd01ff96909db0",
+          "size": 29743
+        },
+        {
+          "path": "tests/db.test.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "258390a1174f2806ef367cc503664ebe527f1c15",
+          "size": 19927
+        },
+        {
+          "path": "tests/dcam.test.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "2f02286e9347fbe8eb9e3d6b8d4299c46d283e6d",
+          "size": 24266
+        },
+        {
+          "path": "tests/dgl.test.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "b3a715d5ced4e8361d414fcd165ac5ce22015cb0",
+          "size": 4919
+        },
+        {
+          "path": "tests/engine.test.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "cee05579425d20f8bf6b70251679e29ca6307506",
+          "size": 42822
+        },
+        {
+          "path": "tests/fixtures/HAK-CapPhep.html",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "da865d49af5b15317a54085ee6e6d20f40f929b1",
+          "size": 30079
+        },
+        {
+          "path": "tests/fixtures/chung_thu_CONDOR2610.txt",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "512a84ca372d36eeea6e830104ab236ede47678b",
+          "size": 599
+        },
+        {
+          "path": "tests/fixtures/chung_thu_GTHV42.txt",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "4cac0b8101d2a7d067c3085c1fea6b4cad1fa5a8",
+          "size": 1241
+        },
+        {
+          "path": "tests/fixtures/chung_thu_HJTIANHE2610.txt",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "030542bb04c6bcfad5c8ff9492998808ab4ba8da",
+          "size": 585
+        },
+        {
+          "path": "tests/fixtures/chung_thu_MCQ26073.txt",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "92ef66016c3221f127ed31792107986987e81318",
+          "size": 599
+        },
+        {
+          "path": "tests/gbc.test.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "b8491a689f478450b2a7c215310057e2a7c8cc66",
+          "size": 10807
+        },
+        {
+          "path": "tests/helpers/hak-issuer.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "bd10bef9c32e6c106687f5bd5ea4c6f72bd8144d",
+          "size": 2200
+        },
+        {
+          "path": "tests/helpers/loadSync.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "0ead711827529a400734e937a271c1f9316d6a43",
+          "size": 1139
+        },
+        {
+          "path": "tests/html-escape-loi.test.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "613bcd65a385e5d0e6982f58873b0c9dc240d94e",
+          "size": 1256
+        },
+        {
+          "path": "tests/khoinvariant.test.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "79d1a85dc7d4a80253cd5f5256caa9082d082928",
+          "size": 14006
+        },
+        {
+          "path": "tests/license-interop.test.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "c2c011b91efb6ca0fc506ab6437c2d6be2574430",
+          "size": 10010
+        },
+        {
+          "path": "tests/license-windows.test.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "6b2d6488c8f6e0eccb372a051a8abc0c2f2bc5e8",
+          "size": 970
+        },
+        {
+          "path": "tests/license.test.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "8004a0fe24c01a12cf6b060e142d9b235f8266e4",
+          "size": 18881
+        },
+        {
+          "path": "tests/mau-excel.test.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "6c2c8a3da2ec478f53d77abd17215f73501c5530",
+          "size": 29544
+        },
+        {
+          "path": "tests/nhap-lieu.test.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "dd4529109c965942761f82fe3ba57244ab3f2a93",
+          "size": 5816
+        },
+        {
+          "path": "tests/o-chon.test.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "4769df9046610c5f763d260e7592595a8c52d0bb",
+          "size": 925
+        },
+        {
+          "path": "tests/ocr.test.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "c633c25277c7801355d837814e16e738f0879092",
+          "size": 656
+        },
+        {
+          "path": "tests/paths.test.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "a40292989243ffdbf7c6be979996707581361425",
+          "size": 2355
+        },
+        {
+          "path": "tests/pdftext.test.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "bab919b9024a20a846ec9336a0da320e67eb8e48",
+          "size": 2488
+        },
+        {
+          "path": "tests/regression.test.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "d2a3b18bcdf6b8afc15de9401dc9f9209d574eb1",
+          "size": 15678
+        },
+        {
+          "path": "tests/release-acceptance.test.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "c4a9bc18c65221df6c79c186806c02f2a133d830",
+          "size": 54104
+        },
+        {
+          "path": "tests/saoluu.test.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "89d70a208e79dc2d87ed5010414f45364cb9f87c",
+          "size": 24544
+        },
+        {
+          "path": "tests/ssnam.test.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "baea84667d81df6856c7ee537cda4544524eb842",
+          "size": 9219
+        },
+        {
+          "path": "tests/startup.test.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "6c8d894b77667a670b365e910e2f1aa1b6e6482d",
+          "size": 3930
+        },
+        {
+          "path": "tests/sync.test.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "c8ccee80e2c100263ca2abb4b4829c87e7f32022",
+          "size": 7654
+        },
+        {
+          "path": "tests/theme-kinh.test.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "3b38232461bc1a9641daed88610306194fe83fec",
+          "size": 4739
+        },
+        {
+          "path": "tests/xuatban.test.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "a956dff0bb6a0ff66dc751c18c808b728808075d",
+          "size": 4816
+        },
+        {
+          "path": "tools/build.py",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "5ecd840049bb5f10ddfc74ce6c8755bc0cbb0df4",
+          "size": 13010
+        },
+        {
+          "path": "tools/convert.py",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "881760f766ec82b87ca3e8f9e1b5e921b2db2345",
+          "size": 5238
+        },
+        {
+          "path": "tools/main.py",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "8ef97fc61b3c51e0aab62cd6ec6d33b5ca966d47",
+          "size": 7091
+        },
+        {
+          "path": "tools/mirror.py",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "a3d6c85fd29d58b8a19d44a93c5a4d65a819519a",
+          "size": 3921
+        },
+        {
+          "path": "tools/out.py",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "6ca6e450e47333952b5f02f6ca8d8709cb274242",
+          "size": 8555
+        },
+        {
+          "path": "tools/report.py",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "5bb9c50660f7c315027b3fa18a794089260c5954",
+          "size": 18137
+        },
+        {
+          "path": "tools/restructure.py",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "31f9c23fa6e58435a32419cf9e1125ba228e2e90",
+          "size": 4264
+        },
+        {
+          "path": "tools/verify1.py",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "5b8a48ad777f18026181a9c02bf9945a4e0aa4d3",
+          "size": 1107
+        },
+        {
+          "path": "tools/verify2.py",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "4200e314b5864f80af0944f85f2aff03fb1ff588",
+          "size": 952
+        }
+      ]
+    }
+  ]
+}
