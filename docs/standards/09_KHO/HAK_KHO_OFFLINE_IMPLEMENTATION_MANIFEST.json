@@ -1,0 +1,159 @@
+{
+  "schemaVersion": 1,
+  "standardVersion": "3.3",
+  "status": "PARTIAL_SURVEY",
+  "repository": {
+    "url": "https://github.com/saoluucvhak-pixel/HAK_KHO_OFFLINE",
+    "baseBranch": "main",
+    "baseSha": "b89453dbd5969423a90b94c1b47cc38528df7c77",
+    "workBranch": null,
+    "headSha": null,
+    "pullRequest": null,
+    "sourceVersion": "3.7.1",
+    "latestPublishedRelease": "3.7.1",
+    "targetVersion": "3.8.0",
+    "targetApproved": false
+  },
+  "permissions": {
+    "commit": false,
+    "push": false,
+    "pullRequest": false,
+    "merge": false,
+    "release": false,
+    "tag": false,
+    "sign": false,
+    "production": false
+  },
+  "identity": {
+    "appName": "Quản lý kho dăm keo",
+    "productId": "com.hakgroup.khodamkeo",
+    "appId": "vn.hak.khodamkeo",
+    "databaseIdStrategy": null
+  },
+  "runtime": {
+    "stack": "SQLite WASM (sql.js), schema 2 + Electron",
+    "versions": {
+      "electron": "^45.0.0"
+    }
+  },
+  "storage": {
+    "dbEngine": "SQLite WASM (sql.js), schema 2",
+    "schemaVersions": [
+      2
+    ],
+    "modules": [
+      "src/db.js",
+      "src/account.js",
+      "src/paths.js",
+      "src/startup.js",
+      "src/main.js",
+      "src/preload.js",
+      "src/saoluu.js",
+      "src/license/index.js",
+      "src/license/company-check.js",
+      "src/license/protocol.js",
+      "src/ocr.js",
+      "src/pdftext.js",
+      "src/renderer/index.html"
+    ],
+    "registry": null,
+    "accountStore": "src/account.js",
+    "backup": [
+      "src/saoluu.js",
+      "src/db.js"
+    ],
+    "dataRoots": [
+      "%APPDATA%\\kho-dam-keo-hak\\DuLieu",
+      "KhoDamKeo_DuLieu (portable)"
+    ]
+  },
+  "license": {
+    "protocol": "HAK4/HAKA4/.haksetup",
+    "recovery": "legacy V4; HAKR1 DRAFT/BLOCKED pending approved spec",
+    "issuerPublicFingerprint": null,
+    "lockedFields": [],
+    "clockPolicy": "highWater, CLOCK_TOL 86400; src/license/index.js"
+  },
+  "auth": {
+    "roles": [],
+    "installAdmin": null,
+    "kdf": "scrypt; verify exact params",
+    "lockout": null
+  },
+  "migration": {
+    "supportedSources": [],
+    "previousProductionInstaller": null,
+    "journal": null,
+    "rollback": null
+  },
+  "build": {
+    "commands": {
+      "test": "npm test",
+      "e2e": null,
+      "dist": "npm run dist"
+    },
+    "ciWorkflows": [
+      ".github/workflows/ci.yml",
+      ".github/workflows/release-installer.yml",
+      ".github/workflows/publish-installer.yml"
+    ]
+  },
+  "business": {
+    "appSpecificTests": [
+      "KHO-01",
+      "KHO-02",
+      "KHO-03",
+      "KHO-04",
+      "KHO-05",
+      "KHO-06",
+      "KHO-07",
+      "KHO-08",
+      "KHO-09",
+      "KHO-10",
+      "KHO-11",
+      "KHO-12",
+      "KHO-13",
+      "KHO-14",
+      "KHO-15",
+      "KHO-16",
+      "KHO-17",
+      "KHO-18",
+      "KHO-19",
+      "KHO-20",
+      "KHO-21",
+      "KHO-22",
+      "KHO-23",
+      "KHO-24",
+      "KHO-25",
+      "KHO-26",
+      "KHO-27",
+      "KHO-28",
+      "KHO-29",
+      "KHO-30"
+    ]
+  },
+  "evidence": {
+    "ciRuns": [
+      {
+        "id": 46291074238,
+        "sha": "b89453dbd5969423a90b94c1b47cc38528df7c77",
+        "status": "success đúng SHA; release run 46291696352 success",
+        "url": "https://github.com/saoluucvhak-pixel/HAK_KHO_OFFLINE/actions/runs/46291074238"
+      }
+    ],
+    "independentTests": "NOT_RUN"
+  },
+  "progress": {
+    "blockers": [
+      "Hiện có đường dẫn dữ liệu mặc định và portable; xây Launcher, registry, databaseId, CompanyContext; chưa thấy bằng chứng registry đa công ty hoàn chỉnh.",
+      "Cơ chế tách dữ liệu cũ khi khác MST cần journal và xác minh trước khi chuyển; không đổi chủ dữ liệu hoặc tự tạo kho trắng khi lỗi.",
+      "Account hiện có mode account và credential đơn; bổ sung admin/entry/view và Install Admin độc lập, giữ hash scrypt cũ, không tự nhân bản credential.",
+      "Recovery reset-pending V4, quyền reset 10 phút; pending 14 ngày. Không dùng HAKA4 thường để reset theo chuẩn mới; RC BLOCKED chờ protocol.",
+      "Clock highWater và ngưỡng 86400 giây; xác minh nguồn mốc, dùng mốc chung toàn app, không tự reset nếu thiếu/hỏng; policy phải thống nhất.",
+      "sql.js lưu ảnh DB; bảo đảm ghi atomic/flush, khóa OS, không hai tiến trình ghi đồng thời, fault injection giữa DB và chứng thư.",
+      "Backup JSON/ZIP/SQLite: kiểm Product/MST/databaseId/schema, hash, staging, journal; giữ account/license/clock ngoài restore nghiệp vụ."
+    ],
+    "notes": "Các gap cần xác minh lại, không đồng nghĩa tất cả đều FAIL. null hoặc [] là chưa xác minh, không tự coi N/A."
+  },
+  "notes": "Template only: null means unverified, not N/A. Do not put secrets, passwords, private keys or real licenses here. Permissions false until explicitly granted."
+}
