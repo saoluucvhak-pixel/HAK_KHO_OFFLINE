@@ -22,3 +22,7 @@ Khảo sát 01/12/2026. [main b89453db](https://github.com/saoluucvhak-pixel/HAK
 Tiếp tục các việc an toàn không phụ thuộc blocker, không hỏi lại dữ liệu đã cung cấp. Phiên bản 3.8.0 chỉ là mục tiêu đề xuất, xác minh lại trước khi chốt.
 
 Riêng Kho: bảo toàn sql.js, schema 2, Setup/Portable, MT/BDMT, chứng thư, ChungThu/LuuTru, OCR và đồng bộ. Không tự chuyển engine hoặc đổi công thức. Kiểm thử crash ghi DB và sidecar, migration v1→v2, restore khác MST bị từ chối.
+
+
+## Cập nhật thực thi 02/12/2026
+Đọc [Execution Master](../11_ACCEPTANCE_EXECUTION/HAK_EXECUTION_MASTER_V3.3_CONSOLIDATED.md), [O04](../11_ACCEPTANCE_EXECUTION/HAK_O04_RECOVERY_IMPLEMENTATION_DIRECTIVE.md), [Data Ownership](../11_ACCEPTANCE_EXECUTION/HAK_DATA_OWNERSHIP_STANDARD.md). O04 development/QA thực hiện ngay; wire/trust/cutover production review riêng, production OFF trước gate. Chủ động sửa code/schema/migration tương thích, scoped review, focused test, full CI checkpoint; chỉ chặn dependency thật. Giữ ID/expected checklist gốc. Giữ com.hakgroup.khodamkeo, vn.hak.khodamkeo, sql.js SQLite WASM, credential scrypt và quyền hiện hữu. Bảo toàn kho dăm keo, chứng thư, LuuTru, OCR, MT/BDMT, đồng bộ webapp, đường dẫn legacy/Portable. Kiểm nhất quán DB/chứng từ, Setup và Portable.

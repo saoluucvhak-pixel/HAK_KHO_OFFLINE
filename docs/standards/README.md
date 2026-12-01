@@ -1,3 +1,10 @@
+# HAK_KHO_OFFLINE — Bộ bàn giao hợp nhất V3.3 (02/12/2026)
+
+Đọc đầu tiên [Prompt hợp nhất](HAK_AGENT_MASTER_PROMPT_CONSOLIDATED.md), [Execution Master](11_ACCEPTANCE_EXECUTION/HAK_EXECUTION_MASTER_V3.3_CONSOLIDATED.md), [O04](11_ACCEPTANCE_EXECUTION/HAK_O04_RECOVERY_IMPLEMENTATION_DIRECTIVE.md). Issue [#48](https://github.com/saoluucvhak-pixel/HAK_KHO_OFFLINE/issues/48). Master gốc, Recovery DRAFT, RC1 giữ để truy vết. Phụ lục 09_KHO, checkpoint lịch sử phải refresh. Không checkout nhánh tài liệu thay code. Giữ com.hakgroup.khodamkeo, vn.hak.khodamkeo, sql.js SQLite WASM, credential scrypt và quyền hiện hữu. Bảo toàn kho dăm keo, chứng thư, LuuTru, OCR, MT/BDMT, đồng bộ webapp, đường dẫn legacy/Portable. Kiểm nhất quán DB/chứng từ, Setup và Portable.
+
+---
+## README lịch sử
+
 # Bàn giao Agent KHO_OFFLINE — V3.3 — Issue #48
 
 Đọc toàn bộ 01_MASTER, 04_RECOVERY_DRAFT, 09_KHO, 10_LICENSE_CENTER. 11 file nguồn chung khớp blob SHA với FSC commit 203ea17ff50e43312d45e9d649f4e8a1c0915dd8; bốn phụ lục KHO kiểm đọc lại nội dung. Inventory evidence/SOURCE_TREE_SNAPSHOTS.json gồm 183 tracked file tại main b89453dbd5969423a90b94c1b47cc38528df7c77, không phải audit nội dung hoặc test. Production 3.7.1, không PR mở tại checkpoint; refresh remote. Target 3.8.0 chỉ đề xuất, chưa duyệt.

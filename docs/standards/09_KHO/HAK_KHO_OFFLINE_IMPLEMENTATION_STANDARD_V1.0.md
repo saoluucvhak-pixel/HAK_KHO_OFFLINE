@@ -66,3 +66,7 @@ Không commit/push/PR/merge/tag/release/sign khi chưa có quyền tương ứng
 ## 7. Riêng Kho
 
 Giữ sql.js, schema 2 và đường dẫn legacy `%APPDATA%\kho-dam-keo-hak\DuLieu\kho.sqlite`, portable `KhoDamKeo_DuLieu` cạnh exe. Migration từng hồ sơ có xác minh; không tự di chuyển hoặc xóa dữ liệu. Chứng thư `ChungThu`, `LuuTru`, OCR, MT/BDMT và quy trình đồng bộ phải được kiểm thử đồng bộ với DB. Cả Setup và Portable phải kiểm soát đúng đường dẫn, khóa ghi và license.
+
+
+## Cập nhật thực thi 02/12/2026
+Đọc [Execution Master](../11_ACCEPTANCE_EXECUTION/HAK_EXECUTION_MASTER_V3.3_CONSOLIDATED.md), [O04](../11_ACCEPTANCE_EXECUTION/HAK_O04_RECOVERY_IMPLEMENTATION_DIRECTIVE.md), [Data Ownership](../11_ACCEPTANCE_EXECUTION/HAK_DATA_OWNERSHIP_STANDARD.md). O04 development/QA thực hiện ngay; wire/trust/cutover production review riêng, production OFF trước gate. Chủ động sửa code/schema/migration tương thích, scoped review, focused test, full CI checkpoint; chỉ chặn dependency thật. Giữ ID/expected checklist gốc. Giữ com.hakgroup.khodamkeo, vn.hak.khodamkeo, sql.js SQLite WASM, credential scrypt và quyền hiện hữu. Bảo toàn kho dăm keo, chứng thư, LuuTru, OCR, MT/BDMT, đồng bộ webapp, đường dẫn legacy/Portable. Kiểm nhất quán DB/chứng từ, Setup và Portable.
