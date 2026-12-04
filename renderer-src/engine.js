@@ -65,6 +65,7 @@
     khoNhaMay: 'HAKDN',
     khoTrungChuyen: 'TS',
     tonLauNgay: 60,
+    dkXuatTayLech: 0.03, // độ khô xuất NHẬP TAY lệch bình quân tồn kho quá mức này (điểm, 0,03 = 3 điểm) thì cảnh báo
     dkChenhLo: 0.02,     // độ khô xuất cao hơn bình quân nhập của lô – kho quá mức này thì cảnh báo
     dcNguong: 0.005,     // tổng DC của lô so với tổng nhập lô
     muonDungSai: 0.5,    // BDMT, tất toán khoản mượn
@@ -830,6 +831,11 @@
       if (m.tam && (m.tam === true || m.tam.length)) add('TRUNG_BINH', p, 'DK_TAM', `Độ khô xuất có phần lấy từ lô nhập chưa có độ khô (đang tạm tính theo bình quân kho) – bổ sung độ khô phiếu nhập để tính chính xác.`);
       if (['FIFO', 'BQ_TT', 'BQ_KY'].includes(m.mode) && m.dk != null && m.thieu > 0.005) add('THAP', p, 'FIFO_VUOT_TON', `Xuất vượt tồn ${fmt(m.thieu)} MT; phần vượt tạm dùng độ khô bình quân gần nhất ${fmt(m.fallback, 4)}.`);
       if (m.mode === 'TAY' && m.thieu > 0.005) add('THAP', p, 'XUAT_VUOT_TON', `Xuất vượt tồn ${fmt(m.thieu)} MT: kho ${p.kho} không đủ hàng tại ngày ${p.ngay} (độ khô nhập tay) – kiểm tra thứ tự ngày phiếu nhập / xuất.`);
+      // Xuất NHẬP TAY độ khô thấp (hoặc cao) hơn hẳn bình quân tồn của kho: phần BDMT rút ra khỏi kho sai → độ khô / độ ẩm của phần tồn còn lại (và số gửi lên Web App) bị lệch
+      if (m.mode === 'TAY' && p.loai === 'XK' && m.dk != null && m.dkLo != null && p.dkThucTe == null && !p.tuDong && !['XB', 'KQK', 'KQL', 'CDXB', 'CDTC', 'DGL', 'CL', 'CHUYEN_LO', 'DC'].includes(p.hinhThuc) && Math.abs(m.dk - m.dkLo) > (cfg.dkXuatTayLech != null ? cfg.dkXuatTayLech : 0.03)) {
+        const l = (m.dkLo - m.dk) * (p.mt || 0);
+        add('CAO', p, 'DK_XUAT_TAY_LECH', `Độ khô xuất nhập tay ${fmt(m.dk, 4)} ${m.dk < m.dkLo ? 'thấp' : 'cao'} hơn bình quân tồn kho ${p.kho} ${fmt(m.dkLo, 4)} (${fmt((m.dk - m.dkLo) * 100, 2)} điểm) → BDMT ${l > 0 ? 'rút ra thiếu' : 'rút ra dư'} ${fmt(Math.abs(l))} khỏi kho, làm độ khô phần tồn còn lại bị lệch. Kiểm tra độ khô đã gõ; muốn theo bình quân kho thì đổi cách tính độ khô của phiếu sang "Bình quân tức thời".`);
+      }
       if (m.mode === 'THEO_XUAT' && m.missing) add('TRUNG_BINH', p, 'THEO_XUAT_THIEU', 'Phiếu nhập lấy độ khô theo phiếu xuất đối ứng nhưng chưa tìm thấy / chưa tính được phiếu xuất.');
     }
     for (const r of canDoiXuatBan(phieu, cfg)) {
