@@ -834,7 +834,7 @@
       // Xuất NHẬP TAY độ khô thấp (hoặc cao) hơn hẳn bình quân tồn của kho: phần BDMT rút ra khỏi kho sai → độ khô / độ ẩm của phần tồn còn lại (và số gửi lên Web App) bị lệch
       if (m.mode === 'TAY' && p.loai === 'XK' && m.dk != null && m.dkLo != null && p.dkThucTe == null && !p.tuDong && !['XB', 'KQK', 'KQL', 'CDXB', 'CDTC', 'DGL', 'CL', 'CHUYEN_LO', 'DC'].includes(p.hinhThuc) && Math.abs(m.dk - m.dkLo) > (cfg.dkXuatTayLech != null ? cfg.dkXuatTayLech : 0.03)) {
         const l = (m.dkLo - m.dk) * (p.mt || 0);
-        add('CAO', p, 'DK_XUAT_TAY_LECH', `Độ khô xuất nhập tay ${fmt(m.dk, 4)} ${m.dk < m.dkLo ? 'thấp' : 'cao'} hơn bình quân tồn kho ${p.kho} ${fmt(m.dkLo, 4)} (${fmt((m.dk - m.dkLo) * 100, 2)} điểm) → BDMT ${l > 0 ? 'rút ra thiếu' : 'rút ra dư'} ${fmt(Math.abs(l))} khỏi kho, làm độ khô phần tồn còn lại bị lệch. Kiểm tra độ khô đã gõ; muốn theo bình quân kho thì đổi cách tính độ khô của phiếu sang "Bình quân tức thời".`);
+        add('CAO', p, 'DK_XUAT_TAY_LECH', `Độ khô xuất nhập tay ${fmt(m.dk, 4)} ${m.dk < m.dkLo ? 'thấp' : 'cao'} hơn bình quân tồn kho ${p.kho} ${fmt(m.dkLo, 4)} (${fmt((m.dk - m.dkLo) * 100, 2)} điểm) → BDMT ${l > 0 ? 'rút ra thiếu' : 'rút ra dư'} ${fmt(Math.abs(l))} khỏi kho, làm độ khô phần tồn còn lại bị lệch. Nếu số đã gõ là độ khô ĐO THỰC TẾ (nơi nhận / chứng thư) thì để phiếu xuất tính theo bình quân kho và nhập số đó vào ô "Độ khô thực tế" của phiếu xuất: app tự tạo phiếu "Chênh lệch độ khô" trả phần chênh về kho, độ khô tồn kho không bị lệch.`);
       }
       if (m.mode === 'THEO_XUAT' && m.missing) add('TRUNG_BINH', p, 'THEO_XUAT_THIEU', 'Phiếu nhập lấy độ khô theo phiếu xuất đối ứng nhưng chưa tìm thấy / chưa tính được phiếu xuất.');
     }
