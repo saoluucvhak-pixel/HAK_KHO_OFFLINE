@@ -1,5 +1,7 @@
 # CHANGELOG
 
+- **Nghi vấn mới `DK_XUAT_TAY_LECH`:** phiếu xuất (trung chuyển, mượn…) NHẬP TAY độ khô lệch bình quân tồn kho quá 3 điểm (cấu hình `dkXuatTayLech`) bị cảnh báo mức CAO kèm số BDMT rút thiếu / dư. Nguyên nhân: BDMT rút khỏi kho sai làm độ khô / độ ẩm phần tồn còn lại và số gửi Web App bị lệch.
+
 ## 3.8.0
 - **Chọn công ty khi mở app:** mỗi công ty có thư mục dữ liệu và giấy phép riêng. Khi máy có từ 2 công ty trở lên (hoặc chọn menu Tệp → "Đổi công ty / thêm công ty…") app hiện màn chọn công ty; chỉ có 1 công ty thì mở thẳng. Có thể thêm công ty mới, mở thư mục dữ liệu có sẵn, bỏ công ty khỏi danh sách (không xóa dữ liệu).
 - **Nhớ đường dẫn dữ liệu theo công ty:** khi cấp phép / tạo mới, đường dẫn dữ liệu được lưu cùng công ty (cai_dat_may.json); đổi thư mục dữ liệu trong Cài đặt cũng cập nhật đường dẫn của công ty đang mở. Giấy phép lưu riêng từng công ty (license/c-<MST>); bản cũ tự chuyển vào danh sách ở lần mở đầu.

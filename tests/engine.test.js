@@ -502,3 +502,16 @@ test('GHI_CL thất bại (độ khô không hợp lệ) giữ nguyên khối l�
   assert.equal(E.xuLyChenhLechCap(a, 'GHI_CL', { idX: 'x', idN: 'n', mtNhap: 15 }).ok, false);
   assert.equal(JSON.stringify(a), before);
 });
+
+test('Xuất trung chuyển NHẬP TAY độ khô thấp hơn hẳn bình quân kho → cảnh báo DK_XUAT_TAY_LECH (độ khô tồn còn lại bị lệch); theo bình quân kho thì không báo', () => {
+  const nhap = P({ id: 'n', loai: 'TT', ngay: '2026-10-01', hinhThuc: 'MUON_QS', kho: 'K', mt: 1000, doKho: 0.46, bdmt: 460, bdmtTay: true });
+  const xuat = (id, o) => P(Object.assign({ id, loai: 'XK', ngay: '2026-10-03', hinhThuc: 'TT', kho: 'K', mt: 800 }, o));
+  const loi = ps => { const R = E.resolve(ps, TH); return { R, iss: E.validate(R.list, TH, { _meta: R.meta }, '2026-12-01').filter(i => i.rule === 'DK_XUAT_TAY_LECH') }; };
+  // gõ tay 0,37 trong khi kho 0,46: rút 296 BDMT thay vì 368 → 72 BDMT còn dư lại → tồn 200 MT có độ khô (460-296)/200 = 0,82
+  let r = loi([nhap, xuat('x1', { doKhoTheo: 'TAY', doKho: 0.37, bdmt: 296, bdmtTay: true })]);
+  assert.equal(r.iss.length, 1); assert.equal(r.iss[0].id, 'x1'); assert.match(r.iss[0].msg, /thấp hơn bình quân tồn kho K/);
+  // gõ tay sát bình quân (0,455) → không báo
+  assert.equal(loi([nhap, xuat('x2', { doKhoTheo: 'TAY', doKho: 0.455, bdmt: 364, bdmtTay: true })]).iss.length, 0);
+  // theo bình quân tức thời → không báo, và tồn còn lại giữ đúng 0,46
+  r = loi([nhap, xuat('x3', { doKhoTheo: 'BQ_TT' })]); assert.equal(r.iss.length, 0); near(r.R.list[1].bdmt, 800 * 0.46);
+});
