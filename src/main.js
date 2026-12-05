@@ -317,7 +317,7 @@ ipcMain.handle('bundle:apply', (e, token, label, opts) => {
   return result;
 });
 ipcMain.handle('lt:bundle', e => { chk(e); return SL.luuTruChoJson(store.dir); });
-ipcMain.handle('lt:restore', (e, map) => { chk(e); if (!isObj(map)) throw new Error('Yêu cầu không hợp lệ'); return SL.khoiPhucLuuTruJson(store.dir, map); });
+ipcMain.handle('lt:restore', (e, map) => { chkWrite(e); if (!isObj(map)) throw new Error('Yêu cầu không hợp lệ'); return SL.khoiPhucLuuTruJson(store.dir, map); });
 ipcMain.handle('app:info', e => { chk(e); return { version: app.getVersion(), dataDir: store.dir, file: store.file, portable: !!process.env.PORTABLE_EXECUTABLE_DIR, custom: !!(PATHS.readSettings(app.getPath('userData')).duLieuDir), tamThoi: tamThoiDir, backup: { last: store.lastBackup || null, error: store.backupError || null } }; });
 ipcMain.handle('app:openDataDir', e => { chk(e); return shell.openPath(store.dir); });
 // ---------- lưu trữ theo lô / năm ----------

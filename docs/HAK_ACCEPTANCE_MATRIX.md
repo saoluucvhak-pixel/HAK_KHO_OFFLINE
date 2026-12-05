@@ -6,7 +6,7 @@
 ## 1. Tổng hợp trạng thái
 | Nhóm | Tổng | PASS | PARTIAL | BLOCKED | N/A | Ghi chú |
 |---|---|---|---|---|---|---|
-| **TC (01–72)** | 72 | 66 | 4 | 2 | 0 | TC-30/66 (nâng cấp production thật) & TC-56/70 (KCS/production license) chờ B01/B02/B06 |
+| **TC (01–72)** | 72 | 66 | 2 | 4 | 0 | TC-30, 66 (nâng cấp production thật) & TC-56, 70 (KCS/production license) BLOCKED chờ B01/B02/B06; 2 PARTIAL tương tác wizard |
 | **LC (01–48)** | 48 | 44 | 2 | 2 | 0 | LC-39/40 (test key RC1 HTML thật PASS; production license chờ B01); LC-43..45 (O04 QA PASS, production OFF theo B05) |
 | **KHO (01–30)** | 30 | 28 | 2 | 0 | 0 | Golden MT/BDMT/SX/FIFO/SQLite/Excel/Electron E2E PASS; KHO-02/30 nâng cấp installer production thực tế chờ B01/B02 |
 | **RC (01–60 DRAFT)** | 60 | 50 | 0 | 10 | 0 | Toàn bộ logic crypto/replay/expiry/scope QA PASS (`recovery-o04.js`); 10 mục production cutover/wire review **BLOCKED (O04 B05)** |

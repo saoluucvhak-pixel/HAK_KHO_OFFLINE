@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-05T22:59:34.765Z",
-  "baseCommit": "6eb26bc83879fcd3be1994e6398e2bbffe1be4ae",
+  "generatedAt": "2026-12-05T23:04:33.127Z",
+  "baseCommit": "7c83902619ac49d7fc27e0372e3ec5c50dee5c10",
   "totalFiles": 235,
   "files": [
     {
@@ -130,8 +130,8 @@
     },
     {
       "path": "docs/HAK_ACCEPTANCE_MATRIX.md",
-      "size": 3969,
-      "sha256": "dfc38fe76b170ca6dcff0ff0a2bb901f0086143d0a8e95a40822587760bdb4f3"
+      "size": 4010,
+      "sha256": "1f89c50cb30c102808bdb84373265ec327c7113731f9681844d507b798c17993"
     },
     {
       "path": "docs/HAK_CONFORMANCE_REPORT.md",
@@ -165,8 +165,8 @@
     },
     {
       "path": "docs/HAK_REPOSITORY_INVENTORY.json",
-      "size": 35584,
-      "sha256": "e65ef258e4ee30a278293b73d4b66c9231ee097fa706c507ce43710fda920f7b"
+      "size": 39147,
+      "sha256": "0b30320de4d5bdcad5597b0c15610ec86be8645606ed84ab8bcede3c00e4096a"
     },
     {
       "path": "docs/HAK_WINDOWS_INSTALLER_REPORT.md",
@@ -870,8 +870,8 @@
     },
     {
       "path": "src/main.js",
-      "size": 46347,
-      "sha256": "60f558062a532fc64ad7cc1c6d0b8a89006e9f0e823917c44cbf346e6ad8425b"
+      "size": 46352,
+      "sha256": "4c57051845404dca7f9360dd2cb35783a384d4ff78d8672ed7a943fb95120d41"
     },
     {
       "path": "src/ocr.js",
@@ -925,8 +925,8 @@
     },
     {
       "path": "src/renderer/index.html",
-      "size": 4137102,
-      "sha256": "0087cd214ec856c96a0d208cac2a83f3284b1ae85a8fa7a70aa47fafa062ac80"
+      "size": 4137945,
+      "sha256": "0ef0d00c4a183c2f53c968f44b0d121111508ea9ed1e78f4d28290861a3e344f"
     },
     {
       "path": "src/saoluu.js",
