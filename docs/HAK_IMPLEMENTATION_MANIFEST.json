@@ -1,0 +1,90 @@
+{
+  "schemaVersion": 1,
+  "standardVersion": "3.3",
+  "status": "READY_FOR_OWNER_REVIEW",
+  "repository": {
+    "url": "https://github.com/saoluucvhak-pixel/HAK_KHO_OFFLINE",
+    "baseBranch": "main",
+    "baseSha": "b89453dbd5969423a90b94c1b47cc38528df7c77",
+    "workBranch": "feat/v3.3-kho-acceptance",
+    "sourceVersion": "3.7.1",
+    "latestPublishedRelease": "3.7.1",
+    "targetVersion": "3.7.1",
+    "targetApproved": false
+  },
+  "identity": {
+    "appName": "Quản lý kho dăm keo",
+    "productId": "com.hakgroup.khodamkeo",
+    "appId": "vn.hak.khodamkeo",
+    "databaseIdStrategy": "UUID stored in meta.databaseId & company_registry.json"
+  },
+  "runtime": {
+    "stack": "SQLite WASM (sql.js), schema 2 + Electron",
+    "versions": {
+      "electron": "^45.0.0",
+      "sql.js": "^1.10.3"
+    }
+  },
+  "storage": {
+    "dbEngine": "SQLite WASM (sql.js), schema 2",
+    "schemaVersions": [2],
+    "modules": [
+      "src/db.js",
+      "src/account.js",
+      "src/install-admin.js",
+      "src/company-registry.js",
+      "src/process-lock.js",
+      "src/preflight.js",
+      "src/task-registry.js",
+      "src/paths.js",
+      "src/startup.js",
+      "src/main.js",
+      "src/preload.js",
+      "src/saoluu.js",
+      "src/license/index.js",
+      "src/license/company-check.js",
+      "src/license/protocol.js",
+      "src/license/recovery-o04.js",
+      "src/ocr.js",
+      "src/pdftext.js",
+      "src/renderer/index.html"
+    ],
+    "registry": "src/company-registry.js (company_registry.json + LKG + journal)",
+    "accountStore": "src/account.js (RBAC: ADMIN/ENTRY/VIEW, scrypt, persistent lockout, step-up, last-admin protection)",
+    "backup": [
+      "src/saoluu.js (Backup Manifest V2, SHA-256, binding verification, restore journal)",
+      "src/db.js"
+    ],
+    "dataRoots": [
+      "%APPDATA%\\kho-dam-keo-hak\\DuLieu",
+      "KhoDamKeo_DuLieu (portable)"
+    ]
+  },
+  "license": {
+    "protocol": "HAK4/HAKA4/.haksetup",
+    "recovery": "legacy V4 active; O04 HAKR1/HAKRA1 QA implemented in src/license/recovery-o04.js (production OFF)",
+    "issuerPublicFingerprint": "d30874bfa60984599b21222284e9b1a14bcd41146f947771531b99b3cf07b34a",
+    "lockedFields": ["TenCty", "DiaChi", "MST"],
+    "clockPolicy": "highWater, CLOCK_TOL 86400; src/license/index.js + clock.json + meta.dongHoCuoi"
+  },
+  "auth": {
+    "roles": ["ADMIN", "ENTRY", "VIEW"],
+    "installAdmin": "src/install-admin.js (isolated from company business data)",
+    "kdf": "scrypt (salt 16B, keylen 64B, timingSafeEqual)",
+    "lockout": "Persistent exponential backoff in dang_nhap_sai.json (1s to 15m)"
+  },
+  "build": {
+    "commands": {
+      "test": "npm test",
+      "acceptance": "npm run acceptance",
+      "verifyFlow": "npm run verify:flow",
+      "licenseVerify": "npm run license:verify",
+      "dist": "npm run dist"
+    },
+    "ciWorkflows": [
+      ".github/workflows/ci.yml",
+      ".github/workflows/release-installer.yml",
+      ".github/workflows/publish-installer.yml"
+    ]
+  }
+}

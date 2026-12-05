@@ -157,11 +157,46 @@ function zipRead(buf, opt) {
   return out;
 }
 
-// ---------- gói sao lưu đầy đủ ----------
+// ---------- gói sao lưu đầy đủ (Manifest V2) ----------
 const GOI_STATE = 'kho.json';
 const SUBS = ['ChungThu', 'LuuTru'];
+const PRODUCT_ID = 'com.hakgroup.khodamkeo';
+
+function normMst(v) {
+  const x = String(v == null ? '' : v).normalize('NFKC').replace(/[\s.]/g, '').replace(/[\u2010-\u2015\u2212]/g, '-').toUpperCase();
+  const m = /^(\d{10})-?(\d{3})$/.exec(x);
+  return m ? m[1] + '-' + m[2] : x;
+}
+
+function verifyRestoreBinding(sourceMeta = {}, targetMeta = {}, opts = {}) {
+  if (sourceMeta.productId && sourceMeta.productId !== PRODUCT_ID) {
+    const err = new Error(`Gói sao lưu thuộc ứng dụng khác (${sourceMeta.productId}), không thể khôi phục vào Kho dăm keo HAK.`);
+    err.code = 'WRONG_PRODUCT_ID';
+    throw err;
+  }
+  const maxSchema = targetMeta.maxSchemaVersion || 2;
+  if (sourceMeta.schemaVersion && Number(sourceMeta.schemaVersion) > maxSchema) {
+    const err = new Error(`Gói sao lưu dùng cấu trúc schema v${sourceMeta.schemaVersion}, cao hơn mức ứng dụng hỗ trợ (v${maxSchema}).`);
+    err.code = 'UNSUPPORTED_SCHEMA';
+    throw err;
+  }
+  const srcMst = sourceMeta.mst ? normMst(sourceMeta.mst) : '';
+  const tgtMst = targetMeta.mst ? normMst(targetMeta.mst) : '';
+  if (tgtMst && srcMst && tgtMst !== srcMst) {
+    const err = new Error(`Gói sao lưu thuộc công ty MST ${srcMst}, khác công ty hiện tại (${tgtMst}). Từ chối khôi phục để tránh trộn dữ liệu.`);
+    err.code = 'MST_MISMATCH';
+    throw err;
+  }
+  if (targetMeta.databaseId && sourceMeta.databaseId && targetMeta.databaseId !== sourceMeta.databaseId && !opts.confirmDatabaseIdMismatch) {
+    const err = new Error('Bản sao lưu cùng mã số thuế nhưng khác Database ID. Cần quản trị viên xác nhận trước khi thay thế.');
+    err.code = 'DATABASE_ID_MISMATCH';
+    throw err;
+  }
+  return { ok: true, legacy: !srcMst };
+}
+
 // state: trạng thái giao diện (object). Gói gồm kho.json (cùng định dạng file JSON sao lưu), ChungThu/*, LuuTru/*, manifest.json
-function taoGoi(dir, state, appVersion) {
+function taoGoi(dir, state, appVersion, binding = {}) {
   const payload = { app: KIEM.APP, version: 2, savedAt: new Date().toISOString(), state };
   const entries = [{ name: GOI_STATE, data: Buffer.from(JSON.stringify(payload), 'utf8') }];
   const files = [{ path: GOI_STATE, size: entries[0].data.length, sha256: sha256(entries[0].data) }];
@@ -170,7 +205,23 @@ function taoGoi(dir, state, appVersion) {
     const data = fs.readFileSync(path.join(dir, sub, rel)), name = sub + '/' + rel;
     entries.push({ name, data }); files.push({ path: name, size: data.length, sha256: sha256(data) }); nSub[sub]++;
   }
-  const manifest = { app: KIEM.APP, kieu: 'goi-day-du', dinhDang: 1, appVersion: appVersion || null, createdAt: payload.savedAt, tong: Object.assign({}, KIEM.tomTat(state), { chungThu: nSub.ChungThu, luuTru: nSub.LuuTru }), files };
+  const mstFromState = state && state.company && state.company.mst ? normMst(state.company.mst) : null;
+  const manifest = {
+    app: KIEM.APP,
+    kieu: 'goi-day-du',
+    dinhDang: 2,
+    manifestVersion: 2,
+    productId: binding.productId || PRODUCT_ID,
+    companyId: binding.companyId || null,
+    mst: binding.mst ? normMst(binding.mst) : mstFromState,
+    databaseId: binding.databaseId || null,
+    schemaVersion: binding.schemaVersion || 2,
+    provenance: binding.provenance || 'manual-zip',
+    appVersion: appVersion || null,
+    createdAt: payload.savedAt,
+    tong: Object.assign({}, KIEM.tomTat(state), { chungThu: nSub.ChungThu, luuTru: nSub.LuuTru }),
+    files,
+  };
   entries.push({ name: MANIFEST, data: Buffer.from(JSON.stringify(manifest, null, 1), 'utf8') });
   return { buffer: zipBuild(entries), manifest, files: files.length };
 }
@@ -181,6 +232,7 @@ function moGoi(buf) {
   const mb = entries.get(MANIFEST); if (!mb) throw new Error('Gói không có manifest.json – không phải gói sao lưu đầy đủ của ứng dụng này.');
   let manifest; try { manifest = JSON.parse(mb.toString('utf8')); } catch (e) { throw new Error('manifest.json trong gói bị hỏng.'); }
   if (!manifest || manifest.app !== KIEM.APP || !Array.isArray(manifest.files)) throw new Error('manifest.json không đúng định dạng của ứng dụng này.');
+  if (manifest.productId && manifest.productId !== PRODUCT_ID) throw new Error(`Gói sao lưu thuộc ứng dụng khác (${manifest.productId}).`);
   const listed = new Set();
   for (const f of manifest.files) {
     listed.add(f.path); const d = entries.get(f.path);
@@ -193,10 +245,25 @@ function moGoi(buf) {
   else { try { payload = JSON.parse(sb.toString('utf8')); } catch (e) { problems.push(GOI_STATE + ' không đọc được (JSON hỏng)'); } }
   return { ok: !problems.length, problems, manifest, payload, tomTat: payload && payload.state ? KIEM.tomTat(payload.state) : null, entries };
 }
-// Chuẩn bị toàn bộ tệp trước khi ghi. Nếu bước lưu SQLite lỗi, gỡ các tệp vừa thêm.
-function apDungGoi(opened, dir, saveState = () => {}) {
+// Chuẩn bị toàn bộ tệp trước khi ghi (PREFLIGHT → STAGING → VERIFY → LOCK → COMMIT → POST-CHECK → CLEANUP). Nếu bước lưu SQLite lỗi, gỡ các tệp vừa thêm.
+function apDungGoi(opened, dir, saveState = () => {}, opts = {}) {
   const validation = KIEM.kiemCauTruc(opened.payload);
   if (!opened.ok || !validation.ok) throw new Error('Gói sao lưu không hợp lệ.');
+  if (opts.targetMeta) {
+    const man = opened.manifest || {};
+    const stCompany = opened.payload && opened.payload.state && opened.payload.state.company;
+    verifyRestoreBinding({
+      productId: man.productId || PRODUCT_ID,
+      mst: man.mst || (stCompany && stCompany.mst) || null,
+      databaseId: man.databaseId || null,
+      schemaVersion: man.schemaVersion || 2,
+    }, opts.targetMeta, opts);
+  }
+  const journalFile = path.join(dir, 'restore.journal.json');
+  const writeJournal = (phase, extra = {}) => {
+    try { writeAtomic(journalFile, JSON.stringify({ phase, at: new Date().toISOString(), ...extra })); } catch (_) {}
+  };
+  writeJournal('PREFLIGHT');
   const res = { chungThu: 0, luuTru: 0, giuNguyen: 0, loi: [] };
   const chuyen = daChuyenFn(path.join(dir, 'LuuTru'), [opened.manifest.files.filter(f => f.path.startsWith('LuuTru/')).map(f => f.path.slice(7))]);
   const pending = [];
@@ -208,6 +275,7 @@ function apDungGoi(opened, dir, saveState = () => {}) {
     if (fs.existsSync(target) || (sub === 'LuuTru' && chuyen(f.path.slice(7)))) { res.giuNguyen++; continue; }
     pending.push({ target, data, sub });
   }
+  writeJournal('STAGING', { fileCount: pending.length });
   const staging = fs.mkdtempSync(path.join(dir, '.khoi-phuc-'));
   const written = [];
   try {
@@ -217,15 +285,19 @@ function apDungGoi(opened, dir, saveState = () => {}) {
       fs.writeFileSync(file.temp, file.data);
       if (sha256File(file.temp) !== sha256(file.data)) throw new Error('Ghi tệp khôi phục không khớp.');
     });
+    writeJournal('VERIFY');
     for (const file of pending) {
       if (fs.existsSync(file.target)) { res.giuNguyen++; continue; }
       fs.renameSync(file.temp, file.target);
       written.push(file.target);
       res[file.sub === 'ChungThu' ? 'chungThu' : 'luuTru']++;
     }
+    writeJournal('COMMIT');
     saveState(opened.payload.state);
+    writeJournal('POST_CHECK');
     return res;
   } catch (error) {
+    writeJournal('ROLLBACK', { error: error.message });
     const rollbackErrors = [];
     for (const file of written.reverse()) {
       try { fs.unlinkSync(file); } catch (e) { rollbackErrors.push(e.message); }
@@ -234,6 +306,7 @@ function apDungGoi(opened, dir, saveState = () => {}) {
     throw error;
   } finally {
     try { fs.rmSync(staging, { recursive: true, force: true }); } catch (e) { /* tệp tạm nằm riêng */ }
+    try { fs.rmSync(journalFile, { force: true }); } catch (_) {}
   }
 }
 
@@ -260,4 +333,4 @@ function khoiPhucLuuTruJson(dir, map) {
   return res;
 }
 
-module.exports = { ZIP_LIM, safeRel, daChuyenFn, writeAtomic, sha256, listFiles, mirrorWithManifest, restoreMissing, zipBuild, zipRead, taoGoi, moGoi, apDungGoi, luuTruChoJson, khoiPhucLuuTruJson, crc32, MANIFEST, GOI_STATE };
+module.exports = { ZIP_LIM, PRODUCT_ID, safeRel, daChuyenFn, writeAtomic, sha256, listFiles, mirrorWithManifest, restoreMissing, zipBuild, zipRead, taoGoi, moGoi, apDungGoi, verifyRestoreBinding, luuTruChoJson, khoiPhucLuuTruJson, crc32, MANIFEST, GOI_STATE };

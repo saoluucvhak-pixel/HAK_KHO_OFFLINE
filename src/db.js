@@ -277,6 +277,18 @@ class Store {
     this.db.run('INSERT OR REPLACE INTO meta VALUES (?, ?)', [key, value == null ? null : String(value)]);
     this.flushOrReload();
   }
+  /** Database ID (UUID): định danh duy nhất cho mỗi cơ sở dữ liệu kho. */
+  getDatabaseId() {
+    return this.getMeta('databaseId') || null;
+  }
+  ensureDatabaseId(preferredId = null) {
+    let id = this.getDatabaseId();
+    if (!id) {
+      id = preferredId || require('crypto').randomUUID();
+      this.setMeta('databaseId', id);
+    }
+    return id;
+  }
   /** Công ty đã gắn với dữ liệu này: {mst, ten, boundAt} hoặc null (dữ liệu chưa gắn). */
   getCompanyBinding() {
     try { const o = JSON.parse(this.getMeta('giayPhepCongTy') || 'null'); return o && typeof o.mst === 'string' && o.mst ? o : null; } catch (e) { return null; }
@@ -346,14 +358,29 @@ class Store {
     if (!fs.existsSync(path.join(dir, safeArchive(target)))) throw new Error('Không tìm thấy tệp năm đã ghi sổ.');
     return Archive.cleanupMerged(dir, expected);
   }
-  restoreBundle(bundle, label) {
+  restoreBundle(bundle, label, opts = {}) {
+    const binding = this.getCompanyBinding();
+    const targetMeta = {
+      productId: SL.PRODUCT_ID,
+      mst: binding ? binding.mst : null,
+      databaseId: this.getDatabaseId(),
+      maxSchemaVersion: SCHEMA_VERSION,
+    };
+    const man = bundle && bundle.manifest ? bundle.manifest : {};
+    const stCompany = bundle && bundle.payload && bundle.payload.state && bundle.payload.state.company;
+    SL.verifyRestoreBinding({
+      productId: man.productId || SL.PRODUCT_ID,
+      mst: man.mst || (stCompany && stCompany.mst) || null,
+      databaseId: man.databaseId || null,
+      schemaVersion: man.schemaVersion || 2,
+    }, targetMeta, opts);
     const backup = this.safetyBackup('khoi-phuc-zip');
     if (!backup) throw new Error('Không tạo được bản sao an toàn trước khi khôi phục: ' + (this.backupError || 'không có tệp SQLite'));
     const result = SL.apDungGoi(bundle, this.dir, state => this.save(state, {
       allowEmpty: true,
       noBackup: true,
       auditEntry: { at: new Date().toISOString(), action: 'KHOI_PHUC_SAO_LUU', detail: label + ' (bản an toàn ' + backup + ')' }
-    }));
+    }), { ...opts, targetMeta });
     return { ...result, backup, state: this.load() };
   }
   // Ghi file sau COMMIT trong bộ nhớ. Nếu ghi file lỗi thì bộ nhớ đã chạy trước đĩa: nạp lại từ file bền (bản đã ghi thành công gần nhất)
@@ -438,17 +465,41 @@ class Store {
       return { name: f, size: s.size, mtime: s.mtime.toISOString() };
     }).sort((a, b) => b.mtime.localeCompare(a.mtime));
   }
-  restoreBackup(name) {
+  restoreBackup(name, opts = {}) {
     const src = path.join(this.backupDir, path.basename(name));
     if (!fs.existsSync(src)) throw new Error('Không tìm thấy bản sao lưu');
     const buf = fs.readFileSync(src), chk = this.inspect(buf);
     if (!chk.ok) throw new Error('Bản sao lưu không đọc được, giữ nguyên dữ liệu hiện tại: ' + chk.reason);
     this.checkSchema(chk.schema);
+    // Kiểm tra binding MST / databaseId của bản sao lưu SQLite trước khi hoán đổi
+    const inspectDb = new this.SQL.Database(buf);
+    let srcMst = null, srcDbId = null;
+    try {
+      const r1 = inspectDb.exec("SELECT value FROM meta WHERE key='giayPhepCongTy'");
+      const b = JSON.parse(r1[0]?.values[0]?.[0] || 'null');
+      if (b && b.mst) srcMst = b.mst;
+      const r2 = inspectDb.exec("SELECT value FROM meta WHERE key='databaseId'");
+      srcDbId = r2[0]?.values[0]?.[0] || null;
+    } catch (_) {} finally { try { inspectDb.close(); } catch (_) {} }
+    const curBind = this.getCompanyBinding();
+    SL.verifyRestoreBinding({
+      productId: SL.PRODUCT_ID,
+      mst: srcMst,
+      databaseId: srcDbId,
+      schemaVersion: chk.schema,
+    }, {
+      productId: SL.PRODUCT_ID,
+      mst: curBind ? curBind.mst : null,
+      databaseId: this.getDatabaseId(),
+      maxSchemaVersion: SCHEMA_VERSION,
+    }, opts);
     if (!this.safetyBackup('khoi-phuc')) throw new Error('Không sao lưu được dữ liệu hiện tại trước khi khôi phục, dừng lại để không mất dữ liệu: ' + (this.backupError || ''));
     const old = this.db;
     try {
       this.db = new this.SQL.Database(buf);
-      fs.writeFileSync(this.file, buf);           // để migrate() sao lưu đúng bản sắp nâng cấp
+      const tmp = this.file + '.tmp';
+      fs.writeFileSync(tmp, buf);
+      fs.renameSync(tmp, this.file);
       this.migrate(); this.flush();
     } catch (e) {
       this.db = old; try { this.flush(); } catch (x) { /* bỏ qua */ }   // trả lại dữ liệu đang dùng

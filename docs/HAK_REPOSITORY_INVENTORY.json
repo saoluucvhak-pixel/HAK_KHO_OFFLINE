@@ -1,0 +1,1072 @@
+{
+  "generatedAt": "2026-12-05T22:45:12.746Z",
+  "baseCommit": "b1dfe680cf17cf28175b813cb04cff88b36aff76",
+  "totalFiles": 213,
+  "files": [
+    {
+      "path": ".github/workflows/ci.yml",
+      "size": 3658,
+      "sha256": "7b3fa111f38aa4a525a0a43f4407229c4d2ede8833303335dcb745778c841edb"
+    },
+    {
+      "path": ".github/workflows/publish-installer.yml",
+      "size": 1761,
+      "sha256": "5e63abe5baa34c6078884f0aa28ccba7ad256c820fa599c1b41087982ac348a6"
+    },
+    {
+      "path": ".github/workflows/release-installer.yml",
+      "size": 2188,
+      "sha256": "7dbbb323d7bb1dcef8a9f10f9460ff7689ec905e8a27f12fe614d87aaa776ce5"
+    },
+    {
+      "path": ".gitignore",
+      "size": 711,
+      "sha256": "3bd149b8fb7ddb6681a2947b41788f8746e83f2fc625fa6ed2e3eec04388e6d0"
+    },
+    {
+      "path": "AUDIT_AND_UPGRADE_PROMPT.md",
+      "size": 18861,
+      "sha256": "02384133a087e2558948102531245a4fef2a7857d1e752bdb1cca0838f7751c2"
+    },
+    {
+      "path": "BAO_CAO_RA_SOAT_V3.2.1.md",
+      "size": 12336,
+      "sha256": "156b4ac58545969bd4f15553e412800e3acafb6204959138b583af9aa5f2f0b5"
+    },
+    {
+      "path": "BUGFIX_REPORT.md",
+      "size": 3708,
+      "sha256": "67d43a1144017d48843cbc29249368d1c2230f1c727afc7152200caaf63d1566"
+    },
+    {
+      "path": "CHANGELOG.md",
+      "size": 63830,
+      "sha256": "85bec9754129d4f5e73083e3db84253174fa06954b58cf185c81e1278115e42a"
+    },
+    {
+      "path": "CODE_AUDIT_V3.1.33.md",
+      "size": 6755,
+      "sha256": "e712f7081d7dc83b9b94df7415b1b43954f77f821d15d5044f0ee5a46cac5e28"
+    },
+    {
+      "path": "DATABASE_MIGRATION.md",
+      "size": 1195,
+      "sha256": "cf97f97462e98e7fb9c3086b237be5aff2d0c1c0c7ea3bbeb536a0e97b41044d"
+    },
+    {
+      "path": "HUONG_DAN_DONG_GOI.md",
+      "size": 2234,
+      "sha256": "d94b3f76dc5fe9db3312446d5dede1ca5e07dbb8eca6feb1fc459fd3f40dfabd"
+    },
+    {
+      "path": "PROMPT_TONG_HOP_TEST_VA_NANG_CAP.md",
+      "size": 14914,
+      "sha256": "ef94b8a2e4b034236a8f12e2ed05265045566c4a101abb131aa0e2733ad22c6f"
+    },
+    {
+      "path": "PUBLIC_RELEASE_NOTES.md",
+      "size": 825,
+      "sha256": "51682ad03655c93926e97f64d2914d92f876535d2588b182129a8639ffdc28d5"
+    },
+    {
+      "path": "README.md",
+      "size": 2676,
+      "sha256": "c476b70825b9ce75f91997c9efe4f6189850870b8226bec70dc8f49d8ff9ddf9"
+    },
+    {
+      "path": "ROADMAP.md",
+      "size": 903,
+      "sha256": "671939c4325c68ab01f609afcc7a075b06062b8469e898c876f7b12171c043d5"
+    },
+    {
+      "path": "TEST_REPORT.md",
+      "size": 2258,
+      "sha256": "3ca1568df75b07d53579ead1edaf5b182e222b9fcd6b5b892b210f3403e22b24"
+    },
+    {
+      "path": "USER_GUIDE.md",
+      "size": 63011,
+      "sha256": "9e2104c64a71db67fe88b222e1a9a94c53844c3c1c1764f86230ffa249020cdf"
+    },
+    {
+      "path": "build.bat",
+      "size": 810,
+      "sha256": "f6080c4933c5a4a4b1174d9fc7f8f11dee21cbf15f6aa6e737d802b030a3778f"
+    },
+    {
+      "path": "build/hak-license.nsh",
+      "size": 6082,
+      "sha256": "754a034f680ea47f27309a3e048ced448090bcfc70793162132854fe5b75ec26"
+    },
+    {
+      "path": "build/icon.ico",
+      "size": 13356,
+      "sha256": "2cd38b29fdb6f8fa22ffbcc59b11e237b2846fd4085c4a959aeac72034415648"
+    },
+    {
+      "path": "build/icon.png",
+      "size": 17491,
+      "sha256": "1eb76dc7b2ae0c57c7ab358377a59082277e06166d9a0809abb2051cc40cb123"
+    },
+    {
+      "path": "build/icon.svg",
+      "size": 730,
+      "sha256": "0fd5d668a7992a9236af3789a92136fae98c140bfd26a549e6641b3d651b7e5d"
+    },
+    {
+      "path": "build/installer.nsh",
+      "size": 422,
+      "sha256": "363e53233cbe2ab20a733c6c879e04be210d8bf400a203e304f52959f1579b3c"
+    },
+    {
+      "path": "docs/BAN_GIAO.md",
+      "size": 3367,
+      "sha256": "c0afe39e740551c849de1ac53f81da1e072df3ebb01e3f158e4cd806b84aa7ca"
+    },
+    {
+      "path": "docs/Code.gs",
+      "size": 369274,
+      "sha256": "88e43aee4fe05aff2ed5a88c38b85b1b97d28d07b5557b3165301aec2edb9213"
+    },
+    {
+      "path": "docs/Index.html",
+      "size": 222747,
+      "sha256": "cee65e002d7bb7ceb91be0d6bc6d3cf69dcb5626445de68f8857ee0ad034e0a4"
+    },
+    {
+      "path": "docs/Mau_Nhap_Phieu_Can_Chuan_HAK.xlsx",
+      "size": 8410,
+      "sha256": "22abd4a1a28418eb5deaed1f353bf8d395ae59408ccee91a070c873fc53c1bf2"
+    },
+    {
+      "path": "docs/WEBAPP_DONG_BO.md",
+      "size": 4551,
+      "sha256": "818b88b313ecb78c621b2784ee0fc99eff6c9b1dc9b205de65ace7abce6fa3ed"
+    },
+    {
+      "path": "docs/render-step1-2.html",
+      "size": 18166,
+      "sha256": "b8b7e147a331ef9843b6877a22afbf517bb7d9d82f921a0d8da6b79a5689aa0e"
+    },
+    {
+      "path": "docs/screenshots/screenshot-1-ghep-cot.png",
+      "size": 34951,
+      "sha256": "9c0b5038677b3cb289682e7687ec4887347f0d7eefc64ee0eb9b5a3b502c44de"
+    },
+    {
+      "path": "docs/screenshots/screenshot-2-doc-thu.png",
+      "size": 34951,
+      "sha256": "9c0b5038677b3cb289682e7687ec4887347f0d7eefc64ee0eb9b5a3b502c44de"
+    },
+    {
+      "path": "docs/screenshots/screenshot-3-trang-thai-mac-dinh.png",
+      "size": 866888,
+      "sha256": "553dad0c63d5807b3e4b7339697b82089aec6225df0f960fbcde5aa9d2b9ac0d"
+    },
+    {
+      "path": "docs/standards/01_MASTER/HAK_APP_ACCEPTANCE_CHECKLIST.md",
+      "size": 18497,
+      "sha256": "3e8633e7a8c70d95cfbcee080a59635c7d1acabc3745f459b6c7e647b93903db"
+    },
+    {
+      "path": "docs/standards/01_MASTER/HAK_APP_MANIFEST_TEMPLATE.json",
+      "size": 2380,
+      "sha256": "1843b68b4d641756b135177030cb0168463b1371853442283269747502f9c02e"
+    },
+    {
+      "path": "docs/standards/01_MASTER/HAK_APP_UPGRADE_PROMPT_V3.3.md",
+      "size": 7974,
+      "sha256": "70c9199e86248c32cb8c25f6a11762552198c46e33409fe4270728e69955eb7e"
+    },
+    {
+      "path": "docs/standards/01_MASTER/HAK_DEVELOPMENT_MASTER_STANDARD_V1.0.md",
+      "size": 12893,
+      "sha256": "43d9375318e39aa80853a96c7f2a324cd305efa35ea68930e51e91bf3b932574"
+    },
+    {
+      "path": "docs/standards/01_MASTER/HAK_GROUP_MASTER_STANDARD_V3.3.md",
+      "size": 85568,
+      "sha256": "748dc0adaca1ed60a58dd9c91504a49cc177a09fac1eeb254aa96b361e716737"
+    },
+    {
+      "path": "docs/standards/01_MASTER/HAK_LICENSE_MASTER_STANDARD_V1.1.md",
+      "size": 29773,
+      "sha256": "9d576a2c1b357f6bfe8630d1cfa0344f7c0c6d27f2e38217ddb0f6da60cea4bc"
+    },
+    {
+      "path": "docs/standards/04_RECOVERY_DRAFT/HAK_RECOVERY_ACCEPTANCE_CHECKLIST.md",
+      "size": 5701,
+      "sha256": "3b685501fa334af06dec820f7e33b132046d1fcae69973da64244c78e3f8d6fc"
+    },
+    {
+      "path": "docs/standards/04_RECOVERY_DRAFT/HAK_RECOVERY_MASTER_STANDARD_V1.0.md",
+      "size": 17899,
+      "sha256": "a6eb0133a3063bae0c366888b64f56513cd204320fc078c056af6b52da36af68"
+    },
+    {
+      "path": "docs/standards/04_RECOVERY_DRAFT/HAK_RECOVERY_PRODUCT_MANIFEST_TEMPLATE.json",
+      "size": 477,
+      "sha256": "b0f198c5079f43f92f72ed1b293b29f7ac2894b049b33083223e2870a0672add"
+    },
+    {
+      "path": "docs/standards/04_RECOVERY_DRAFT/HAK_RECOVERY_UPGRADE_PROMPT.md",
+      "size": 892,
+      "sha256": "96d599283d90d6e1b765b51fac050ae44474c3ecfcc28ad7d22a4ab20c936122"
+    },
+    {
+      "path": "docs/standards/09_KHO/HAK_KHO_OFFLINE_ACCEPTANCE_CHECKLIST.md",
+      "size": 25211,
+      "sha256": "dede26632029ec44170eea1ba10886e252254d1023b5b817f679b1a642e154f3"
+    },
+    {
+      "path": "docs/standards/09_KHO/HAK_KHO_OFFLINE_IMPLEMENTATION_MANIFEST.json",
+      "size": 5680,
+      "sha256": "8b398b83239344f84847fecf1cb8f21a8cbe31d6c288502c2ad682ee5c5b3901"
+    },
+    {
+      "path": "docs/standards/09_KHO/HAK_KHO_OFFLINE_IMPLEMENTATION_STANDARD_V1.0.md",
+      "size": 9767,
+      "sha256": "26545eb25b066cfae0600b5717b11581966905aaac760115df2c9b4a9fc40e24"
+    },
+    {
+      "path": "docs/standards/09_KHO/HAK_KHO_OFFLINE_UPGRADE_PROMPT.md",
+      "size": 5510,
+      "sha256": "194d243faad1fd3837428982aecfb377b301fa312544ecad991816365f0bf23e"
+    },
+    {
+      "path": "docs/standards/10_LICENSE_CENTER/HAK_LICENSE_CENTER_V2.0_RC1.html",
+      "size": 37132,
+      "sha256": "f717325d1903582049d676511d8231395467e680d206519ac2f1c23fa7bf1ba3"
+    },
+    {
+      "path": "docs/standards/11_ACCEPTANCE_EXECUTION/APP_EXECUTION_HANDOFF.md",
+      "size": 1755,
+      "sha256": "1bd8192d8242b9d493f3b42dc5c4ddf89f289be5151f772690550907f3b9bfa2"
+    },
+    {
+      "path": "docs/standards/11_ACCEPTANCE_EXECUTION/HAK_BLOCKER_RESOLUTION.md",
+      "size": 3040,
+      "sha256": "4ad20d588ba1bf22485e3428200bbef8810f1336eaeed7b7e1ab7dcfcd56edc3"
+    },
+    {
+      "path": "docs/standards/11_ACCEPTANCE_EXECUTION/HAK_DATA_OWNERSHIP_STANDARD.md",
+      "size": 4885,
+      "sha256": "8e9e7ec4e8451c520d2a8225d8a91949b878859e503b107a98004545b6aaa439"
+    },
+    {
+      "path": "docs/standards/11_ACCEPTANCE_EXECUTION/HAK_E2E_MULTI_COMPANY_STANDARD.md",
+      "size": 2468,
+      "sha256": "c024b1a131d6de1bdc12b8243cfa4fff448218fe029d56b7ebbdc85ec0f45408"
+    },
+    {
+      "path": "docs/standards/11_ACCEPTANCE_EXECUTION/HAK_EXECUTION_MASTER_V3.3_CONSOLIDATED.md",
+      "size": 11135,
+      "sha256": "912b4238653fa6d8183cd7382d605f1daf507ab5446c32b685d8963b4bf69142"
+    },
+    {
+      "path": "docs/standards/11_ACCEPTANCE_EXECUTION/HAK_INDEPENDENT_REVIEW_STANDARD.md",
+      "size": 1955,
+      "sha256": "fa2d65cd952d3e38104fbdaf1e9a7b9a83a179183ff3ea47e808415a7df7a523"
+    },
+    {
+      "path": "docs/standards/11_ACCEPTANCE_EXECUTION/HAK_O04_RECOVERY_IMPLEMENTATION_DIRECTIVE.md",
+      "size": 8066,
+      "sha256": "c03fc219113c92c5ad644899497cca6ebff3d3eda7c118ca20a7dde10226a98e"
+    },
+    {
+      "path": "docs/standards/11_ACCEPTANCE_EXECUTION/HAK_OWNER_APPROVAL_CHECKLIST.md",
+      "size": 2569,
+      "sha256": "87ca1a13bbf7f34d97ad9fff482d41cd9f1e073321d969488489ce6b84425a26"
+    },
+    {
+      "path": "docs/standards/11_ACCEPTANCE_EXECUTION/HAK_PRODUCTION_UPGRADE_PROTOCOL.md",
+      "size": 3370,
+      "sha256": "34f46ab88ec38112a0db7bfdabdc7598aa16b19e01cb371d2b107552f5f262de"
+    },
+    {
+      "path": "docs/standards/11_ACCEPTANCE_EXECUTION/HAK_RECOVERY_MIGRATION_STANDARD.md",
+      "size": 4061,
+      "sha256": "895ccaf1da31c49dcb2cc032931bca2dfa1a5bab675d627914a7243c2b1e9fd3"
+    },
+    {
+      "path": "docs/standards/11_ACCEPTANCE_EXECUTION/HAK_TASK_DRAIN_STANDARD.md",
+      "size": 2668,
+      "sha256": "b5f6fcbec4773321371a4065bb31dbd3d3308c4866167a4ff821ec863b396014"
+    },
+    {
+      "path": "docs/standards/11_ACCEPTANCE_EXECUTION/HAK_WINDOWS_MANUAL_ACCEPTANCE.md",
+      "size": 2699,
+      "sha256": "90b16f798e1ce86db30129a3aee0a0df04e49a8501b7e7221953529222a3764a"
+    },
+    {
+      "path": "docs/standards/HAK_AGENT_MASTER_PROMPT_CONSOLIDATED.md",
+      "size": 6433,
+      "sha256": "84a2426f9098c9de52a4623c0f4da5b6f26511419f7b164b956dbbc156deabbd"
+    },
+    {
+      "path": "docs/standards/README.md",
+      "size": 5851,
+      "sha256": "89a57a204789fe10d5d4a7d0ab9228ff34b166b2f2f376d854455e3358e11d5c"
+    },
+    {
+      "path": "docs/standards/evidence/SOURCE_TREE_SNAPSHOTS.json",
+      "size": 39692,
+      "sha256": "03e0f9f68464a19d8698de440750384ac92bc1c75a959bd20313873b1c455a1e"
+    },
+    {
+      "path": "docs/xem-anh-nghiem-thu.html",
+      "size": 604450,
+      "sha256": "8715efac973f6032e245b46e449d6e9ca93c41de7397f02bacbc071304ce0c1b"
+    },
+    {
+      "path": "licensing/HAK-CapPhep.html",
+      "size": 30641,
+      "sha256": "9af4b309f57e7fc17ef4ab2dd30d9d4d7e11d8b1f1e827dc0f1b48aef3142ac6"
+    },
+    {
+      "path": "licensing/HAK-PublicKey.jwk",
+      "size": 98,
+      "sha256": "8ccc8fbb12f49555bb2586aea8e0a2dd5f3cbf1f748def5c61b3e57dbec57493"
+    },
+    {
+      "path": "licensing/README.md",
+      "size": 5226,
+      "sha256": "1902293dae2bdf38976ae393f09416ed18c4fdf075b9a87e2db81010ade05b89"
+    },
+    {
+      "path": "licensing/license-config.json",
+      "size": 296,
+      "sha256": "e35dea0a1d61566af9f436add29ae7b8a2f3a1e4dcd19cb773cdb23ca2b9fbab"
+    },
+    {
+      "path": "package-lock.json",
+      "size": 222652,
+      "sha256": "09a90a16d02ea2b9e7713b80d521c3e0f138e6e16b850bb094b9c731a92160df"
+    },
+    {
+      "path": "package.json",
+      "size": 3933,
+      "sha256": "c1653feb39f44341c8dd671586078b24f680aa6f50945f20840735f269a0dfef"
+    },
+    {
+      "path": "perf-result.json",
+      "size": 1118,
+      "sha256": "ac8c9571adc40e3c056f2465359ff83981399a5b7bda6e62aa11eff09035cd0b"
+    },
+    {
+      "path": "renderer-src/app.js",
+      "size": 29493,
+      "sha256": "db7f510d0bf659492a025b2196f739c549909ae73ce90984f4b61d1270c08722"
+    },
+    {
+      "path": "renderer-src/assets/NGUON_ANH.md",
+      "size": 553,
+      "sha256": "9b8f20d21738d5614f1765805142d2b878bdb6a41c29b03ba1b8aa907f4298f5"
+    },
+    {
+      "path": "renderer-src/assets/kinh-keo-dem.jpg",
+      "size": 69395,
+      "sha256": "c842d58b2c353753e7bf797933d765330ddb9370938b329fa12d0b2252fc7ea8"
+    },
+    {
+      "path": "renderer-src/assets/kinh-keo-luc.jpg",
+      "size": 128174,
+      "sha256": "d15245ba4a8a485d7241c610c07fb45a4778ad9c5d4f62640782e6ca8e374f33"
+    },
+    {
+      "path": "renderer-src/assets/kinh-keo-suong.jpg",
+      "size": 113129,
+      "sha256": "8f0616cd751cfabee96cfa8d9ec46b729c19455744dc4bc99592d3d3fd533ac9"
+    },
+    {
+      "path": "renderer-src/assets/kinh-thung-dem.jpg",
+      "size": 38932,
+      "sha256": "396a933e437754cff9f8c91aa802e95a53d0cb88f6c42a2678085e7a28205d99"
+    },
+    {
+      "path": "renderer-src/assets/kinh-thung-luc.jpg",
+      "size": 83967,
+      "sha256": "27402bd0ad3c0c4f9779a1e7689e55dabbec49527d30533162b69506b731e65c"
+    },
+    {
+      "path": "renderer-src/assets/kinh-thung-suong.jpg",
+      "size": 73382,
+      "sha256": "5e9ac1a278f91658013b7b3d44b15e915cd4ce85617884cff61daea9dc128c9a"
+    },
+    {
+      "path": "renderer-src/engine.js",
+      "size": 189126,
+      "sha256": "65952ada212a55b40493b005dbb86a9ef1bf17e15a8538cccbf3f067a7b4af77"
+    },
+    {
+      "path": "renderer-src/huong_dan.md",
+      "size": 71211,
+      "sha256": "d858627a55c2949566c691007a3e78e0dd9df1ad345febfe6ca8bef4fc9428aa"
+    },
+    {
+      "path": "renderer-src/modules/account-ui.js",
+      "size": 9872,
+      "sha256": "fc7bd4e937455ea5c45d46b6fc9c5c9a88893afed4096197e8e0cc87a3a142cb"
+    },
+    {
+      "path": "renderer-src/modules/bao-cao-in.js",
+      "size": 54878,
+      "sha256": "6ce4812f579aec03a822d8f5565dd68cc48ee8f82590f5f84364f68f5c9af611"
+    },
+    {
+      "path": "renderer-src/modules/bao-cao-xuat-ban.js",
+      "size": 15533,
+      "sha256": "9307676ab7de3d3c462b391235d32ea279d9602519f00e9bc17fe9a011853f19"
+    },
+    {
+      "path": "renderer-src/modules/chot-kho.js",
+      "size": 17486,
+      "sha256": "a335f2c6aa72b31364251465442557f2da3476bba741a84fdbda6dc0ff0ea54c"
+    },
+    {
+      "path": "renderer-src/modules/core-danh-muc.js",
+      "size": 12695,
+      "sha256": "e40b464d08056f1e7564ad5e0434f404ffd1d71bd04f391d669e3754e6d90b57"
+    },
+    {
+      "path": "renderer-src/modules/core-state.js",
+      "size": 10421,
+      "sha256": "3c714b0ef632f74011757afa97a4dc31403ef2be89cd615824170e09c1f6e3af"
+    },
+    {
+      "path": "renderer-src/modules/core-tien-ich.js",
+      "size": 12015,
+      "sha256": "61768c3b2f742a65742733a17cc08f33af32d87dcc8dbf6f13bd3d5c39d87e3d"
+    },
+    {
+      "path": "renderer-src/modules/danh-muc.js",
+      "size": 29556,
+      "sha256": "bff9a8434c8c9ab1a43e8bf606c85a5944f88b914463693a2d5b0bda81ab1f9f"
+    },
+    {
+      "path": "renderer-src/modules/dcam-ui.js",
+      "size": 16178,
+      "sha256": "d7791fc79bf00f68ea659bdd7edc4e66031ff902b1b87754ee8f0c8c16a994dd"
+    },
+    {
+      "path": "renderer-src/modules/dieu-huong-xuat-man-hinh.js",
+      "size": 17898,
+      "sha256": "c9fdc5acd697e17af33517ddc8b3493490f7fda4f56563eeda9f9edb180241c4"
+    },
+    {
+      "path": "renderer-src/modules/dong-lo.js",
+      "size": 19104,
+      "sha256": "56649dc375bbb44680da2b23485a4a824484b883d13da5ccd7a9b13e0b1e27e4"
+    },
+    {
+      "path": "renderer-src/modules/export-du-lieu.js",
+      "size": 24611,
+      "sha256": "0d0de503b982e4c8a12d8f6d281d780583965aaf0693cad12b4602395fb63eac"
+    },
+    {
+      "path": "renderer-src/modules/gui-bao-cao.js",
+      "size": 46292,
+      "sha256": "0f4b564c4a23607991566700612f3fc09e409683775e774417217ec84b131e27"
+    },
+    {
+      "path": "renderer-src/modules/import-kho-cu.js",
+      "size": 3329,
+      "sha256": "9ea3b8739b2ffed8db8bd8dfcafe0be74d646bcdb73fc653be226f64a2361385"
+    },
+    {
+      "path": "renderer-src/modules/kiem-tra-ton-kho.js",
+      "size": 13836,
+      "sha256": "630982dc2fc1604d0c9dadba5f6f503fa627cb862823dbf4f7e1e75020cd073d"
+    },
+    {
+      "path": "renderer-src/modules/luu-tru.js",
+      "size": 30714,
+      "sha256": "58dcaac636375e19af88a1b1b063f428946a27020d1aebb85ffb1c72f2de75d1"
+    },
+    {
+      "path": "renderer-src/modules/muon-giua-don-vi.js",
+      "size": 13201,
+      "sha256": "61f4dca012127e08b454d37e5484e7c8275ccc22154faf36e16f50c55a65ce72"
+    },
+    {
+      "path": "renderer-src/modules/nghiem-thu.js",
+      "size": 6641,
+      "sha256": "7342faf588808a02e3721df22f2363cf7d3d044cc0d79477320711c0ddad777d"
+    },
+    {
+      "path": "renderer-src/modules/phieu-can-nhap.js",
+      "size": 90255,
+      "sha256": "e67be645b65737213bc9e1e53781456b25a71ef231f6a8a8fbc8b461b12fc7a5"
+    },
+    {
+      "path": "renderer-src/modules/so-sanh-nam.js",
+      "size": 17171,
+      "sha256": "709a4cb64c1966522d7534a7354d6810e4a9e743573122a7f86d79dc7015e457"
+    },
+    {
+      "path": "renderer-src/modules/view-bc-can-hang.js",
+      "size": 33605,
+      "sha256": "1477054e33f6ebeb1d8e81d1888e0bda4ae42d9890e90b694490f85b8f8a1ba2"
+    },
+    {
+      "path": "renderer-src/modules/view-cai-dat.js",
+      "size": 21496,
+      "sha256": "fa5f8aa22e376077fa47e8abc7057ee2b4d607e46f9f92fd09fc87c314b8e2c3"
+    },
+    {
+      "path": "renderer-src/modules/view-can-doi.js",
+      "size": 23290,
+      "sha256": "144221526cffa74b6eab4b43fbbb3f1e3f2f7b2767362271b013bd5c5f9f1772"
+    },
+    {
+      "path": "renderer-src/modules/view-danh-gia-lai.js",
+      "size": 15677,
+      "sha256": "1dd318e1da293e195880b1d293b2bc87183a397cde75cb91206fdec092ee4087"
+    },
+    {
+      "path": "renderer-src/modules/view-doi-chieu.js",
+      "size": 49622,
+      "sha256": "e821c8ec6695284751015f19a9589c142e52aa36cfcac61dd75b761b25232638"
+    },
+    {
+      "path": "renderer-src/modules/view-hao-hut.js",
+      "size": 15261,
+      "sha256": "7fd61489c894e6220515af3ddb11f0e38c524b60301ea81778aac2108e934309"
+    },
+    {
+      "path": "renderer-src/modules/view-huong-dan.js",
+      "size": 9708,
+      "sha256": "27aaf314f93ece42d4923cd7393e136ae6a2144403bcd93345f68f94413ac142"
+    },
+    {
+      "path": "renderer-src/modules/view-in-phieu.js",
+      "size": 9886,
+      "sha256": "1d402a004b8c348f15d8cae31963c94cfae0e9e2d51ea6f8a842e3da0890787b"
+    },
+    {
+      "path": "renderer-src/modules/view-kiem-ke.js",
+      "size": 3946,
+      "sha256": "05f3acb1009aa1c104156426901a3e8c44a7a5d1abb168f0870d6b8ed861bfa5"
+    },
+    {
+      "path": "renderer-src/modules/view-lap-phieu.js",
+      "size": 30877,
+      "sha256": "e2101eef4841188daadf083c84847414daf3df63b592e5492001cf167649e4b5"
+    },
+    {
+      "path": "renderer-src/modules/view-mau-excel.js",
+      "size": 47562,
+      "sha256": "34cc3d74ae4ef3bd2ba4838e14d5bf5a784efd7c502536ec59ad073923c7ce07"
+    },
+    {
+      "path": "renderer-src/modules/view-nghi-van.js",
+      "size": 6057,
+      "sha256": "dedff386e87636de18ef2f0ba6cc4bcf0f0cf67bf63d16e8155f078e507e40c9"
+    },
+    {
+      "path": "renderer-src/modules/view-nxt-kho.js",
+      "size": 9817,
+      "sha256": "5c074d7355b080fcf010b78694bcfcdb9ae5a0da67cf588f5b945fd7bc88d621"
+    },
+    {
+      "path": "renderer-src/modules/view-phieu-cho-duyet.js",
+      "size": 6811,
+      "sha256": "f5fff1c79865f1d82844f0c34f243c1da0736296c38cb925572f1c785de157ac"
+    },
+    {
+      "path": "renderer-src/modules/view-phieu-nghiep-vu.js",
+      "size": 39355,
+      "sha256": "49e0e080897bfad0d32fd1e04278d3cc7b72790ec866683f08fc5da8a3805192"
+    },
+    {
+      "path": "renderer-src/modules/view-phieu.js",
+      "size": 99413,
+      "sha256": "56194dba79cb39c73190d002513cbdc90594aee76c39f7a97127efd502a444d7"
+    },
+    {
+      "path": "renderer-src/modules/view-pivot-tuy-bien.js",
+      "size": 18056,
+      "sha256": "702c9f256b4d650ee654d917c56890e991ec33dfb0d400e5f5cfe7829120aff8"
+    },
+    {
+      "path": "renderer-src/modules/view-pivot.js",
+      "size": 3272,
+      "sha256": "4e1007d266b62b48e920e28bce653b211e12b07868f5ee2146764978219b9d76"
+    },
+    {
+      "path": "renderer-src/modules/view-radar-doi-soat.js",
+      "size": 5012,
+      "sha256": "90a498f47012ed90e2d56cd92d051ae9aaac2d509e614071b338df5240e8b763"
+    },
+    {
+      "path": "renderer-src/modules/view-so-muon.js",
+      "size": 14069,
+      "sha256": "ea6d751af49e6bec32e41754e066b30870dc369dca47f40dc050d852f732a963"
+    },
+    {
+      "path": "renderer-src/modules/view-tablet.js",
+      "size": 5629,
+      "sha256": "c4937bb85fcefcc0c0ac12e3371f8cb7c0c971c79138267f1139cffd0a70cb00"
+    },
+    {
+      "path": "renderer-src/modules/view-thong-ke-do-kho.js",
+      "size": 13064,
+      "sha256": "9b8155f5e639eba534af2f1ed65830da38d30d3db56aefd7dbee2e65943359f2"
+    },
+    {
+      "path": "renderer-src/modules/view-tieu-hao.js",
+      "size": 7512,
+      "sha256": "d459b5be55b0d347009aab5ec67cf33f5af9b14b278d182763a7aac1c3d01ec1"
+    },
+    {
+      "path": "renderer-src/modules/view-ton-lo.js",
+      "size": 5232,
+      "sha256": "0628b5933aa6f43f68263cfed4bb23258c5817ac7d992640db0b477a73c09791"
+    },
+    {
+      "path": "renderer-src/modules/view-tong-quan.js",
+      "size": 14751,
+      "sha256": "6b14940122a5e970b335c0a3cde02131e6705893c1b024fc76e77df0d3a3e27a"
+    },
+    {
+      "path": "renderer-src/modules/view-tra-cuu.js",
+      "size": 8495,
+      "sha256": "c46c256a3b0061e023cfe9660a1869472ebdf514014682e2ebca1a17e9c9294e"
+    },
+    {
+      "path": "renderer-src/modules/view-trao-doi-json.js",
+      "size": 7061,
+      "sha256": "3869ef9b753758da22b9f57b08827014ac208fa8d3c6361bd81abc64d36058f9"
+    },
+    {
+      "path": "renderer-src/modules/webapp-source.js",
+      "size": 212898,
+      "sha256": "b081b9c0a9ccfde387cf39206611a42bb824d061be4fcad5e022e408a33fca01"
+    },
+    {
+      "path": "renderer-src/saoluu-kiem.js",
+      "size": 4995,
+      "sha256": "d778d54a58178dc96bca96a3ae79c7659201c2b9ed1e4fa1f66c46722035fb34"
+    },
+    {
+      "path": "renderer-src/shell.html",
+      "size": 51785,
+      "sha256": "518e844a477be1916aab3d7b3554903d5f165837d0d38f802fb0c490fd2a6d30"
+    },
+    {
+      "path": "renderer-src/smart-filter.js",
+      "size": 16519,
+      "sha256": "635aa06f4ac29a66c5d2cbfdc34600cff57d47a232595cdc4041d930e8d92aa9"
+    },
+    {
+      "path": "renderer-src/sync.js",
+      "size": 15080,
+      "sha256": "cadbcc4cb71aafb670604fd9c28c91fc44f72a208de643d081b42c8f51adbc2f"
+    },
+    {
+      "path": "run.bat",
+      "size": 203,
+      "sha256": "bcdb79a07f41c80bbb151994a7a6bda5a95d3cd0eb448aa4179e0a8e50a067fb"
+    },
+    {
+      "path": "scripts/acceptance-report.cjs",
+      "size": 1697,
+      "sha256": "4ffd26e55d3714687ead3a2ca094f0db33fe3fa09c20bcfad0cf676be72c0abb"
+    },
+    {
+      "path": "scripts/build-renderer.js",
+      "size": 4040,
+      "sha256": "d47c6144bacb4c20ee4e612c33aa5248c884eb358619f4d6dada3426d591bde6"
+    },
+    {
+      "path": "scripts/capture-step1-2.js",
+      "size": 19526,
+      "sha256": "a4572677fb97681abdfd11b50d9744421ea22d5f76268aa84853652cb35d8773"
+    },
+    {
+      "path": "scripts/check-deps.js",
+      "size": 569,
+      "sha256": "101414423a9c8eef764533d3886b44c6b89cc65f2cffd5379cc7d716f868ff84"
+    },
+    {
+      "path": "scripts/create-sample-excel.js",
+      "size": 4108,
+      "sha256": "a32748005be96bd03b93f4824b50d9586cf5100262c51696bc4c2a9a1efb88c0"
+    },
+    {
+      "path": "scripts/hak-public-key.js",
+      "size": 2967,
+      "sha256": "ad27d70614f647c07445f11be11f03d6f5dc7bd3b2de0595268c2633291f9c49"
+    },
+    {
+      "path": "scripts/make-viewer.js",
+      "size": 4788,
+      "sha256": "efcdbbd7f8d9caf3466e078de23f5b0b9e7f05cedb9879a7e1b9bf1748d15ff9"
+    },
+    {
+      "path": "scripts/make-webapp-assets.js",
+      "size": 2796,
+      "sha256": "9e29843d2aad721cc33cfe413c9a9ca5c65f5a10f3377ff0bd8f1f94d5e8759c"
+    },
+    {
+      "path": "scripts/perf.js",
+      "size": 4937,
+      "sha256": "c7184f5f57b33353b36f939552c1b894b3c7967a38e2caff9c2536a631570243"
+    },
+    {
+      "path": "scripts/test-engine.js",
+      "size": 1289,
+      "sha256": "639b542b813ec3d817abfcdc0371dd80f8798b8ff651f67505372b18e188e628"
+    },
+    {
+      "path": "scripts/verify-flow.js",
+      "size": 5288,
+      "sha256": "08d2be6424180f536f5ccd4409ee30f71859bda77d0c50e101ced8af1b566e91"
+    },
+    {
+      "path": "scripts/verify-license-e2e.js",
+      "size": 11906,
+      "sha256": "0d71b0cdc96bd47a2c72b83124ad6e1937d56435939727f2e80736aa6c4c51c1"
+    },
+    {
+      "path": "scripts/verify-windows-account.cjs",
+      "size": 8149,
+      "sha256": "c3db0e660e468e1fc17aca44544213f548ed597df128364b410701a3e5a88dbe"
+    },
+    {
+      "path": "scripts/verify-windows-upgrade.ps1",
+      "size": 4899,
+      "sha256": "dad57f9b264b4e90e7603bfece83c125ddf6fced4fbe49d334d0068a7acc550c"
+    },
+    {
+      "path": "scripts/xu-ly-anh-nen.py",
+      "size": 1750,
+      "sha256": "791dc50f3e3eda842a7cb83b83e62277cac7014cef3c6c23d79c1935e6088559"
+    },
+    {
+      "path": "src/account.js",
+      "size": 14923,
+      "sha256": "841b8b8a047f7cf8e8cba0890df1ed708d3d4e30822b7c4be387ab4035608f99"
+    },
+    {
+      "path": "src/db.js",
+      "size": 43404,
+      "sha256": "78f0ed2ffb36d9f24b7d26b8a181afbfd559040a1feb858a7df0a26a23b76c95"
+    },
+    {
+      "path": "src/license/activate-preload.js",
+      "size": 481,
+      "sha256": "b5996ffd980cde12770f068e81ac5e15f55f54e0fd65f18a3aa48d45d7a96070"
+    },
+    {
+      "path": "src/license/activate.html",
+      "size": 3857,
+      "sha256": "44aca73dd65146e99ec5bc80b8197c67751e7e7814526444eb48aef63f9c51e1"
+    },
+    {
+      "path": "src/license/activate.js",
+      "size": 1921,
+      "sha256": "e983e690b34d62159ec9e6d6280c9c4bf1baa728abf34c217f33458e71064506"
+    },
+    {
+      "path": "src/license/company-check.js",
+      "size": 8186,
+      "sha256": "e4853dfccc88d5251ff17927b30ff5c4893776e0977e4f2e69e28bd68235b5a4"
+    },
+    {
+      "path": "src/license/device.js",
+      "size": 3464,
+      "sha256": "f8a17e2845b185fcb27e3b4823afe1b6106ef727b7f7abcf62acb75db767abde"
+    },
+    {
+      "path": "src/license/index.js",
+      "size": 17206,
+      "sha256": "ed59d08fd38464cdc5a734e5317b7863e05828db0e3956e7efbc3245ab0c790d"
+    },
+    {
+      "path": "src/license/issuer-key.js",
+      "size": 2446,
+      "sha256": "4b3e01919221227ff855ac081cd55b941b89e236ed3933cc38c451213bb9c9e8"
+    },
+    {
+      "path": "src/license/protocol.js",
+      "size": 11120,
+      "sha256": "9210e9665c311a99ace00cb1b7caa05c7d0ec1861f67348f5d7e87246ef32f79"
+    },
+    {
+      "path": "src/main.js",
+      "size": 46347,
+      "sha256": "60f558062a532fc64ad7cc1c6d0b8a89006e9f0e823917c44cbf346e6ad8425b"
+    },
+    {
+      "path": "src/ocr.js",
+      "size": 5094,
+      "sha256": "864ef1862487af16b67ccf5b93c179516f545f2249e137218fc550dd005d6406"
+    },
+    {
+      "path": "src/ocr/lang/vie.traineddata.gz",
+      "size": 1423003,
+      "sha256": "2284f610f262a1b19ec8df9f196b9ff6ce38ddb4a66329e998941df4b8961c8d"
+    },
+    {
+      "path": "src/ocr/raster.html",
+      "size": 289,
+      "sha256": "7683545b3f94c370e4f967685a2c60a901b2e14c780f8a66ea3619cf0e90ac5a"
+    },
+    {
+      "path": "src/ocr/raster.js",
+      "size": 1151,
+      "sha256": "bf5595a601443b57b7fa83d7de56dd5c706293f43ee0380b6d16f632e6ce025b"
+    },
+    {
+      "path": "src/ocr/tess-worker.js",
+      "size": 517,
+      "sha256": "7cc8be63caf0f59000522f504392232e2c77031a030675bbb283074c9e5915be"
+    },
+    {
+      "path": "src/paths.js",
+      "size": 2175,
+      "sha256": "08c81426f97c9761daccf7faca7e418bd06716352199268b6a68132d6d34195e"
+    },
+    {
+      "path": "src/pdftext.js",
+      "size": 1484,
+      "sha256": "ecf5907ab6bab850283e20c9a92da629469a7d0580255d949a37f6506c243e7c"
+    },
+    {
+      "path": "src/preload.js",
+      "size": 4609,
+      "sha256": "251724b80631bdd0d07b3fee08ab784db4074ea2712407c4a5aea8ca5bd747dc"
+    },
+    {
+      "path": "src/renderer/index.html",
+      "size": 4150505,
+      "sha256": "2bab22426d8c387d47b55d1d0275b7548072e21a096bb354b859fe07d75cf9d5"
+    },
+    {
+      "path": "src/saoluu.js",
+      "size": 22712,
+      "sha256": "40a7f1ad7bfd4fb41583d56157fce380e082f93b899b51cf1fffcec8ebb39442"
+    },
+    {
+      "path": "src/startup.js",
+      "size": 3690,
+      "sha256": "be19560456a6fa95eb57653a0a87b404178f7d957e0c561e0672d65e47ed2b0c"
+    },
+    {
+      "path": "tests/account-reset.test.js",
+      "size": 11179,
+      "sha256": "ccac3a9512b29d94dded4a3287633f49046044123ebad396eb577db4114a47fb"
+    },
+    {
+      "path": "tests/bao-cao-lo.test.js",
+      "size": 1651,
+      "sha256": "06b00c5f73a0940742da4d97725ee46007c00275dae8ea4cbaaeaa0938a9b9b2"
+    },
+    {
+      "path": "tests/cong-ty-giay-phep.test.js",
+      "size": 30079,
+      "sha256": "3857441376a859ee99004edd49d06f784622f06059e6842aca8b8feec5bfa535"
+    },
+    {
+      "path": "tests/db.test.js",
+      "size": 20145,
+      "sha256": "793151c39f13b3851e3b3cf5ec48e0ad318a321a17a6cbb88e94c50b1082649f"
+    },
+    {
+      "path": "tests/dcam.test.js",
+      "size": 24490,
+      "sha256": "5847a8ecf03ceeff21ea893f497b28678bff65a3d12d28182127822303868e18"
+    },
+    {
+      "path": "tests/dgl.test.js",
+      "size": 4964,
+      "sha256": "21e507f92dc559a2bf8c04a2bbf266a3196f80b8033c9b0c1d60a9ae4abd57d3"
+    },
+    {
+      "path": "tests/engine.test.js",
+      "size": 43326,
+      "sha256": "716ca996ef16acb59d84bde918a89b0231b54ad84e732dddff4bd3d2d9652516"
+    },
+    {
+      "path": "tests/fixtures/HAK-CapPhep.html",
+      "size": 30641,
+      "sha256": "9af4b309f57e7fc17ef4ab2dd30d9d4d7e11d8b1f1e827dc0f1b48aef3142ac6"
+    },
+    {
+      "path": "tests/fixtures/chung_thu_CONDOR2610.txt",
+      "size": 613,
+      "sha256": "903ced9619264591c5150c986c86c36fd5f4fd572572af8e39b072d290c2fcac"
+    },
+    {
+      "path": "tests/fixtures/chung_thu_GTHV42.txt",
+      "size": 1256,
+      "sha256": "babb2e93e3afc546e2870c66961145afd15bc76fa681f36a8a58259007bae248"
+    },
+    {
+      "path": "tests/fixtures/chung_thu_HJTIANHE2610.txt",
+      "size": 599,
+      "sha256": "d29e8354e65f441fa7cf982d23e5ba6ac906d3683493c15b6361f98b35a261a9"
+    },
+    {
+      "path": "tests/fixtures/chung_thu_MCQ26073.txt",
+      "size": 612,
+      "sha256": "195ac65f3503e6099c84016fdf2667337fc154b4031e6717b2f24e038a0f5d45"
+    },
+    {
+      "path": "tests/gbc.test.js",
+      "size": 10950,
+      "sha256": "d688bfa9dc09356547563b8a653815cb6367fdd8e7c384257f8c8da3015e3ae5"
+    },
+    {
+      "path": "tests/helpers/hak-issuer.js",
+      "size": 2228,
+      "sha256": "0d43e421967772128757f9d97f582ed5c7935d654989a0d307ca924f0b371788"
+    },
+    {
+      "path": "tests/helpers/loadSync.js",
+      "size": 1172,
+      "sha256": "0d826e6800a7932e8bd4cd899af5248355b74da41e8119cd148d092bf3aabb91"
+    },
+    {
+      "path": "tests/html-escape-loi.test.js",
+      "size": 1275,
+      "sha256": "b5678fb613c5477737d42bf1ff7f416c7c9ec5cb866232fbe288bb429bed09bf"
+    },
+    {
+      "path": "tests/khoinvariant.test.js",
+      "size": 14137,
+      "sha256": "dc066669a7f547b38f4dd0cc2a1f2302d7c2025b3482156296aef4801e8f207d"
+    },
+    {
+      "path": "tests/license-interop.test.js",
+      "size": 10123,
+      "sha256": "6b7ca83e785d48b9f0486631738ba0e549f7d6713decd65daa20a20ed7c07db6"
+    },
+    {
+      "path": "tests/license-windows.test.js",
+      "size": 987,
+      "sha256": "84d580364e89547f0b4c975448cace7d0bb50874bd040f1fed7a85c14f9edda4"
+    },
+    {
+      "path": "tests/license.test.js",
+      "size": 19145,
+      "sha256": "4d4e3a03245e35ae41ef0288edd162dbbf9a8863530ba6d6362cdb764a9fb407"
+    },
+    {
+      "path": "tests/mau-excel.test.js",
+      "size": 30224,
+      "sha256": "e192ae6a9dff3f18e9876307e2bf0f1dbb51ec58795807015829f939c35f3f4b"
+    },
+    {
+      "path": "tests/nhap-lieu.test.js",
+      "size": 5882,
+      "sha256": "3428867d147959f30266ed6b87a818882d9cf07cc1427ce01281104e6a00f7e2"
+    },
+    {
+      "path": "tests/o-chon.test.js",
+      "size": 939,
+      "sha256": "109610a2f12ff8f502c9049f3545409e3d8ee7327685104d090719969d0e26a4"
+    },
+    {
+      "path": "tests/ocr.test.js",
+      "size": 668,
+      "sha256": "e325348ba4155b0138886c1294a37f3bfc952444aacda7f72a2fdab3d943c440"
+    },
+    {
+      "path": "tests/paths.test.js",
+      "size": 2408,
+      "sha256": "f4b262476f71e16199e4eaf0a94367af7c786b72c4d2f9831adf98c7558233f5"
+    },
+    {
+      "path": "tests/pdftext.test.js",
+      "size": 2530,
+      "sha256": "41228d86fb8e9b22939549bd27e48d353b66ce35b3cb9778c0a11670deaf3a05"
+    },
+    {
+      "path": "tests/regression.test.js",
+      "size": 15841,
+      "sha256": "e089d90636281b746beee2f266949c169f9c39234429bf407089293c2d8356fd"
+    },
+    {
+      "path": "tests/release-acceptance.test.js",
+      "size": 55042,
+      "sha256": "a8241ad58cb3b8353947016085c8b0e73e327305ccd781ae10d133149283b201"
+    },
+    {
+      "path": "tests/saoluu.test.js",
+      "size": 24846,
+      "sha256": "998ef41de9f7b1a6f457338317cc5f0be5e26067d6983d62d55eda034bc62893"
+    },
+    {
+      "path": "tests/ssnam.test.js",
+      "size": 9334,
+      "sha256": "ca676b4791bd761837f53432753a9852ed6da1fee92c1cdc141ae35f8a33fd92"
+    },
+    {
+      "path": "tests/startup.test.js",
+      "size": 3978,
+      "sha256": "f7d62ba66601f84f5e5afb24752bbe51f59b95d2e7232d7d6d7bf85c1051a528"
+    },
+    {
+      "path": "tests/sync.test.js",
+      "size": 7855,
+      "sha256": "eb35c30b87cb394a13a92d185690f97cbc2ebe67d7f3b9b7281e8fb052b46272"
+    },
+    {
+      "path": "tests/theme-kinh.test.js",
+      "size": 4799,
+      "sha256": "68b355c8d002baaa6890328a0da653724a6a3e846f71cd544afa49fc27c2904b"
+    },
+    {
+      "path": "tests/xuatban.test.js",
+      "size": 4865,
+      "sha256": "0d81fcefd109ac0f58f6830a21244e8b3b5078e661e8ac3e8662b9649a903ef3"
+    },
+    {
+      "path": "tools/build.py",
+      "size": 13245,
+      "sha256": "d5d9d5fbb49faf3df77e77119958df966b73f5aefeb3883eb9e19930a2c97d2a"
+    },
+    {
+      "path": "tools/convert.py",
+      "size": 5361,
+      "sha256": "d937f5c4abdeab8fcf16a7d9c62fa5faff6ae6280ff0335f76464a0f07022f16"
+    },
+    {
+      "path": "tools/main.py",
+      "size": 7198,
+      "sha256": "74c61df2f3b5896a489e3b2b932cc99824f486ada21d8538a6850fe3e1d13bbe"
+    },
+    {
+      "path": "tools/mirror.py",
+      "size": 3985,
+      "sha256": "0bbd186318fac9e6eb350b60f93bd4b009923dacda8647f13ec93de0cfad89c2"
+    },
+    {
+      "path": "tools/out.py",
+      "size": 8663,
+      "sha256": "52daebb72febd59f05599e43f836a77cb6bf31283b19b196927c7e06ac00bb72"
+    },
+    {
+      "path": "tools/report.py",
+      "size": 18137,
+      "sha256": "3da60e614dea8f50a204fc23684030c70a40052b83ad8c8c1063aa0a66fd78bd"
+    },
+    {
+      "path": "tools/restructure.py",
+      "size": 4334,
+      "sha256": "720f620f80642b0b29340e28e552b1ce6c51d7b484ad5f54f84684f706415d76"
+    },
+    {
+      "path": "tools/verify1.py",
+      "size": 1131,
+      "sha256": "ca9a4cbc51225389dc3aa2bb83bcf95828a5b4e85a783e7e42f0402355978d24"
+    },
+    {
+      "path": "tools/verify2.py",
+      "size": 968,
+      "sha256": "1fa66bd770b71f80a9d9f230b16d19d4ebdbfd672ef6f51b72c6a6fb30b2ee19"
+    }
+  ]
+}

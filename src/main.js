@@ -7,13 +7,24 @@ const { Store, Archive } = require('./db');
 const PATHS = require('./paths');
 const { openWithRecovery } = require('./startup');
 const { openAccount } = require('./account');
+const { CompanyRegistry } = require('./company-registry');
+const { acquireDataLock } = require('./process-lock');
+const { preflightDatabase } = require('./preflight');
+const { TaskRegistry } = require('./task-registry');
 const SL = require('./saoluu');
 const License = require('./license');
-app.on('before-quit', () => { try { require('./ocr').shutdown(); } catch (e) { /* chưa dùng OCR */ } });
+app.on('before-quit', () => {
+  try { require('./ocr').shutdown(); } catch (e) { /* chưa dùng OCR */ }
+  try { dataLock && dataLock.release(); dataLock = null; } catch (_) {}
+});
 
 const APP_NAME = 'Kho dăm keo HAK';
 let win = null, store = null, quitting = false, closing = false, tamThoiDir = false;
 let account;
+let registry = null;
+let activeCompany = null;
+let dataLock = null;
+const taskRegistry = new TaskRegistry();
 
 const gotInstanceLock = app.requestSingleInstanceLock();
 if (!gotInstanceLock) { app.quit(); }
@@ -29,8 +40,32 @@ const chk = e => {
   checkSender(e);
   if (!account.canAccess()) throw new Error('Hãy hoàn tất thiết lập hoặc đăng nhập trước.');
 };
+function assertLicenseActive() {
+  if (!licenseInfo || !licenseInfo.expiresAt) return;
+  const eff = Math.max(Math.floor(Date.now() / 1000), readClock());
+  if (eff >= licenseInfo.expiresAt) {
+    const err = new Error('Giấy phép HAK đã hết hạn trong phiên làm việc. Vui lòng gia hạn để tiếp tục ghi dữ liệu mới.');
+    err.code = 'LICENSE_EXPIRED_MID_SESSION';
+    throw err;
+  }
+}
+const chkWrite = e => {
+  chk(e);
+  if (!account.canWrite()) throw new Error('Tài khoản chỉ xem (VIEW) không có quyền thay đổi dữ liệu.');
+  assertLicenseActive();
+  if (!taskRegistry.isAcceptingNewTasks()) throw new Error('Đang chuyển công ty hoặc đóng ứng dụng.');
+};
+const chkAdmin = e => {
+  chk(e);
+  if (!account.isAdmin()) throw new Error('Thao tác này yêu cầu quyền Quản trị (ADMIN).');
+};
+
+function currentProfileDir() {
+  return (activeCompany && activeCompany.profileDir) || app.getPath('userData');
+}
 
 function dataDir() {
+  if (activeCompany && activeCompany.dataDir) return activeCompany.dataDir;
   // Thư mục người dùng chọn (Cài đặt) > bản portable (cạnh file exe) > mặc định
   return PATHS.resolveDataDir({ portableDir: process.env.PORTABLE_EXECUTABLE_DIR, userDataDir: app.getPath('userData') });
 }
@@ -56,7 +91,13 @@ function createWindow() {
     e.preventDefault();
     if (closing) return;
     closing = true;
-    const finish = () => { quitting = true; try { store && store.dailyBackup(); } catch (x) { /* đã ghi nhận trong store.backupError */ } win.destroy(); };
+    const finish = () => {
+      quitting = true;
+      try { store && store.dailyBackup(); } catch (x) { /* đã ghi nhận trong store.backupError */ }
+      try { store && store.db && store.db.close(); } catch (x) {}
+      try { dataLock && dataLock.release(); } catch (x) {}
+      win.destroy();
+    };
     if (!account.canAccess()) { finish(); return; }
     // Giao diện ghi nốt thay đổi chưa lưu và báo kết quả. Chỉ thoát khi đã lưu xong; lỗi / quá hạn thì hỏi, không thoát im lặng.
     const ask = msg => {
@@ -128,12 +169,63 @@ ipcMain.handle('account:status', e => { checkSender(e); return account.status();
 ipcMain.handle('account:login', (e, username, password) => { checkSender(e); return account.login(username, password); });
 ipcMain.handle('account:enable', (e, username, password) => { checkSender(e); return account.enable(username, password); });
 ipcMain.handle('account:single', (e, username, password) => { checkSender(e); return account.useSingle(username, password); });
+ipcMain.handle('auth:stepUp', (e, password) => { chk(e); return account.stepUpVerify(password); });
+ipcMain.handle('auth:listUsers', e => { chkAdmin(e); return account.listUsers(); });
+ipcMain.handle('auth:addUser', (e, username, password, role) => { chkAdmin(e); return account.addUser(username, password, role); });
+ipcMain.handle('auth:setRole', (e, username, role) => { chkAdmin(e); return account.setUserRole(username, role); });
+ipcMain.handle('auth:setDisabled', (e, username, disabled) => { chkAdmin(e); return account.setUserDisabled(username, disabled); });
+ipcMain.handle('auth:removeUser', (e, username) => { chkAdmin(e); return account.removeUser(username); });
+
+ipcMain.handle('task:status', e => { chk(e); return { state: taskRegistry.getState(), generation: taskRegistry.getGeneration(), active: taskRegistry.listActive() }; });
+ipcMain.handle('company:context', e => { chk(e); return activeCompany ? { companyId: activeCompany.companyId, mst: activeCompany.mst, tenCty: activeCompany.tenCty, databaseId: activeCompany.databaseId, dataDir: activeCompany.dataDir } : null; });
+ipcMain.handle('company:list', e => { chk(e); return registry ? registry.list() : []; });
+ipcMain.handle('company:register', async (e, opts) => {
+  chkAdmin(e);
+  if (!isObj(opts)) throw new Error('Yêu cầu không hợp lệ');
+  const regDir = opts.dataDir || path.join(app.getPath('userData'), 'companies', require('crypto').randomUUID(), 'DuLieu');
+  const out = registry.register({ mst: opts.mst || '', tenCty: opts.tenCty || '', dataDir: regDir });
+  return out;
+});
+ipcMain.handle('company:remove', async (e, companyId) => {
+  chkAdmin(e);
+  if (activeCompany && activeCompany.companyId === companyId) throw new Error('Không thể gỡ hồ sơ công ty đang mở. Hãy chuyển sang công ty khác trước.');
+  return registry.tombstone(companyId);
+});
+ipcMain.handle('company:switch', async (e, companyId) => {
+  chk(e);
+  if (!registry) throw new Error('Chưa khởi tạo danh sách công ty.');
+  const target = registry.getById(companyId);
+  if (!target || target.status === 'TOMBSTONE') throw new Error('Không tìm thấy hồ sơ công ty.');
+  if (activeCompany && activeCompany.companyId === companyId) return { ok: true, same: true };
+
+  const drainRes = await taskRegistry.drain({ timeoutMs: 10000 });
+  if (!drainRes.ok) return { ok: false, code: drainRes.code, blocking: drainRes.blocking };
+
+  try {
+    try { store && store.flush(); } catch (_) {}
+    try { store && store.db && store.db.close(); } catch (_) {}
+    try { dataLock && dataLock.release(); dataLock = null; } catch (_) {}
+    account.lock();
+    licSvc = null;
+    licenseInfo = null;
+    taskRegistry.advanceGeneration();
+
+    registry.setActive(companyId);
+    app.relaunch();
+    app.exit(0);
+    return { ok: true, relaunching: true };
+  } catch (err) {
+    taskRegistry.abortDrain();
+    throw err;
+  }
+});
 ipcMain.handle('license:info', e => { chk(e); return { enforced: !!licenseInfo, company: licenseInfo ? licenseInfo.company : null, expiresAt: licenseInfo ? licenseInfo.expiresAt : null, installMode: installMode(), notices: licenseNotices.splice(0) }; });
 // Thông tin công ty thay đổi ở HAK = cấp lại mã + file: mở lại màn kích hoạt (giữ giấy phép cũ nếu người dùng đóng màn đó)
-ipcMain.handle('license:renew', e => { chk(e); const f = renewFlagFile(); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, String(Date.now())); app.relaunch(); app.exit(0); return true; });
+ipcMain.handle('license:renew', e => { chkAdmin(e); const f = renewFlagFile(); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, String(Date.now())); app.relaunch(); app.exit(0); return true; });
 // ---- Quên mật khẩu quản trị → khôi phục bằng cấp phép HAK (HAK4 → HAKA4 + .haksetup). Chỉ ở màn đăng nhập (chưa vào được app).
 let licSvc = null;
-const licenseService = () => licSvc || (licSvc = License.createService({ dir: path.join(app.getPath('userData'), 'license'), appRoot: app.getAppPath(), packaged: app.isPackaged, exeDir: path.dirname(process.execPath), reader: License.qaReader({ packaged: app.isPackaged }), dataCompany: () => store.getCompanyBinding() }));
+const licenseDir = () => (activeCompany && !activeCompany.legacy ? path.join(currentProfileDir(), 'license') : path.join(app.getPath('userData'), 'license'));
+const licenseService = () => licSvc || (licSvc = License.createService({ dir: licenseDir(), appRoot: app.getAppPath(), packaged: app.isPackaged, exeDir: path.dirname(process.execPath), reader: License.qaReader({ packaged: app.isPackaged }), dataCompany: () => store.getCompanyBinding() }));
 const resetGate = e => { checkSender(e); if (account.status().mode !== 'account' || account.canAccess()) throw new Error('Chỉ khôi phục được khi đang ở màn đăng nhập bằng tài khoản.'); };
 let lastResetNew = 0;
 ipcMain.handle('account:reset-request', async (e, forceNew) => {
@@ -166,38 +258,60 @@ ipcMain.handle('account:reset-password', (e, password) => {
   return account.resetPassword(password);
 });
 ipcMain.handle('state:load', e => { chk(e); const st = store.load(); st._meta.tamThoi = tamThoiDir; return st; });
-ipcMain.handle('state:save', (e, st) => { chk(e); if (!isObj(st)) throw new Error('Yêu cầu không hợp lệ'); return store.save(st); });
-ipcMain.handle('state:delta', (e, dl) => { chk(e); if (!isObj(dl)) throw new Error('Yêu cầu không hợp lệ'); return store.applyDelta(dl); });
+ipcMain.handle('state:save', (e, st) => {
+  chkWrite(e);
+  if (!isObj(st)) throw new Error('Yêu cầu không hợp lệ');
+  const gen = taskRegistry.getGeneration();
+  taskRegistry.assertContext(gen);
+  return store.save(st);
+});
+ipcMain.handle('state:delta', (e, dl) => {
+  chkWrite(e);
+  if (!isObj(dl)) throw new Error('Yêu cầu không hợp lệ');
+  const gen = taskRegistry.getGeneration();
+  taskRegistry.assertContext(gen);
+  return store.applyDelta(dl);
+});
 ipcMain.handle('backup:now', e => { chk(e); return store.dailyBackup(true); });
 ipcMain.handle('backup:list', e => { chk(e); return store.listBackups(); });
-ipcMain.handle('backup:restore', (e, name) => { chk(e); if (typeof name !== 'string' || !name || name.length > 200) throw new Error('Yêu cầu không hợp lệ'); return store.restoreBackup(name); });
+ipcMain.handle('backup:restore', (e, name, opts) => { chkAdmin(e); if (typeof name !== 'string' || !name || name.length > 200) throw new Error('Yêu cầu không hợp lệ'); return store.restoreBackup(name, isObj(opts) ? opts : {}); });
 // Bản an toàn trước khi khôi phục từ file JSON / gói: bắt buộc thành công, nếu không thì giao diện dừng lại
-ipcMain.handle('backup:safety', (e, tag) => { chk(e); if (!/^[a-z0-9-]{1,40}$/.test(String(tag))) throw new Error('Yêu cầu không hợp lệ'); const n = store.safetyBackup(tag); if (!n) throw new Error('Không sao lưu được dữ liệu hiện tại trước khi khôi phục: ' + (store.backupError || 'không rõ nguyên nhân')); return n; });
+ipcMain.handle('backup:safety', (e, tag) => { chkAdmin(e); if (!/^[a-z0-9-]{1,40}$/.test(String(tag))) throw new Error('Yêu cầu không hợp lệ'); const n = store.safetyBackup(tag); if (!n) throw new Error('Không sao lưu được dữ liệu hiện tại trước khi khôi phục: ' + (store.backupError || 'không rõ nguyên nhân')); return n; });
 ipcMain.handle('backup:inspect', (e, name) => { chk(e); if (typeof name !== 'string' || !name || name.length > 200) throw new Error('Yêu cầu không hợp lệ'); return store.inspectBackup(name); });
-// Gói sao lưu đầy đủ (.zip): trạng thái JSON + ChungThu + LuuTru + manifest.json (SHA-256). Giao diện gửi trạng thái đang dùng (đã lưu xong).
+// Gói sao lưu đầy đủ (.zip): trạng thái JSON + ChungThu + LuuTru + manifest.json V2 (SHA-256 + binding). Giao diện gửi trạng thái đang dùng (đã lưu xong).
 ipcMain.handle('backup:full', async (e, o) => {
   chk(e); if (!isObj(o) || !isObj(o.state)) throw new Error('Yêu cầu không hợp lệ');
-  const r = await dialog.showSaveDialog(win, { defaultPath: path.join(app.getPath('documents'), safeName(o.defaultName || 'Sao_luu_day_du.zip')), filters: [{ name: 'Gói sao lưu đầy đủ', extensions: ['zip'] }] });
-  if (r.canceled || !r.filePath) return null;
-  const g = SL.taoGoi(store.dir, o.state, app.getVersion());
-  const chkBack = SL.moGoi(g.buffer);   // kiểm đọc lại ngay trong bộ nhớ trước khi ghi
-  if (!chkBack.ok) throw new Error('Gói vừa tạo không qua kiểm tra: ' + chkBack.problems.slice(0, 3).join('; '));
-  fs.writeFileSync(r.filePath, g.buffer);
-  if (SL.sha256(fs.readFileSync(r.filePath)) !== SL.sha256(g.buffer)) throw new Error('Ghi tệp gói không khớp khi đọc lại: ' + r.filePath);
-  return { path: r.filePath, files: g.files, size: g.buffer.length, tong: g.manifest.tong };
+  return taskRegistry.run({ type: 'backup', cancellable: false }, async () => {
+    const r = await dialog.showSaveDialog(win, { defaultPath: path.join(app.getPath('documents'), safeName(o.defaultName || 'Sao_luu_day_du.zip')), filters: [{ name: 'Gói sao lưu đầy đủ', extensions: ['zip'] }] });
+    if (r.canceled || !r.filePath) return null;
+    const binding = store.getCompanyBinding();
+    const g = SL.taoGoi(store.dir, o.state, app.getVersion(), {
+      productId: SL.PRODUCT_ID,
+      companyId: activeCompany ? activeCompany.companyId : null,
+      mst: binding ? binding.mst : null,
+      databaseId: store.getDatabaseId(),
+      schemaVersion: 2,
+      provenance: 'manual-zip',
+    });
+    const chkBack = SL.moGoi(g.buffer);   // kiểm đọc lại ngay trong bộ nhớ trước khi ghi
+    if (!chkBack.ok) throw new Error('Gói vừa tạo không qua kiểm tra: ' + chkBack.problems.slice(0, 3).join('; '));
+    fs.writeFileSync(r.filePath, g.buffer);
+    if (SL.sha256(fs.readFileSync(r.filePath)) !== SL.sha256(g.buffer)) throw new Error('Ghi tệp gói không khớp khi đọc lại: ' + r.filePath);
+    return { path: r.filePath, files: g.files, size: g.buffer.length, tong: g.manifest.tong };
+  });
 });
 const bundles = new Map();   // gói đang chờ xác nhận khôi phục (giữ ở tiến trình chính)
 ipcMain.handle('bundle:open', (e, bytes) => {
-  chk(e); if (!(bytes instanceof Uint8Array) || !bytes.length || bytes.length > 1024 * 1024 * 1024) throw new Error('Yêu cầu không hợp lệ');
+  chkAdmin(e); if (!(bytes instanceof Uint8Array) || !bytes.length || bytes.length > 1024 * 1024 * 1024) throw new Error('Yêu cầu không hợp lệ');
   const g = SL.moGoi(Buffer.from(bytes)), token = 'GB' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   bundles.set(token, g); if (bundles.size > 2) bundles.delete(bundles.keys().next().value);
-  return { token, ok: g.ok, problems: g.problems, payload: g.payload, tomTat: g.tomTat, manifest: { createdAt: g.manifest.createdAt, appVersion: g.manifest.appVersion, tong: g.manifest.tong }, nChungThu: g.manifest.files.filter(f => f.path.startsWith('ChungThu/')).length, nLuuTru: g.manifest.files.filter(f => f.path.startsWith('LuuTru/')).length };
+  return { token, ok: g.ok, problems: g.problems, payload: g.payload, tomTat: g.tomTat, manifest: { createdAt: g.manifest.createdAt, appVersion: g.manifest.appVersion, mst: g.manifest.mst, databaseId: g.manifest.databaseId, tong: g.manifest.tong }, nChungThu: g.manifest.files.filter(f => f.path.startsWith('ChungThu/')).length, nLuuTru: g.manifest.files.filter(f => f.path.startsWith('LuuTru/')).length };
 });
-ipcMain.handle('bundle:apply', (e, token, label) => {
-  chk(e);
+ipcMain.handle('bundle:apply', (e, token, label, opts) => {
+  chkAdmin(e);
   const bundle = bundles.get(token);
   if (!bundle) throw new Error('Gói đã hết hạn, hãy chọn lại tệp');
-  const result = store.restoreBundle(bundle, typeof label === 'string' ? label.slice(0, 255) : 'ZIP');
+  const result = store.restoreBundle(bundle, typeof label === 'string' ? label.slice(0, 255) : 'ZIP', isObj(opts) ? opts : {});
   bundles.delete(token);
   result.state._meta.tamThoi = tamThoiDir;
   return result;
@@ -208,12 +322,12 @@ ipcMain.handle('app:info', e => { chk(e); return { version: app.getVersion(), da
 ipcMain.handle('app:openDataDir', e => { chk(e); return shell.openPath(store.dir); });
 // ---------- lưu trữ theo lô / năm ----------
 const ltDir = () => path.join(store.dir, 'LuuTru');
-ipcMain.handle('archive:write', (e, o) => { chk(e); if (!isObj(o)) throw new Error('Yêu cầu không hợp lệ'); return Archive.write(ltDir(), o.name, o.state, false); });
+ipcMain.handle('archive:write', (e, o) => { chkWrite(e); if (!isObj(o)) throw new Error('Yêu cầu không hợp lệ'); return Archive.write(ltDir(), o.name, o.state, false); });
 ipcMain.handle('archive:read', (e, name) => { chk(e); return Archive.read(ltDir(), name); });
 ipcMain.handle('archive:list', e => { chk(e); return Archive.list(ltDir()); });
-ipcMain.handle('archive:merge', (e, o) => { chk(e); if (!isObj(o) || !Array.isArray(o.names)) throw new Error('Yêu cầu không hợp lệ'); return Archive.merge(ltDir(), o.names, o.target, { keepSource: true }); });
-ipcMain.handle('archive:cleanupMerged', (e, o) => { chk(e); if (!isObj(o)) throw new Error('Yêu cầu không hợp lệ'); return store.finishArchiveMerge(o.target, o.names); });
-ipcMain.handle('archive:removeLo', (e, o) => { chk(e); if (!isObj(o)) throw new Error('Yêu cầu không hợp lệ'); return store.finishArchiveRestore(o.name, o.lo); });
+ipcMain.handle('archive:merge', (e, o) => { chkWrite(e); if (!isObj(o) || !Array.isArray(o.names)) throw new Error('Yêu cầu không hợp lệ'); return Archive.merge(ltDir(), o.names, o.target, { keepSource: true }); });
+ipcMain.handle('archive:cleanupMerged', (e, o) => { chkWrite(e); if (!isObj(o)) throw new Error('Yêu cầu không hợp lệ'); return store.finishArchiveMerge(o.target, o.names); });
+ipcMain.handle('archive:removeLo', (e, o) => { chkWrite(e); if (!isObj(o)) throw new Error('Yêu cầu không hợp lệ'); return store.finishArchiveRestore(o.name, o.lo); });
 ipcMain.handle('archive:openDir', e => { chk(e); fs.mkdirSync(ltDir(), { recursive: true }); return shell.openPath(ltDir()); });
 const safeName = n => path.basename(String(n || 'tep')).replace(/[<>:"|?*\x00-\x1f]/g, '_').slice(0, 120);
 ipcMain.handle('file:save', async (e, { defaultName, data, kind }) => {
@@ -237,7 +351,7 @@ ipcMain.handle('dir:pick', async e => {
   return { path: target, same: target === path.normalize(dataDir()), hasDb: fs.existsSync(path.join(target, 'kho.sqlite')) };
 });
 ipcMain.handle('dir:apply', async (e, target) => {
-  chk(e);
+  chkAdmin(e);
   if (typeof target !== 'string' || !path.isAbsolute(target)) throw new Error('Thư mục không hợp lệ');
   target = path.normalize(target);
   if (target === path.normalize(dataDir())) return { same: true };
@@ -253,9 +367,10 @@ ipcMain.handle('dir:apply', async (e, target) => {
     copied = true;
   }
   const s = PATHS.readSettings(userDir()); s.duLieuDir = target; PATHS.writeSettings(userDir(), s);
+  if (activeCompany && registry) activeCompany = registry.updateCompany(activeCompany.companyId, { dataDir: target });
   return { path: target, copied };
 });
-ipcMain.handle('dir:reset', e => { chk(e); const s = PATHS.readSettings(userDir()); delete s.duLieuDir; PATHS.writeSettings(userDir(), s); return { path: defaultDir() }; });
+ipcMain.handle('dir:reset', e => { chkAdmin(e); const s = PATHS.readSettings(userDir()); delete s.duLieuDir; PATHS.writeSettings(userDir(), s); return { path: defaultDir() }; });
 ipcMain.handle('dir:restart', e => { chk(e); app.relaunch(); app.exit(0); return true; });
 // file chứng thư vừa chọn để đọc: giữ đường dẫn trong tiến trình chính (giao diện chỉ nhận mã), để đính kèm sau khi đọc xong
 const ctPicked = new Map();
@@ -266,7 +381,7 @@ function ctCopyIn(phieuId, src) {
   return { file: 'ChungThu/' + name, name: path.basename(src) };
 }
 ipcMain.handle('ct:attach', async (e, o) => {
-  chk(e); const phieuId = isObj(o) ? o.phieuId : null;
+  chkWrite(e); const phieuId = isObj(o) ? o.phieuId : null;
   if (typeof phieuId !== 'string' || !phieuId || phieuId.length > 200) throw new Error('Yêu cầu không hợp lệ');
   if (typeof o.token === 'string' && ctPicked.has(o.token)) return ctCopyIn(phieuId, ctPicked.get(o.token));   // file đã chọn lúc đọc số liệu
   const r = await dialog.showOpenDialog(win, { title: 'Chọn file chứng thư (PDF)', properties: ['openFile'], filters: [{ name: 'PDF', extensions: ['pdf'] }] });
@@ -277,31 +392,35 @@ ipcMain.handle('ct:attach', async (e, o) => {
 });
 ipcMain.handle('ct:readText', async e => {
   chk(e);
-  // KHO_TEST_PDF: chỉ dùng khi kiểm thử tự động (bỏ qua hộp thoại chọn file)
-  const r = (!app.isPackaged && process.env.KHO_TEST_PDF) ? { canceled: false, filePaths: [process.env.KHO_TEST_PDF] } : await dialog.showOpenDialog(win, { title: 'Chọn file chứng thư (PDF) để đọc số liệu', properties: ['openFile'], filters: [{ name: 'PDF', extensions: ['pdf'] }] });
-  if (r.canceled || !r.filePaths[0]) return null;
-  const src = r.filePaths[0];
-  if (fs.statSync(src).size > 20 * 1024 * 1024) throw new Error('File lớn hơn 20 MB.');
-  const prog = m => { try { win.webContents.send('ct:progress', m); } catch (e) { /* cửa sổ đã đóng */ } };
-  prog('Đang đọc file chứng thư…');
-  const buf = fs.readFileSync(src), { pdfText } = require('./pdftext');
-  let text = '', ocr = false, ocrInfo = null;
-  try { text = await pdfText(buf); } catch (err) { throw new Error('Không mở được file PDF: ' + (err && err.message || err)); }
-  const E = require('../renderer-src/engine.js'), thieu = t => { const r = E.parseChungThu(t); return [r.mtUot, r.klKho, r.doAm, r.ngayCT, r.soCT, r.muaHang].filter(v => v == null).length; };
-  const sparse = text.replace(/\s/g, '').length < 30;
-  if (sparse || thieu(text) > 0) {   // PDF ảnh scan, hoặc lớp chữ của PDF thiếu/hỏng số liệu → nhận dạng chữ (OCR) offline, lấy bản đọc được nhiều trường hơn
-    try { const o = await require('./ocr').ocrPdf(buf, { onProgress: prog }); if (sparse || thieu(o.text) < thieu(text)) { text = o.text; ocr = true; ocrInfo = { read: o.read, total: o.pages, conf: o.conf }; } }
-    catch (err) { if (sparse) throw new Error('Không nhận dạng được chữ trong file scan: ' + (err && err.message || err)); }
-  }
-  const token = 'CT' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
-  ctPicked.set(token, src); if (ctPicked.size > 20) ctPicked.delete(ctPicked.keys().next().value);
-  return { name: path.basename(src), text, ocr, ocrInfo, token };
+  return taskRegistry.run({ type: 'ocr', cancellable: true }, async handle => {
+    // KHO_TEST_PDF: chỉ dùng khi kiểm thử tự động (bỏ qua hộp thoại chọn file)
+    const r = (!app.isPackaged && process.env.KHO_TEST_PDF) ? { canceled: false, filePaths: [process.env.KHO_TEST_PDF] } : await dialog.showOpenDialog(win, { title: 'Chọn file chứng thư (PDF) để đọc số liệu', properties: ['openFile'], filters: [{ name: 'PDF', extensions: ['pdf'] }] });
+    if (r.canceled || !r.filePaths[0] || !handle.isCurrent()) return null;
+    const src = r.filePaths[0];
+    if (fs.statSync(src).size > 20 * 1024 * 1024) throw new Error('File lớn hơn 20 MB.');
+    const prog = m => { if (!handle.isCurrent()) return; try { win.webContents.send('ct:progress', m); } catch (e) { /* cửa sổ đã đóng */ } };
+    prog('Đang đọc file chứng thư…');
+    const buf = fs.readFileSync(src), { pdfText } = require('./pdftext');
+    let text = '', ocr = false, ocrInfo = null;
+    try { text = await pdfText(buf); } catch (err) { throw new Error('Không mở được file PDF: ' + (err && err.message || err)); }
+    if (!handle.isCurrent()) return null;
+    const E = require('../renderer-src/engine.js'), thieu = t => { const r = E.parseChungThu(t); return [r.mtUot, r.klKho, r.doAm, r.ngayCT, r.soCT, r.muaHang].filter(v => v == null).length; };
+    const sparse = text.replace(/\s/g, '').length < 30;
+    if (sparse || thieu(text) > 0) {   // PDF ảnh scan, hoặc lớp chữ của PDF thiếu/hỏng số liệu → nhận dạng chữ (OCR) offline, lấy bản đọc được nhiều trường hơn
+      try { const o = await require('./ocr').ocrPdf(buf, { onProgress: prog }); if (sparse || thieu(o.text) < thieu(text)) { text = o.text; ocr = true; ocrInfo = { read: o.read, total: o.pages, conf: o.conf }; } }
+      catch (err) { if (sparse) throw new Error('Không nhận dạng được chữ trong file scan: ' + (err && err.message || err)); }
+    }
+    if (!handle.isCurrent()) return null;
+    const token = 'CT' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+    ctPicked.set(token, src); if (ctPicked.size > 20) ctPicked.delete(ctPicked.keys().next().value);
+    return { name: path.basename(src), text, ocr, ocrInfo, token };
+  });
 });
 ipcMain.handle('ct:open', (e, rel) => { chk(e); if (typeof rel !== 'string') return 'Yêu cầu không hợp lệ'; const f = PATHS.chungThuPath(dataDir(), rel); if (!f || !fs.existsSync(f)) return 'Không tìm thấy file chứng thư.'; return shell.openPath(f); });
-ipcMain.handle('ct:remove', (e, rel) => { chk(e); if (typeof rel !== 'string') throw new Error('Yêu cầu không hợp lệ'); const f = PATHS.chungThuPath(dataDir(), rel); if (f && fs.existsSync(f)) fs.unlinkSync(f); return true; });
+ipcMain.handle('ct:remove', (e, rel) => { chkWrite(e); if (typeof rel !== 'string') throw new Error('Yêu cầu không hợp lệ'); const f = PATHS.chungThuPath(dataDir(), rel); if (f && fs.existsSync(f)) fs.unlinkSync(f); return true; });
 // Sao lưu / khôi phục kèm file chứng thư (PDF) dạng base64, để chuyển sang máy mới cùng file JSON
 ipcMain.handle('ct:bundle', (e, rels) => { chk(e); if (!Array.isArray(rels)) throw new Error('Yêu cầu không hợp lệ'); const out = {}; for (const rel of rels.slice(0, 5000)) { if (typeof rel !== 'string') continue; const f = PATHS.chungThuPath(dataDir(), rel); if (f && fs.existsSync(f) && fs.statSync(f).size <= 20 * 1024 * 1024) out[rel] = fs.readFileSync(f).toString('base64'); } return out; });
-ipcMain.handle('ct:restore', (e, map) => { chk(e); if (!isObj(map)) throw new Error('Yêu cầu không hợp lệ'); let n = 0; for (const [rel, b64] of Object.entries(map).slice(0, 5000)) { const f = PATHS.chungThuPath(dataDir(), rel); if (!f || typeof b64 !== 'string') continue; fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, Buffer.from(b64, 'base64')); n++; } return n; });
+ipcMain.handle('ct:restore', (e, map) => { chkWrite(e); if (!isObj(map)) throw new Error('Yêu cầu không hợp lệ'); let n = 0; for (const [rel, b64] of Object.entries(map).slice(0, 5000)) { const f = PATHS.chungThuPath(dataDir(), rel); if (!f || typeof b64 !== 'string') continue; fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, Buffer.from(b64, 'base64')); n++; } return n; });
 ipcMain.handle('file:reveal', (e, p) => { chk(e); if (typeof p !== 'string' || !path.isAbsolute(p) || !fs.existsSync(p)) return false; shell.showItemInFolder(p); return true; });
 function reportWindow(html) {
   const w = new BrowserWindow({ show: false, width: 1123, height: 794, webPreferences: { sandbox: true, javascript: false } });
@@ -423,20 +542,58 @@ function bindLicensedCompany(company) {
 app.whenReady().then(async () => {
   if (!gotInstanceLock) return; // bản chạy thứ hai chỉ thoát, không mở dữ liệu / màn kích hoạt chồng lên bản đang chạy
   try {
-    account = openAccount(app.getPath('userData'));
+    registry = new CompanyRegistry(app.getPath('userData'));
+    try {
+      registry.load();
+    } catch (regErr) {
+      if (regErr.code === 'REGISTRY_CORRUPT' && regErr.hasLkg) registry.recoverFromLkg();
+      else throw regErr;
+    }
+    if (!registry.getActive()) {
+      const legacyDir = PATHS.resolveDataDir({ portableDir: process.env.PORTABLE_EXECUTABLE_DIR, userDataDir: app.getPath('userData') });
+      const { company } = registry.register({ mst: '', tenCty: 'Mặc định', dataDir: legacyDir, profileDir: app.getPath('userData'), legacy: true });
+      activeCompany = company;
+    } else {
+      activeCompany = registry.getActive();
+    }
+    account = openAccount(currentProfileDir());
   } catch (error) {
     dialog.showErrorBox(APP_NAME, error.message);
     app.quit();
     return;
   }
+  const targetDir = dataDir();
+  try {
+    dataLock = acquireDataLock(targetDir, { companyId: activeCompany.companyId, databaseId: activeCompany.databaseId });
+  } catch (lockErr) {
+    dialog.showErrorBox(APP_NAME, lockErr.message);
+    app.quit();
+    return;
+  }
+  const pre = await preflightDatabase({
+    dataDir: targetDir,
+    expectedDatabaseId: activeCompany.databaseId,
+    expectedMst: activeCompany.mst || null,
+    isNewSetup: !fs.existsSync(path.join(targetDir, 'kho.sqlite')),
+  });
+  if (!pre.ok && ['MST_MISMATCH', 'UNSUPPORTED_SCHEMA', 'MISSING_DATA_DIR'].includes(pre.code)) {
+    dialog.showErrorBox(APP_NAME, pre.message);
+    try { dataLock && dataLock.release(); } catch (_) {}
+    app.quit();
+    return;
+  }
   const settings = PATHS.readSettings(app.getPath('userData'));
   const r = await openWithRecovery({
-    Store, version: app.getVersion(), dir: dataDir(), defaultDir: defaultDir(), custom: !!(settings.duLieuDir && String(settings.duLieuDir).trim()),
+    Store, version: app.getVersion(), dir: targetDir, defaultDir: defaultDir(), custom: !!(settings.duLieuDir && String(settings.duLieuDir).trim()),
     ui: { choose: async o => dialog.showMessageBoxSync({ type: 'warning', title: o.title || APP_NAME, message: o.message, detail: o.detail, buttons: o.buttons, defaultId: 0, cancelId: o.buttons.length - 1, noLink: true }) },
     openFolder: d => shell.openPath(d),
   });
-  if (!r) { app.quit(); return; }
+  if (!r) { try { dataLock && dataLock.release(); } catch (_) {} app.quit(); return; }
   store = r.store; tamThoiDir = !!r.tamThoi;
+  const dbId = store.ensureDatabaseId(activeCompany.databaseId);
+  if (activeCompany.databaseId !== dbId) {
+    activeCompany = registry.updateCompany(activeCompany.companyId, { databaseId: dbId });
+  }
   // sao lưu lỗi (đĩa đầy, thư mục bị khóa…) phải báo cho người dùng, không im lặng
   store.onBackupError = onBackupError;
   // Cấp phép HAK: dữ liệu đã mở xong (kể cả bản sao lưu an toàn khi nâng cấp) nhưng cửa sổ chính CHƯA tạo, nên chưa có gì truy cập được
@@ -447,6 +604,9 @@ app.whenReady().then(async () => {
   licenseInfo = passed.skipped ? null : { company: passed.company, expiresAt: passed.expiresAt };
   // Gắn dữ liệu với công ty của giấy phép (mã số thuế) và đồng bộ thông tin công ty. Không cho vào app nếu người dùng từ chối gắn.
   if (!passed.skipped && !bindLicensedCompany(passed.company)) { app.quit(); return; }
+  if (!passed.skipped && passed.company && activeCompany) {
+    try { activeCompany = registry.updateCompany(activeCompany.companyId, { mst: passed.company.MST, tenCty: passed.company.TenCty }); } catch (_) {}
+  }
   if (!passed.skipped) {
     markInstallModeUsed();
     // Cảnh báo sớm trước khi hết hạn (tối đa một lần mỗi ngày) và nhắc khi đồng hồ máy bị lùi; cập nhật mốc giờ lớn nhất
