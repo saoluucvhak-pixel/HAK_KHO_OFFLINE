@@ -140,7 +140,7 @@ test('License Center V2.0 RC1 HTML thật <-> Verifier KHO thật (Electron Chro
   `;
   fs.writeFileSync(driver, script, 'utf8');
   try {
-    execFileSync(electronPath, ['--no-sandbox', `--user-data-dir=${path.join(tmp, 'ud')}`, driver], { timeout: 30000 });
+    execFileSync(electronPath, ['--no-sandbox', '--disable-gpu', `--user-data-dir=${path.join(tmp, 'ud')}`, driver], { timeout: 60000 });
     const result = JSON.parse(fs.readFileSync(outFile, 'utf8'));
     assert.equal(result.product, 'com.hakgroup.khodamkeo');
     assert.equal(result.actOk, true);

@@ -4,7 +4,7 @@ const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 const root = path.join(__dirname, '..');
 const tests = fs.readdirSync(path.join(root, 'tests')).filter(n => n.endsWith('.test.js')).map(n => 'tests/' + n);
-const run = spawnSync(process.execPath, ['--test', '--test-reporter=tap', ...tests], { cwd: root, encoding: 'utf8' });
+const run = spawnSync(process.execPath, ['--test', '--test-concurrency=2', '--test-reporter=tap', ...tests], { cwd: root, encoding: 'utf8' });
 const output = (run.stdout || '') + (run.stderr || '');
 const count = key => Number((output.match(new RegExp('^# ' + key + ' (\\d+)', 'm')) || [0, 0])[1]);
 const git = spawnSync('git', ['-c', 'safe.directory=*', 'rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' });

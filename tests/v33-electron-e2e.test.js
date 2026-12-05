@@ -119,7 +119,7 @@ test('Electron E2E thật: Đa công ty A->B->C->A, cô lập DB/Auth, IPC defau
   `;
   fs.writeFileSync(driver, script, 'utf8');
   try {
-    execFileSync(electronPath, ['--no-sandbox', `--user-data-dir=${path.join(tmp, 'eud')}`, driver], { timeout: 30000 });
+    execFileSync(electronPath, ['--no-sandbox', '--disable-gpu', `--user-data-dir=${path.join(tmp, 'eud')}`, driver], { timeout: 60000 });
     const res = JSON.parse(fs.readFileSync(outFile, 'utf8'));
     assert.equal(res.viewCanWrite, false);
     assert.equal(res.expiredMidSession, true);

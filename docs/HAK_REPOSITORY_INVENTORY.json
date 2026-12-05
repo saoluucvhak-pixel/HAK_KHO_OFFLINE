@@ -1,7 +1,7 @@
 {
-  "generatedAt": "2026-12-05T22:45:12.746Z",
-  "baseCommit": "b1dfe680cf17cf28175b813cb04cff88b36aff76",
-  "totalFiles": 213,
+  "generatedAt": "2026-12-05T22:59:34.765Z",
+  "baseCommit": "6eb26bc83879fcd3be1994e6398e2bbffe1be4ae",
+  "totalFiles": 235,
   "files": [
     {
       "path": ".github/workflows/ci.yml",
@@ -127,6 +127,51 @@
       "path": "docs/Code.gs",
       "size": 369274,
       "sha256": "88e43aee4fe05aff2ed5a88c38b85b1b97d28d07b5557b3165301aec2edb9213"
+    },
+    {
+      "path": "docs/HAK_ACCEPTANCE_MATRIX.md",
+      "size": 3969,
+      "sha256": "dfc38fe76b170ca6dcff0ff0a2bb901f0086143d0a8e95a40822587760bdb4f3"
+    },
+    {
+      "path": "docs/HAK_CONFORMANCE_REPORT.md",
+      "size": 2745,
+      "sha256": "2385a2ff615a696fcb2788d688f0d6c4448075f3851ced5b006477d8539d44af"
+    },
+    {
+      "path": "docs/HAK_DATA_OWNERSHIP_MATRIX.md",
+      "size": 3323,
+      "sha256": "a5db30fc5f9ffb42f95713d49dccfcbf713e25ea6a7d61676e22c2abd764247d"
+    },
+    {
+      "path": "docs/HAK_G0_G5_REPORT.md",
+      "size": 2263,
+      "sha256": "4d7573bd9e10192d78827e8cdffe46b0d721a67fefc6c92e519bbcbb5c5e2df8"
+    },
+    {
+      "path": "docs/HAK_IMPLEMENTATION_MANIFEST.json",
+      "size": 3001,
+      "sha256": "5435ff1565c9d5824cc76e940c1177d278a508e05827160ba8337a199350a710"
+    },
+    {
+      "path": "docs/HAK_KCS_FINAL_REPORT.md",
+      "size": 2409,
+      "sha256": "5c717cb906814872bc615c9dd6abd30fafc9e34f7b403094dcf6cc7fc54cf5ca"
+    },
+    {
+      "path": "docs/HAK_PROGRESS.md",
+      "size": 3575,
+      "sha256": "21489b5c3ee7e99f5adebe74af64fd2db24993069dd52e83f5fe158aeab1a695"
+    },
+    {
+      "path": "docs/HAK_REPOSITORY_INVENTORY.json",
+      "size": 35584,
+      "sha256": "e65ef258e4ee30a278293b73d4b66c9231ee097fa706c507ce43710fda920f7b"
+    },
+    {
+      "path": "docs/HAK_WINDOWS_INSTALLER_REPORT.md",
+      "size": 2819,
+      "sha256": "e30c9d4a3de256cea69e7230a5bed05db30a8c932540f311e1f5cc21399c8a5c"
     },
     {
       "path": "docs/Index.html",
@@ -325,8 +370,8 @@
     },
     {
       "path": "licensing/HAK-PublicKey.jwk",
-      "size": 98,
-      "sha256": "8ccc8fbb12f49555bb2586aea8e0a2dd5f3cbf1f748def5c61b3e57dbec57493"
+      "size": 93,
+      "sha256": "1e600f3ae894fab8275aaa294a49ddc461b5ad29934c8083c7ef7ce940e692d1"
     },
     {
       "path": "licensing/README.md",
@@ -640,8 +685,8 @@
     },
     {
       "path": "renderer-src/modules/webapp-source.js",
-      "size": 212898,
-      "sha256": "b081b9c0a9ccfde387cf39206611a42bb824d061be4fcad5e022e408a33fca01"
+      "size": 213697,
+      "sha256": "ec7b0cf7136645d421d90032e8bca1c6d024504674bbbdf0b429c560636ecd56"
     },
     {
       "path": "renderer-src/saoluu-kiem.js",
@@ -670,8 +715,8 @@
     },
     {
       "path": "scripts/acceptance-report.cjs",
-      "size": 1697,
-      "sha256": "4ffd26e55d3714687ead3a2ca094f0db33fe3fa09c20bcfad0cf676be72c0abb"
+      "size": 1721,
+      "sha256": "6c7429578efe3c2fd45b3ee2df81e8c0c31034e2adaca18eb62a467ba3345318"
     },
     {
       "path": "scripts/build-renderer.js",
@@ -692,6 +737,16 @@
       "path": "scripts/create-sample-excel.js",
       "size": 4108,
       "sha256": "a32748005be96bd03b93f4824b50d9586cf5100262c51696bc4c2a9a1efb88c0"
+    },
+    {
+      "path": "scripts/generate-build-info.js",
+      "size": 2099,
+      "sha256": "c660d5e0661226ac40c0393afce3c6a8c14e59053f6a9a190aa660e5c399146c"
+    },
+    {
+      "path": "scripts/generate-v33-docs.js",
+      "size": 1113,
+      "sha256": "ed66a0d8a63e6080ce70a80c136a18a62e256fbd6412d9524f4448472561535f"
     },
     {
       "path": "scripts/hak-public-key.js",
@@ -717,6 +772,11 @@
       "path": "scripts/test-engine.js",
       "size": 1289,
       "sha256": "639b542b813ec3d817abfcdc0371dd80f8798b8ff651f67505372b18e188e628"
+    },
+    {
+      "path": "scripts/test-windows-installer.ps1",
+      "size": 4639,
+      "sha256": "36d960e0f13c39ad8e2bde880aea075a01c7b2d8ac973f927047d8a330c262e7"
     },
     {
       "path": "scripts/verify-flow.js",
@@ -749,9 +809,19 @@
       "sha256": "841b8b8a047f7cf8e8cba0890df1ed708d3d4e30822b7c4be387ab4035608f99"
     },
     {
+      "path": "src/company-registry.js",
+      "size": 9819,
+      "sha256": "d7a1b3ee6d12f246f6aaf5345561a9849284ce9d328ba88e6a26cea79215af00"
+    },
+    {
       "path": "src/db.js",
       "size": 43404,
       "sha256": "78f0ed2ffb36d9f24b7d26b8a181afbfd559040a1feb858a7df0a26a23b76c95"
+    },
+    {
+      "path": "src/install-admin.js",
+      "size": 3126,
+      "sha256": "b252bc4b48bf6b3864eac51d1d9b4b945c50efacead0294890d428d3427273a4"
     },
     {
       "path": "src/license/activate-preload.js",
@@ -794,6 +864,11 @@
       "sha256": "9210e9665c311a99ace00cb1b7caa05c7d0ec1861f67348f5d7e87246ef32f79"
     },
     {
+      "path": "src/license/recovery-o04.js",
+      "size": 8983,
+      "sha256": "322a8875487528b81ea45edd695757c2162b5c565a0aa62a12c273b5640a9b49"
+    },
+    {
       "path": "src/main.js",
       "size": 46347,
       "sha256": "60f558062a532fc64ad7cc1c6d0b8a89006e9f0e823917c44cbf346e6ad8425b"
@@ -834,14 +909,24 @@
       "sha256": "ecf5907ab6bab850283e20c9a92da629469a7d0580255d949a37f6506c243e7c"
     },
     {
+      "path": "src/preflight.js",
+      "size": 4152,
+      "sha256": "6bccd0f5f9f6e835e91aec7bcd12008fd896ceca5bd927bbc0b3f4fab21fab01"
+    },
+    {
       "path": "src/preload.js",
       "size": 4609,
       "sha256": "251724b80631bdd0d07b3fee08ab784db4074ea2712407c4a5aea8ca5bd747dc"
     },
     {
+      "path": "src/process-lock.js",
+      "size": 2360,
+      "sha256": "cbf76f1168c4ce18b98e1a47359fde203675e3199683b233ccedbdc1985ae311"
+    },
+    {
       "path": "src/renderer/index.html",
-      "size": 4150505,
-      "sha256": "2bab22426d8c387d47b55d1d0275b7548072e21a096bb354b859fe07d75cf9d5"
+      "size": 4137102,
+      "sha256": "0087cd214ec856c96a0d208cac2a83f3284b1ae85a8fa7a70aa47fafa062ac80"
     },
     {
       "path": "src/saoluu.js",
@@ -852,6 +937,11 @@
       "path": "src/startup.js",
       "size": 3690,
       "sha256": "be19560456a6fa95eb57653a0a87b404178f7d957e0c561e0672d65e47ed2b0c"
+    },
+    {
+      "path": "src/task-registry.js",
+      "size": 5016,
+      "sha256": "9880a181bf090994aad33f87d2277dce9c6c746f60aed9c067245bc9cdf02b51"
     },
     {
       "path": "tests/account-reset.test.js",
@@ -1017,6 +1107,26 @@
       "path": "tests/theme-kinh.test.js",
       "size": 4799,
       "sha256": "68b355c8d002baaa6890328a0da653724a6a3e846f71cd544afa49fc27c2904b"
+    },
+    {
+      "path": "tests/v33-business-golden.test.js",
+      "size": 4701,
+      "sha256": "fc2144815307eef3f32d4b079203b80933c39d6f90754d888a80a16752e7397b"
+    },
+    {
+      "path": "tests/v33-electron-e2e.test.js",
+      "size": 6730,
+      "sha256": "0c42f795b3f9f00757afd8579e04e2d625a3f7d8af12d4fd6a731194c23561ad"
+    },
+    {
+      "path": "tests/v33-rc1-real.test.js",
+      "size": 7715,
+      "sha256": "4255a6aeec6ffdaf349b182ff1ad42f4a759894f47a531718e42ac8d10d3771f"
+    },
+    {
+      "path": "tests/v33-security-ownership.test.js",
+      "size": 13961,
+      "sha256": "ee042ec435ad3516b71a43ee460bea2605840cdea82bbb4418fda51312c2f8a8"
     },
     {
       "path": "tests/xuatban.test.js",
