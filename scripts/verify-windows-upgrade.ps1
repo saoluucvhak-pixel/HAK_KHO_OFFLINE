@@ -165,35 +165,40 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const assert = require('node:assert/strict');
-const initSqlJs = require('sql.js');
 const { CompanyRegistry } = require('./src/company-registry');
 const { Store } = require('./src/db');
 
-async function inspectSqlite(SQL, filePath, markerId) {
+async function inspectStore(filePath, markerId, version) {
   assert.ok(fs.existsSync(filePath), 'Thiếu tệp SQLite: ' + filePath);
-  const db = new SQL.Database(fs.readFileSync(filePath));
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'tc66-inspect-'));
   try {
-    const integrity = db.exec('PRAGMA integrity_check')[0]?.values?.[0]?.[0];
-    assert.equal(integrity, 'ok', 'PRAGMA integrity_check failed for ' + filePath);
-    const metaRows = db.exec("SELECT k, v FROM meta WHERE k='databaseId'");
-    const dbId = metaRows[0]?.values?.[0]?.[1] || '';
-    const phieuRows = db.exec('SELECT id, data FROM phieu');
-    const allPhieu = (phieuRows[0]?.values || []).map(([id, raw]) => ({ id, ...JSON.parse(raw) }));
-    const matches = allPhieu.filter(p => p.id === markerId);
-    return { integrity, dbId, totalPhieu: allPhieu.length, markerMatches: matches };
+    fs.copyFileSync(filePath, path.join(tmpDir, 'kho.sqlite'));
+    const st = new Store(tmpDir);
+    await st.open(version);
+    try {
+      const integrity = st.db.exec('PRAGMA integrity_check')[0]?.values?.[0]?.[0];
+      assert.equal(integrity, 'ok', 'PRAGMA integrity_check failed for ' + filePath);
+      const dbId = st.ensureDatabaseId();
+      const loaded = st.load();
+      const allPhieu = loaded.phieu || [];
+      const matches = allPhieu.filter(p => p.id === markerId);
+      return { integrity, dbId, totalPhieu: allPhieu.length, markerMatches: matches };
+    } finally {
+      try { st.db.close(); } catch (_) {}
+    }
   } finally {
-    db.close();
+    fs.rmSync(tmpDir, { recursive: true, force: true });
   }
 }
 
 (async () => {
-  const SQL = await initSqlJs();
   const profileDir = process.env.KHO_PROFILE_DIR;
   const dataDir = process.env.KHO_TC66_DATA_DIR;
   const backupPath = process.env.KHO_TC66_BACKUP_PATH;
   const markerId = process.env.KHO_TC66_MARKER_ID;
   const expectedDbId = process.env.KHO_TC66_DB_ID;
   const expectedCount = Number(process.env.KHO_TC66_PHIEU_COUNT);
+  const newVer = process.env.KHO_UPGRADE_NEW;
 
   const reg = new CompanyRegistry(profileDir);
   reg.load();
@@ -202,32 +207,17 @@ async function inspectSqlite(SQL, filePath, markerId) {
   assert.equal(activeAfter.databaseId, expectedDbId, 'company_registry.json phải giữ nguyên databaseId');
 
   const livePath = path.join(dataDir, 'kho.sqlite');
-  const live = await inspectSqlite(SQL, livePath, markerId);
+  const live = await inspectStore(livePath, markerId, newVer);
   assert.equal(live.dbId, expectedDbId, 'kho.sqlite sau nâng cấp phải giữ nguyên databaseId');
   assert.equal(live.markerMatches.length, 1, 'Phiếu đánh dấu phải tồn tại đúng 1 lần trong kho.sqlite sau nâng cấp');
   assert.equal(live.markerMatches[0].mt, 42.5);
   assert.equal(live.totalPhieu, expectedCount, 'Dữ liệu gốc không mất, không nhân đôi');
 
-  const bak = await inspectSqlite(SQL, backupPath, markerId);
+  const bak = await inspectStore(backupPath, markerId, newVer);
   assert.equal(bak.dbId, expectedDbId, 'Bản sao lưu phải giữ nguyên databaseId');
   assert.equal(bak.markerMatches.length, 1, 'Phiếu đánh dấu phải tồn tại đúng 1 lần trong bản sao lưu mới');
   assert.equal(bak.markerMatches[0].mt, 42.5);
   assert.equal(bak.totalPhieu, expectedCount, 'Bản sao lưu phải chứa đúng toàn bộ dữ liệu gốc');
-
-  // Xác minh bản sao lưu có thể mở và phục hồi đúng dữ liệu vào thư mục sạch
-  const restoreDir = fs.mkdtempSync(path.join(os.tmpdir(), 'tc66-restore-'));
-  try {
-    fs.copyFileSync(backupPath, path.join(restoreDir, 'kho.sqlite'));
-    const restored = new Store(restoreDir);
-    await restored.open(process.env.KHO_UPGRADE_NEW);
-    const loaded = restored.load();
-    const restoredMarkers = (loaded.phieu || []).filter(p => p.id === markerId);
-    assert.equal(restoredMarkers.length, 1, 'Phục hồi từ bản sao lưu phải đọc lại đúng phiếu đánh dấu');
-    assert.equal(restored.ensureDatabaseId(), expectedDbId, 'Phục hồi từ bản sao lưu phải giữ đúng databaseId');
-    try { restored.db.close(); } catch (_) {}
-  } finally {
-    fs.rmSync(restoreDir, { recursive: true, force: true });
-  }
 
   console.log('TC-66 VERIFIED:', JSON.stringify({
     dataDir,
