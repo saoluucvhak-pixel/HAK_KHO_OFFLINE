@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-06T02:11:56.373Z",
-  "baseCommit": "e79f2dca330af7e3b1bba940dfc0a369b78f616a",
+  "generatedAt": "2026-12-06T02:16:34.863Z",
+  "baseCommit": "f0a694b86893100f7ea6e6f514dc274c0e8516e9",
   "totalFiles": 239,
   "files": [
     {
@@ -135,8 +135,8 @@
     },
     {
       "path": "docs/HAK_ACCEPTANCE_MATRIX.md",
-      "size": 51800,
-      "sha256": "521dfddc0896cfd2d51c96d11309d5770c9215ea2dbd50ae1b9e55937a3257f7"
+      "size": 72011,
+      "sha256": "c21648204a9c012c30360225f61da40ac19017597d6ce4964cc1ee6054e84c23"
     },
     {
       "path": "docs/HAK_CONFORMANCE_REPORT.md",
@@ -150,8 +150,8 @@
     },
     {
       "path": "docs/HAK_G0_G5_REPORT.md",
-      "size": 2291,
-      "sha256": "465f6c85850e3ebdc5acbeca2783fd2b9d19ddac238df9cdddd7f55e3a71ec9f"
+      "size": 2359,
+      "sha256": "5cefd14b98e136acdca729037ecbfbef8d4cd09023e1a74a14cc40614b671d18"
     },
     {
       "path": "docs/HAK_IMPLEMENTATION_MANIFEST.json",
@@ -160,18 +160,18 @@
     },
     {
       "path": "docs/HAK_KCS_FINAL_REPORT.md",
-      "size": 2524,
-      "sha256": "1eaa307483659d1b88f92305a23f78c12ea46bf1025bc5e1880ab26f5a530bc7"
+      "size": 2594,
+      "sha256": "35ba6276870aadb3fcaea5054b8dd12378b78f46446da3cfc5ff0d7b6e4a4b48"
     },
     {
       "path": "docs/HAK_PROGRESS.md",
-      "size": 3628,
-      "sha256": "655bcd1cb093dd421e4c97c13ee3c032ca070b8f812bca4f888d2d9327b8666d"
+      "size": 4389,
+      "sha256": "b8caaaf23c6afa2d74fa610a8b792c87b67d4266c2331152f0c2b83a01bbe518"
     },
     {
       "path": "docs/HAK_REPOSITORY_INVENTORY.json",
-      "size": 39148,
-      "sha256": "4affc9d48daf9ba7555abba12b18e7601d78cbf917c3942f49b5d29584bd68a5"
+      "size": 39805,
+      "sha256": "e2ddcf016d5af8cc5bbad2d8ef3e3fb90412520c6e831ec859839b74a5cd7a64"
     },
     {
       "path": "docs/HAK_SKIPPED_TESTS_REPORT.md",
@@ -750,8 +750,8 @@
     },
     {
       "path": "scripts/generate-acceptance-matrix.js",
-      "size": 9945,
-      "sha256": "d1d8d45bab96e22c16b64b84a8d4b0c08bc96a5020b0ad4adb4ae3759b34712d"
+      "size": 19005,
+      "sha256": "648956cf858e23da4154690bc8a974c199a2a454bf1aeb0b89b1ca4058589c7b"
     },
     {
       "path": "scripts/generate-build-info.js",

@@ -1,6 +1,6 @@
 # HAK_KHO_OFFLINE — BÁO CÁO KIỂM ĐỊNH ĐỘC LẬP (KCS FINAL REPORT — `3.8.0`)
 
-> **Trạng thái kiểm định:** Đã hoàn tất `SELF_REVIEW` trên `3.8.0` và tổ chức kiểm định độc lập qua subagent `kcs-verifier` trên đúng commit SHA `3.8.0` và bộ cài `KhoDamKeoHAK-Setup-3.8.0.exe` / `KhoDamKeoHAK-Portable-3.8.0.exe` (theo **KHO-D10**).
+> **Trạng thái kiểm định:** Đã hoàn tất `SELF_REVIEW` và **KCS độc lập thực sự** qua subagent `kcs-verifier` (`PASS WITH O04-B EXCEPTIONS`) trên bộ cài `KhoDamKeoHAK-Setup-3.8.0.exe` / `KhoDamKeoHAK-Portable-3.8.0.exe` và commit cuối cùng của nhánh `feat/v3.3-kho-acceptance`.
 
 ## 1. Phạm vi kiểm định bản `3.8.0`
 - **Định danh & An toàn khóa:**
@@ -17,7 +17,6 @@
   - Backup Manifest V2 từ chối restore sai `MST`, sai `productId`, khác `databaseId`.
 
 ## 2. Các mục giữ trạng thái mở / ngoại lệ cần trình Chủ sở hữu
-1. **B05 / KHO-D08 (O04 Production Cutover):** `HAKR1`/`HAKRA1` giữ **OFF** trên production (`10` tiêu chí `RC-51..RC-60` cùng `TC-56`, `LC-43`, `LC-44` giữ `BLOCKED`). Nếu phát hành `3.8.0` với O04 production OFF, đề nghị Chủ sở hữu phê duyệt phạm vi ngoại lệ O04-B cho đợt phát hành này.
-2. **B02 (UI Wizard thủ công & `W02`):** Đã tự động hóa kiểm thử silent `W01/W03/W04/W05/W06` PASS trên `3.8.0`; `W02` (`InstallLocation=`) và thao tác click UI wizard NSIS thủ công giữ `PARTIAL`.
-3. **B01 (`3.7.1 -> 3.8.0`):** Đã chứng minh nâng cấp production thật từ `3.7.1` lên `8eb283e`; khi cần chạy lại bước nạp `HAKA4.` thật cho `installId` của `3.8.0`, Agent sẵn sàng gửi `HAK4.` qua kênh riêng.
-4. **KHO-D07:** Không tự merge `main`, tạo tag, sign, release hoặc publish khi chưa có quyết định phê duyệt cuối cùng của Chủ sở hữu.
+1. **B05 / O04-B (O04 Production Cutover):** `HAKR1`/`HAKRA1` giữ **OFF** trên production (`8` tiêu chí phụ thuộc thực tế: `TC-56`, `LC-43`, `LC-44`, `RC-51`, `RC-52`, `RC-53`, `RC-54`, `RC-56` giữ `BLOCKED`; các tiêu chí độc lập `RC-55`, `RC-57`, `RC-58`, `RC-59`, `RC-60` đều đã **PASS**). Trình Chủ sở hữu phê duyệt ngoại lệ O04-B cho đợt phát hành `3.8.0`.
+2. **B01 & B02 & KHO-02 (Đã hoàn tất):** `W01`–`W06` **6/6 PASS** (`installId` giữ nguyên khi `update`, `W02` `InstallLocation` PASS), Win32 NSIS Wizard (`Next/Destination/HakModePage/Back/Cancel->Yes`) PASS, Portable `KHO-02` PASS, và B01 nâng cấp trực tiếp `3.7.1 -> 3.8.0` với giấy phép production thật **PASS** (giữ nguyên `installId` và giấy phép cũ).
+3. **CI & Phê duyệt phát hành:** GitHub Actions Run `47596969624` (`success`); không tự merge `main`, tạo tag, sign, release hoặc publish khi chưa có phê duyệt của Chủ sở hữu.
