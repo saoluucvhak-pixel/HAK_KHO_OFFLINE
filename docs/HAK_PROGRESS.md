@@ -32,7 +32,13 @@
 7. **Ma trận 210 tiêu chí, KHO-D09 & KHO-D10 (G5):**
    - Ma trận 210 ID duy nhất (`docs/HAK_ACCEPTANCE_MATRIX.md`): `202` PASS | `8` APPROVED EXCEPTION (DEFERRED — KHO-D09) | `0` PARTIAL | `0` BLOCKED | `0` FAIL.
    - Kiểm tra chéo tự động `kcs-verifier`: `PASS WITH O04-B EXCEPTIONS` (không thay thế chữ ký KCS nhân sự); đã lập `docs/HAK_O07_REVIEW_PACKET.md` cho ChatGPT giám sát kỹ thuật (KHO-D10) và trình phiếu quyết định O07 cho PR #49.
-8. **Phát hành chính thức & Bàn giao `v3.8.0` (O07 / O08 — 2026-12-06):**
+8. **Hậu kiểm & Ứng viên sửa lỗi PR #50 (`claude/kho-postrelease-3.8.0` @ `87cbea2`, 2026-12-06):**
+   - **Khắc phục sau phát hành:** Sửa W01 (`build/hak-license.nsh`), cách ly `hak.sf.presets`/`hak.rf.presets` theo `companyId.databaseId`, sửa `RC-45` lockout theo từng tài khoản (`src/account.js`), sửa `TC-20` Windows 8.3 path overlap (`src/company-registry.js`), sửa `TC-38` lock race (`src/process-lock.js`), và các bản sửa `db.js`, `preflight.js`, `paths.js`, `license/index.js`, `recovery-o04.js`.
+   - **Full CI (`47630592357`) trên `87cbea2`:** `test-build` (Windows `146022005517`), `criteria-linux` (Ubuntu `146022005674`), `nsis-compile` (Ubuntu `146022005666`) đều **SUCCESS** (`497` test, `0` FAIL, `2` SKIP; `171` ID có test gắn thẻ; `e2e:kho` PASS).
+   - **KCS Windows (`47630592344`) trên `87cbea2`:**
+     - Job `Production v3.8.0` (`146022005613`): Setup `00ebb4c7...` & Portable `70cd2b18...` khớp `SHA256SUMS.txt`; `W01-W06` 6/6 PASS; `install-cases` `Cases: 10, FAIL: 3` (tái hiện có chủ đích `W01-C2/C3/C4`).
+     - Job `Ứng viên sửa lỗi` (`146022005418`): Setup `78cd9564481044b6a9e9238d59df629b6c456f9b4e29753aab28f655907fdb50`, Portable `4f9369193e36a94c164774d490190dac495f51d535bd95df854a54f4540238a9`; `W01-W06` **6/6 PASS**; `install-cases` **`Cases: 15, FAIL: 0`**; nâng cấp `3.7.1 -> ứng viên` PASS.
+   - **Ma trận 210 tiêu chí & KCS độc lập:** Sinh từ `criteria-results.json` (CI `47630592357`) + `criteria-decisions.json` + hạ cấp KCS độc lập (`docs/evidence/kcs-3.8.0/kcs-independent-review.md`): **`173 PASS` | `8 APPROVED EXCEPTION` (KHO-D09) | `22 PARTIAL` | `0 BLOCKED` | `0 FAIL` | `0 GROUP-ONLY` | `2 NOT_RUN` | `5 N/A`**. Giữ `HAKR1/HAKRA1` production **OFF**, không tăng version, chờ chủ sở hữu quyết định phát hành.
    - Merge PR #49 vào `main` tại commit `f57e2c1a3734e46c99af58d2ca1886c3bfed4b4d`.
    - Tạo và đẩy tag `v3.8.0` đúng `main` (`f57e2c1`), workflow phát hành `47607620266` hoàn tất thành công.
    - Xác minh hai tệp EXE tải trực tiếp từ GitHub Release `v3.8.0` khớp 100% `SHA256SUMS.txt`:

@@ -1,5 +1,15 @@
 # CHANGELOG
 
+## Chưa phát hành / Ứng viên hậu kiểm 3.8.0 (PR #50 — nhánh `claude/kho-postrelease-3.8.0`)
+- **Bộ cài Windows (khắc phục W01):** `build/hak-license.nsh` kiểm tra thư mục cài, `hak-install-id.txt`/EXE và dấu hiệu cài gián đoạn; phân biệt `new / update / repair / stale-registry / interrupted`, không xóa nhầm dữ liệu người dùng khi registry tồn dư trỏ sang thư mục không còn hoặc thư mục lạ.
+- **Cách ly bộ lọc theo công ty (TC-24):** `renderer-src/modules/view-phieu.js`, `renderer-src/app.js`, `src/main.js` gắn `hak.sf.presets` và `hak.rf.presets` theo `companyId.databaseId` (fail-closed khi chưa có scope; migrate khóa legacy chỉ cho hồ sơ `legacy`).
+- **Bảo mật, Khóa dữ liệu & Độ tin cậy (Hậu kiểm PR #50):**
+  - `src/account.js` (**RC-45**): tách bộ đếm khóa đăng nhập sai theo từng tài khoản (`byUser`), khi reset mật khẩu chỉ xóa lockout của tài khoản đích sau khi commit; fail-closed khi `dang_nhap_sai.json` hỏng.
+  - `src/company-registry.js` (**TC-20**): `canonicalForCompare` giải `realpath` tổ tiên tồn tại sâu nhất để chống lọt chồng lấn đường dẫn trên Windows 8.3 (`RUNNER~1`); bảo vệ LKG, quarantine journal hỏng, rollback giao dịch.
+  - `src/process-lock.js` (**TC-38**): `readLockStable` chờ ghi payload khóa hoàn tất, tránh race condition khi nhiều tiến trình cùng tạo `kho.lock`.
+  - `src/db.js`, `src/preflight.js`, `src/paths.js`, `src/license/index.js`, `src/license/recovery-o04.js`: từ chối DB 0 byte, ghi `schema_version` ngay khi migrate v1→v2, `restoreChungThu` kiểm tra SHA-256 theo manifest, `chungThuPath` chặn thoát thư mục qua symlink, tuần tự hóa `submitResponse`/`submitSetup`, và siết chặt journal/clock O04 QA (`HAKR1/HAKRA1` production vẫn **OFF**).
+- *Ghi chú:* Không tăng số phiên bản; quyết định đặt số phiên bản và phát hành bản vá thuộc chủ sở hữu.
+
 ## 3.8.0
 - **Kiến trúc Đa Công Ty & Cô lập dữ liệu (V3.3):** Bổ sung `CompanyRegistry` (`companyId`, `databaseId` UUID, canonical MST 10/13 số không gộp chi nhánh, chống chồng lấn đường dẫn, `TOMBSTONE` giữ identity/dữ liệu, `LKG` + `journal`), khóa liên tiến trình (`kho.lock`), `preflightDatabase` chỉ đọc trước khi mở `Store`, và `TaskRegistry` quản lý drain/hủy an toàn khi chuyển công ty `A → B → C → A`.
 - **Xác thực, Phân quyền & Bảo mật IPC:** Bổ sung phân quyền vai trò `ADMIN` / `ENTRY` / `VIEW`, bảo vệ quản trị viên cuối (`LAST_ADMIN_PROTECTED`), `stepUpVerify`, `InstallAdmin` độc lập không truy cập dữ liệu nghiệp vụ công ty, và kiểm tra chặt `chk` / `chkWrite` / `chkAdmin` cùng `LICENSE_EXPIRED_MID_SESSION` trên toàn bộ IPC.

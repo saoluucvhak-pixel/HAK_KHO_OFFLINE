@@ -1,11 +1,11 @@
 {
-  "sha": "f1b675dabeb307b3fbb67fca3d301c2e30c15cf6",
-  "platform": "linux",
+  "sha": "1f858e1ff817ae00608fe62026ad05621f4b952a",
+  "platform": "win32",
   "node": "v22.23.5",
-  "ciRun": null,
-  "ciJob": null,
+  "ciRun": "47630592357",
+  "ciJob": "test-build",
   "topLevel": {
-    "total": 480,
+    "total": 497,
     "failed": 0,
     "skipped": 2
   },
@@ -238,6 +238,230 @@
     "LC-04": [
       {
         "test": "RC1 không ký cho product ngoài danh mục: không tạo file/mã phản hồi",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "LC-05": [
+      {
+        "test": "MST 10/13 số: giữ số 0 đầu và chuẩn hóa canonical 10 số-3 số, không gộp công ty mẹ và chi nhánh",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "LC-06": [
+      {
+        "test": "Quản lý danh mục công ty RC1 & CompanyRegistry: migration/import trùng MST không ghi đè, MST sai/xung đột bị cách ly, đổi tên giữ lịch sử, hỏng/oversize không ghi đè",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "LC-07": [
+      {
+        "test": "Quản lý danh mục công ty RC1 & CompanyRegistry: migration/import trùng MST không ghi đè, MST sai/xung đột bị cách ly, đổi tên giữ lịch sử, hỏng/oversize không ghi đè",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "LC-08": [
+      {
+        "test": "Quản lý danh mục công ty RC1 & CompanyRegistry: migration/import trùng MST không ghi đè, MST sai/xung đột bị cách ly, đổi tên giữ lịch sử, hỏng/oversize không ghi đè",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "LC-09": [
+      {
+        "test": "Quản lý danh mục công ty RC1 & CompanyRegistry: migration/import trùng MST không ghi đè, MST sai/xung đột bị cách ly, đổi tên giữ lịch sử, hỏng/oversize không ghi đè",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "LC-10": [
+      {
+        "test": "RC1 kiểm tra đầu vào theo app & hạn VN: Báo cáo ngày thiếu trường, Xuất hàng sai MaHS, Google Sheets URL sai origin/path/gid, ngày quá khứ/sai đều bị từ chối",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "LC-11": [
+      {
+        "test": "RC1 kiểm tra đầu vào theo app & hạn VN: Báo cáo ngày thiếu trường, Xuất hàng sai MaHS, Google Sheets URL sai origin/path/gid, ngày quá khứ/sai đều bị từ chối",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "LC-12": [
+      {
+        "test": "RC1 kiểm tra đầu vào theo app & hạn VN: Báo cáo ngày thiếu trường, Xuất hàng sai MaHS, Google Sheets URL sai origin/path/gid, ngày quá khứ/sai đều bị từ chối",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "LC-13": [
+      {
+        "test": "RC1 kiểm tra đầu vào theo app & hạn VN: Báo cáo ngày thiếu trường, Xuất hàng sai MaHS, Google Sheets URL sai origin/path/gid, ngày quá khứ/sai đều bị từ chối",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "LC-14": [
+      {
+        "test": "Gia hạn/nâng cấp/cấp lại từng hồ sơ & thất bại từng pha: cùng MST giữ DB, khác MST/lỗi pha giữ nguyên license cũ, upgrade giữ license, hồ sơ B độc lập",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "LC-15": [
+      {
+        "test": "Gia hạn/nâng cấp/cấp lại từng hồ sơ & thất bại từng pha: cùng MST giữ DB, khác MST/lỗi pha giữ nguyên license cũ, upgrade giữ license, hồ sơ B độc lập",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "LC-16": [
+      {
+        "test": "Gia hạn/nâng cấp/cấp lại từng hồ sơ & thất bại từng pha: cùng MST giữ DB, khác MST/lỗi pha giữ nguyên license cũ, upgrade giữ license, hồ sơ B độc lập",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "LC-17": [
+      {
+        "test": "Gia hạn/nâng cấp/cấp lại từng hồ sơ & thất bại từng pha: cùng MST giữ DB, khác MST/lỗi pha giữ nguyên license cũ, upgrade giữ license, hồ sơ B độc lập",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "LC-46": [
+      {
+        "test": "Gia hạn/nâng cấp/cấp lại từng hồ sơ & thất bại từng pha: cùng MST giữ DB, khác MST/lỗi pha giữ nguyên license cũ, upgrade giữ license, hồ sơ B độc lập",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "LC-20": [
+      {
+        "test": "Recovery LC: sai scope/MST/account/product/binding/request, hết hạn/giả mạo/phát lại, hủy/crash, lockout+expired không bypass, thu hồi session, hai yêu cầu đồng thời",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "LC-21": [
+      {
+        "test": "Recovery LC: sai scope/MST/account/product/binding/request, hết hạn/giả mạo/phát lại, hủy/crash, lockout+expired không bypass, thu hồi session, hai yêu cầu đồng thời",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "LC-22": [
+      {
+        "test": "Recovery LC: sai scope/MST/account/product/binding/request, hết hạn/giả mạo/phát lại, hủy/crash, lockout+expired không bypass, thu hồi session, hai yêu cầu đồng thời",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "LC-23": [
+      {
+        "test": "Recovery LC: sai scope/MST/account/product/binding/request, hết hạn/giả mạo/phát lại, hủy/crash, lockout+expired không bypass, thu hồi session, hai yêu cầu đồng thời",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "LC-24": [
+      {
+        "test": "Recovery LC: sai scope/MST/account/product/binding/request, hết hạn/giả mạo/phát lại, hủy/crash, lockout+expired không bypass, thu hồi session, hai yêu cầu đồng thời",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "LC-45": [
+      {
+        "test": "Recovery LC: sai scope/MST/account/product/binding/request, hết hạn/giả mạo/phát lại, hủy/crash, lockout+expired không bypass, thu hồi session, hai yêu cầu đồng thời",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "LC-28": [
+      {
+        "test": "License Center RC1 (Electron Chromium): restore .hakkey, mất storage không tự sinh key, journal chống lỗi ghi sổ, khóa đa tab, backup/restore danh mục, export CSV an toàn, chống XSS & không tải script mạng",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "LC-29": [
+      {
+        "test": "License Center RC1 (Electron Chromium): restore .hakkey, mất storage không tự sinh key, journal chống lỗi ghi sổ, khóa đa tab, backup/restore danh mục, export CSV an toàn, chống XSS & không tải script mạng",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "LC-30": [
+      {
+        "test": "License Center RC1 (Electron Chromium): restore .hakkey, mất storage không tự sinh key, journal chống lỗi ghi sổ, khóa đa tab, backup/restore danh mục, export CSV an toàn, chống XSS & không tải script mạng",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "LC-31": [
+      {
+        "test": "License Center RC1 (Electron Chromium): restore .hakkey, mất storage không tự sinh key, journal chống lỗi ghi sổ, khóa đa tab, backup/restore danh mục, export CSV an toàn, chống XSS & không tải script mạng",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "LC-32": [
+      {
+        "test": "License Center RC1 (Electron Chromium): restore .hakkey, mất storage không tự sinh key, journal chống lỗi ghi sổ, khóa đa tab, backup/restore danh mục, export CSV an toàn, chống XSS & không tải script mạng",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "LC-33": [
+      {
+        "test": "License Center RC1 (Electron Chromium): restore .hakkey, mất storage không tự sinh key, journal chống lỗi ghi sổ, khóa đa tab, backup/restore danh mục, export CSV an toàn, chống XSS & không tải script mạng",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "LC-34": [
+      {
+        "test": "License Center RC1 (Electron Chromium): restore .hakkey, mất storage không tự sinh key, journal chống lỗi ghi sổ, khóa đa tab, backup/restore danh mục, export CSV an toàn, chống XSS & không tải script mạng",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "LC-35": [
+      {
+        "test": "Kiểm tra hạn độc lập từng công ty, chống lùi đồng hồ, máy cũ offline sau chuyển thiết bị, không báo PASS giả chức năng chưa hỗ trợ, tương thích phiên bản",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "LC-36": [
+      {
+        "test": "Kiểm tra hạn độc lập từng công ty, chống lùi đồng hồ, máy cũ offline sau chuyển thiết bị, không báo PASS giả chức năng chưa hỗ trợ, tương thích phiên bản",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "LC-41": [
+      {
+        "test": "Kiểm tra hạn độc lập từng công ty, chống lùi đồng hồ, máy cũ offline sau chuyển thiết bị, không báo PASS giả chức năng chưa hỗ trợ, tương thích phiên bản",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "LC-42": [
+      {
+        "test": "Kiểm tra hạn độc lập từng công ty, chống lùi đồng hồ, máy cũ offline sau chuyển thiết bị, không báo PASS giả chức năng chưa hỗ trợ, tương thích phiên bản",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "LC-47": [
+      {
+        "test": "Kiểm tra hạn độc lập từng công ty, chống lùi đồng hồ, máy cũ offline sau chuyển thiết bị, không báo PASS giả chức năng chưa hỗ trợ, tương thích phiên bản",
         "status": "PASS",
         "nested": false
       }
@@ -516,6 +740,34 @@
     "RC-39": [
       {
         "test": "Journal hỏng: journal / sổ tiêu thụ hỏng, cắt cụt, sai cấu trúc → fail closed, không cấp quyền; yêu cầu mới giữ bằng chứng",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "RC-42": [
+      {
+        "test": "Gọi IPC trực tiếp và renderer tự khai admin: checkSender chặn nguồn lạ, chkAdmin/chkWrite từ chối VIEW/ENTRY tự khai isAdmin",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "RC-43": [
+      {
+        "test": "Gọi IPC trực tiếp và renderer tự khai admin: checkSender chặn nguồn lạ, chkAdmin/chkWrite từ chối VIEW/ENTRY tự khai isAdmin",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "RC-45": [
+      {
+        "test": "Reset khi lockout (đa tài khoản): trước commit không xóa lockout; sau commit CHỈ xóa lockout của tài khoản đích, lockout của tài khoản khác giữ nguyên",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "RC-46": [
+      {
+        "test": "Reset thành công thu hồi phiên cũ của tài khoản đích (cấp sessionId mới, mật khẩu cũ không mở được phiên mới), giữ nguyên tài khoản khác",
         "status": "PASS",
         "nested": false
       }
@@ -816,6 +1068,55 @@
     "TC-58": [
       {
         "test": "Crash đăng ký hồ sơ mới ở từng pha (registry commit, journal): không có hồ sơ nửa vời, thư mục nguồn nguyên vẹn, đăng ký lại được",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "TC-05": [
+      {
+        "test": "Lùi clock A rồi mở B phát hiện theo policy không reset mốc; migration clock từ v1/clock.json giữ nguyên mốc lớn nhất",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "TC-24": [
+      {
+        "test": "localStorage bộ lọc (view-phieu.js) fail-closed khi chưa có scope, cô lập theo companyId+databaseId, chỉ migrate legacy khi c.legacy=true",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "TC-29": [
+      {
+        "test": "Regression nghiệp vụ: baseline TT/XK/FIFO/DC/cân đối và tổng số liệu tồn kho khớp chính xác, không NaN",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "TC-37": [
+      {
+        "test": "Move qua volume crash giữa chừng trước khi copy kho.sqlite / commit registry: nguồn nguyên vẹn, registry nhất quán",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "TC-63": [
+      {
+        "test": "Crash trong migration account và lockout: không clone credential sang công ty mới, tệp .tmp/hỏng fail-closed không tự reset, replay an toàn",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "TC-71": [
+      {
+        "test": "Khôi phục snapshot cũ hoặc xóa clock trong hồ sơ đã cấp phép: không tự coi lần đầu, recovery theo policy, giữ dongHoCuoi",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "TC-72": [
+      {
+        "test": "Nghiệp vụ đặc thù (cân xe, template, khóa kỳ, tỷ lệ hao hụt) và import/export trước/sau nâng cấp v1→v2 được bảo toàn",
         "status": "PASS",
         "nested": false
       }

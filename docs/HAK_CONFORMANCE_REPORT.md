@@ -21,3 +21,8 @@
 
 ## 4. Tuân thủ Backup Manifest V2 & Giao dịch Restore
 - `src/saoluu.js` & `src/db.js`: Manifest V2 (`productId`, `mst`, `databaseId`, `schemaVersion`, `provenance`, SHA-256 từng tệp), `verifyRestoreBinding` từ chối khác MST / productId / databaseId, restore journal (`PREFLIGHT → STAGING → VERIFY → COMMIT → POST_CHECK`), bảo toàn auth/license/clock.
+
+## 5. Trạng thái Hậu kiểm & Ứng viên PR #50 (`claude/kho-postrelease-3.8.0` @ `87cbea2`)
+- **Full CI (`47630592357`):** `test-build` (Windows), `criteria-linux` (Linux), `nsis-compile` đều **SUCCESS** (`497` test, `0` FAIL, `2` SKIP; `171` ID có test gắn thẻ).
+- **KCS Windows (`47630592344`):** Ứng viên đạt **15/15 PASS** (`W01-C1..C4`, `B01-C5`, `W03-C6`, `W05-C7`, `B01-C9`, `RB-C8`, `W04-P`), nâng cấp `3.7.1 -> ứng viên` PASS; tách biệt hoàn toàn với kết quả production `v3.8.0` (`Cases: 10, FAIL: 3` tái hiện W01-C2/C3/C4).
+- **Ma trận 210 tiêu chí:** `173 PASS | 8 APPROVED EXCEPTION (KHO-D09) | 22 PARTIAL | 0 BLOCKED | 0 FAIL | 0 GROUP-ONLY | 2 NOT_RUN | 5 N/A`. KCS độc lập hoàn thành tại `docs/evidence/kcs-3.8.0/kcs-independent-review.md`.

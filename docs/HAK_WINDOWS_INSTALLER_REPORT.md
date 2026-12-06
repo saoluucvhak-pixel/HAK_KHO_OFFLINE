@@ -1,6 +1,9 @@
 # HAK_KHO_OFFLINE — BÁO CÁO KIỂM THỬ WINDOWS INSTALLER & B01 NÂNG CẤP (`3.8.0`)
 
-> **KCS độc lập (hậu kiểm 3.8.0) — đối chiếu với Release thật:** hai SHA-256 ghi bên dưới (`a38d29be…f153`, `b1c49131…d9c4`) là của **bản dựng kiểm thử**, KHÔNG phải EXE trong Release `v3.8.0` (Setup `00ebb4c78880dfdfee06e805e9fcfaa3b340fb9b480c127c2fe9631183252f76`, Portable `70cd2b189ee2814fba793fb21ac2055f5b7beaff2b4893181a2f9a318caa70b5`; đã tải về, khớp `SHA256SUMS.txt`, nội dung `app.asar` khớp mã nguồn tag `v3.8.0` ngoài khác biệt CRLF). Vì vậy kết quả W01–W06/B01 dưới đây **chưa phải bằng chứng cho EXE đã phát hành** cho tới khi chạy lại bằng đúng hai EXE chính thức trên Windows sạch. `W04` chỉ sao chép tệp (`Copy-Item`) nên không chứng minh Portable chạy được. Xem `docs/HAK_KCS_REAUDIT_3.8.0.md`.
+> **Cập nhật hậu kiểm PR #50 (`claude/kho-postrelease-3.8.0` @ `87cbea2`, KCS Windows Run `47630592344`):**
+> - **Production `v3.8.0` (`f57e2c1`, job `146022005613`):** Setup `00ebb4c78880dfdfee06e805e9fcfaa3b340fb9b480c127c2fe9631183252f76`, Portable `70cd2b189ee2814fba793fb21ac2055f5b7beaff2b4893181a2f9a318caa70b5` — `W01–W06` 6/6 PASS, `W04-P` PASS, `install-cases`: `Cases: 10, FAIL: 3` (tái hiện lỗi `W01-C2/C3/C4` khi registry tồn dư/gián đoạn).
+> - **Ứng viên sửa lỗi PR #50 (`87cbea2`, job `146022005418`):** Setup `78cd9564481044b6a9e9238d59df629b6c456f9b4e29753aab28f655907fdb50`, Portable `4f9369193e36a94c164774d490190dac495f51d535bd95df854a54f4540238a9` — `W01–W06` **6/6 PASS**, `install-cases`: **`Cases: 15, FAIL: 0`** (`W01-C1/C2/C3/C4`, `B01-C5`, `W03-C6`, `W05-C7`, `B01-C9`, `RB-C8`, `W04-P`), và nâng cấp `3.7.1 -> ứng viên` **PASS**.
+> - **Lưu ý lịch sử:** hai SHA-256 (`a38d29be…f153`, `b1c49131…d9c4`) ở mục dưới là bản dựng kiểm thử cục bộ trước khi phát hành `v3.8.0`. Xem `docs/evidence/kcs-3.8.0/SHA256SUMS_CANDIDATE.txt` và `docs/HAK_KCS_REAUDIT_3.8.0.md`.
 
 ## 1. B02 — Kiểm thử bộ cài Windows Setup & Portable (`v3.8.0`)
 - **Bộ cài kiểm thử (`3.8.0`):**
