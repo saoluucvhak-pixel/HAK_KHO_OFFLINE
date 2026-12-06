@@ -124,3 +124,18 @@
 
 - **TC-35 (`src/main.js`):** `DATABASE_ID_MISMATCH` now prompts `dialog.showMessageBoxSync` defaulting to Quit; kept `PARTIAL` until covered by an automated Electron UI dialog test.
 - **`criteria-decisions.json`:** No `N/A` counted as `PASS`; remaining 20 `PARTIAL` + 2 `NOT_RUN` (`TC-17`, `TC-69`) accurately reflect unverified Windows/UI/CI boundaries.
+
+---
+
+## 6. Independent KCS Addendum — PR #50 (`b70b7e7..88acf16`)
+
+**Execution check (read-only):** `node --test tests/crit/tc-17-dirty-switch.test.js tests/crit/tc-69-ci-gate.test.js tests/crit/tc-35-dbid-mismatch.test.js tests/crit/kho-24-print-pdf.test.js`: **4/4 PASS** (also verified on CI Run `47638665393` Windows `146047739402` & Linux `146047739133`: `503/503` tests, `0` fail, `2` skipped; KCS Windows Run `47638665341` `15/15 PASS`, `kho-real-e2e` `92/92 PASS`).
+
+| ID | Verdict | Summary |
+|---|---|---|
+| **TC-17** | **CONFIRMED PASS** | `renderer-src/modules/core-state.js` (`formDirty`, `discardingSwitch`, `hasUnsavedChanges`, `setFormDirty`), `renderer-src/app.js` & `src/renderer/index.html` (`confirmUnsavedBeforeSwitch`, `switchCompanySafe`, `openLauncherSafe`, DOM `#unsavedSwitchDlg`: `Lưu` / `Bỏ thay đổi` / `Hủy`). `tests/crit/tc-17-dirty-switch.test.js` executes in real Electron across 2 companies A/B covering clean switch, `Hủy`, forced `state:save`/`state:delta` error (`Lưu` fails -> stays on B, preserves unsaved content), `Lưu` success (saved to A SQLite, clean B), and `B -> A -> B` with `Bỏ thay đổi` (no draft saved). *(Note: `switchCompanySafe`/`openLauncherSafe` are exposed on `window.__app` with no separate toolbar button in `renderer-src/`, since company switching is initiated from Launcher on startup.)* |
+| **TC-69** | **CONFIRMED PASS** | `scripts/verify-ci-gate.js` (`evaluateCiGate` + CLI), `.github/workflows/ci-gate-self-test.yml` (`workflow_dispatch`, non-release), `tests/crit/tc-69-ci-gate.test.js` verifies all 4 block cases (`cancelled`, `timed_out`, `missing_artifact`, `sha_mismatch` -> `BLOCKED`, exit != 0) + 1 green control (`PASS`, exit 0). `publish-installer.yml` and `release-installer.yml` untouched. |
+| **TC-35** | **CONFIRMED PASS** | `src/main.js:648-664` `DATABASE_ID_MISMATCH` `dialog.showMessageBoxSync`. `tests/crit/tc-35-dbid-mismatch.test.js` runs real Electron (`src/main.js`) verifying both `Thoát` (no window opened, registry & DB SHA-256 unchanged) and `Xác nhận gắn lại` (window opens, registry `databaseId` updated). |
+| **KHO-24** | **CONFIRMED PASS** | `tests/crit/kho-24-print-pdf.test.js` uses `AH.baoCaoEnv(S, ExcelJS)` -> `B.model({ kind: 'nxt' })` -> `reportHtml(m)` (60 warehouses / 90 slips), real Chromium `webContents.printToPDF`, `pdfjs-dist` (`doc.numPages >= 2`), and `pdfText` matching company, MST, and totals. |
+
+- **Final Matrix (`88acf16`):** `179 PASS | 8 APPROVED EXCEPTION (KHO-D09) | 18 PARTIAL | 0 BLOCKED | 0 FAIL | 0 GROUP-ONLY | 0 NOT_RUN | 5 N/A`. (`KHO-02` and `KHO-25` remain `PARTIAL` in `criteria-decisions.json`.)

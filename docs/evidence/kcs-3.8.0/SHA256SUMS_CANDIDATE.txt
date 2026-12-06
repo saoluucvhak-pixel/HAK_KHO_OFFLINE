@@ -1,12 +1,2 @@
-# Production v3.8.0 (tag v3.8.0 @ f57e2c1)
-00ebb4c78880dfdfee06e805e9fcfaa3b340fb9b480c127c2fe9631183252f76 *KhoDamKeoHAK-Setup-3.8.0.exe
-70cd2b189ee2814fba793fb21ac2055f5b7beaff2b4893181a2f9a318caa70b5 *KhoDamKeoHAK-Portable-3.8.0.exe
-
-# Candidate PR #50 (claude/kho-postrelease-3.8.0 @ b70b7e7)
-# CI #431 Run 47635759431 (artifact ban-cai: 15981847947, 269,554,777 bytes)
-# Windows KCS #35 Run 47635759382 / Job 146038422552 (artifact kcs-windows-candidate: 15981733226, 9,975 bytes)
-# Ghi chú: File SHA256SUMS.txt gốc của bản dựng b70b7e7 nằm trong hai artifact trên (chưa tải zip trực tiếp trong phiên do DNS Azure Blob từ máy cục bộ).
-
-# Mốc tham chiếu cũ (87cbea2, KCS Windows Run 47630592344 / Job 146022005418 — trước khi thêm TC-31 & LC-48)
-# 78cd9564481044b6a9e9238d59df629b6c456f9b4e29753aab28f655907fdb50 *KhoDamKeoHAK-Setup-3.8.0.exe
-# 4f9369193e36a94c164774d490190dac495f51d535bd95df854a54f4540238a9 *KhoDamKeoHAK-Portable-3.8.0.exe
+a14a400a7a0f62029b265771f2c16e74df5e6c0080fe58d3d6703b2c6b200d55  KhoDamKeoHAK-Setup-3.8.0.exe
+0e05553494dc638a15aac02f891a57bf599d9f94b51e478b53b4be073cb2417b  KhoDamKeoHAK-Portable-3.8.0.exe

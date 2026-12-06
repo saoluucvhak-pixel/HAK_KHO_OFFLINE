@@ -110,18 +110,23 @@
   "kcsReaudit": {
     "evidenceDir": "docs/evidence/kcs-3.8.0",
     "candidateBranch": "claude/kho-postrelease-3.8.0",
-    "candidateSha": "b70b7e7768aa1664cec97a5a95b932f8b9e40faf",
-    "ciRun": "47635759431",
-    "kcsWindowsRun": "47635759382",
+    "candidateSha": "88acf1659d40bddd7072e3c5a42fa4d9b36311f7",
+    "ciRun": "47638665393",
+    "kcsWindowsRun": "47638665341",
+    "historicalCheckpoint": {
+      "sha": "b70b7e7768aa1664cec97a5a95b932f8b9e40faf",
+      "ciRun": "47635759431",
+      "kcsWindowsRun": "47635759382"
+    },
     "matrixSummary": {
       "total": 210,
-      "PASS": 175,
+      "PASS": 179,
       "APPROVED_EXCEPTION": 8,
-      "PARTIAL": 20,
+      "PARTIAL": 18,
       "BLOCKED": 0,
       "FAIL": 0,
       "GROUP_ONLY": 0,
-      "NOT_RUN": 2,
+      "NOT_RUN": 0,
       "NA": 5
     },
     "independentKcsReport": "docs/evidence/kcs-3.8.0/kcs-independent-review.md",
@@ -130,7 +135,7 @@
     "upgradeScript": "scripts/verify-windows-upgrade.ps1 dùng production liền trước 3.7.1",
     "knownGaps": [
       "Production 3.8.0 (v3.8.0 @ f57e2c1) tái hiện W01-C2/C3/C4 (3/10 FAIL); đã khắc phục trên ứng viên PR #50 (15/15 PASS).",
-      "20 PARTIAL / 2 NOT_RUN (TC-17, TC-69) / 5 N/A được ghi nhận minh bạch trong criteria-decisions.json."
+      "18 PARTIAL / 0 NOT_RUN / 5 N/A được ghi nhận minh bạch trong criteria-decisions.json."
     ]
   }
 }

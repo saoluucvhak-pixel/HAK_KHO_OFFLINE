@@ -1,11 +1,11 @@
 {
-  "sha": "b70b7e7768aa1664cec97a5a95b932f8b9e40faf",
+  "sha": "10cc4e81fa0a9378240b669789ecb9cfea2ee045",
   "platform": "win32",
   "node": "v22.23.5",
-  "ciRun": "47635759431",
+  "ciRun": "47638665393",
   "ciJob": "test-build",
   "topLevel": {
-    "total": 500,
+    "total": 503,
     "failed": 0,
     "skipped": 2
   },
@@ -177,6 +177,11 @@
         "test": "Báo cáo in (HTML/PDF): khổ A4 đúng hướng, tiêu đề bảng lặp mỗi trang, không cắt dòng; tổng và số liệu trên bản in khớp mô hình và số nguồn tính tay; chuỗi nguy hiểm được escape",
         "status": "PASS",
         "nested": false
+      },
+      {
+        "test": "Báo cáo in PDF thật từ reportHtml(m): phân trang A4 >= 2 trang, tiêu đề/số liệu/tổng cộng khớp nguồn",
+        "status": "PASS",
+        "nested": false
       }
     ],
     "KHO-25": [
@@ -217,6 +222,13 @@
     "KHO-30": [
       {
         "test": "Đối chiếu tổng thể trước/sau nâng cấp (app 3.8.0 → 3.9.0, schema v1→v2): toàn bộ phiếu/cân xe/kiểm kê/ảnh chụp/cấu hình giống từng trường, tổng MT/BDMT/tồn từng kho/lô và tệp chứng thư, lưu trữ nguyên byte; có bản sao lưu trước nâng cấp",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "LC-48": [
+      {
+        "test": "Cơ chế đồng hồ fail-closed: cài mới hợp lệ, mất 1 nguồn phục hồi, mất/hỏng cả 2 nguồn trên máy đã kích hoạt -> clock_anomaly, bảo toàn dữ liệu, phục hồi hợp lệ",
         "status": "PASS",
         "nested": false
       }
@@ -863,6 +875,39 @@
         "nested": false
       }
     ],
+    "TC-17": [
+      {
+        "test": "Chuyển công ty khi form có dữ liệu chưa lưu trên Electron thật: Lưu / Bỏ thay đổi / Hủy / Lưu lỗi / Chuyển sạch & quay lại công ty nguồn",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "TC-31": [
+      {
+        "test": "Launcher trước xác thực: hiển thị danh mục/hạn/mode, tìm kiếm, không tự mở hay đọc DB trước auth, gia hạn từ Launcher khi hết hạn với quyền ADMIN, hủy giữ nguyên trạng thái",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "TC-35": [
+      {
+        "test": "Xác nhận quản trị khi khôi phục/mở DB cùng MST nhưng khác databaseId: từ chối giữ nguyên dữ liệu, xác nhận gắn lại tiếp tục",
+        "status": "PASS",
+        "nested": false
+      },
+      {
+        "test": "DB/gói cùng MST nhưng khác databaseId: bị DATABASE_ID_MISMATCH, chỉ thay thế khi quản trị xác nhận (confirmDatabaseIdMismatch)",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "TC-69": [
+      {
+        "test": "Cổng chặn CI: chặn 4 ca lỗi (cancelled, timeout, missing_artifact, sha_mismatch) và cho qua ca đối chứng xanh",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
     "TC-10": [
       {
         "test": "Vô hiệu/xóa/hạ quyền admin cuối cùng đang hoạt động bị LAST_ADMIN_PROTECTED (cả sau khi mở lại); admin đã khóa không được tính",
@@ -1170,13 +1215,6 @@
         "nested": false
       }
     ],
-    "TC-35": [
-      {
-        "test": "DB/gói cùng MST nhưng khác databaseId: bị DATABASE_ID_MISMATCH, chỉ thay thế khi quản trị xác nhận (confirmDatabaseIdMismatch)",
-        "status": "PASS",
-        "nested": false
-      }
-    ],
     "TC-36": [
       {
         "test": "DB chưa rõ binding: preflight/mở không tự gán MST; gắn công ty phải qua xác nhận (confirm/warn), không âm thầm",
@@ -1229,20 +1267,6 @@
     "TC-43": [
       {
         "test": "Worker không phản hồi khi chuyển công ty: DRAIN_TIMEOUT, không ép thoát tác vụ đang commit, không báo thành công, generation giữ nguyên; thử lại được sau khi worker xong",
-        "status": "PASS",
-        "nested": false
-      }
-    ],
-    "LC-48": [
-      {
-        "test": "Cơ chế đồng hồ fail-closed: cài mới hợp lệ, mất 1 nguồn phục hồi, mất/hỏng cả 2 nguồn trên máy đã kích hoạt -> clock_anomaly, bảo toàn dữ liệu, phục hồi hợp lệ",
-        "status": "PASS",
-        "nested": false
-      }
-    ],
-    "TC-31": [
-      {
-        "test": "Launcher trước xác thực: hiển thị danh mục/hạn/mode, tìm kiếm, không tự mở hay đọc DB trước auth, gia hạn từ Launcher khi hết hạn với quyền ADMIN, hủy giữ nguyên trạng thái",
         "status": "PASS",
         "nested": false
       }

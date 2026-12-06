@@ -22,8 +22,8 @@
 ## 4. Tuân thủ Backup Manifest V2 & Giao dịch Restore
 - `src/saoluu.js` & `src/db.js`: Manifest V2 (`productId`, `mst`, `databaseId`, `schemaVersion`, `provenance`, SHA-256 từng tệp), `verifyRestoreBinding` từ chối khác MST / productId / databaseId, restore journal (`PREFLIGHT → STAGING → VERIFY → COMMIT → POST_CHECK`), bảo toàn auth/license/clock.
 
-## 5. Trạng thái Hậu kiểm & Ứng viên PR #50 (`claude/kho-postrelease-3.8.0` @ `b70b7e7`)
-- **Full CI #431 (`47635759431`):** `test-build` (Windows `146038422498`), `criteria-linux` (Linux `146038422718`), `nsis-compile` (`146038422757`) đều **SUCCESS** (`500` test, `0` FAIL, `2` SKIP; `e2e:kho` PASS).
-- **KCS Windows #35 (`47635759382`):** Ứng viên đạt **W01-W06**, **15/15 Install cases (strict)** (`W01-C1..C4`, `B01-C5`, `W03-C6`, `W05-C7`, `B01-C9`, `RB-C8`, `W04-P`), nâng cấp `3.7.1 -> ứng viên` **SUCCESS**; tách biệt hoàn toàn với kết quả production `v3.8.0` (`Cases: 10, FAIL: 3` tái hiện W01-C2/C3/C4).
-- **TC-31 & LC-48:** Đã hoàn thiện Launcher trước xác thực (`src/license/launcher.js`) giữ `Drain -> Registry -> Relaunch`, và cơ chế đồng hồ fail-closed `clock_anomaly` (`src/license/index.js`, `src/main.js`).
-- **Ma trận 210 tiêu chí:** `175 PASS | 8 APPROVED EXCEPTION (KHO-D09) | 20 PARTIAL | 0 BLOCKED | 0 FAIL | 0 GROUP-ONLY | 2 NOT_RUN | 5 N/A`. KCS độc lập hoàn thành tại `docs/evidence/kcs-3.8.0/kcs-independent-review.md`.
+## 5. Trạng thái Hậu kiểm & Ứng viên PR #50 (`claude/kho-postrelease-3.8.0` @ `88acf16`)
+- **CI (`47638665393`):** `test-build` (Windows `146047739402`), `criteria-linux` (Linux `146047739133`), `nsis-compile` (`146047739361`) đều **SUCCESS** (`503` tests, `0` FAIL, `2` SKIP; `175` IDs).
+- **KCS Windows (`47638665341`):** Ứng viên đạt **W01-W06**, **15/15 Install cases (strict)**, `kho-real-e2e.json` **92/92 PASS**, nâng cấp `3.7.1 -> ứng viên` **SUCCESS** (Setup `a14a400a...`, Portable `0e055534...`); tách biệt hoàn toàn với kết quả production `v3.8.0` (`Cases: 10, FAIL: 3` tái hiện W01-C2/C3/C4).
+- **TC-31, LC-48, TC-17, TC-69, TC-35, KHO-24:** Đã hoàn thiện và xác nhận `CONFIRMED PASS` bởi KCS độc lập (`docs/evidence/kcs-3.8.0/kcs-independent-review.md`).
+- **Ma trận 210 tiêu chí:** `179 PASS | 8 APPROVED EXCEPTION (KHO-D09) | 18 PARTIAL | 0 BLOCKED | 0 FAIL | 0 GROUP-ONLY | 0 NOT_RUN | 5 N/A`. KCS độc lập hoàn thành tại `docs/evidence/kcs-3.8.0/kcs-independent-review.md`.

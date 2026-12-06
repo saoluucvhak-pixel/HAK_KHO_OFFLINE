@@ -1,6 +1,6 @@
 {
   "version": "3.8.0",
-  "startedAt": "2026-12-06T06:05:27.405Z",
+  "startedAt": "2026-12-06T10:38:03.735Z",
   "checks": [
     {
       "id": "TC-47",
@@ -17,7 +17,7 @@
           "MaHS": "",
           "NhaMay": ""
         },
-        "expiresAt": 1796537172,
+        "expiresAt": 1796553529,
         "installMode": null,
         "notices": [
           {
@@ -72,8 +72,8 @@
       "name": "SHA-256 kho.sqlite KHÔNG đổi sau các lần ghi bị từ chối",
       "pass": true,
       "detail": {
-        "before": "42b8742d620d42bf08c2805f7e547dc30026128c99322013707146611c97934c",
-        "after": "42b8742d620d42bf08c2805f7e547dc30026128c99322013707146611c97934c"
+        "before": "9071e94fc8b4444da302eb5cf8bd92644c7e97e26d32508311295c708a7d4b9d",
+        "after": "9071e94fc8b4444da302eb5cf8bd92644c7e97e26d32508311295c708a7d4b9d"
       }
     },
     {
@@ -171,12 +171,12 @@
       "name": "A#1: PID khác mọi tiến trình trước",
       "pass": true,
       "detail": [
-        17788,
-        17857,
-        17944,
-        18017,
-        18089,
-        18162
+        6912,
+        7368,
+        10140,
+        10084,
+        6224,
+        9240
       ]
     },
     {
@@ -210,11 +210,11 @@
       "name": "A#1: ngữ cảnh công ty đúng (MST 0401447476, companyId, databaseId, thư mục dữ liệu)",
       "pass": true,
       "detail": {
-        "companyId": "f3f45672-2489-4316-b594-563963d6e2c4",
+        "companyId": "a790bdf7-4e6f-4a52-aaaf-98ac0118bf0e",
         "mst": "0401447476",
         "tenCty": "CÔNG TY A",
-        "databaseId": "ae13fda7-f0e6-4f96-9ad9-66626708c34c",
-        "dataDir": "/tmp/kho-real-5SjAK8/dataA",
+        "databaseId": "2b2eb1d7-122b-4d14-93d0-42851a555bb5",
+        "dataDir": "C:\\Users\\RUNNER~1\\AppData\\Local\\Temp\\kho-real-lxgeiR\\dataA",
         "legacy": false
       }
     },
@@ -287,11 +287,11 @@
       "name": "CÔNG TY A (lần mở lại): ngữ cảnh công ty đúng (MST 0401447476, companyId, databaseId, thư mục dữ liệu)",
       "pass": true,
       "detail": {
-        "companyId": "f3f45672-2489-4316-b594-563963d6e2c4",
+        "companyId": "a790bdf7-4e6f-4a52-aaaf-98ac0118bf0e",
         "mst": "0401447476",
         "tenCty": "CÔNG TY A",
-        "databaseId": "ae13fda7-f0e6-4f96-9ad9-66626708c34c",
-        "dataDir": "/tmp/kho-real-5SjAK8/dataA",
+        "databaseId": "2b2eb1d7-122b-4d14-93d0-42851a555bb5",
+        "dataDir": "C:\\Users\\RUNNER~1\\AppData\\Local\\Temp\\kho-real-lxgeiR\\dataA",
         "legacy": false
       }
     },
@@ -310,7 +310,7 @@
             "cancellable": false,
             "criticalCommit": false,
             "state": "RUNNING",
-            "startedAt": "2026-12-06T06:06:15.842Z"
+            "startedAt": "2026-12-06T10:38:52.212Z"
           }
         ]
       }
@@ -360,12 +360,12 @@
       "name": "B#1: PID khác mọi tiến trình trước",
       "pass": true,
       "detail": [
-        17788,
-        17857,
-        17944,
-        18017,
-        18089,
-        18162
+        6912,
+        7368,
+        10140,
+        10084,
+        6224,
+        9240
       ]
     },
     {
@@ -389,11 +389,11 @@
       "name": "B#1: ngữ cảnh công ty đúng (MST 0312345678, companyId, databaseId, thư mục dữ liệu)",
       "pass": true,
       "detail": {
-        "companyId": "df1eea49-bfef-48c3-8bac-00d7514db5d1",
+        "companyId": "eddddc84-f12f-4ec3-bfaa-225afb870688",
         "mst": "0312345678",
         "tenCty": "CÔNG TY B",
-        "databaseId": "1e961468-8e94-4430-98ea-c3f1fbdafd59",
-        "dataDir": "/tmp/kho-real-5SjAK8/dataB",
+        "databaseId": "e6d97122-1087-4bbd-b5b8-35993864be72",
+        "dataDir": "C:\\Users\\RUNNER~1\\AppData\\Local\\Temp\\kho-real-lxgeiR\\dataB",
         "legacy": false
       }
     },
@@ -421,29 +421,29 @@
       "pass": true,
       "detail": {
         "lbNames": [
-          "kho-nam-2026.sqlite",
-          "kho-2026-12-06-060616609.sqlite",
-          "kho-2026-12-06.sqlite"
+          "kho-2026-12-06-103852925.sqlite",
+          "kho-2026-12-06.sqlite",
+          "kho-nam-2026.sqlite"
         ],
         "bkB": [
           "ChungThu",
           "ChungThu.manifest.json",
-          "LuuTru",
-          "LuuTru.manifest.json",
-          "kho-2026-12-06-060616609.sqlite",
+          "kho-2026-12-06-103852925.sqlite",
           "kho-2026-12-06.sqlite",
-          "kho-nam-2026.sqlite"
+          "kho-nam-2026.sqlite",
+          "LuuTru",
+          "LuuTru.manifest.json"
         ],
         "sA": [
-          "9bcf2a43d6d160347de93871ed6ff9e830233da2b47db2d4b7d7931a19447856",
-          "9bcf2a43d6d160347de93871ed6ff9e830233da2b47db2d4b7d7931a19447856",
-          "9bcf2a43d6d160347de93871ed6ff9e830233da2b47db2d4b7d7931a19447856",
-          "9bcf2a43d6d160347de93871ed6ff9e830233da2b47db2d4b7d7931a19447856"
+          "0a219b749ed9ab73254c696aee2bb8fa5e28c1f62ddd6559c8b7e368c2b80275",
+          "0a219b749ed9ab73254c696aee2bb8fa5e28c1f62ddd6559c8b7e368c2b80275",
+          "0a219b749ed9ab73254c696aee2bb8fa5e28c1f62ddd6559c8b7e368c2b80275",
+          "0a219b749ed9ab73254c696aee2bb8fa5e28c1f62ddd6559c8b7e368c2b80275"
         ],
         "sB": [
-          "0d842e39a70f45fb374cd55ad5c9378ff3f395846c326cfe2445f8fc147d8cd7",
-          "0d842e39a70f45fb374cd55ad5c9378ff3f395846c326cfe2445f8fc147d8cd7",
-          "0d842e39a70f45fb374cd55ad5c9378ff3f395846c326cfe2445f8fc147d8cd7"
+          "2d417cd70b69c14503b2b9d53dbe7d43b3ed27328dde9d1813fca342d67210fc",
+          "2d417cd70b69c14503b2b9d53dbe7d43b3ed27328dde9d1813fca342d67210fc",
+          "2d417cd70b69c14503b2b9d53dbe7d43b3ed27328dde9d1813fca342d67210fc"
         ]
       }
     },
@@ -494,12 +494,12 @@
       "name": "C#1: PID khác mọi tiến trình trước",
       "pass": true,
       "detail": [
-        17788,
-        17857,
-        17944,
-        18017,
-        18089,
-        18162
+        6912,
+        7368,
+        10140,
+        10084,
+        6224,
+        9240
       ]
     },
     {
@@ -517,11 +517,11 @@
       "name": "C#1: ngữ cảnh công ty đúng (MST 0100109106, companyId, databaseId, thư mục dữ liệu)",
       "pass": true,
       "detail": {
-        "companyId": "89ec863c-62b2-46c3-9d12-73e23fb229a8",
+        "companyId": "1b0db9e8-4dd6-423f-ac6e-51b5fb9ea593",
         "mst": "0100109106",
         "tenCty": "CÔNG TY C",
-        "databaseId": "c79b43bb-f6be-48c9-8ba8-f2ac1696fe5a",
-        "dataDir": "/tmp/kho-real-5SjAK8/dataC",
+        "databaseId": "c1e7ccd6-beb2-4fa5-bc6f-c5dd007f2b56",
+        "dataDir": "C:\\Users\\RUNNER~1\\AppData\\Local\\Temp\\kho-real-lxgeiR\\dataC",
         "legacy": false
       }
     },
@@ -542,12 +542,12 @@
       "name": "A#2: PID khác mọi tiến trình trước",
       "pass": true,
       "detail": [
-        17788,
-        17857,
-        17944,
-        18017,
-        18089,
-        18162
+        6912,
+        7368,
+        10140,
+        10084,
+        6224,
+        9240
       ]
     },
     {
@@ -577,11 +577,11 @@
       "name": "A#2: ngữ cảnh công ty đúng (MST 0401447476, companyId, databaseId, thư mục dữ liệu)",
       "pass": true,
       "detail": {
-        "companyId": "f3f45672-2489-4316-b594-563963d6e2c4",
+        "companyId": "a790bdf7-4e6f-4a52-aaaf-98ac0118bf0e",
         "mst": "0401447476",
         "tenCty": "CÔNG TY A",
-        "databaseId": "ae13fda7-f0e6-4f96-9ad9-66626708c34c",
-        "dataDir": "/tmp/kho-real-5SjAK8/dataA",
+        "databaseId": "2b2eb1d7-122b-4d14-93d0-42851a555bb5",
+        "dataDir": "C:\\Users\\RUNNER~1\\AppData\\Local\\Temp\\kho-real-lxgeiR\\dataA",
         "legacy": false
       }
     },
@@ -625,10 +625,10 @@
       "name": "B và C không bị ghi từ A (SHA-256 không đổi)",
       "pass": true,
       "detail": {
-        "A1": "9bcf2a43d6d160347de93871ed6ff9e830233da2b47db2d4b7d7931a19447856",
-        "A_left": "125f74db3dc2013be09f6916eb765ae1c046c8a7739922cbf1be4d2db5721e82",
-        "B_left": "e48c431167363bfb67b03f80ef53015a97f2345fac31b3a472b761d540c52537",
-        "C_left": "0e8e0fff07ec19cfbadce4880d24cb7404ab9c9522bf744ae3c1d32a0c8af45c"
+        "A1": "0a219b749ed9ab73254c696aee2bb8fa5e28c1f62ddd6559c8b7e368c2b80275",
+        "A_left": "1de36200599d8d350a5c6330dbdb51c05cecad6e7df1da9ed6a3082480c8e2c9",
+        "B_left": "79c7c19d1356c8ad891b35d41914568db2e033f3c2900b3a46ab6b8f3d9c6742",
+        "C_left": "a3ede5fdbf5ec865fc2d615cdb30d1dd25665eeedc3dc7a94bf1ec9f063d453e"
       }
     },
     {
@@ -660,7 +660,7 @@
       "pass": true,
       "detail": {
         "k0": [
-          "hak.sf.presets@3f6c5ef0-5746-4291-9ff5-763f446cccf1.24c1b4b7-90a6-42bc-bc53-6d506601ac40"
+          "hak.sf.presets@9c35c5cf-cee6-4194-ae78-39bf7b64380e.64837c71-b5f0-469e-ada5-b3a8663652c8"
         ],
         "o0": [
           "LOC-CU-MAC-DINH"
@@ -669,7 +669,7 @@
     },
     {
       "id": "PRESET",
-      "name": "CÔNG TY A (tiến trình 18310): không thấy bộ lọc của công ty khác (kể cả bộ lọc cũ của hồ sơ mặc định)",
+      "name": "CÔNG TY A (tiến trình 3952): không thấy bộ lọc của công ty khác (kể cả bộ lọc cũ của hồ sơ mặc định)",
       "pass": true,
       "detail": {
         "opts": [],
@@ -682,11 +682,11 @@
       "pass": true,
       "detail": {
         "keys": [
-          "hak.sf.presets@3f6c5ef0-5746-4291-9ff5-763f446cccf1.24c1b4b7-90a6-42bc-bc53-6d506601ac40"
+          "hak.sf.presets@9c35c5cf-cee6-4194-ae78-39bf7b64380e.64837c71-b5f0-469e-ada5-b3a8663652c8"
         ],
         "ctx": [
-          "a8175ccc-307e-4f04-b232-a23157fccd30",
-          "e064d07f-5133-481e-a674-6be7d75c3490"
+          "9207032b-adc1-4768-a850-0d538f0b91c8",
+          "549423de-4f31-4610-81f7-36acec1134cf"
         ]
       }
     },
@@ -700,7 +700,7 @@
     },
     {
       "id": "PRESET",
-      "name": "CÔNG TY B (tiến trình 18382): không thấy bộ lọc của công ty khác (kể cả bộ lọc cũ của hồ sơ mặc định)",
+      "name": "CÔNG TY B (tiến trình 10060): không thấy bộ lọc của công ty khác (kể cả bộ lọc cũ của hồ sơ mặc định)",
       "pass": true,
       "detail": {
         "opts": [],
@@ -715,12 +715,12 @@
       "pass": true,
       "detail": {
         "keys": [
-          "hak.sf.presets@3f6c5ef0-5746-4291-9ff5-763f446cccf1.24c1b4b7-90a6-42bc-bc53-6d506601ac40",
-          "hak.sf.presets@a8175ccc-307e-4f04-b232-a23157fccd30.e064d07f-5133-481e-a674-6be7d75c3490"
+          "hak.sf.presets@9207032b-adc1-4768-a850-0d538f0b91c8.549423de-4f31-4610-81f7-36acec1134cf",
+          "hak.sf.presets@9c35c5cf-cee6-4194-ae78-39bf7b64380e.64837c71-b5f0-469e-ada5-b3a8663652c8"
         ],
         "ctx": [
-          "7f0d2276-9328-48bc-ba6d-2586ce6416ed",
-          "a23be261-ae6e-4917-bdf4-523b861e9fe7"
+          "c5db752d-dd0d-45f9-847b-9affe1fe88c5",
+          "36c9302a-e723-438f-933b-6ffd019c95cd"
         ]
       }
     },
@@ -734,7 +734,7 @@
     },
     {
       "id": "PRESET",
-      "name": "CÔNG TY C (tiến trình 18460): không thấy bộ lọc của công ty khác (kể cả bộ lọc cũ của hồ sơ mặc định)",
+      "name": "CÔNG TY C (tiến trình 5532): không thấy bộ lọc của công ty khác (kể cả bộ lọc cũ của hồ sơ mặc định)",
       "pass": true,
       "detail": {
         "opts": [],
@@ -750,13 +750,13 @@
       "pass": true,
       "detail": {
         "keys": [
-          "hak.sf.presets@3f6c5ef0-5746-4291-9ff5-763f446cccf1.24c1b4b7-90a6-42bc-bc53-6d506601ac40",
-          "hak.sf.presets@7f0d2276-9328-48bc-ba6d-2586ce6416ed.a23be261-ae6e-4917-bdf4-523b861e9fe7",
-          "hak.sf.presets@a8175ccc-307e-4f04-b232-a23157fccd30.e064d07f-5133-481e-a674-6be7d75c3490"
+          "hak.sf.presets@9207032b-adc1-4768-a850-0d538f0b91c8.549423de-4f31-4610-81f7-36acec1134cf",
+          "hak.sf.presets@9c35c5cf-cee6-4194-ae78-39bf7b64380e.64837c71-b5f0-469e-ada5-b3a8663652c8",
+          "hak.sf.presets@c5db752d-dd0d-45f9-847b-9affe1fe88c5.36c9302a-e723-438f-933b-6ffd019c95cd"
         ],
         "ctx": [
-          "c9262326-7e17-42c2-93aa-fe9e5e7dd23d",
-          "4fef3001-5e12-4abe-bdaa-cd56772a674f"
+          "98ba5dac-f3b7-46ba-ad25-e56bff7fea9d",
+          "a0b8a3f0-1e68-419b-b5aa-598ec88df9f0"
         ]
       }
     },
@@ -770,7 +770,7 @@
     },
     {
       "id": "PRESET",
-      "name": "CÔNG TY A (tiến trình 18534): không thấy bộ lọc của công ty khác (kể cả bộ lọc cũ của hồ sơ mặc định)",
+      "name": "CÔNG TY A (tiến trình 2628): không thấy bộ lọc của công ty khác (kể cả bộ lọc cũ của hồ sơ mặc định)",
       "pass": true,
       "detail": {
         "opts": [
@@ -788,14 +788,14 @@
       "pass": true,
       "detail": {
         "keys": [
-          "hak.sf.presets@3f6c5ef0-5746-4291-9ff5-763f446cccf1.24c1b4b7-90a6-42bc-bc53-6d506601ac40",
-          "hak.sf.presets@7f0d2276-9328-48bc-ba6d-2586ce6416ed.a23be261-ae6e-4917-bdf4-523b861e9fe7",
-          "hak.sf.presets@a8175ccc-307e-4f04-b232-a23157fccd30.e064d07f-5133-481e-a674-6be7d75c3490",
-          "hak.sf.presets@c9262326-7e17-42c2-93aa-fe9e5e7dd23d.4fef3001-5e12-4abe-bdaa-cd56772a674f"
+          "hak.sf.presets@9207032b-adc1-4768-a850-0d538f0b91c8.549423de-4f31-4610-81f7-36acec1134cf",
+          "hak.sf.presets@98ba5dac-f3b7-46ba-ad25-e56bff7fea9d.a0b8a3f0-1e68-419b-b5aa-598ec88df9f0",
+          "hak.sf.presets@9c35c5cf-cee6-4194-ae78-39bf7b64380e.64837c71-b5f0-469e-ada5-b3a8663652c8",
+          "hak.sf.presets@c5db752d-dd0d-45f9-847b-9affe1fe88c5.36c9302a-e723-438f-933b-6ffd019c95cd"
         ],
         "ctx": [
-          "a8175ccc-307e-4f04-b232-a23157fccd30",
-          "e064d07f-5133-481e-a674-6be7d75c3490"
+          "9207032b-adc1-4768-a850-0d538f0b91c8",
+          "549423de-4f31-4610-81f7-36acec1134cf"
         ]
       }
     },
@@ -826,11 +826,11 @@
       "name": "kho.lock ghi đúng PID tiến trình 1",
       "pass": true,
       "detail": {
-        "pid": 18607,
-        "startedAt": "2026-12-06T06:06:24.860Z",
+        "pid": 3796,
+        "startedAt": "2026-12-06T10:39:00.344Z",
         "appId": "vn.hak.khodamkeo",
-        "companyId": "80ebf2b6-2eae-4303-8607-20a9b5629f1d",
-        "databaseId": "856b8107-050c-4aad-97b0-49dd0705f01f"
+        "companyId": "733f1172-8463-4fba-b5ef-a5db80ba6010",
+        "databaseId": "4c0ecbed-6f6f-4017-8bee-5beafb16498b"
       }
     },
     {
@@ -841,8 +841,8 @@
         "code": 3,
         "err": {
           "t": "Kho dăm keo HAK",
-          "m": "Thư mục dữ liệu đang được tiến trình khác sử dụng (PID 18607). Hãy đóng cửa sổ kia trước khi mở lại.",
-          "pid": 18679
+          "m": "Thư mục dữ liệu đang được tiến trình khác sử dụng (PID 3796). Hãy đóng cửa sổ kia trước khi mở lại.",
+          "pid": 8560
         }
       }
     },
@@ -851,7 +851,7 @@
       "name": "tiến trình 2 không ghi gì: SHA-256 kho.sqlite giữ nguyên, khóa vẫn của tiến trình 1",
       "pass": true,
       "detail": {
-        "h0": "239a4737f7115ddffd102f06d72601ce58ef0400e60f2654052339a78548bf55"
+        "h0": "d6cadda7ea0d32d021c8eaec8700251ec9d9a9924e6bd7f0c414691fad634dc0"
       }
     },
     {
@@ -887,16 +887,16 @@
         "LOCKED:DATA_DIR_LOCKED",
         "LOCKED:DATA_DIR_LOCKED",
         "LOCKED:DATA_DIR_LOCKED",
-        "LOCKED:DATA_DIR_LOCKED",
         "WIN",
+        "LOCKED:DATA_DIR_LOCKED",
         "LOCKED:DATA_DIR_LOCKED"
       ]
     }
   ],
   "expiry": {
-    "expiresAt": 1796537172,
-    "shaBefore": "42b8742d620d42bf08c2805f7e547dc30026128c99322013707146611c97934c",
-    "shaAfter": "42b8742d620d42bf08c2805f7e547dc30026128c99322013707146611c97934c",
+    "expiresAt": 1796553529,
+    "shaBefore": "9071e94fc8b4444da302eb5cf8bd92644c7e97e26d32508311295c708a7d4b9d",
+    "shaAfter": "9071e94fc8b4444da302eb5cf8bd92644c7e97e26d32508311295c708a7d4b9d",
     "rejections": {
       "save": "Error invoking remote method 'state:save': Error: Giấy phép HAK đã hết hạn trong phiên làm việc. Vui lòng gia hạn để tiếp tục ghi dữ liệu mới.",
       "delta": "Error invoking remote method 'state:delta': Error: Giấy phép HAK đã hết hạn trong phiên làm việc. Vui lòng gia hạn để tiếp tục ghi dữ liệu mới.",
@@ -907,18 +907,18 @@
   },
   "multiCompany": {
     "pids": [
-      17788,
-      17857,
-      17944,
-      18017,
-      18089,
-      18162
+      6912,
+      7368,
+      10140,
+      10084,
+      6224,
+      9240
     ],
     "hashes": {
-      "A1": "9bcf2a43d6d160347de93871ed6ff9e830233da2b47db2d4b7d7931a19447856",
-      "A_left": "125f74db3dc2013be09f6916eb765ae1c046c8a7739922cbf1be4d2db5721e82",
-      "B_left": "e48c431167363bfb67b03f80ef53015a97f2345fac31b3a472b761d540c52537",
-      "C_left": "0e8e0fff07ec19cfbadce4880d24cb7404ab9c9522bf744ae3c1d32a0c8af45c"
+      "A1": "0a219b749ed9ab73254c696aee2bb8fa5e28c1f62ddd6559c8b7e368c2b80275",
+      "A_left": "1de36200599d8d350a5c6330dbdb51c05cecad6e7df1da9ed6a3082480c8e2c9",
+      "B_left": "79c7c19d1356c8ad891b35d41914568db2e033f3c2900b3a46ab6b8f3d9c6742",
+      "C_left": "a3ede5fdbf5ec865fc2d615cdb30d1dd25665eeedc3dc7a94bf1ec9f063d453e"
     }
   },
   "presets": {
@@ -929,11 +929,11 @@
     }
   },
   "twoProcess": {
-    "pidA": 18607,
+    "pidA": 3796,
     "tc38err": {
       "t": "Kho dăm keo HAK",
-      "m": "Thư mục dữ liệu đang được tiến trình khác sử dụng (PID 18607). Hãy đóng cửa sổ kia trước khi mở lại.",
-      "pid": 18679
+      "m": "Thư mục dữ liệu đang được tiến trình khác sử dụng (PID 3796). Hãy đóng cửa sổ kia trước khi mở lại.",
+      "pid": 8560
     },
     "race": [
       "LOCKED:DATA_DIR_LOCKED",
@@ -941,13 +941,13 @@
       "LOCKED:DATA_DIR_LOCKED",
       "LOCKED:DATA_DIR_LOCKED",
       "LOCKED:DATA_DIR_LOCKED",
-      "LOCKED:DATA_DIR_LOCKED",
       "WIN",
+      "LOCKED:DATA_DIR_LOCKED",
       "LOCKED:DATA_DIR_LOCKED"
     ]
   },
   "result": "PASS",
-  "finishedAt": "2026-12-06T06:06:28.916Z",
+  "finishedAt": "2026-12-06T10:39:04.817Z",
   "summary": {
     "total": 92,
     "pass": 92
