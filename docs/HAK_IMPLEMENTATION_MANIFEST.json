@@ -110,14 +110,14 @@
   "kcsReaudit": {
     "evidenceDir": "docs/evidence/kcs-3.8.0",
     "candidateBranch": "claude/kho-postrelease-3.8.0",
-    "candidateSha": "87cbea2fb2cad641c198c8c6a5db5072fc8c5059",
-    "ciRun": "47630592357",
-    "kcsWindowsRun": "47630592344",
+    "candidateSha": "b70b7e7768aa1664cec97a5a95b932f8b9e40faf",
+    "ciRun": "47635759431",
+    "kcsWindowsRun": "47635759382",
     "matrixSummary": {
       "total": 210,
-      "PASS": 173,
+      "PASS": 175,
       "APPROVED_EXCEPTION": 8,
-      "PARTIAL": 22,
+      "PARTIAL": 20,
       "BLOCKED": 0,
       "FAIL": 0,
       "GROUP_ONLY": 0,
@@ -130,7 +130,7 @@
     "upgradeScript": "scripts/verify-windows-upgrade.ps1 dùng production liền trước 3.7.1",
     "knownGaps": [
       "Production 3.8.0 (v3.8.0 @ f57e2c1) tái hiện W01-C2/C3/C4 (3/10 FAIL); đã khắc phục trên ứng viên PR #50 (15/15 PASS).",
-      "22 PARTIAL / 2 NOT_RUN / 5 N/A được ghi nhận minh bạch trong criteria-decisions.json (bao gồm TC-31 Launcher UI, LC-48 clock missing policy, TC-17 unsaved form dialog)."
+      "20 PARTIAL / 2 NOT_RUN (TC-17, TC-69) / 5 N/A được ghi nhận minh bạch trong criteria-decisions.json."
     ]
   }
 }

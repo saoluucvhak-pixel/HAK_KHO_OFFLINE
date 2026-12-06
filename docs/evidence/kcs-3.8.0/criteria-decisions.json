@@ -114,6 +114,12 @@
       "reason": "KCS hạ từ PASS: tests/crit/kho-01-02-co-lap-vi-tri.test.js kiểm ở mức logic resolveDataDir/Store/preflightDatabase; phần Portable EXE thật đã kiểm ở tests/v33-portable-move.test.js và KCS Windows W04-P.",
       "evidence": "tests/crit/kho-01-02-co-lap-vi-tri.test.js:98-148, tests/v33-portable-move.test.js, docs/evidence/kcs-3.8.0/kcs-independent-review.md"
     },
+    "KHO-24": {
+      "status": "PARTIAL",
+      "kcsDowngrade": true,
+      "reason": "KCS giữ PARTIAL: kho-24-print-pdf.test.js đã in PDF thật bằng Chromium và đọc tổng bằng pdfText, nhưng dùng HTML tổng hợp thay vì reportHtml(m) thật và chưa assert số trang/phân trang thực tế.",
+      "evidence": "tests/crit/kho-23-24-xuat-excel-in.test.js:69-97, tests/crit/kho-24-print-pdf.test.js, docs/evidence/kcs-3.8.0/kcs-independent-review.md"
+    },
     "KHO-25": {
       "status": "PARTIAL",
       "kcsDowngrade": true,

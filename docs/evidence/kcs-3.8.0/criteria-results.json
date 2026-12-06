@@ -1,11 +1,11 @@
 {
-  "sha": "1f858e1ff817ae00608fe62026ad05621f4b952a",
+  "sha": "b70b7e7768aa1664cec97a5a95b932f8b9e40faf",
   "platform": "win32",
   "node": "v22.23.5",
-  "ciRun": "47630592357",
+  "ciRun": "47635759431",
   "ciJob": "test-build",
   "topLevel": {
-    "total": 497,
+    "total": 500,
     "failed": 0,
     "skipped": 2
   },
@@ -1229,6 +1229,20 @@
     "TC-43": [
       {
         "test": "Worker không phản hồi khi chuyển công ty: DRAIN_TIMEOUT, không ép thoát tác vụ đang commit, không báo thành công, generation giữ nguyên; thử lại được sau khi worker xong",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "LC-48": [
+      {
+        "test": "Cơ chế đồng hồ fail-closed: cài mới hợp lệ, mất 1 nguồn phục hồi, mất/hỏng cả 2 nguồn trên máy đã kích hoạt -> clock_anomaly, bảo toàn dữ liệu, phục hồi hợp lệ",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "TC-31": [
+      {
+        "test": "Launcher trước xác thực: hiển thị danh mục/hạn/mode, tìm kiếm, không tự mở hay đọc DB trước auth, gia hạn từ Launcher khi hết hạn với quyền ADMIN, hủy giữ nguyên trạng thái",
         "status": "PASS",
         "nested": false
       }

@@ -14,7 +14,7 @@
 | 4. TC-66 | **Đã sửa quy trình** (`scripts/verify-windows-upgrade.ps1` dùng `3.3.0` → nay tự tra bản production liền trước, ép khớp `3.7.1`). **Chưa chạy được**: cần Windows (CI `windows-latest`). |
 | 5. Tải EXE, checksum | **Đã làm trên Linux** (mục 3). Hậu kiểm Windows sạch: **chưa làm được** (container Linux, không có Windows). |
 | 6. W01 | **Chưa tái hiện** (cần Windows). Đã phân tích mã NSIS; kết luận mục 5. |
-| 7. Đối chiếu 210 ID | **Đã hoàn thành trên SHA `87cbea2` (0 GROUP-ONLY)** | `173 PASS`, `8 APPROVED EXCEPTION`, `22 PARTIAL`, `0 FAIL`, `0 GROUP-ONLY`, `2 NOT_RUN`, `5 N/A`; KCS độc lập tại `docs/evidence/kcs-3.8.0/kcs-independent-review.md` (hạ `TC-35`, `KHO-02`, `KHO-24`, `KHO-25` xuống `PARTIAL`). |
+| 7. Đối chiếu 210 ID | **Đã hoàn thành trên SHA `b70b7e7` (0 GROUP-ONLY)** | `175 PASS`, `8 APPROVED EXCEPTION`, `20 PARTIAL`, `0 FAIL`, `0 GROUP-ONLY`, `2 NOT_RUN` (`TC-17`, `TC-69`), `5 N/A`; KCS độc lập tại `docs/evidence/kcs-3.8.0/kcs-independent-review.md` (`TC-31` & `LC-48` CONFIRMED PASS; `TC-35`, `KHO-02`, `KHO-24`, `KHO-25` giữ `PARTIAL`). |
 | 8. Đồng bộ manifest/báo cáo | **Đã sửa** manifest, tiêu đề ma trận, ghi chú SHA trong báo cáo Windows. |
 | 9. Ràng buộc | Giữ nguyên. |
 

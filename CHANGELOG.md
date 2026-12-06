@@ -2,6 +2,9 @@
 
 ## Chưa phát hành / Ứng viên hậu kiểm 3.8.0 (PR #50 — nhánh `claude/kho-postrelease-3.8.0`)
 - **Bộ cài Windows (khắc phục W01):** `build/hak-license.nsh` kiểm tra thư mục cài, `hak-install-id.txt`/EXE và dấu hiệu cài gián đoạn; phân biệt `new / update / repair / stale-registry / interrupted`, không xóa nhầm dữ liệu người dùng khi registry tồn dư trỏ sang thư mục không còn hoặc thư mục lạ.
+- **Launcher trước xác thực (`TC-31`):** `src/license/launcher.js`, `launcher.html`, `launcher-preload.js`, `src/main.js` bổ sung Launcher hiển thị danh mục hồ sơ (tên, MST, hạn, trạng thái, chế độ tài khoản, lần dùng), tìm kiếm, không mở DB trước xác thực, cho phép gia hạn từ Launcher với xác thực ADMIN ngay cả khi hết hạn, giữ nguyên `Drain -> Registry -> Relaunch`.
+- **Cơ chế đồng hồ fail-closed (`LC-48`):** `src/license/index.js` (`assessClock`), `src/main.js` phân biệt cài mới vs hồ sơ đã kích hoạt; mất/hỏng cả `clock.json` và `dongHoCuoi` trên hồ sơ đã kích hoạt -> `clock_anomaly` khóa nghiệp vụ, bảo toàn dữ liệu/tài khoản/giấy phép, `activatedAt` chỉ làm sàn phụ trợ.
+- **Xác nhận `DATABASE_ID_MISMATCH` (`TC-35`):** `src/main.js` bổ sung hộp thoại xác nhận quản trị trước khi gắn lại hồ sơ khác `databaseId`.
 - **Cách ly bộ lọc theo công ty (TC-24):** `renderer-src/modules/view-phieu.js`, `renderer-src/app.js`, `src/main.js` gắn `hak.sf.presets` và `hak.rf.presets` theo `companyId.databaseId` (fail-closed khi chưa có scope; migrate khóa legacy chỉ cho hồ sơ `legacy`).
 - **Bảo mật, Khóa dữ liệu & Độ tin cậy (Hậu kiểm PR #50):**
   - `src/account.js` (**RC-45**): tách bộ đếm khóa đăng nhập sai theo từng tài khoản (`byUser`), khi reset mật khẩu chỉ xóa lockout của tài khoản đích sau khi commit; fail-closed khi `dang_nhap_sai.json` hỏng.

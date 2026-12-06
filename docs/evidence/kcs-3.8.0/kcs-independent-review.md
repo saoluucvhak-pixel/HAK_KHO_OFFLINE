@@ -108,3 +108,19 @@
 | **KHO-02** | `PASS` | `PARTIAL` | Verified at `resolveDataDir`/`Store`/`preflightDatabase` JS logic level (`tests/crit/kho-01-02-co-lap-vi-tri.test.js:98-148`), not with packaged Windows Portable/Setup `.exe` (`KHO_NOTES.md:10`). |
 | **KHO-24** | `PASS` | `PARTIAL` | Verified at `reportHtml(m)` HTML/CSS level (`tests/crit/kho-23-24-xuat-excel-in.test.js:69-97`), not Chromium print-to-PDF actual pagination (`KHO_NOTES.md:32`). |
 | **KHO-25** | `PASS` | `PARTIAL` | Verified on app-side URL/diff logic (`tests/crit/kho-25-26-webapp-offline.test.js:31-68`); external Google Apps Script Web App merge rules are outside repo (`KHO_NOTES.md:33`). |
+
+
+---
+
+## 5. Independent KCS Addendum — PR #50 (`d619b14..b70b7e7`)
+
+**Execution check (read-only):** `node --test tests/crit/lc-48-clock.test.js tests/crit/tc-31-launcher.test.js tests/crit/kho-24-print-pdf.test.js`: **3/3 pass**.
+
+| ID | Verdict | Summary |
+|---|---|---|
+| **LC-48** | **CONFIRMED PASS** | `assessClock` (`src/license/index.js`) fails closed (`clock_anomaly`) when both `clock.json` and `dongHoCuoi` are missing/corrupt on an activated profile (`hasLicense \|\| actFloor > 0`). `activatedAt` acts strictly as auxiliary floor; fresh installs are allowed; 1 reliable source recovers; no data/account/license deletion or system-clock recreation occurs; `assertLicenseActive()` (`src/main.js`) enforces `CLOCK_ANOMALY` mid-session; valid HAK re-issuance resets both clocks. |
+| **TC-31** | **CONFIRMED PASS** | `Launcher.openLauncherWindow` (`src/license/launcher.js`, `launcher.html`, `launcher-preload.js`) runs before `acquireDataLock`, `preflightDatabase`, `Store.open`, `account.login`, and `License.gate`, reading metadata only (never opening `kho.sqlite`). Supports search/selection, disables Open until selected, allows `ADMIN` renewal when expired while rejecting `ENTRY`/`VIEW`, and preserves `Drain -> Registry -> Relaunch` via `company:open-launcher`. |
+| **KHO-24** | **DOWNGRADE (Keep `PARTIAL`)** | `tests/crit/kho-24-print-pdf.test.js` prints PDF via Chromium and reads totals with `pdfText`, but uses synthetic HTML instead of `reportHtml(m)` and does not assert PDF page count/pagination. Restored to `PARTIAL` in `criteria-decisions.json`. |
+
+- **TC-35 (`src/main.js`):** `DATABASE_ID_MISMATCH` now prompts `dialog.showMessageBoxSync` defaulting to Quit; kept `PARTIAL` until covered by an automated Electron UI dialog test.
+- **`criteria-decisions.json`:** No `N/A` counted as `PASS`; remaining 20 `PARTIAL` + 2 `NOT_RUN` (`TC-17`, `TC-69`) accurately reflect unverified Windows/UI/CI boundaries.

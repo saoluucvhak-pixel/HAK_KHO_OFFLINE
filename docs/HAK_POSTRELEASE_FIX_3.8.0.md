@@ -11,8 +11,8 @@ Nhánh `claude/kho-postrelease-3.8.0` (từ main `fbdb1ab`, tag production `v3.8
 | TC-47, TC-01/09/61/65, TC-38 | Bằng chứng IPC/main.js thật | `docs/evidence/kcs-3.8.0/kho-real-e2e.json`: 92/92 trên Linux và trên Windows CI. |
 | TC-66 nâng cấp từ 3.7.1 | **PASS trên Windows** | `verify-windows-upgrade.ps1`: mode=update, dữ liệu kho còn nguyên, bản sao lưu `kho-truoc-app-3.8.0.sqlite` được tạo. |
 | Cài mới / cập nhật / sửa chữa / gỡ / cài lại / rollback / Portable | **15/15 PASS (ứng viên)** | `install-cases-candidate.json` trong artifact `kcs-windows-candidate`. |
-| `npm test` trên Windows & Linux (`test:criteria`) | **497 test, 0 FAIL, 2 SKIP** (`171` ID gắn thẻ) | CI Run `47630592357` (Windows `146022005517` & Linux `146022005674`). |
-| KCS Windows ứng viên (`87cbea2`) | **W01-W06 6/6 PASS; 15/15 install-cases PASS; 3.7.1 upgrade PASS** | Run `47630592344`, job `146022005418`, Setup `78cd9564...`, Portable `4f936919...`. |
+| `npm test` trên Windows & Linux (`test:criteria`) | **500 test, 0 FAIL, 2 SKIP** (`173` ID gắn thẻ + `LC-48`/`TC-31`) | CI #431 Run `47635759431` (Windows `146038422498` & Linux `146038422718`). |
+| KCS Windows ứng viên (`b70b7e7`) | **W01-W06 PASS; 15/15 install-cases (strict) PASS; 3.7.1 upgrade PASS; e2e PASS** | Run `47635759382`, job `146038422552`, artifact `kcs-windows-candidate` (`15981733226`) & `ban-cai` (`15981847947`). |
 
 ## 2. Xác minh Release chính thức (job `production`)
 

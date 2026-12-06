@@ -1,8 +1,8 @@
 # HAK_KHO_OFFLINE — BÁO CÁO KIỂM THỬ WINDOWS INSTALLER & B01 NÂNG CẤP (`3.8.0`)
 
-> **Cập nhật hậu kiểm PR #50 (`claude/kho-postrelease-3.8.0` @ `87cbea2`, KCS Windows Run `47630592344`):**
-> - **Production `v3.8.0` (`f57e2c1`, job `146022005613`):** Setup `00ebb4c78880dfdfee06e805e9fcfaa3b340fb9b480c127c2fe9631183252f76`, Portable `70cd2b189ee2814fba793fb21ac2055f5b7beaff2b4893181a2f9a318caa70b5` — `W01–W06` 6/6 PASS, `W04-P` PASS, `install-cases`: `Cases: 10, FAIL: 3` (tái hiện lỗi `W01-C2/C3/C4` khi registry tồn dư/gián đoạn).
-> - **Ứng viên sửa lỗi PR #50 (`87cbea2`, job `146022005418`):** Setup `78cd9564481044b6a9e9238d59df629b6c456f9b4e29753aab28f655907fdb50`, Portable `4f9369193e36a94c164774d490190dac495f51d535bd95df854a54f4540238a9` — `W01–W06` **6/6 PASS**, `install-cases`: **`Cases: 15, FAIL: 0`** (`W01-C1/C2/C3/C4`, `B01-C5`, `W03-C6`, `W05-C7`, `B01-C9`, `RB-C8`, `W04-P`), và nâng cấp `3.7.1 -> ứng viên` **PASS**.
+> **Cập nhật hậu kiểm PR #50 (`claude/kho-postrelease-3.8.0` @ `b70b7e7`, KCS Windows #35 Run `47635759382`, CI #431 Run `47635759431`):**
+> - **Production `v3.8.0` (`f57e2c1`, job `146038422360`):** Setup `00ebb4c78880dfdfee06e805e9fcfaa3b340fb9b480c127c2fe9631183252f76`, Portable `70cd2b189ee2814fba793fb21ac2055f5b7beaff2b4893181a2f9a318caa70b5` — `W01–W06` 6/6 PASS, `W04-P` PASS, `install-cases`: `Cases: 10, FAIL: 3` (tái hiện có chủ đích lỗi `W01-C2/C3/C4` khi registry tồn dư/gián đoạn). Artifact `kcs-windows-production` (`15981584056`).
+> - **Ứng viên sửa lỗi PR #50 (`b70b7e7`, job `146038422552`):** `W01–W06` **PASS**, `install-cases (strict)` **15/15 PASS** (`W01-C1/C2/C3/C4`, `B01-C5`, `W03-C6`, `W05-C7`, `B01-C9`, `RB-C8`, `W04-P`), nâng cấp `3.7.1 -> ứng viên` **PASS**, `e2e Electron thật` **PASS**. Artifact `ban-cai` (`15981847947`, `269,554,777` bytes) & `kcs-windows-candidate` (`15981733226`, `9,975` bytes). *(SHA-256 EXE ứng viên `b70b7e7` nằm trong artifact CI trên GitHub Actions, chưa tải được về máy cục bộ do lỗi DNS Azure Blob).*
 > - **Lưu ý lịch sử:** hai SHA-256 (`a38d29be…f153`, `b1c49131…d9c4`) ở mục dưới là bản dựng kiểm thử cục bộ trước khi phát hành `v3.8.0`. Xem `docs/evidence/kcs-3.8.0/SHA256SUMS_CANDIDATE.txt` và `docs/HAK_KCS_REAUDIT_3.8.0.md`.
 
 ## 1. B02 — Kiểm thử bộ cài Windows Setup & Portable (`v3.8.0`)
