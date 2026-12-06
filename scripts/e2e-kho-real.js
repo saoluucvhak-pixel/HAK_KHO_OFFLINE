@@ -328,12 +328,16 @@ async function scenarioPresets() {
   async function ui(app, w) {
     const st = (await ipc(w, 'accountStatus')).v;
     if (st.mode === 'setup') { const r = await ipc(w, 'accountSingle', 'admin', ''); assert.ok(r.ok, r.e); }
+    const logs = [];
+    w.on('console', m => { if (/error|warn/.test(m.type())) logs.push(m.type() + ': ' + m.text().slice(0, 300)); });
+    w.on('pageerror', e => logs.push('pageerror: ' + String(e.message).slice(0, 300)));
     await w.reload(); await w.waitForLoadState('domcontentloaded');
     await w.evaluate(() => { location.hash = 'phieu'; });
     await w.waitForSelector('#fq', { timeout: 40000 }).catch(async e => {
+      const html = await w.evaluate(() => (document.querySelector('main, #app, #view, body') || document.body).innerHTML.replace(/\s+/g, ' ').slice(0, 900)).catch(x => String(x));
       const body = await w.evaluate(() => ({ hash: location.hash, text: (document.body && document.body.innerText || '').slice(0, 600), dlg: !!document.querySelector('dialog[open]') })).catch(x => ({ err: String(x) }));
       const st = await ipc(w, 'accountStatus');
-      throw new Error('Giao diện chưa sẵn sàng: ' + JSON.stringify({ body, st, e: String(e.message).split('\n')[0] }));
+      throw new Error('Giao diện chưa sẵn sàng: ' + JSON.stringify({ logs, html, body, st, e: String(e.message).split('\n')[0] }));
     });
   }
   async function savePreset(w, name, q) {
