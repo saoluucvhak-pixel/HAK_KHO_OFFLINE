@@ -320,8 +320,12 @@ async function scenarioTwoProcess() {
 
 // ============================================================ Cách ly bộ lọc đã lưu / cache giao diện giữa công ty
 async function scenarioPresets() {
+  return presetsImpl({ ...A, dir: path.join(SP, 'pA') }, { ...B, dir: path.join(SP, 'pB') }, { ...C, dir: path.join(SP, 'pC') });
+}
+async function presetsImpl(A, B, C) {
   console.log('▶ Cách ly hak.sf.presets: A→B→C→A, tải lại, tiến trình mới, chuyển khóa cũ an toàn (UI thật)');
   const ud = path.join(SP, 'ud-presets');
+  // A/B/C có thư mục dữ liệu riêng (không dùng lại dữ liệu tổng hợp của kịch bản multi: phiếu thiếu trường làm engine báo lỗi hiển thị)
   const co = [A, B, C];
   const optionsOf = w => w.$$eval('#fpre option', os => os.map(o => o.textContent).filter(t => !/^Bộ lọc đã lưu/.test(t)));
   const keysOf = w => w.evaluate(() => Object.keys(localStorage).filter(k => /^hak\.(sf|rf)\./.test(k)).sort());
