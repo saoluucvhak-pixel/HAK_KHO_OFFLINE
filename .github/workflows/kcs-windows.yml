@@ -1,0 +1,121 @@
+name: KCS Windows post-release (3.8.0)
+# Hậu kiểm độc lập trên Windows runner sạch. Tách RIÊNG:
+#   production = hai EXE chính thức tải từ Release v3.8.0 (kiểm checksum), KHÔNG dùng EXE khác checksum thay thế;
+#   candidate  = bản dựng từ nhánh này (ứng viên sửa lỗi). Workflow này không tag, không ký, không phát hành, không ghi đè Release.
+on:
+  workflow_dispatch:
+  push:
+    branches: ['claude/kho-postrelease-3.8.0']
+    paths: ['build/**', 'scripts/test-windows-*.ps1', 'scripts/verify-windows-upgrade.ps1', '.github/workflows/kcs-windows.yml', 'src/**', 'renderer-src/**', 'package.json']
+  pull_request:
+    paths: ['build/**', 'scripts/test-windows-*.ps1', 'scripts/verify-windows-upgrade.ps1', '.github/workflows/kcs-windows.yml']
+
+permissions:
+  contents: read
+
+env:
+  PROD_TAG: v3.8.0
+  PROD_SETUP_SHA256: 00ebb4c78880dfdfee06e805e9fcfaa3b340fb9b480c127c2fe9631183252f76
+  PROD_PORTABLE_SHA256: 70cd2b189ee2814fba793fb21ac2055f5b7beaff2b4893181a2f9a318caa70b5
+  PREV_TAG: v3.7.1
+
+jobs:
+  production:
+    name: Production v3.8.0 (EXE chính thức)
+    runs-on: windows-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - name: Download official assets and verify checksums independently
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path official, prev, evidence | Out-Null
+          gh release download $env:PROD_TAG --repo $env:GITHUB_REPOSITORY --dir official --pattern '*.exe' --pattern SHA256SUMS.txt --pattern acceptance.json
+          gh release download $env:PREV_TAG --repo $env:GITHUB_REPOSITORY --dir prev --pattern 'KhoDamKeoHAK-Setup-*.exe' --pattern SHA256SUMS.txt
+          $setup = 'official/KhoDamKeoHAK-Setup-3.8.0.exe'; $port = 'official/KhoDamKeoHAK-Portable-3.8.0.exe'
+          $hs = (Get-FileHash $setup -Algorithm SHA256).Hash.ToLower(); $hp = (Get-FileHash $port -Algorithm SHA256).Hash.ToLower()
+          "setup=$hs`nportable=$hp" | Tee-Object evidence/production-checksums.txt
+          if ($hs -ne $env:PROD_SETUP_SHA256) { throw "Setup SHA-256 khác chỉ đạo: $hs" }
+          if ($hp -ne $env:PROD_PORTABLE_SHA256) { throw "Portable SHA-256 khác chỉ đạo: $hp" }
+          $sums = Get-Content official/SHA256SUMS.txt
+          foreach ($n in @('KhoDamKeoHAK-Setup-3.8.0.exe', 'KhoDamKeoHAK-Portable-3.8.0.exe')) {
+            $line = @($sums | Where-Object { $_ -match ('^[0-9a-fA-F]{64}\s+\*?' + [regex]::Escape($n) + '$') })
+            if ($line.Count -ne 1 -or $line[0].Substring(0, 64).ToLower() -ne (Get-FileHash "official/$n" -Algorithm SHA256).Hash.ToLower()) { throw "SHA256SUMS.txt không khớp $n" }
+          }
+          $prevSetup = Get-ChildItem prev -Filter 'KhoDamKeoHAK-Setup-*.exe' | Select-Object -First 1
+          $prevLine = @(Get-Content prev/SHA256SUMS.txt | Where-Object { $_ -match [regex]::Escape($prevSetup.Name) })
+          if ($prevLine.Count -ne 1 -or $prevLine[0].Substring(0, 64).ToLower() -ne (Get-FileHash $prevSetup.FullName -Algorithm SHA256).Hash.ToLower()) { throw 'SHA256SUMS 3.7.1 không khớp' }
+          "prev3.7.1=$((Get-FileHash $prevSetup.FullName -Algorithm SHA256).Hash.ToLower())" | Add-Content evidence/production-checksums.txt
+          Copy-Item official/SHA256SUMS.txt, official/acceptance.json evidence/
+      - name: W01–W06 on official EXE
+        id: w
+        continue-on-error: true
+        shell: pwsh
+        run: ./scripts/test-windows-installer.ps1 -SetupExe (Resolve-Path official/KhoDamKeoHAK-Setup-3.8.0.exe).Path -PortableExe (Resolve-Path official/KhoDamKeoHAK-Portable-3.8.0.exe).Path 2>&1 | Tee-Object evidence/production-w01-w06.log
+      - name: Install cases (New / Update 3.7.1 / Repair / Uninstall / Reinstall / Rollback / stale Registry / Portable) on official EXE
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          $prev = (Get-ChildItem prev -Filter 'KhoDamKeoHAK-Setup-*.exe' | Select-Object -First 1).FullName
+          ./scripts/test-windows-install-cases.ps1 -Target production -SetupExe (Resolve-Path official/KhoDamKeoHAK-Setup-3.8.0.exe).Path -ProductionSetup (Resolve-Path official/KhoDamKeoHAK-Setup-3.8.0.exe).Path -PreviousSetup $prev -PortableExe (Resolve-Path official/KhoDamKeoHAK-Portable-3.8.0.exe).Path -EvidenceDir evidence 2>&1 | Tee-Object evidence/production-install-cases.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: kcs-windows-production
+          retention-days: 30
+          path: |
+            evidence/
+            dist/acceptance/windows-installer-report.json
+
+  candidate:
+    name: Ứng viên sửa lỗi (bản dựng từ nhánh)
+    runs-on: windows-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      KHO_PREVIOUS_PRODUCTION: '3.7.1'
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci
+      - run: npm test
+      - run: npm run e2e:kho
+      - run: npm run dist
+      - name: BUILD_INFO and checksums
+        shell: pwsh
+        run: |
+          node scripts/generate-build-info.js
+          New-Item -ItemType Directory -Force -Path evidence | Out-Null
+          Copy-Item dist/BUILD_INFO.json, dist/SHA256SUMS.txt evidence/
+          Get-Content dist/SHA256SUMS.txt
+      - name: Download official 3.8.0 (rollback / production→candidate) and 3.7.1
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path official, prev | Out-Null
+          gh release download $env:PROD_TAG --repo $env:GITHUB_REPOSITORY --dir official --pattern 'KhoDamKeoHAK-Setup-3.8.0.exe'
+          gh release download $env:PREV_TAG --repo $env:GITHUB_REPOSITORY --dir prev --pattern 'KhoDamKeoHAK-Setup-*.exe'
+          if ((Get-FileHash official/KhoDamKeoHAK-Setup-3.8.0.exe -Algorithm SHA256).Hash.ToLower() -ne $env:PROD_SETUP_SHA256) { throw 'Official Setup checksum mismatch' }
+      - name: W01–W06 on candidate
+        shell: pwsh
+        run: ./scripts/test-windows-installer.ps1 -SetupExe (Resolve-Path dist/KhoDamKeoHAK-Setup-3.8.0.exe).Path -PortableExe (Resolve-Path dist/KhoDamKeoHAK-Portable-3.8.0.exe).Path 2>&1 | Tee-Object evidence/candidate-w01-w06.log
+      - name: Install cases on candidate (strict)
+        shell: pwsh
+        run: |
+          $prev = (Get-ChildItem prev -Filter 'KhoDamKeoHAK-Setup-*.exe' | Select-Object -First 1).FullName
+          ./scripts/test-windows-install-cases.ps1 -Target candidate -Strict -SetupExe (Resolve-Path dist/KhoDamKeoHAK-Setup-3.8.0.exe).Path -ProductionSetup (Resolve-Path official/KhoDamKeoHAK-Setup-3.8.0.exe).Path -PreviousSetup $prev -PortableExe (Resolve-Path dist/KhoDamKeoHAK-Portable-3.8.0.exe).Path -EvidenceDir evidence 2>&1 | Tee-Object evidence/candidate-install-cases.log
+      - name: Upgrade 3.7.1 -> candidate with data preservation (B01 automation)
+        shell: pwsh
+        run: ./scripts/verify-windows-upgrade.ps1 2>&1 | Tee-Object evidence/candidate-upgrade-3.7.1.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: kcs-windows-candidate
+          retention-days: 30
+          path: |
+            evidence/
+            dist/acceptance/
+            dist/BUILD_INFO.json
+            dist/SHA256SUMS.txt

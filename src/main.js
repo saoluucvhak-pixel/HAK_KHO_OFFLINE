@@ -177,7 +177,7 @@ ipcMain.handle('auth:setDisabled', (e, username, disabled) => { chkAdmin(e); ret
 ipcMain.handle('auth:removeUser', (e, username) => { chkAdmin(e); return account.removeUser(username); });
 
 ipcMain.handle('task:status', e => { chk(e); return { state: taskRegistry.getState(), generation: taskRegistry.getGeneration(), active: taskRegistry.listActive() }; });
-ipcMain.handle('company:context', e => { chk(e); return activeCompany ? { companyId: activeCompany.companyId, mst: activeCompany.mst, tenCty: activeCompany.tenCty, databaseId: activeCompany.databaseId, dataDir: activeCompany.dataDir } : null; });
+ipcMain.handle('company:context', e => { chk(e); return activeCompany ? { companyId: activeCompany.companyId, mst: activeCompany.mst, tenCty: activeCompany.tenCty, databaseId: activeCompany.databaseId, dataDir: activeCompany.dataDir, legacy: !!activeCompany.legacy } : null; });
 ipcMain.handle('company:list', e => { chk(e); return registry ? registry.list() : []; });
 ipcMain.handle('company:register', async (e, opts) => {
   chkAdmin(e);

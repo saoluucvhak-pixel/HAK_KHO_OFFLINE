@@ -113,8 +113,7 @@ async function scenarioMultiCompany() {
   r = await ipc(w, 'saveState', stateOf(A.mt, 'KHO_A', '2026-12-01')); check('TC-01', 'A#1: ghi phiếu SHARED-ID-01 mt=120', r.ok, r.e);
   r = await ipc(w, 'backupNow'); check('TC-01', 'A#1: sao lưu nằm trong thư mục A', r.ok, r.e);
   const bkA = fs.readdirSync(path.join(A.dir, 'backups'));
-  // draft/cache: giao diện ghi bộ lọc đã lưu vào localStorage (khóa thật hak.sf.presets) — kiểm tra có rò sang công ty khác không
-  await w.evaluate(() => localStorage.setItem('hak.sf.presets', JSON.stringify({ 'LOC-RIENG-CTY-A': { q: 'NHA CUNG CAP RIENG CTY A' } })));
+  // cache/draft/bộ lọc đã lưu được kiểm ở scenarioPresets (UI thật)
   // phiên cũ: tải lại giao diện → tài khoản bị khóa lại, IPC cũ phải bị từ chối
   await w.reload(); await w.waitForLoadState('domcontentloaded');
   r = await ipc(w, 'saveState', stateOf(1, 'X', '2026-12-09')); check('TC-61', 'A#1: sau tải lại (phiên cũ) state:save bị từ chối', !r.ok, r.e);
@@ -170,10 +169,6 @@ async function scenarioMultiCompany() {
   st = await probe(B); check('TC-01', 'B#1: tài khoản của B độc lập (A đã có tài khoản, B còn trống)', st.mode === 'setup', st);
   r = await ipc(w, 'accountEnable', ...B.admin); check('TC-09', 'B#1: bật tài khoản ADMIN B', r.ok, r.e); await ctxCheck(B, 'B#1');
   r = await ipc(w, 'authAddUser', B.entry[0], B.entry[1], 'ENTRY'); check('TC-09', 'B#1: thêm user ENTRY', r.ok, r.e);
-  const lsB = await w.evaluate(() => localStorage.getItem('hak.sf.presets'));
-  evidence.observations = evidence.observations || [];
-  evidence.observations.push({ id: 'TC-65/cache', key: 'hak.sf.presets', writtenInCompany: 'A', visibleInCompanyB: lsB !== null, value: lsB });
-  console.log('  ⓘ localStorage bộ lọc đã lưu (hak.sf.presets) của A ' + (lsB ? 'HIỂN THỊ ở B' : 'không thấy ở B'));
   r = await ipc(w, 'loadState'); check('TC-01', 'B#1: dữ liệu B ban đầu trống, không lẫn phiếu A', r.ok && (r.v.phieu || []).length === 0, r.v && r.v.phieu);
   r = await ipc(w, 'saveState', stateOf(B.mt, 'KHO_B', '2026-12-02')); check('TC-01', 'B#1: ghi SHARED-ID-01 mt=999 (ID trùng với A có chủ ý)', r.ok, r.e);
   r = await ipc(w, 'backupNow'); const bkB = fs.readdirSync(path.join(B.dir, 'backups'));
@@ -209,8 +204,6 @@ async function scenarioMultiCompany() {
   check('TC-65', 'A#2: A đúng 120 MT, KHO_A, không lẫn 999 của B hay PC-01 của C', aNow.phieu.length === 1 && aNow.phieu[0].mt === 120 && aNow.phieu[0].kho === 'KHO_A', aNow.phieu.map(p => [p.id, p.mt, p.kho]));
   const aDisk = await readPhieu(A.dir);
   check('TC-01', 'A#2: SQLite của A trên đĩa vẫn chỉ có dữ liệu A (không lẫn B/C)', aDisk.length === 1 && aDisk[0][1] === 120 && aDisk[0][2] === 'KHO_A', aDisk);
-  const lsA = await w.evaluate(() => localStorage.getItem('hak.sf.presets'));
-  evidence.observations.push({ id: 'TC-65/cache', key: 'hak.sf.presets', companyA_second_visit: lsA !== null });
   check('TC-01', 'B và C không bị ghi từ A (SHA-256 không đổi)', sha(path.join(B.dir, 'kho.sqlite')) === hashes.B_left && sha(path.join(C.dir, 'kho.sqlite')) === hashes.C_left, hashes);
   const regFile = JSON.parse(fs.readFileSync(path.join(ud, 'company_registry.json'), 'utf8'));
   check('TC-65', 'registry: hoạt động = A, 4 hồ sơ (Mặc định + A + B + C), databaseId khác nhau', regFile.activeCompanyId === A.id && new Set(regFile.companies.map(c => c.databaseId)).size === regFile.companies.length, regFile.companies.map(c => [c.mst, c.status]));
@@ -324,11 +317,65 @@ async function scenarioTwoProcess() {
   evidence.twoProcess = { pidA, tc38err: err, race: outs };
 }
 
+
+// ============================================================ Cách ly bộ lọc đã lưu / cache giao diện giữa công ty
+async function scenarioPresets() {
+  console.log('▶ Cách ly hak.sf.presets: A→B→C→A, tải lại, tiến trình mới, chuyển khóa cũ an toàn (UI thật)');
+  const ud = path.join(SP, 'ud-presets');
+  const co = [A, B, C];
+  const optionsOf = w => w.$$eval('#fpre option', os => os.map(o => o.textContent).filter(t => !/^Bộ lọc đã lưu/.test(t)));
+  const keysOf = w => w.evaluate(() => Object.keys(localStorage).filter(k => /^hak\.(sf|rf)\./.test(k)).sort());
+  async function ui(app, w) {
+    const st = (await ipc(w, 'accountStatus')).v;
+    if (st.mode === 'setup') { const r = await ipc(w, 'accountSingle', 'admin', ''); assert.ok(r.ok, r.e); }
+    await w.reload(); await w.waitForLoadState('domcontentloaded');
+    await w.evaluate(() => { location.hash = 'phieu'; });
+    await w.waitForSelector('#fq', { timeout: 40000 });
+  }
+  async function savePreset(w, name, q) {
+    await w.fill('#fq', q); await w.dispatchEvent('#fq', 'input');
+    await w.click('#fsave'); await w.fill('#fpname', name);
+    await w.locator('button', { hasText: /^Lưu$/ }).click();
+    await until(async () => (await optionsOf(w)).includes(name), 'bộ lọc ' + name + ' xuất hiện trong danh sách');
+  }
+  // P0: hồ sơ mặc định (legacy) có sẵn bộ lọc kiểu cũ (khóa chung, như bản trước khi cách ly)
+  let app = await launch(ud), w = await mainWin(app);
+  let r = await ipc(w, 'accountSingle', 'admin', ''); assert.ok(r.ok, r.e);
+  for (const c of co) { r = await ipc(w, 'companyRegister', { mst: c.mst, tenCty: c.tenCty, dataDir: c.dir }); assert.ok(r.ok, r.e); c.id = r.v.company.companyId; c.dbId = r.v.company.databaseId; }
+  const OLD = JSON.stringify({ schema: 1, screens: { phieu: { 'LOC-CU-MAC-DINH': { state: { q: 'KHACH CU' }, savedAt: 1 } } } });
+  await w.evaluate(o => localStorage.setItem('hak.sf.presets', o), OLD);
+  await ui(app, w);
+  const k0 = await keysOf(w), o0 = await optionsOf(w);
+  check('PRESET', 'hồ sơ mặc định (có từ trước đa công ty) nhận bộ lọc cũ qua chuyển khóa, khóa chung bị xóa', o0.includes('LOC-CU-MAC-DINH') && !k0.includes('hak.sf.presets') && k0.some(k => /^hak\.sf\.presets@/.test(k)), { k0, o0 });
+  { const ch = app.process(); await noRelaunch(app); await ipc(w, 'companySwitch', A.id).catch(() => {}); await waitExit(ch, 15000); }
+  const sequence = [[A, 'LOC-A', 'khach-a'], [B, 'LOC-B', 'khach-b'], [C, 'LOC-C', 'khach-c'], [A, null, null]];
+  const made = {};
+  for (let i = 0; i < sequence.length; i++) {
+    const [c, name, q] = sequence[i];
+    app = await launch(ud); w = await mainWin(app); const pid = await pidOf(app);
+    await ui(app, w);
+    const opts = await optionsOf(w), keys = await keysOf(w);
+    const others = Object.keys(made).filter(n => made[n] !== c.mst);
+    check('PRESET', `${c.tenCty} (tiến trình ${pid}): không thấy bộ lọc của công ty khác (kể cả bộ lọc cũ của hồ sơ mặc định)`, !opts.includes('LOC-CU-MAC-DINH') && others.every(n => !opts.includes(n)), { opts, others });
+    const ctx = (await ipc(w, 'companyContext')).v;
+    check('PRESET', `${c.tenCty}: không còn khóa chung (mọi khóa đều gắn companyId.databaseId); khóa của công ty khác chỉ nằm ở khóa riêng của họ`, keys.every(k => /@[0-9a-f-]{36}\.[0-9a-f-]{36}$/.test(k)), { keys, ctx: [ctx.companyId, ctx.databaseId] });
+    if (name) { await savePreset(w, name, q); made[name] = c.mst; }
+    else { check('PRESET', 'A (lần 2, tiến trình mới): bộ lọc của A còn nguyên, B/C không xuất hiện', opts.includes('LOC-A') && !opts.includes('LOC-B') && !opts.includes('LOC-C'), opts); }
+    // tải lại giao diện cùng công ty: vẫn đúng
+    await w.reload(); await w.waitForLoadState('domcontentloaded'); await w.evaluate(() => { location.hash = 'phieu'; }); await w.waitForSelector('#fq', { timeout: 40000 });
+    const again = await optionsOf(w);
+    check('PRESET', `${c.tenCty}: sau tải lại giao diện danh sách bộ lọc không đổi và không lẫn công ty khác`, name ? again.includes(name) && again.length === 1 : again.length === 1 && again[0] === 'LOC-A', again);
+    { const ch = app.process(); await noRelaunch(app); const nxt = sequence[i + 1]; if (nxt) { await ipc(w, 'companySwitch', nxt[0].id).catch(() => {}); await waitExit(ch, 15000); } else { await kill(app); } }
+  }
+  evidence.presets = { made };
+}
+
 (async () => {
-  const which = (process.env.KHO_SCENARIOS || 'expiry,multi,twoproc').split(',');
+  const which = (process.env.KHO_SCENARIOS || 'expiry,multi,presets,twoproc').split(',');
   try {
     if (which.includes('expiry')) await scenarioExpiry();
     if (which.includes('multi')) await scenarioMultiCompany();
+    if (which.includes('presets')) await scenarioPresets();
     if (which.includes('twoproc')) await scenarioTwoProcess();
     evidence.result = 'PASS';
   } catch (e) { evidence.result = 'FAIL'; evidence.error = String(e && e.stack || e); console.error(e); process.exitCode = 1; }

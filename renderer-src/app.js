@@ -200,6 +200,7 @@ async function init() {
   if (NATIVE) {
     if (!await startAccount()) return;
     try {
+      await initStoreScope();
       const st = await window.native.loadState(); const meta = st._meta || {}; delete st._meta;
       S = Object.assign(S, st);
       if (meta.savedAt) lastSavedAt = new Date(meta.savedAt);
@@ -226,6 +227,7 @@ async function init() {
     if (window.native.onNotice) window.native.onNotice(n => toastLong(n.msg, n.level));
     if (window.native.onCtProgress) window.native.onCtProgress(m => ctStatus(m));
   } else {
+    await initStoreScope();
     const ok = await DB.open();
     if (ok) { const st = await DB.get('state'); if (st) S = Object.assign(S, st); }
     else toast('Trình duyệt không cho lưu dữ liệu cục bộ. Hãy sao lưu ra file thường xuyên.');
