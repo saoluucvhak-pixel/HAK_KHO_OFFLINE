@@ -228,7 +228,7 @@ crit(['LC-10', 'LC-11', 'LC-12', 'LC-13'], 'RC1 kiểm tra đầu vào theo app 
   const wBcn = P.newSession('com.hakgroup.baocaongay', P.encode(Buffer.alloc(16, 2))).wire;
   const wXh = P.newSession('com.hakgroup.xuathang', P.encode(Buffer.alloc(16, 3))).wire;
   const wKho = P.newSession('com.hakgroup.khodamkeo', P.encode(Buffer.alloc(16, 4))).wire;
-  const out = runRc1Scenario(`async ({ runScenario, downloads }) => {
+  const out = runRc1Scenario(`async ({ runScenario, waitForDownload, downloads }) => {
     const r = await runScenario(\`(async () => {
       document.getElementById('issuerDetails').open = true;
       document.getElementById('newIssuerPassword').value = ${JSON.stringify(PASS)};
@@ -264,7 +264,7 @@ crit(['LC-10', 'LC-11', 'LC-12', 'LC-13'], 'RC1 kiểm tra đầu vào theo app 
       const r13Ok = await tryIssue(${JSON.stringify(wKho)}, base, '2099-12-31');
       return { r10, r11a, r11b, r12a, r12b, r12c, r13Bad, r13Ok };
     })()\`);
-    await new Promise(res => setTimeout(res, 200));
+    await waitForDownload(d => d.name.endsWith('.haksetup'), '.haksetup download');
     return { ...r, setupDownloads: downloads.filter(d => d.name.endsWith('.haksetup')) };
   }`).result;
   assert.equal(out.r10.reply, '');
