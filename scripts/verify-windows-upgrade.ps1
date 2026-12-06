@@ -64,6 +64,9 @@ function Get-PreviousProduction($current) {
   return $prev
 }
 
+# Runner CI: bắt đầu từ hồ sơ người dùng sạch (các bước trước, ví dụ ca Portable, có thể đã tạo hồ sơ)
+if ($env:GITHUB_ACTIONS -eq 'true') { Remove-Item -Recurse -Force (Join-Path $env:APPDATA 'kho-dam-keo-hak') -ErrorAction SilentlyContinue }
+
 $version = node -p "require('./package.json').version"
 $previous = Get-PreviousProduction $version
 Write-Host "TC-66: upgrading from production $previous to $version"

@@ -163,6 +163,8 @@ try {
     Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowTitle -match '^(Kho|K[ií]ch ho[aạ]t)' -or $_.ProcessName -like 'Kho*Dam*Keo*' } | Stop-Process -Force -ErrorAction SilentlyContinue
     if (-not $app.HasExited) { Stop-Process -Id $app.Id -Force -ErrorAction SilentlyContinue }
     Add-Case 'W04-P' 'Portable chạy thật: có cửa sổ và thư mục dữ liệu cạnh tệp' @{ window = 'Kho*|Kích hoạt*'; dataDir = $true } @{ window = $title; dataDir = [bool]$dataDir } ($title -match '^(Kho|K[ií]ch ho[aạ]t)') 'dataDir có thể do cấu hình portable khác tên; ghi nhận thực tế'
+    # Runner CI dùng chung hồ sơ người dùng giữa các bước: dọn hồ sơ do ca Portable tạo để không ảnh hưởng bước kiểm thử sau (chỉ chạy trên CI)
+    if ($env:GITHUB_ACTIONS -eq 'true') { Remove-Item -Recurse -Force (Join-Path $env:APPDATA 'kho-dam-keo-hak') -ErrorAction SilentlyContinue }
   }
 } finally {
   try { Clean-Slate } catch {}
