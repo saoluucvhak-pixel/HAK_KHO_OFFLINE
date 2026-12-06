@@ -1,6 +1,6 @@
 {
   "version": "3.8.0",
-  "startedAt": "2026-12-06T05:10:53.830Z",
+  "startedAt": "2026-12-06T06:05:27.405Z",
   "checks": [
     {
       "id": "TC-47",
@@ -17,7 +17,7 @@
           "MaHS": "",
           "NhaMay": ""
         },
-        "expiresAt": 1796533899,
+        "expiresAt": 1796537172,
         "installMode": null,
         "notices": [
           {
@@ -72,8 +72,8 @@
       "name": "SHA-256 kho.sqlite KHÔNG đổi sau các lần ghi bị từ chối",
       "pass": true,
       "detail": {
-        "before": "64cfdd4fb873b5f05e209feb99b389a41a6bc46fc7dd4bf27834636083af797f",
-        "after": "64cfdd4fb873b5f05e209feb99b389a41a6bc46fc7dd4bf27834636083af797f"
+        "before": "42b8742d620d42bf08c2805f7e547dc30026128c99322013707146611c97934c",
+        "after": "42b8742d620d42bf08c2805f7e547dc30026128c99322013707146611c97934c"
       }
     },
     {
@@ -171,12 +171,12 @@
       "name": "A#1: PID khác mọi tiến trình trước",
       "pass": true,
       "detail": [
-        4531,
-        4602,
-        4685,
-        4759,
-        4833,
-        4909
+        17788,
+        17857,
+        17944,
+        18017,
+        18089,
+        18162
       ]
     },
     {
@@ -210,11 +210,12 @@
       "name": "A#1: ngữ cảnh công ty đúng (MST 0401447476, companyId, databaseId, thư mục dữ liệu)",
       "pass": true,
       "detail": {
-        "companyId": "1062b3f6-ee52-40ec-abdb-1d6ff1bef2e4",
+        "companyId": "f3f45672-2489-4316-b594-563963d6e2c4",
         "mst": "0401447476",
         "tenCty": "CÔNG TY A",
-        "databaseId": "d1fd4fd5-18b7-4186-9d5d-3a0aaca47784",
-        "dataDir": "/tmp/kho-real-MzNE1h/dataA"
+        "databaseId": "ae13fda7-f0e6-4f96-9ad9-66626708c34c",
+        "dataDir": "/tmp/kho-real-5SjAK8/dataA",
+        "legacy": false
       }
     },
     {
@@ -286,11 +287,12 @@
       "name": "CÔNG TY A (lần mở lại): ngữ cảnh công ty đúng (MST 0401447476, companyId, databaseId, thư mục dữ liệu)",
       "pass": true,
       "detail": {
-        "companyId": "1062b3f6-ee52-40ec-abdb-1d6ff1bef2e4",
+        "companyId": "f3f45672-2489-4316-b594-563963d6e2c4",
         "mst": "0401447476",
         "tenCty": "CÔNG TY A",
-        "databaseId": "d1fd4fd5-18b7-4186-9d5d-3a0aaca47784",
-        "dataDir": "/tmp/kho-real-MzNE1h/dataA"
+        "databaseId": "ae13fda7-f0e6-4f96-9ad9-66626708c34c",
+        "dataDir": "/tmp/kho-real-5SjAK8/dataA",
+        "legacy": false
       }
     },
     {
@@ -308,7 +310,7 @@
             "cancellable": false,
             "criticalCommit": false,
             "state": "RUNNING",
-            "startedAt": "2026-12-06T05:11:42.752Z"
+            "startedAt": "2026-12-06T06:06:15.842Z"
           }
         ]
       }
@@ -358,12 +360,12 @@
       "name": "B#1: PID khác mọi tiến trình trước",
       "pass": true,
       "detail": [
-        4531,
-        4602,
-        4685,
-        4759,
-        4833,
-        4909
+        17788,
+        17857,
+        17944,
+        18017,
+        18089,
+        18162
       ]
     },
     {
@@ -387,11 +389,12 @@
       "name": "B#1: ngữ cảnh công ty đúng (MST 0312345678, companyId, databaseId, thư mục dữ liệu)",
       "pass": true,
       "detail": {
-        "companyId": "f40fb17a-31cd-4b5c-b8e4-05cbc022dd8a",
+        "companyId": "df1eea49-bfef-48c3-8bac-00d7514db5d1",
         "mst": "0312345678",
         "tenCty": "CÔNG TY B",
-        "databaseId": "00f4a268-487b-42be-94dc-7fbf13ac031b",
-        "dataDir": "/tmp/kho-real-MzNE1h/dataB"
+        "databaseId": "1e961468-8e94-4430-98ea-c3f1fbdafd59",
+        "dataDir": "/tmp/kho-real-5SjAK8/dataB",
+        "legacy": false
       }
     },
     {
@@ -419,7 +422,7 @@
       "detail": {
         "lbNames": [
           "kho-nam-2026.sqlite",
-          "kho-2026-12-06-051143410.sqlite",
+          "kho-2026-12-06-060616609.sqlite",
           "kho-2026-12-06.sqlite"
         ],
         "bkB": [
@@ -427,20 +430,20 @@
           "ChungThu.manifest.json",
           "LuuTru",
           "LuuTru.manifest.json",
-          "kho-2026-12-06-051143410.sqlite",
+          "kho-2026-12-06-060616609.sqlite",
           "kho-2026-12-06.sqlite",
           "kho-nam-2026.sqlite"
         ],
         "sA": [
-          "abae94506331fb2dbd2acabcc50979cd67315f107fc6f23a4a038001d1c339f0",
-          "abae94506331fb2dbd2acabcc50979cd67315f107fc6f23a4a038001d1c339f0",
-          "abae94506331fb2dbd2acabcc50979cd67315f107fc6f23a4a038001d1c339f0",
-          "abae94506331fb2dbd2acabcc50979cd67315f107fc6f23a4a038001d1c339f0"
+          "9bcf2a43d6d160347de93871ed6ff9e830233da2b47db2d4b7d7931a19447856",
+          "9bcf2a43d6d160347de93871ed6ff9e830233da2b47db2d4b7d7931a19447856",
+          "9bcf2a43d6d160347de93871ed6ff9e830233da2b47db2d4b7d7931a19447856",
+          "9bcf2a43d6d160347de93871ed6ff9e830233da2b47db2d4b7d7931a19447856"
         ],
         "sB": [
-          "c95eab8d5fe5502886d0c48ae085b3355024e0584491febd8155f9350bd3290a",
-          "c95eab8d5fe5502886d0c48ae085b3355024e0584491febd8155f9350bd3290a",
-          "c95eab8d5fe5502886d0c48ae085b3355024e0584491febd8155f9350bd3290a"
+          "0d842e39a70f45fb374cd55ad5c9378ff3f395846c326cfe2445f8fc147d8cd7",
+          "0d842e39a70f45fb374cd55ad5c9378ff3f395846c326cfe2445f8fc147d8cd7",
+          "0d842e39a70f45fb374cd55ad5c9378ff3f395846c326cfe2445f8fc147d8cd7"
         ]
       }
     },
@@ -491,12 +494,12 @@
       "name": "C#1: PID khác mọi tiến trình trước",
       "pass": true,
       "detail": [
-        4531,
-        4602,
-        4685,
-        4759,
-        4833,
-        4909
+        17788,
+        17857,
+        17944,
+        18017,
+        18089,
+        18162
       ]
     },
     {
@@ -514,11 +517,12 @@
       "name": "C#1: ngữ cảnh công ty đúng (MST 0100109106, companyId, databaseId, thư mục dữ liệu)",
       "pass": true,
       "detail": {
-        "companyId": "51b58a9f-3ecd-4b02-be4e-0bb7070d5f53",
+        "companyId": "89ec863c-62b2-46c3-9d12-73e23fb229a8",
         "mst": "0100109106",
         "tenCty": "CÔNG TY C",
-        "databaseId": "3b8b55fc-0211-4478-8337-b36a2900dabd",
-        "dataDir": "/tmp/kho-real-MzNE1h/dataC"
+        "databaseId": "c79b43bb-f6be-48c9-8ba8-f2ac1696fe5a",
+        "dataDir": "/tmp/kho-real-5SjAK8/dataC",
+        "legacy": false
       }
     },
     {
@@ -538,12 +542,12 @@
       "name": "A#2: PID khác mọi tiến trình trước",
       "pass": true,
       "detail": [
-        4531,
-        4602,
-        4685,
-        4759,
-        4833,
-        4909
+        17788,
+        17857,
+        17944,
+        18017,
+        18089,
+        18162
       ]
     },
     {
@@ -573,11 +577,12 @@
       "name": "A#2: ngữ cảnh công ty đúng (MST 0401447476, companyId, databaseId, thư mục dữ liệu)",
       "pass": true,
       "detail": {
-        "companyId": "1062b3f6-ee52-40ec-abdb-1d6ff1bef2e4",
+        "companyId": "f3f45672-2489-4316-b594-563963d6e2c4",
         "mst": "0401447476",
         "tenCty": "CÔNG TY A",
-        "databaseId": "d1fd4fd5-18b7-4186-9d5d-3a0aaca47784",
-        "dataDir": "/tmp/kho-real-MzNE1h/dataA"
+        "databaseId": "ae13fda7-f0e6-4f96-9ad9-66626708c34c",
+        "dataDir": "/tmp/kho-real-5SjAK8/dataA",
+        "legacy": false
       }
     },
     {
@@ -620,10 +625,10 @@
       "name": "B và C không bị ghi từ A (SHA-256 không đổi)",
       "pass": true,
       "detail": {
-        "A1": "abae94506331fb2dbd2acabcc50979cd67315f107fc6f23a4a038001d1c339f0",
-        "A_left": "8f34d04e0a96ae9724fc1b1ec060f97aae3d122ab44fd287e637e86fdf543e3f",
-        "B_left": "2f765777467320416000ad2d8f9533579b2383cf25dfa3b332dd8940d7875bd7",
-        "C_left": "4c32e213a292dd28878472ca041913576ee4797421ba75a362866b27f4731f18"
+        "A1": "9bcf2a43d6d160347de93871ed6ff9e830233da2b47db2d4b7d7931a19447856",
+        "A_left": "125f74db3dc2013be09f6916eb765ae1c046c8a7739922cbf1be4d2db5721e82",
+        "B_left": "e48c431167363bfb67b03f80ef53015a97f2345fac31b3a472b761d540c52537",
+        "C_left": "0e8e0fff07ec19cfbadce4880d24cb7404ab9c9522bf744ae3c1d32a0c8af45c"
       }
     },
     {
@@ -650,6 +655,167 @@
       ]
     },
     {
+      "id": "PRESET",
+      "name": "hồ sơ mặc định (có từ trước đa công ty) nhận bộ lọc cũ qua chuyển khóa, khóa chung bị xóa",
+      "pass": true,
+      "detail": {
+        "k0": [
+          "hak.sf.presets@3f6c5ef0-5746-4291-9ff5-763f446cccf1.24c1b4b7-90a6-42bc-bc53-6d506601ac40"
+        ],
+        "o0": [
+          "LOC-CU-MAC-DINH"
+        ]
+      }
+    },
+    {
+      "id": "PRESET",
+      "name": "CÔNG TY A (tiến trình 18310): không thấy bộ lọc của công ty khác (kể cả bộ lọc cũ của hồ sơ mặc định)",
+      "pass": true,
+      "detail": {
+        "opts": [],
+        "others": []
+      }
+    },
+    {
+      "id": "PRESET",
+      "name": "CÔNG TY A: không còn khóa chung (mọi khóa đều gắn companyId.databaseId); khóa của công ty khác chỉ nằm ở khóa riêng của họ",
+      "pass": true,
+      "detail": {
+        "keys": [
+          "hak.sf.presets@3f6c5ef0-5746-4291-9ff5-763f446cccf1.24c1b4b7-90a6-42bc-bc53-6d506601ac40"
+        ],
+        "ctx": [
+          "a8175ccc-307e-4f04-b232-a23157fccd30",
+          "e064d07f-5133-481e-a674-6be7d75c3490"
+        ]
+      }
+    },
+    {
+      "id": "PRESET",
+      "name": "CÔNG TY A: sau tải lại giao diện danh sách bộ lọc không đổi và không lẫn công ty khác",
+      "pass": true,
+      "detail": [
+        "LOC-A"
+      ]
+    },
+    {
+      "id": "PRESET",
+      "name": "CÔNG TY B (tiến trình 18382): không thấy bộ lọc của công ty khác (kể cả bộ lọc cũ của hồ sơ mặc định)",
+      "pass": true,
+      "detail": {
+        "opts": [],
+        "others": [
+          "LOC-A"
+        ]
+      }
+    },
+    {
+      "id": "PRESET",
+      "name": "CÔNG TY B: không còn khóa chung (mọi khóa đều gắn companyId.databaseId); khóa của công ty khác chỉ nằm ở khóa riêng của họ",
+      "pass": true,
+      "detail": {
+        "keys": [
+          "hak.sf.presets@3f6c5ef0-5746-4291-9ff5-763f446cccf1.24c1b4b7-90a6-42bc-bc53-6d506601ac40",
+          "hak.sf.presets@a8175ccc-307e-4f04-b232-a23157fccd30.e064d07f-5133-481e-a674-6be7d75c3490"
+        ],
+        "ctx": [
+          "7f0d2276-9328-48bc-ba6d-2586ce6416ed",
+          "a23be261-ae6e-4917-bdf4-523b861e9fe7"
+        ]
+      }
+    },
+    {
+      "id": "PRESET",
+      "name": "CÔNG TY B: sau tải lại giao diện danh sách bộ lọc không đổi và không lẫn công ty khác",
+      "pass": true,
+      "detail": [
+        "LOC-B"
+      ]
+    },
+    {
+      "id": "PRESET",
+      "name": "CÔNG TY C (tiến trình 18460): không thấy bộ lọc của công ty khác (kể cả bộ lọc cũ của hồ sơ mặc định)",
+      "pass": true,
+      "detail": {
+        "opts": [],
+        "others": [
+          "LOC-A",
+          "LOC-B"
+        ]
+      }
+    },
+    {
+      "id": "PRESET",
+      "name": "CÔNG TY C: không còn khóa chung (mọi khóa đều gắn companyId.databaseId); khóa của công ty khác chỉ nằm ở khóa riêng của họ",
+      "pass": true,
+      "detail": {
+        "keys": [
+          "hak.sf.presets@3f6c5ef0-5746-4291-9ff5-763f446cccf1.24c1b4b7-90a6-42bc-bc53-6d506601ac40",
+          "hak.sf.presets@7f0d2276-9328-48bc-ba6d-2586ce6416ed.a23be261-ae6e-4917-bdf4-523b861e9fe7",
+          "hak.sf.presets@a8175ccc-307e-4f04-b232-a23157fccd30.e064d07f-5133-481e-a674-6be7d75c3490"
+        ],
+        "ctx": [
+          "c9262326-7e17-42c2-93aa-fe9e5e7dd23d",
+          "4fef3001-5e12-4abe-bdaa-cd56772a674f"
+        ]
+      }
+    },
+    {
+      "id": "PRESET",
+      "name": "CÔNG TY C: sau tải lại giao diện danh sách bộ lọc không đổi và không lẫn công ty khác",
+      "pass": true,
+      "detail": [
+        "LOC-C"
+      ]
+    },
+    {
+      "id": "PRESET",
+      "name": "CÔNG TY A (tiến trình 18534): không thấy bộ lọc của công ty khác (kể cả bộ lọc cũ của hồ sơ mặc định)",
+      "pass": true,
+      "detail": {
+        "opts": [
+          "LOC-A"
+        ],
+        "others": [
+          "LOC-B",
+          "LOC-C"
+        ]
+      }
+    },
+    {
+      "id": "PRESET",
+      "name": "CÔNG TY A: không còn khóa chung (mọi khóa đều gắn companyId.databaseId); khóa của công ty khác chỉ nằm ở khóa riêng của họ",
+      "pass": true,
+      "detail": {
+        "keys": [
+          "hak.sf.presets@3f6c5ef0-5746-4291-9ff5-763f446cccf1.24c1b4b7-90a6-42bc-bc53-6d506601ac40",
+          "hak.sf.presets@7f0d2276-9328-48bc-ba6d-2586ce6416ed.a23be261-ae6e-4917-bdf4-523b861e9fe7",
+          "hak.sf.presets@a8175ccc-307e-4f04-b232-a23157fccd30.e064d07f-5133-481e-a674-6be7d75c3490",
+          "hak.sf.presets@c9262326-7e17-42c2-93aa-fe9e5e7dd23d.4fef3001-5e12-4abe-bdaa-cd56772a674f"
+        ],
+        "ctx": [
+          "a8175ccc-307e-4f04-b232-a23157fccd30",
+          "e064d07f-5133-481e-a674-6be7d75c3490"
+        ]
+      }
+    },
+    {
+      "id": "PRESET",
+      "name": "A (lần 2, tiến trình mới): bộ lọc của A còn nguyên, B/C không xuất hiện",
+      "pass": true,
+      "detail": [
+        "LOC-A"
+      ]
+    },
+    {
+      "id": "PRESET",
+      "name": "CÔNG TY A: sau tải lại giao diện danh sách bộ lọc không đổi và không lẫn công ty khác",
+      "pass": true,
+      "detail": [
+        "LOC-A"
+      ]
+    },
+    {
       "id": "TC-38",
       "name": "tiến trình 1 giữ khóa và ghi được",
       "pass": true,
@@ -660,11 +826,11 @@
       "name": "kho.lock ghi đúng PID tiến trình 1",
       "pass": true,
       "detail": {
-        "pid": 4981,
-        "startedAt": "2026-12-06T05:11:45.276Z",
+        "pid": 18607,
+        "startedAt": "2026-12-06T06:06:24.860Z",
         "appId": "vn.hak.khodamkeo",
-        "companyId": "61374d1b-e17a-410a-902a-44f72df826bf",
-        "databaseId": "18e91c66-33a6-47fe-aeec-0c3a1abbce7f"
+        "companyId": "80ebf2b6-2eae-4303-8607-20a9b5629f1d",
+        "databaseId": "856b8107-050c-4aad-97b0-49dd0705f01f"
       }
     },
     {
@@ -675,8 +841,8 @@
         "code": 3,
         "err": {
           "t": "Kho dăm keo HAK",
-          "m": "Thư mục dữ liệu đang được tiến trình khác sử dụng (PID 4981). Hãy đóng cửa sổ kia trước khi mở lại.",
-          "pid": 5054
+          "m": "Thư mục dữ liệu đang được tiến trình khác sử dụng (PID 18607). Hãy đóng cửa sổ kia trước khi mở lại.",
+          "pid": 18679
         }
       }
     },
@@ -685,7 +851,7 @@
       "name": "tiến trình 2 không ghi gì: SHA-256 kho.sqlite giữ nguyên, khóa vẫn của tiến trình 1",
       "pass": true,
       "detail": {
-        "h0": "1bf065b0fb59232729bf0216653c8d3a36454b097e5206f1e349ac116ea335ea"
+        "h0": "239a4737f7115ddffd102f06d72601ce58ef0400e60f2654052339a78548bf55"
       }
     },
     {
@@ -716,21 +882,21 @@
       "name": "đua 8 tiến trình độc lập xin khóa cùng lúc: đúng 1 thắng, 7 bị DATA_DIR_LOCKED",
       "pass": true,
       "detail": [
+        "LOCKED:DATA_DIR_LOCKED",
+        "LOCKED:DATA_DIR_LOCKED",
+        "LOCKED:DATA_DIR_LOCKED",
+        "LOCKED:DATA_DIR_LOCKED",
+        "LOCKED:DATA_DIR_LOCKED",
+        "LOCKED:DATA_DIR_LOCKED",
         "WIN",
-        "LOCKED:DATA_DIR_LOCKED",
-        "LOCKED:DATA_DIR_LOCKED",
-        "LOCKED:DATA_DIR_LOCKED",
-        "LOCKED:DATA_DIR_LOCKED",
-        "LOCKED:DATA_DIR_LOCKED",
-        "LOCKED:DATA_DIR_LOCKED",
         "LOCKED:DATA_DIR_LOCKED"
       ]
     }
   ],
   "expiry": {
-    "expiresAt": 1796533899,
-    "shaBefore": "64cfdd4fb873b5f05e209feb99b389a41a6bc46fc7dd4bf27834636083af797f",
-    "shaAfter": "64cfdd4fb873b5f05e209feb99b389a41a6bc46fc7dd4bf27834636083af797f",
+    "expiresAt": 1796537172,
+    "shaBefore": "42b8742d620d42bf08c2805f7e547dc30026128c99322013707146611c97934c",
+    "shaAfter": "42b8742d620d42bf08c2805f7e547dc30026128c99322013707146611c97934c",
     "rejections": {
       "save": "Error invoking remote method 'state:save': Error: Giấy phép HAK đã hết hạn trong phiên làm việc. Vui lòng gia hạn để tiếp tục ghi dữ liệu mới.",
       "delta": "Error invoking remote method 'state:delta': Error: Giấy phép HAK đã hết hạn trong phiên làm việc. Vui lòng gia hạn để tiếp tục ghi dữ liệu mới.",
@@ -739,58 +905,51 @@
       "lt": "Error invoking remote method 'lt:restore': Error: Giấy phép HAK đã hết hạn trong phiên làm việc. Vui lòng gia hạn để tiếp tục ghi dữ liệu mới."
     }
   },
-  "observations": [
-    {
-      "id": "TC-65/cache",
-      "key": "hak.sf.presets",
-      "writtenInCompany": "A",
-      "visibleInCompanyB": true,
-      "value": "{\"LOC-RIENG-CTY-A\":{\"q\":\"NHA CUNG CAP RIENG CTY A\"}}"
-    },
-    {
-      "id": "TC-65/cache",
-      "key": "hak.sf.presets",
-      "companyA_second_visit": true
-    }
-  ],
   "multiCompany": {
     "pids": [
-      4531,
-      4602,
-      4685,
-      4759,
-      4833,
-      4909
+      17788,
+      17857,
+      17944,
+      18017,
+      18089,
+      18162
     ],
     "hashes": {
-      "A1": "abae94506331fb2dbd2acabcc50979cd67315f107fc6f23a4a038001d1c339f0",
-      "A_left": "8f34d04e0a96ae9724fc1b1ec060f97aae3d122ab44fd287e637e86fdf543e3f",
-      "B_left": "2f765777467320416000ad2d8f9533579b2383cf25dfa3b332dd8940d7875bd7",
-      "C_left": "4c32e213a292dd28878472ca041913576ee4797421ba75a362866b27f4731f18"
+      "A1": "9bcf2a43d6d160347de93871ed6ff9e830233da2b47db2d4b7d7931a19447856",
+      "A_left": "125f74db3dc2013be09f6916eb765ae1c046c8a7739922cbf1be4d2db5721e82",
+      "B_left": "e48c431167363bfb67b03f80ef53015a97f2345fac31b3a472b761d540c52537",
+      "C_left": "0e8e0fff07ec19cfbadce4880d24cb7404ab9c9522bf744ae3c1d32a0c8af45c"
+    }
+  },
+  "presets": {
+    "made": {
+      "LOC-A": "0401447476",
+      "LOC-B": "0312345678",
+      "LOC-C": "0100109106"
     }
   },
   "twoProcess": {
-    "pidA": 4981,
+    "pidA": 18607,
     "tc38err": {
       "t": "Kho dăm keo HAK",
-      "m": "Thư mục dữ liệu đang được tiến trình khác sử dụng (PID 4981). Hãy đóng cửa sổ kia trước khi mở lại.",
-      "pid": 5054
+      "m": "Thư mục dữ liệu đang được tiến trình khác sử dụng (PID 18607). Hãy đóng cửa sổ kia trước khi mở lại.",
+      "pid": 18679
     },
     "race": [
+      "LOCKED:DATA_DIR_LOCKED",
+      "LOCKED:DATA_DIR_LOCKED",
+      "LOCKED:DATA_DIR_LOCKED",
+      "LOCKED:DATA_DIR_LOCKED",
+      "LOCKED:DATA_DIR_LOCKED",
+      "LOCKED:DATA_DIR_LOCKED",
       "WIN",
-      "LOCKED:DATA_DIR_LOCKED",
-      "LOCKED:DATA_DIR_LOCKED",
-      "LOCKED:DATA_DIR_LOCKED",
-      "LOCKED:DATA_DIR_LOCKED",
-      "LOCKED:DATA_DIR_LOCKED",
-      "LOCKED:DATA_DIR_LOCKED",
       "LOCKED:DATA_DIR_LOCKED"
     ]
   },
   "result": "PASS",
-  "finishedAt": "2026-12-06T05:11:49.567Z",
+  "finishedAt": "2026-12-06T06:06:28.916Z",
   "summary": {
-    "total": 78,
-    "pass": 78
+    "total": 92,
+    "pass": 92
   }
 }
