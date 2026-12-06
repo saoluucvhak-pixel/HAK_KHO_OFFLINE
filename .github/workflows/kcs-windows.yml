@@ -74,7 +74,7 @@ jobs:
     runs-on: windows-latest
     env:
       GH_TOKEN: ${{ github.token }}
-      KHO_PREVIOUS_PRODUCTION: '3.7.1'
+      KHO_PREVIOUS_PRODUCTION: '3.8.0'
     steps:
       - uses: actions/checkout@v4
         with: { persist-credentials: false }
@@ -104,15 +104,15 @@ jobs:
           if ((Get-FileHash official/KhoDamKeoHAK-Setup-3.8.0.exe -Algorithm SHA256).Hash.ToLower() -ne $env:PROD_SETUP_SHA256) { throw 'Official Setup checksum mismatch' }
       - name: W01–W06 on candidate
         shell: pwsh
-        run: ./scripts/test-windows-installer.ps1 -SetupExe (Resolve-Path dist/KhoDamKeoHAK-Setup-3.8.0.exe).Path -PortableExe (Resolve-Path dist/KhoDamKeoHAK-Portable-3.8.0.exe).Path 2>&1 | Tee-Object evidence/candidate-w01-w06.log
+        run: ./scripts/test-windows-installer.ps1 -SetupExe (Resolve-Path dist/KhoDamKeoHAK-Setup-3.8.1.exe).Path -PortableExe (Resolve-Path dist/KhoDamKeoHAK-Portable-3.8.1.exe).Path 2>&1 | Tee-Object evidence/candidate-w01-w06.log
       - name: Install cases on candidate (strict)
         shell: pwsh
         run: |
           $prev = (Get-ChildItem prev -Filter 'KhoDamKeoHAK-Setup-*.exe' | Select-Object -First 1).FullName
-          ./scripts/test-windows-install-cases.ps1 -Target candidate -Strict -SetupExe (Resolve-Path dist/KhoDamKeoHAK-Setup-3.8.0.exe).Path -ProductionSetup (Resolve-Path official/KhoDamKeoHAK-Setup-3.8.0.exe).Path -PreviousSetup $prev -PortableExe (Resolve-Path dist/KhoDamKeoHAK-Portable-3.8.0.exe).Path -EvidenceDir evidence 2>&1 | Tee-Object evidence/candidate-install-cases.log
-      - name: Upgrade 3.7.1 -> candidate with data preservation (B01 automation)
+          ./scripts/test-windows-install-cases.ps1 -Target candidate -Strict -SetupExe (Resolve-Path dist/KhoDamKeoHAK-Setup-3.8.1.exe).Path -ProductionSetup (Resolve-Path official/KhoDamKeoHAK-Setup-3.8.0.exe).Path -PreviousSetup $prev -PortableExe (Resolve-Path dist/KhoDamKeoHAK-Portable-3.8.1.exe).Path -EvidenceDir evidence 2>&1 | Tee-Object evidence/candidate-install-cases.log
+      - name: Upgrade 3.8.0 -> candidate (3.8.1) with data preservation (B01 automation)
         shell: pwsh
-        run: ./scripts/verify-windows-upgrade.ps1 2>&1 | Tee-Object evidence/candidate-upgrade-3.7.1.log
+        run: ./scripts/verify-windows-upgrade.ps1 2>&1 | Tee-Object evidence/candidate-upgrade-3.8.0.log
       - name: Kết luận e2e Electron thật
         if: steps.e2e.outcome == 'failure'
         shell: pwsh
