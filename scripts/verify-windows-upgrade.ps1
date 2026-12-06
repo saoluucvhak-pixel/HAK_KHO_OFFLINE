@@ -95,7 +95,13 @@ $mode = (Get-Content -Raw $modeFile).Trim()
 if ($mode -ne 'update') { throw "Silent upgrade recorded install mode '$mode' instead of 'update'" }
 Write-Host "Install mode after silent upgrade: $mode"
 $backup = Join-Path $data "backups/kho-truoc-app-$version.sqlite"
-if (!(Test-Path $backup)) { throw 'Upgrade safety backup was not created' }
+if (!(Test-Path $backup)) {
+  Write-Host '--- chẩn đoán: cây thư mục dữ liệu và hồ sơ ---'
+  Get-ChildItem -Recurse -Force $data -ErrorAction SilentlyContinue | ForEach-Object { Write-Host ('DATA ' + $_.FullName.Substring($data.Length) + ' ' + $_.Length) }
+  Get-ChildItem -Recurse -Force $settings[0].FullName -ErrorAction SilentlyContinue | Where-Object { $_.Name -match 'sqlite|json|backup|kho' } | ForEach-Object { Write-Host ('PROFILE ' + $_.FullName.Substring($settings[0].FullName.Length) + ' ' + $_.Length) }
+  $reg = Join-Path $settings[0].FullName 'company_registry.json'; if (Test-Path $reg) { Write-Host (Get-Content -Raw $reg) }
+  throw 'Upgrade safety backup was not created'
+}
 @'
 const { Store } = require('./src/db');
 const assert = require('node:assert/strict');
