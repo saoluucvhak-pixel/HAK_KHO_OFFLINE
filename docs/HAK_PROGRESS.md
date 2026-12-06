@@ -32,3 +32,12 @@
 7. **Ma trận 210 tiêu chí, KHO-D09 & KHO-D10 (G5):**
    - Ma trận 210 ID duy nhất (`docs/HAK_ACCEPTANCE_MATRIX.md`): `202` PASS | `8` APPROVED EXCEPTION (DEFERRED — KHO-D09) | `0` PARTIAL | `0` BLOCKED | `0` FAIL.
    - Kiểm tra chéo tự động `kcs-verifier`: `PASS WITH O04-B EXCEPTIONS` (không thay thế chữ ký KCS nhân sự); đã lập `docs/HAK_O07_REVIEW_PACKET.md` cho ChatGPT giám sát kỹ thuật (KHO-D10) và trình phiếu quyết định O07 cho PR #49.
+8. **Phát hành chính thức & Bàn giao `v3.8.0` (O07 / O08 — 2026-12-06):**
+   - Merge PR #49 vào `main` tại commit `f57e2c1a3734e46c99af58d2ca1886c3bfed4b4d`.
+   - Tạo và đẩy tag `v3.8.0` đúng `main` (`f57e2c1`), workflow phát hành `47607620266` hoàn tất thành công.
+   - Xác minh hai tệp EXE tải trực tiếp từ GitHub Release `v3.8.0` khớp 100% `SHA256SUMS.txt`:
+     - `KhoDamKeoHAK-Setup-3.8.0.exe`: `00ebb4c78880dfdfee06e805e9fcfaa3b340fb9b480c127c2fe9631183252f76`
+     - `KhoDamKeoHAK-Portable-3.8.0.exe`: `70cd2b189ee2814fba793fb21ac2055f5b7beaff2b4893181a2f9a318caa70b5`
+   - `acceptance.json` từ Release `v3.8.0`: `tests: 346`, `pass: 341`, `fail: 0`, `skipped: 5`, `exitCode: 0`, `workingTreeDirty: false`.
+   - Ghi nhận kết quả chạy lại `scripts/test-windows-installer.ps1` trên máy cục bộ sau khi tag dừng ở `W01` (`mode=update` thay vì `mode=new`) là điểm cần đối chiếu trạng thái môi trường thử cục bộ; không sửa bộ cài hoặc phát hành lại khi chưa tái hiện được lỗi sản phẩm trên môi trường sạch.
+   - Giữ nguyên `HAKR1`/`HAKRA1` production **OFF** và phạm vi 8 ngoại lệ KHO-D09. Kết thúc triển khai `3.8.0`, chuyển sang chế độ bảo trì.
