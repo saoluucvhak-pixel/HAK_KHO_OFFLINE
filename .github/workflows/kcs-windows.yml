@@ -4,6 +4,11 @@ name: KCS Windows post-release (3.8.0)
 #   candidate  = bản dựng từ nhánh này (ứng viên sửa lỗi). Workflow này không tag, không ký, không phát hành, không ghi đè Release.
 on:
   workflow_dispatch:
+    inputs:
+      build_run_id:
+        description: 'Optional CI run ID on main containing artifact ban-cai to verify exact release EXEs without rebuilding'
+        required: false
+        default: ''
   push:
     branches: ['claude/kho-postrelease-3.8.0']
     paths: ['build/**', 'scripts/test-windows-*.ps1', 'scripts/verify-windows-upgrade.ps1', '.github/workflows/kcs-windows.yml', 'src/**', 'renderer-src/**', 'package.json']
@@ -22,6 +27,7 @@ env:
 jobs:
   production:
     name: Production v3.8.0 (EXE chính thức)
+    if: ${{ !inputs.build_run_id }}
     runs-on: windows-latest
     env:
       GH_TOKEN: ${{ github.token }}
@@ -72,6 +78,9 @@ jobs:
   candidate:
     name: Ứng viên sửa lỗi (bản dựng từ nhánh)
     runs-on: windows-latest
+    permissions:
+      actions: read
+      contents: read
     env:
       GH_TOKEN: ${{ github.token }}
       KHO_PREVIOUS_PRODUCTION: '3.8.0'
@@ -81,13 +90,38 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - run: npm ci
-      - run: npm test
+      - if: ${{ !inputs.build_run_id }}
+        run: npm test
       - name: e2e Electron thật (không chặn bằng chứng cài đặt; lỗi vẫn làm job đỏ ở bước kết luận)
         id: e2e
+        if: ${{ !inputs.build_run_id }}
         shell: pwsh
         continue-on-error: true
         run: npm run e2e:kho 2>&1 | Tee-Object evidence-e2e.log
-      - run: npm run dist
+      - if: ${{ !inputs.build_run_id }}
+        run: npm run dist
+      - name: Download exact ban-cai artifact from CI run (when build_run_id provided)
+        if: ${{ inputs.build_run_id != '' }}
+        uses: actions/download-artifact@v4
+        with:
+          name: ban-cai
+          path: dist
+          run-id: ${{ inputs.build_run_id }}
+          github-token: ${{ github.token }}
+      - name: Verify ban-cai SHA256SUMS (when build_run_id provided)
+        if: ${{ inputs.build_run_id != '' }}
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $sums = Get-Content dist/SHA256SUMS.txt
+          foreach ($line in $sums) {
+            if ($line -match '^([0-9a-fA-F]{64})\s+\*?(.+)$') {
+              $exp = $matches[1].ToLower(); $name = $matches[2].Trim()
+              $actual = (Get-FileHash (Join-Path 'dist' $name) -Algorithm SHA256).Hash.ToLower()
+              if ($actual -ne $exp) { throw "Checksum mismatch for ${name}: expected $exp got $actual" }
+              Write-Host "Verified artifact ${name}: $actual"
+            }
+          }
       - name: BUILD_INFO and checksums
         shell: pwsh
         run: |
