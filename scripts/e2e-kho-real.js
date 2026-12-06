@@ -304,6 +304,10 @@ async function scenarioTwoProcess() {
   process.kill(pidA, 'SIGKILL'); await Promise.race([new Promise(res => a.process().once('exit', res)), wait(8000)]);
   check('TC-38', 'sau kill -9 khóa mồ côi còn trên đĩa (PID đã chết)', fs.existsSync(path.join(shared, 'kho.lock')), null);
   const udC = mk('3');
+  for (const f of ['company_registry.json', 'tai_khoan.json']) {
+    const src = path.join(udA, f);
+    if (fs.existsSync(src)) fs.copyFileSync(src, path.join(udC, f));
+  }
   const c = await launch(udC); const wc = await mainWin(c);
   r = await ipc(wc, 'accountLogin', 'admin38', 'Pass38@123');
   if (!r.ok) r = await ipc(wc, 'accountEnable', 'admin38', 'Pass38@123');
