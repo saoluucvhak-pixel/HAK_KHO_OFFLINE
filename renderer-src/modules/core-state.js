@@ -19,6 +19,10 @@ const DB = {
 };
 let saveTimer = null;
 let dirty = false;
+let formDirty = false;
+let discardingSwitch = false;
+const hasUnsavedChanges = () => dirty || formDirty;
+const setFormDirty = v => { formDirty = !!v; };
 // ---- Lưu theo thay đổi (v2): so từng dòng với lần lưu trước, chỉ gửi dòng thêm / sửa / xóa ----
 const DELTA_TABLES = { phieu: 'phieu', can_xe: 'canXe', kiem_ke: 'kiemKe', snapshot: 'snapshots' };
 const DELTA_META = ['cfg', 'canMap', 'reviewed', 'theme', 'source', 'company', 'danhMuc', 'users', 'currentUser', 'xacNhanMuon', 'canDoiKhop', 'pivotViews', 'buTruMuon', 'khoaSo', 'luuTru', 'luuTruChoDon', 'luuTruGopChoDon', 'canTemplates', 'canDefaultTemplate', 'canImportBatches'];

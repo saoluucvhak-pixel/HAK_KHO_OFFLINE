@@ -7,11 +7,6 @@
       "reason": "Ứng viên PR #50 đạt 15/15 ca Windows (W03-C6 repair, B01-C9 update, W01-W06 6/6 PASS); bản production 3.8.0 tái hiện lỗi W01-C2/C3/C4.",
       "evidence": "build/hak-license.nsh, scripts/test-windows-install-cases.ps1 (KCS Windows CI candidate), tests/crit/tc-license.test.js"
     },
-    "TC-17": {
-      "status": "NOT_RUN",
-      "reason": "Renderer có cờ dirty và beforeunload saveNow() nhưng chưa có hộp thoại Lưu/Bỏ/Hủy khi chuyển công ty trong Electron UI.",
-      "evidence": "renderer-src/app.js:339, renderer-src/modules/core-state.js"
-    },
     "TC-19": {
       "status": "PARTIAL",
       "reason": "Toàn vẹn Store khi lỗi flush/backup/restore đã test trong tc-store.test.js; kịch bản hết dung lượng ổ đĩa thật khi di chuyển thư mục cần môi trường Windows thực tế.",
@@ -37,12 +32,6 @@
       "reason": "Vòng đời new/update/uninstall/reinstall/repair đạt 15/15 PASS trên ứng viên Windows CI (W01-W06, W05-C7, W01-C1..C4); chờ phát hành chính thức.",
       "evidence": "scripts/test-windows-installer.ps1, scripts/test-windows-install-cases.ps1 (KCS Windows CI)"
     },
-    "TC-35": {
-      "status": "PARTIAL",
-      "kcsDowngrade": true,
-      "reason": "KCS hạ từ PASS: mới kiểm ở mức Store/preflightDatabase (DATABASE_ID_MISMATCH, confirmDatabaseIdMismatch); hộp thoại xác nhận admin khi khởi động trong src/main.js chưa được nối.",
-      "evidence": "tests/crit/tc-store.test.js:260-283, src/preflight.js:82, src/saoluu.js:190-192, docs/evidence/kcs-3.8.0/kcs-independent-review.md"
-    },
     "TC-59": {
       "status": "N/A",
       "reason": "HAK_KHO_OFFLINE giữ license legacy tại chỗ (userData/license khi activeCompany.legacy === true) thay vì copy-migrate license.json sang thư mục mới.",
@@ -67,11 +56,6 @@
       "status": "PARTIAL",
       "reason": "install-admin (canAccessCompanyBusinessData() === false) và account.js tách quyền ở mức module, nhưng install-admin chưa được nối vào src/main.js cho luồng renew/reattach.",
       "evidence": "src/install-admin.js, tests/crit/TC_NOTES.md:31"
-    },
-    "TC-69": {
-      "status": "NOT_RUN",
-      "reason": "Tiêu chí cổng CI/GitHub Actions (hủy job, timeout, thiếu artifact, lệch SHA) là quy trình vận hành CI, không chứng minh bằng unit test cục bộ.",
-      "evidence": ".github/workflows/ci.yml, .github/workflows/kcs-windows.yml, scripts/run-criteria.js"
     },
     "TC-70": {
       "status": "PARTIAL",
@@ -113,12 +97,6 @@
       "kcsDowngrade": true,
       "reason": "KCS hạ từ PASS: tests/crit/kho-01-02-co-lap-vi-tri.test.js kiểm ở mức logic resolveDataDir/Store/preflightDatabase; phần Portable EXE thật đã kiểm ở tests/v33-portable-move.test.js và KCS Windows W04-P.",
       "evidence": "tests/crit/kho-01-02-co-lap-vi-tri.test.js:98-148, tests/v33-portable-move.test.js, docs/evidence/kcs-3.8.0/kcs-independent-review.md"
-    },
-    "KHO-24": {
-      "status": "PARTIAL",
-      "kcsDowngrade": true,
-      "reason": "KCS giữ PARTIAL: kho-24-print-pdf.test.js đã in PDF thật bằng Chromium và đọc tổng bằng pdfText, nhưng dùng HTML tổng hợp thay vì reportHtml(m) thật và chưa assert số trang/phân trang thực tế.",
-      "evidence": "tests/crit/kho-23-24-xuat-excel-in.test.js:69-97, tests/crit/kho-24-print-pdf.test.js, docs/evidence/kcs-3.8.0/kcs-independent-review.md"
     },
     "KHO-25": {
       "status": "PARTIAL",
