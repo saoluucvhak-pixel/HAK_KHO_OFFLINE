@@ -138,4 +138,21 @@
 | **TC-35** | **CONFIRMED PASS** | `src/main.js:648-664` `DATABASE_ID_MISMATCH` `dialog.showMessageBoxSync`. `tests/crit/tc-35-dbid-mismatch.test.js` runs real Electron (`src/main.js`) verifying both `Thoát` (no window opened, registry & DB SHA-256 unchanged) and `Xác nhận gắn lại` (window opens, registry `databaseId` updated). |
 | **KHO-24** | **CONFIRMED PASS** | `tests/crit/kho-24-print-pdf.test.js` uses `AH.baoCaoEnv(S, ExcelJS)` -> `B.model({ kind: 'nxt' })` -> `reportHtml(m)` (60 warehouses / 90 slips), real Chromium `webContents.printToPDF`, `pdfjs-dist` (`doc.numPages >= 2`), and `pdfText` matching company, MST, and totals. |
 
-- **Final Matrix (`88acf16`):** `179 PASS | 8 APPROVED EXCEPTION (KHO-D09) | 18 PARTIAL | 0 BLOCKED | 0 FAIL | 0 GROUP-ONLY | 0 NOT_RUN | 5 N/A`. (`KHO-02` and `KHO-25` remain `PARTIAL` in `criteria-decisions.json`.)
+- **Final Matrix (`1ea4747`):** `180 PASS | 8 APPROVED EXCEPTION (KHO-D09) | 17 PARTIAL | 0 BLOCKED | 0 FAIL | 0 GROUP-ONLY | 0 NOT_RUN | 5 N/A`. (`KHO-02` and `KHO-25` remain `PARTIAL` in `criteria-decisions.json`.)
+
+---
+
+## 7. Independent KCS Addendum — TC-66 (`3.8.0 -> 3.8.1` @ `1ea4747`)
+
+- **Verdict:** **TC-66 — CONFIRMED PASS**
+- **Run / Job / Artifact:** CI `4766577424` & `4766582191` (`completed/success`), KCS Windows `4766577431` Job `146135807691` (`completed/success`), artifact `kcs-windows-candidate` (`15995266714`).
+- **Candidate `3.8.1` EXEs (`1ea4747`):**
+  - `KhoDamKeoHAK-Setup-3.8.1.exe`: `eb59b42a99db5651ab28aeec9d87acc77345000f328aa0c182774d1b203dd3a3`
+  - `KhoDamKeoHAK-Portable-3.8.1.exe`: `7a4074fbbaee1350ce52ea8413775ca10c974a9072b47755e0778b2a6345df6e`
+- **Verified checks (`scripts/verify-windows-upgrade.ps1`, `docs/evidence/kcs-3.8.0/tc-66-upgrade-3.8.0-to-3.8.1.log`):**
+  - `company_registry.json` active data path: `C:\Users\runneradmin\AppData\Roaming\kho-dam-keo-hak\DuLieu\kho.sqlite`
+  - Backup created at: `C:\Users\runneradmin\AppData\Roaming\kho-dam-keo-hak\DuLieu\backups\kho-truoc-app-3.8.1.sqlite`
+  - `databaseId`: `89a941f6-0f07-46db-af3f-614ca7364084` (preserved across `company_registry.json`, live SQLite, and backup)
+  - `markerCountLive`: `1`, `markerCountBackup`: `1`, `totalPhieu`: `1` (no loss, no duplication)
+  - `integrityLive`: `"ok"`, `integrityBackup`: `"ok"`, `restoredOk`: `true`
+  - `git diff --stat 92d29a7..1ea4747` & `b68bf56..1ea4747`: only `scripts/verify-windows-upgrade.ps1` modified; no product code changed.

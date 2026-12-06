@@ -9,11 +9,11 @@
 
 | Nhóm | Tổng | PASS (assertion riêng) | APPROVED EXCEPTION (DEFERRED) | PARTIAL | BLOCKED | FAIL | GROUP-ONLY (chưa đối chiếu ID) | NOT_RUN | N/A |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| **TC** | 72 | 59 | 1 | 10 | 0 | 0 | 0 | 0 | 2 |
+| **TC** | 72 | 60 | 1 | 9 | 0 | 0 | 0 | 0 | 2 |
 | **LC** | 48 | 40 | 2 | 3 | 0 | 0 | 0 | 0 | 3 |
 | **KHO** | 30 | 28 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
 | **RC** | 60 | 52 | 5 | 3 | 0 | 0 | 0 | 0 | 0 |
-| **TỔNG** | **210** | **179** | **8** | **18** | **0** | **0** | **0** | **0** | **5** |
+| **TỔNG** | **210** | **180** | **8** | **17** | **0** | **0** | **0** | **0** | **5** |
 
 ## 2. Bảng 8 ngoại lệ O04-B đã phê duyệt giới hạn theo KHO-D09 (HAKR1/HAKRA1 production OFF)
 
@@ -99,7 +99,7 @@
 | **TC-63** | Crash trong migration account và lockout | **PASS** | Assertion riêng (test gắn thẻ [TC-63]): 1 PASS — SHA 10cc4e8, win32, CI run 47638665393 | Crash trong migration account và lockout: không clone credential sang công ty mới, tệp .tmp/hỏng fail-closed không tự reset, replay an toàn -> docs/evidence/kcs-3.8.0/criteria-results.json | Chứng minh trực tiếp yêu cầu Expected của TC-63 |
 | **TC-64** | Installer chạy đồng thời với app hoặc journal chưa commit | **PARTIAL** | acquireDataLock (src/process-lock.js) và preflight check-only đã kiểm ở mức module & e2e; khóa đồng thời giữa bộ cài NSIS và app đang mở cần kiểm thử tương tác Windows. | src/process-lock.js, src/preflight.js, build/hak-license.nsh | Không gán PASS: PARTIAL |
 | **TC-65** | A→B→C→A qua tiến trình mới, vai trò khác nhau | **PASS** | Electron thật (main.js + IPC thật): 17 assertion, tất cả có PID/SHA-256/thông báo lỗi thật | scripts/e2e-kho-real.js -> docs/evidence/kcs-3.8.0/kho-real-e2e.json (đã kiểm đột biến: bỏ kiểm tra sản phẩm thì test FAIL) | company:switch → A: tiến trình P0 thoát thật (exit 0), registry đổi hoạt động; A#1: PID khác mọi tiến trình trước; A#1: ngữ cảnh công ty đúng (MST 0401447476, companyId, databaseId, thư mục dữ liệu); … |
-| **TC-66** | Nâng cấp bộ cài thực từ bản production liền trước | **PARTIAL** | Nâng cấp từ bản production liền trước 3.7.1 -> ứng viên PR #50 PASS trên KCS Windows CI (B01-C5 & verify-windows-upgrade.ps1); giữ nguyên installId và dữ liệu. | scripts/verify-windows-upgrade.ps1, scripts/test-windows-install-cases.ps1 (KCS Windows CI) | Không gán PASS: PARTIAL |
+| **TC-66** | Nâng cấp bộ cài thực từ bản production liền trước | **PASS** | KCS CONFIRMED PASS (3.8.0 -> 3.8.1 trên ứng viên 1ea4747): xác minh SHA-256 Setup 3.8.1 (eb59b42a...), đọc company_registry.json lấy activeCompany.dataDir (C:\Users\runneradmin\AppData\Roaming\kho-dam-keo-hak\DuLieu\kho.sqlite), cấy phiếu đánh dấu duy nhất, nâng cấp từ production 3.8.0 lên 3.8.1, xác minh marker tồn tại đúng 1 lần trong bản sao lưu kho-truoc-app-3.8.1.sqlite và SQLite sau nâng cấp, giữ nguyên databaseId (89a941f6-0f07-46db-af3f-614ca7364084), PRAGMA integrity_check=ok trên cả hai và phục hồi thành công. | scripts/verify-windows-upgrade.ps1, docs/evidence/kcs-3.8.0/tc-66-upgrade-3.8.0-to-3.8.1.log (KCS Windows Run 4766577431, Job 146135807691; CI 4766577424 & 4766582191) | KCS CONFIRMED PASS trên ứng viên 3.8.1 (1ea4747) |
 | **TC-67** | Gia hạn/reattach với admin bản cài nhưng thiếu admin hồ sơ | **PARTIAL** | install-admin (canAccessCompanyBusinessData() === false) và account.js tách quyền ở mức module, nhưng install-admin chưa được nối vào src/main.js cho luồng renew/reattach. | src/install-admin.js, tests/crit/TC_NOTES.md:31 | Không gán PASS: PARTIAL |
 | **TC-68** | Journal hỏng/quá giới hạn/đường dẫn ngoài allowlist | **PASS** | Assertion riêng (test gắn thẻ [TC-68]): 2 PASS — SHA 10cc4e8, win32, CI run 47638665393 | Journal/sổ tiêu thụ recovery hỏng hoặc quá giới hạn: fail closed, không áp dụng thay đổi, giữ tệp làm bằng chứng, không ghi ngoài thư mục hồ sơ | Journal registry hỏng: không được tin, không ảnh hưởng dữ liệu, được giữ làm bằng chứng (fail closed, không đọc ngoài phạm vi) -> docs/evidence/kcs-3.8.0/criteria-results.json | Chứng minh trực tiếp yêu cầu Expected của TC-68 |
 | **TC-69** | CI bị hủy, test timeout, thiếu artifact hoặc SHA khác | **PASS** | Assertion riêng (test gắn thẻ [TC-69]): 1 PASS — SHA 10cc4e8, win32, CI run 47638665393 | Cổng chặn CI: chặn 4 ca lỗi (cancelled, timeout, missing_artifact, sha_mismatch) và cho qua ca đối chứng xanh -> docs/evidence/kcs-3.8.0/criteria-results.json | Chứng minh trực tiếp yêu cầu Expected của TC-69 |

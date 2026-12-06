@@ -48,9 +48,10 @@
       "evidence": "src/process-lock.js, src/preflight.js, build/hak-license.nsh"
     },
     "TC-66": {
-      "status": "PARTIAL",
-      "reason": "Nâng cấp từ bản production liền trước 3.7.1 -> ứng viên PR #50 PASS trên KCS Windows CI (B01-C5 & verify-windows-upgrade.ps1); giữ nguyên installId và dữ liệu.",
-      "evidence": "scripts/verify-windows-upgrade.ps1, scripts/test-windows-install-cases.ps1 (KCS Windows CI)"
+      "status": "PASS",
+      "reason": "KCS CONFIRMED PASS (3.8.0 -> 3.8.1 trên ứng viên 1ea4747): xác minh SHA-256 Setup 3.8.1 (eb59b42a...), đọc company_registry.json lấy activeCompany.dataDir (C:\\Users\\runneradmin\\AppData\\Roaming\\kho-dam-keo-hak\\DuLieu\\kho.sqlite), cấy phiếu đánh dấu duy nhất, nâng cấp từ production 3.8.0 lên 3.8.1, xác minh marker tồn tại đúng 1 lần trong bản sao lưu kho-truoc-app-3.8.1.sqlite và SQLite sau nâng cấp, giữ nguyên databaseId (89a941f6-0f07-46db-af3f-614ca7364084), PRAGMA integrity_check=ok trên cả hai và phục hồi thành công.",
+      "evidence": "scripts/verify-windows-upgrade.ps1, docs/evidence/kcs-3.8.0/tc-66-upgrade-3.8.0-to-3.8.1.log (KCS Windows Run 4766577431, Job 146135807691; CI 4766577424 & 4766582191)",
+      "note": "KCS CONFIRMED PASS trên ứng viên 3.8.1 (1ea4747)"
     },
     "TC-67": {
       "status": "PARTIAL",

@@ -45,9 +45,9 @@ const overrides = {
   },
   'TC-66': {
     status: 'PASS',
-    component: 'B01 nâng cấp trực tiếp production 3.7.1 -> Setup 3.8.0 PASS',
-    evidence: 'build/hak-license.nsh -> B01 3.7.1 (4335d258...) -> Setup 3.8.0 (giữ nguyên installId {C380C1AD-...}, giữ nguyên license thật)',
-    note: 'Bảo toàn 100% giấy phép, databaseId, phiếu, MT/BDMT, RBAC, Backup Manifest V2'
+    component: 'Nâng cấp trực tiếp production 3.8.0 -> Setup 3.8.1 PASS (KCS Windows Run 4766577431)',
+    evidence: 'scripts/verify-windows-upgrade.ps1, docs/evidence/kcs-3.8.0/tc-66-upgrade-3.8.0-to-3.8.1.log (Setup eb59b42a...)',
+    note: 'Bảo toàn 100% dữ liệu, databaseId, bản sao lưu kho-truoc-app-3.8.1.sqlite và phục hồi'
   },
   'LC-39': {
     status: 'PASS',

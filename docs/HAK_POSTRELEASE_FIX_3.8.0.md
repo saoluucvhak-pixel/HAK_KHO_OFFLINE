@@ -11,8 +11,8 @@ Nhánh `claude/kho-postrelease-3.8.0` (từ main `fbdb1ab`, tag production `v3.8
 | TC-47, TC-01/09/61/65, TC-38 | Bằng chứng IPC/main.js thật | `docs/evidence/kcs-3.8.0/kho-real-e2e.json`: 92/92 trên Linux và trên Windows CI. |
 | TC-66 nâng cấp từ 3.7.1 | **PASS trên Windows** | `verify-windows-upgrade.ps1`: mode=update, dữ liệu kho còn nguyên, bản sao lưu `kho-truoc-app-3.8.0.sqlite` được tạo. |
 | Cài mới / cập nhật / sửa chữa / gỡ / cài lại / rollback / Portable | **15/15 PASS (ứng viên)** | `install-cases-candidate.json` trong artifact `kcs-windows-candidate`. |
-| `npm test` trên Windows & Linux (`test:criteria`) | **503 tests, 0 FAIL, 2 SKIP** (`175` IDs trong `criteria-results.json` + `TC-31`, `LC-48`, `TC-17`, `TC-69`, `TC-35`, `KHO-24`) | CI Run `47638665393` (Windows `146047739402` & Linux `146047739133`, `nsis-compile` `146047739361`). |
-| KCS Windows ứng viên (`88acf16`) | **W01-W06 PASS; 15/15 install-cases (strict) PASS; 3.7.1 upgrade PASS; e2e 92/92 PASS** | Run `47638665341`, job `146047738926`, artifact `kcs-windows-candidate` (`15983557624`) & `ban-cai` (`15983363600`). Setup `a14a400a...`, Portable `0e055534...`. *(Checkpoint trước đó `b70b7e7`: Run `47635759382`, Setup `1cec691c...`, Portable `4991aa67...`.)* |
+| `npm test` trên Windows & Linux (`test:criteria`) | **503 tests, 0 FAIL, 2 SKIP** (`175` IDs trong `criteria-results.json` + `TC-31`, `LC-48`, `TC-17`, `TC-69`, `TC-35`, `KHO-24`, `TC-66`) | CI Runs `4766577424` & `4766582191` (`1ea4747`). |
+| KCS Windows ứng viên `3.8.1` (`1ea4747`) | **W01-W06 PASS; 15/15 install-cases (strict) PASS; TC-66 `3.8.0 -> 3.8.1` upgrade PASS; e2e 92/92 PASS** | Run `4766577431`, job `146135807691`, artifact `kcs-windows-candidate` (`15995266714`) & `ban-cai` (`15994822400`). Setup `eb59b42a...`, Portable `7a4074fb...`. *(Các mốc trước: `88acf16` Run `47638665341`; `b70b7e7` Run `47635759382`.)* |
 
 ## 2. Xác minh Release chính thức (job `production`)
 
