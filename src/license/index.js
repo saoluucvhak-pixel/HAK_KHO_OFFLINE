@@ -96,6 +96,9 @@ function createService({ dir, appRoot, packaged, exeDir, env = process.env, read
     if (!usable || forceNew) { const n = P.newSession(PRODUCT, m); s = { wire: n.wire, secret: n.secret, installId: id, unlocked: false, createdAt: now() }; writeJson(files.pending, s); }
     return s;
   }
+  // Các thao tác GHI (nhập mã phản hồi, nạp file .haksetup) chạy lần lượt: hai lần gửi đồng thời không cùng đọc một yêu cầu rồi cùng commit.
+  let queue = Promise.resolve();
+  const serial = fn => (...a) => { const run = queue.then(() => fn(...a)); queue = run.then(() => {}, () => {}); return run; };
   async function submitResponse(code) {
     const s = await pending();
     s.unlock = P.verifyResponseCode(code, issuerKey, s.wire); s.unlocked = true; writeJson(files.pending, s);
@@ -147,7 +150,7 @@ function createService({ dir, appRoot, packaged, exeDir, env = process.env, read
     remove(files.reset);
     return { ok: true, expiresAt: r.expiresAt, company: r.company };
   }
-  return { check, pending, submitResponse, submitSetup, resetPending, resetSubmitResponse, resetSubmitSetup, product: PRODUCT, appName: APP_NAME, machine, files };
+  return { check, pending, submitResponse: serial(submitResponse), submitSetup: serial(submitSetup), resetPending, resetSubmitResponse: serial(resetSubmitResponse), resetSubmitSetup: serial(resetSubmitSetup), product: PRODUCT, appName: APP_NAME, machine, files };
 }
 
 const fmtDate = sec => new Date(sec * 1000).toLocaleDateString('vi-VN');

@@ -41,7 +41,18 @@ function chungThuPath(dataDir, rel) {
   if (typeof rel !== 'string' || !rel.startsWith('ChungThu/')) return null;
   const base = path.resolve(dataDir, 'ChungThu');
   const full = path.resolve(dataDir, rel);
-  return full.startsWith(base + path.sep) ? full : null;
+  if (!full.startsWith(base + path.sep)) return null;
+  // Liên kết (symlink / junction) nằm trong ChungThu nhưng trỏ ra ngoài thư mục chứng thư: chặn
+  try {
+    if (!fs.existsSync(base)) return full;
+    const realBase = fs.realpathSync(base);
+    const probe = fs.existsSync(full) ? full : path.dirname(full);
+    if (fs.existsSync(probe)) {
+      const real = fs.realpathSync(probe);
+      if (real !== realBase && !real.startsWith(realBase + path.sep)) return null;
+    }
+  } catch (e) { return null; }
+  return full;
 }
 
 module.exports = { SETTINGS_FILE, readSettings, writeSettings, defaultDataDir, resolveDataDir, safeName, chungThuPath };
