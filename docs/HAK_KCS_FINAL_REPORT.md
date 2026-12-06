@@ -1,6 +1,6 @@
 # HAK_KHO_OFFLINE — BÁO CÁO KIỂM ĐỊNH ĐỘC LẬP (KCS FINAL REPORT — `3.8.0`)
 
-> **Trạng thái kiểm định:** Đã hoàn tất `SELF_REVIEW` và **KCS độc lập thực sự** qua subagent `kcs-verifier` (`PASS WITH O04-B EXCEPTIONS`) trên bộ cài `KhoDamKeoHAK-Setup-3.8.0.exe` / `KhoDamKeoHAK-Portable-3.8.0.exe` và commit cuối cùng của nhánh `feat/v3.3-kho-acceptance`.
+> **Trạng thái kiểm định:** Đã hoàn tất `SELF_REVIEW` và **kiểm tra chéo tự động bằng subagent độc lập `kcs-verifier`** (`PASS WITH O04-B EXCEPTIONS`, không phải chữ ký KCS nhân sự; trường hợp quy định phát hành nội bộ yêu cầu xác nhận KCS nhân sự, phần xác nhận cuối của KCS nhân sự được tổng hợp trình trong gói phê duyệt phát hành).
 
 ## 1. Phạm vi kiểm định bản `3.8.0`
 - **Định danh & An toàn khóa:**

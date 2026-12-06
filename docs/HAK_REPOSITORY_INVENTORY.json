@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-06T02:16:34.863Z",
-  "baseCommit": "f0a694b86893100f7ea6e6f514dc274c0e8516e9",
+  "generatedAt": "2026-12-06T03:30:07.056Z",
+  "baseCommit": "6d3b859cdbdc72bd5ef0c27658563e6c904f36c3",
   "totalFiles": 239,
   "files": [
     {
@@ -135,8 +135,8 @@
     },
     {
       "path": "docs/HAK_ACCEPTANCE_MATRIX.md",
-      "size": 72011,
-      "sha256": "c21648204a9c012c30360225f61da40ac19017597d6ce4964cc1ee6054e84c23"
+      "size": 71555,
+      "sha256": "1b1d6f66356f249601fd15d73a8de95e519b675bea0ee0055cce3412f797eac9"
     },
     {
       "path": "docs/HAK_CONFORMANCE_REPORT.md",
@@ -160,8 +160,8 @@
     },
     {
       "path": "docs/HAK_KCS_FINAL_REPORT.md",
-      "size": 2594,
-      "sha256": "35ba6276870aadb3fcaea5054b8dd12378b78f46446da3cfc5ff0d7b6e4a4b48"
+      "size": 2707,
+      "sha256": "399b0550756e6e080dc3071f0f74b243733f718a028df2230dbd2fa4a8e11558"
     },
     {
       "path": "docs/HAK_PROGRESS.md",
@@ -170,8 +170,8 @@
     },
     {
       "path": "docs/HAK_REPOSITORY_INVENTORY.json",
-      "size": 39805,
-      "sha256": "e2ddcf016d5af8cc5bbad2d8ef3e3fb90412520c6e831ec859839b74a5cd7a64"
+      "size": 39806,
+      "sha256": "d1f368b7ddb6e84f2815d53458a1786c40611081f24c9b718866b1de053080c2"
     },
     {
       "path": "docs/HAK_SKIPPED_TESTS_REPORT.md",
@@ -750,8 +750,8 @@
     },
     {
       "path": "scripts/generate-acceptance-matrix.js",
-      "size": 19005,
-      "sha256": "648956cf858e23da4154690bc8a974c199a2a454bf1aeb0b89b1ca4058589c7b"
+      "size": 22847,
+      "sha256": "29b246b520f21037d8b9018b376ec00360e65a1d29670d78b642e4b2cab91ffc"
     },
     {
       "path": "scripts/generate-build-info.js",

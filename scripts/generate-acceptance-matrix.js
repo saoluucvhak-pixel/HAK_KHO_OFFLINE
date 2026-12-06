@@ -211,13 +211,79 @@ for (const g of groups) {
 md += `| **TỔNG** | **${grand.total}** | **${grand.PASS}** | **${grand.PARTIAL}** | **${grand.BLOCKED}** | **${grand.NA}** |\n\n`;
 
 md += `## 2. Bảng rà soát ngoại lệ O04-B theo từng tiêu chí (HAKR1/HAKRA1 production OFF)\n\n`;
-md += `> Chỉ các phần **thực sự phụ thuộc O04-B production cutover** mới được xếp ngoại lệ; các tiêu chí độc lập như \`RC-55\`, \`RC-57\`, \`RC-58\`, \`RC-59\`, \`RC-60\` đều đã kiểm định **PASS**.\n\n`;
-md += `| Mã | Nguyên văn yêu cầu | Phần đã đạt | Phần phụ thuộc O04-B | Lý do chưa triển khai | Tác động & Rủi ro | Biện pháp kiểm soát | Quyết định cần phê duyệt |\n`;
+md += `> Chỉ các phần **thực sự phụ thuộc O04-B production cutover** mới được xếp ngoại lệ; các tiêu chí độc lập như \`RC-55\`, \`RC-57\`, \`RC-58\`, \`RC-59\`, \`RC-60\` đều đã kiểm định **PASS**. Trạng thái giữ **BLOCKED** cho tới khi Chủ sở hữu phê duyệt ngoại lệ (sau khi phê duyệt sẽ ghi **APPROVED EXCEPTION / DEFERRED**).\n\n`;
+md += `| ID | Yêu cầu nguyên bản | Phần đã đạt | Phần còn phụ thuộc production | Bằng chứng QA | Rủi ro còn lại | Biện pháp kiểm soát | Phạm vi ngoại lệ cho phiên bản 3.8.0 |\n`;
 md += `|---|---|---|---|---|---|---|---|\n`;
+const o04bMeta = {
+  'TC-56': {
+    req: 'E2E app và CapPhep chính thức (tương thích recovery; không mật khẩu chung/bypass)',
+    passed: 'E2E kích hoạt V4 RC1 thật ↔ KHO & B01 production 3.7.1 -> 3.8.0 PASS',
+    prodDep: 'Phát hành & xác thực recovery HAKR1/HAKRA1 qua License Center production chính thức',
+    qa: 'tests/v33-rc1-real.test.js; tests/v33-security-ownership.test.js (O04 QA)',
+    risk: 'Không thể dùng luồng recovery O04 tự động trên production trong 3.8.0',
+    ctrl: 'isHakr1Enabled({ packaged: true }) === false; giữ recovery V4 legacy đã kiểm chứng'
+  },
+  'LC-43': {
+    req: 'HAKA4 kích hoạt thông thường đưa vào recovery — Từ chối; không cấp quyền reset',
+    passed: 'Tách biệt pending/reset-pending V4 và logic O04 QA từ chối HAKA4',
+    prodDep: 'Xác minh end-to-end với HAKR1/HAKRA1 production cutover ON',
+    qa: 'tests/account-reset.test.js; tests/v33-security-ownership.test.js (O04 QA)',
+    risk: 'Thấp (O04 đã tắt ở production và V4 đã tách reset-pending.json)',
+    ctrl: 'Khoá HAKR1 production OFF; chặn HAKA4 trong resetPending/recovery-o04'
+  },
+  'LC-44': {
+    req: 'Recovery Install Admin dùng phản hồi admin công ty và ngược lại — Từ chối cả hai chiều',
+    passed: 'Phân tách scope INSTALL_ADMIN / COMPANY_ADMIN trong O04 QA & InstallAdmin',
+    prodDep: 'Xác minh end-to-end cross-scope với HAKR1/HAKRA1 production cutover ON',
+    qa: 'tests/v33-security-ownership.test.js (O04 QA cross-scope + InstallAdmin)',
+    risk: 'Thấp (O04 đã tắt ở production; InstallAdmin không truy cập được dữ liệu công ty)',
+    ctrl: 'isHakr1Enabled({ packaged: true }) === false; canAccessCompanyBusinessData() === false'
+  },
+  'RC-51': {
+    req: 'Product chưa đăng ký — Từ chối ký',
+    passed: 'Verifier KHO kiểm tra PRODUCT_ID com.hakgroup.khodamkeo và domain O04 QA',
+    prodDep: 'Chính sách đăng ký product trên License Center O04-B production',
+    qa: 'tests/v33-security-ownership.test.js (O04 QA domain/product check)',
+    risk: 'Chưa kích hoạt O04-B trên issuer production',
+    ctrl: 'Giữ HAKR1/HAKRA1 production OFF; verifier từ chối sai productId'
+  },
+  'RC-52': {
+    req: 'Chưa xác minh quyền yêu cầu — Không phát hành',
+    passed: 'Kiểm soát quyền caller/admin/scope tại trusted layer KHO & O04 QA',
+    prodDep: 'Quy trình xác minh quyền yêu cầu trên License Center O04-B production',
+    qa: 'tests/v33-security-ownership.test.js (RBAC + O04 QA)',
+    risk: 'Chưa bật O04-B production issuance',
+    ctrl: 'Giữ HAKR1/HAKRA1 production OFF'
+  },
+  'RC-53': {
+    req: 'Vault chưa xác thực lại — Không phát hành',
+    passed: 'Re-auth Vault RC1 HTML thật (LC-26) đạt trên test key',
+    prodDep: 'Xác thực lại Vault production trước khi ký HAKR1/HAKRA1 (O04-B)',
+    qa: 'tests/v33-rc1-real.test.js; HAK_LICENSE_CENTER_V2.0_RC1.html',
+    risk: 'Chưa bật O04-B production issuance',
+    ctrl: 'Giữ HAKR1/HAKRA1 production OFF'
+  },
+  'RC-54': {
+    req: 'Lỗi ghi sổ phát hành — Không báo thành công',
+    passed: 'Journal O04 QA phía KHO & kiểm tra ledger RC1 HTML',
+    prodDep: 'Ghi sổ phát hành HAKR1/HAKRA1 trên môi trường O04-B production',
+    qa: 'tests/v33-security-ownership.test.js (O04 QA journal)',
+    risk: 'Chưa bật O04-B production issuance',
+    ctrl: 'Giữ HAKR1/HAKRA1 production OFF'
+  },
+  'RC-56': {
+    req: 'Issuer mới, verifier chưa hỗ trợ — Capability bị chặn',
+    passed: 'Verifier 3.8.0 chặn HAKRA1 khi O04 production OFF (fail-closed)',
+    prodDep: 'Kiểm thử phối hợp issuer O04-B mới khi bật production cutover',
+    qa: 'src/license/recovery-o04.js; tests/v33-security-ownership.test.js',
+    risk: 'Không thể dùng capability HAKRA1 cho đến khi O04-B cutover được duyệt',
+    ctrl: 'isHakr1Enabled({ packaged: true }) === false trong bản 3.8.0'
+  }
+};
 const o04bIds = ['TC-56', 'LC-43', 'LC-44', 'RC-51', 'RC-52', 'RC-53', 'RC-54', 'RC-56'];
 for (const id of o04bIds) {
-  const r = rows.find(x => x.id === id);
-  md += `| **${r.id}** | ${r.title} | ${r.component} | Phát hành & xác thực phản hồi \`HAKR1/HAKRA1\` từ License Center production thật | Chủ sở hữu quyết định giữ HAKR1 production OFF trong đợt phát hành 3.8.0 | Không dùng được quên mật khẩu tự động bằng HAKR1 trên production | \`isHakr1Enabled({ packaged: true }) === false\`; giữ luồng V4 legacy + kiểm định logic QA trong \`recovery-o04.js\` | Chấp thuận ngoại lệ O04-B cho phát hành 3.8.0 |\n`;
+  const m = o04bMeta[id];
+  md += `| **${id}** | ${m.req} | ${m.passed} | ${m.prodDep} | ${m.qa} | ${m.risk} | ${m.ctrl} | Miễn phần O04-B production cutover cho 3.8.0 (giữ HAKR1 OFF) |\n`;
 }
 
 md += `\n## 3. Chi tiết đầy đủ 210 tiêu chí duy nhất\n\n`;
