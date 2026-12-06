@@ -157,9 +157,10 @@ try {
     $pe = Join-Path $pd (Split-Path $PortableExe -Leaf); Copy-Item $PortableExe $pe
     $app = Start-Process -FilePath $pe -PassThru -WorkingDirectory $pd
     $deadline = (Get-Date).AddSeconds(90); $title = ''
-    do { Start-Sleep -Milliseconds 700; $app.Refresh(); $title = $app.MainWindowTitle } until ($title -match '^(Kho|K[ií]ch ho[aạ]t)' -or $app.HasExited -or (Get-Date) -ge $deadline)
+    # Portable tự giải nén rồi chạy tiến trình con: cửa sổ không thuộc PID khởi chạy → quét mọi tiến trình có tiêu đề cửa sổ khớp
+    do { Start-Sleep -Milliseconds 700; $w = Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowTitle -match '^(Kho|K[ií]ch ho[aạ]t)' } | Select-Object -First 1; $title = if ($w) { $w.MainWindowTitle } else { '' } } until ($title -or (Get-Date) -ge $deadline)
     $dataDir = Get-ChildItem $pd -Directory -ErrorAction SilentlyContinue | Where-Object { $_.Name -like 'KhoDamKeo_DuLieu*' } | Select-Object -First 1
-    Get-Process -Name 'Kho Dam Keo HAK' -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+    Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowTitle -match '^(Kho|K[ií]ch ho[aạ]t)' -or $_.ProcessName -like 'Kho*Dam*Keo*' } | Stop-Process -Force -ErrorAction SilentlyContinue
     if (-not $app.HasExited) { Stop-Process -Id $app.Id -Force -ErrorAction SilentlyContinue }
     Add-Case 'W04-P' 'Portable chạy thật: có cửa sổ và thư mục dữ liệu cạnh tệp' @{ window = 'Kho*|Kích hoạt*'; dataDir = $true } @{ window = $title; dataDir = [bool]$dataDir } ($title -match '^(Kho|K[ií]ch ho[aạ]t)') 'dataDir có thể do cấu hình portable khác tên; ghi nhận thực tế'
   }
