@@ -28,7 +28,11 @@ function check(id, name, cond, detail) {
 }
 async function until(fn, what, ms = 20000) { const t = Date.now(); for (;;) { const v = await fn(); if (v) return v; if (Date.now() - t > ms) throw new Error('Quá thời gian chờ: ' + what); await wait(200); } }
 
-const launch = (ud, env = {}) => electron.launch({ executablePath: ELECTRON, args: [ROOT, '--no-sandbox', '--disable-gpu', '--no-launcher', '--user-data-dir=' + ud], env: { ...process.env, ...env }, cwd: ROOT });
+const launch = async (ud, env = {}) => {
+  const opts = { executablePath: ELECTRON, args: [ROOT, '--no-sandbox', '--disable-gpu', '--no-launcher', '--user-data-dir=' + ud], env: { ...process.env, ...env }, cwd: ROOT, timeout: 60000 };
+  try { return await electron.launch(opts); }
+  catch (e) { if (/Timeout/i.test(String(e))) return await electron.launch(opts); throw e; }
+};
 const alive = app => app.windows().filter(w => !w.isClosed());
 const titled = (app, re) => until(async () => { for (const w of alive(app)) { try { if (re.test(await w.title())) return w; } catch (e) { /* đang đóng */ } } return null; }, 'cửa sổ ' + re);
 const mainWin = async app => { const w = await titled(app, /^Kho dăm keo HAK$/); await w.waitForLoadState('domcontentloaded'); return w; };
@@ -299,9 +303,7 @@ async function scenarioTwoProcess() {
   // Tiến trình 1 chết đột ngột (kill -9): khóa mồ côi; tiến trình 3 phải thu hồi an toàn và thấy đủ dữ liệu
   process.kill(pidA, 'SIGKILL'); await Promise.race([new Promise(res => a.process().once('exit', res)), wait(8000)]);
   check('TC-38', 'sau kill -9 khóa mồ côi còn trên đĩa (PID đã chết)', fs.existsSync(path.join(shared, 'kho.lock')), null);
-  const udC = path.join(SP, 'ud38-c');
-  fs.mkdirSync(udC, { recursive: true });
-  fs.writeFileSync(path.join(udC, 'caidat.json'), JSON.stringify({ duLieuDir: shared }));
+  const udC = mk('3');
   const c = await launch(udC); const wc = await mainWin(c);
   r = await ipc(wc, 'accountLogin', 'admin38', 'Pass38@123');
   if (!r.ok) r = await ipc(wc, 'accountEnable', 'admin38', 'Pass38@123');
