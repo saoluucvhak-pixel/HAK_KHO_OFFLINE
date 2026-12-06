@@ -28,7 +28,7 @@ function check(id, name, cond, detail) {
 }
 async function until(fn, what, ms = 20000) { const t = Date.now(); for (;;) { const v = await fn(); if (v) return v; if (Date.now() - t > ms) throw new Error('Quá thời gian chờ: ' + what); await wait(200); } }
 
-const launch = (ud, env = {}) => electron.launch({ executablePath: ELECTRON, args: [ROOT, '--no-sandbox', '--disable-gpu', '--user-data-dir=' + ud], env: { ...process.env, ...env }, cwd: ROOT });
+const launch = (ud, env = {}) => electron.launch({ executablePath: ELECTRON, args: [ROOT, '--no-sandbox', '--disable-gpu', '--no-launcher', '--user-data-dir=' + ud], env: { ...process.env, ...env }, cwd: ROOT });
 const alive = app => app.windows().filter(w => !w.isClosed());
 const titled = (app, re) => until(async () => { for (const w of alive(app)) { try { if (re.test(await w.title())) return w; } catch (e) { /* đang đóng */ } } return null; }, 'cửa sổ ' + re);
 const mainWin = async app => { const w = await titled(app, /^Kho dăm keo HAK$/); await w.waitForLoadState('domcontentloaded'); return w; };

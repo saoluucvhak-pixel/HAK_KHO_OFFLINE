@@ -601,9 +601,10 @@ app.whenReady().then(async () => {
       else throw regErr;
     }
     const switchFlag = consumeFlag(switchFlagFile());
+    const noLauncher = process.argv.includes('--no-launcher') || process.env.HAK_NO_LAUNCHER === '1';
     const forceLauncher = process.argv.includes('--launcher') || process.env.HAK_LAUNCHER === '1' || !!consumeFlag(launcherFlagFile());
     const activeProfiles = registry.list().filter(c => c.status !== 'TOMBSTONE');
-    if (forceLauncher || (activeProfiles.length >= 2 && !switchFlag)) {
+    if (forceLauncher || (!noLauncher && activeProfiles.length >= 2 && !switchFlag)) {
       const lres = await Launcher.openLauncherWindow({
         app, BrowserWindow, ipcMain, dialog, registry,
         userDataDir: app.getPath('userData'),
