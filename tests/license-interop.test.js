@@ -90,7 +90,11 @@ test('HAK-CapPhep.html (bản có thông tin công ty cho Kho dăm keo): bắt b
     if (!supported) return t.skip('trình duyệt không hỗ trợ Ed25519/X25519 trong WebCrypto');
     await page.click('#issuerDetails summary');
     await page.fill('#newIssuerPassword', 'mat-khau-thu-nghiem-12'); await page.fill('#repeatIssuerPassword', 'mat-khau-thu-nghiem-12');
-    await page.click('#initializeIssuer button');
+    const [keyDl] = await Promise.all([
+      page.waitForEvent('download', d => d.suggestedFilename().endsWith('.hakkey')),
+      page.click('#initializeIssuer button'),
+    ]);
+    await keyDl.path();
     await page.waitForFunction(() => document.querySelector('#issuerStatus').textContent.includes('đã mở'));
     const jwk = await page.evaluate(() => JSON.parse(localStorage.getItem('hak-ed25519-issuer-v1')).publicKey);
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hak-cty-real-')), keyFile = path.join(dir, 'qa.jwk'); fs.writeFileSync(keyFile, JSON.stringify(jwk));
@@ -109,7 +113,10 @@ test('HAK-CapPhep.html (bản có thông tin công ty cho Kho dăm keo): bắt b
     await page.waitForFunction(() => /mã số thuế/i.test(document.querySelector('#issueStatus').textContent));
     // 3) đủ thông tin → cấp; app đọc đúng công ty
     await page.fill('#MST', '0401447476001'); // 13 số liền: công cụ chuẩn hóa thành 0401447476-001
-    const [dl] = await Promise.all([page.waitForEvent('download'), page.click('#issueForm button[type="submit"]')]);
+    const [dl] = await Promise.all([
+      page.waitForEvent('download', d => d.suggestedFilename().endsWith('.haksetup')),
+      page.click('#issueForm button[type="submit"]'),
+    ]);
     const file = fs.readFileSync(await dl.path()); const code = await page.inputValue('#replyCode');
     await svc.submitResponse(code);
     const out = await svc.submitSetup(file);

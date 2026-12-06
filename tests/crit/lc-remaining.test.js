@@ -83,8 +83,28 @@ function runRc1Scenario(pageScriptBody) {
             webPreferences: { contextIsolation: false, nodeIntegration: false, sandbox: false },
           });
           await win.loadFile(${JSON.stringify(RC1)});
-          const runScenario = async (js) => win.webContents.executeJavaScript(js);
-          const result = await (${pageScriptBody})({ win, runScenario, downloads, netRequests, tmp: ${JSON.stringify(tmp)}, fs, path });
+          const runScenario = async (js) => win.webContents.executeJavaScript(\`(async () => {
+            const waitFor = async (fn, label = 'condition', ms = 10000) => {
+              const tEnd = Date.now() + ms;
+              while (Date.now() < tEnd) {
+                const v = await fn();
+                if (v) return v;
+                await new Promise(r => setTimeout(r, 30));
+              }
+              throw new Error('Timeout waiting for: ' + label);
+            };
+            return await (\${js});
+          })()\`);
+          const waitForDownload = async (pred, label = 'download', ms = 10000) => {
+            const tEnd = Date.now() + ms;
+            while (Date.now() < tEnd) {
+              const found = downloads.find(pred);
+              if (found) return found;
+              await new Promise(r => setTimeout(r, 30));
+            }
+            throw new Error('Timeout waiting for download: ' + label);
+          };
+          const result = await (${pageScriptBody})({ win, runScenario, waitForDownload, downloads, netRequests, tmp: ${JSON.stringify(tmp)}, fs, path });
           fs.writeFileSync(${JSON.stringify(outFile)}, JSON.stringify({ ok: true, result, netRequests }));
         } catch (err) {
           fs.writeFileSync(${JSON.stringify(outFile)}, JSON.stringify({ ok: false, error: err && err.stack ? err.stack : String(err) }));
@@ -140,7 +160,7 @@ crit(['LC-06', 'LC-07', 'LC-08', 'LC-09'], 'Quản lý danh mục công ty RC1 &
         document.getElementById('newIssuerPassword').value = ${JSON.stringify(PASS)};
         document.getElementById('repeatIssuerPassword').value = ${JSON.stringify(PASS)};
         document.querySelector('#initializeIssuer button').click();
-        await new Promise(r => setTimeout(r, 350));
+        await waitFor(() => localStorage.getItem('hak-ed25519-issuer-v1'), 'issuer initialized');
 
         document.getElementById('requestCode').value = ${JSON.stringify(wire)};
         document.getElementById('requestCode').dispatchEvent(new Event('input'));
@@ -154,7 +174,10 @@ crit(['LC-06', 'LC-07', 'LC-08', 'LC-09'], 'Quản lý danh mục công ty RC1 &
         document.getElementById('issueConfirm').checked = true;
         document.getElementById('unlockIssuerPassword').value = ${JSON.stringify(PASS)};
         document.querySelector('#issueForm button[type=submit]').click();
-        await new Promise(r => setTimeout(r, 350));
+        await waitFor(() => {
+          const raw = localStorage.getItem('hak-issuance-ledger-v2-rc1');
+          return raw && JSON.parse(raw).length === 1;
+        }, 'first ledger entry');
 
         // LC-08: Đổi tên cùng MST giữ lịch sử
         document.getElementById('TenCty').value = 'CÔNG TY A ĐỔI TÊN';
@@ -163,14 +186,14 @@ crit(['LC-06', 'LC-07', 'LC-08', 'LC-09'], 'Quản lý danh mục công ty RC1 &
 
         // Helper nạp file vào #importCompanies
         const importText = async (text, name = 'co.json', oversize = false) => {
+          document.getElementById('issueStatus').textContent = '';
           const dt = new DataTransfer();
           const blob = oversize ? new Blob([new Uint8Array(5 * 1024 * 1024 + 10)], { type: 'application/json' }) : new Blob([text], { type: 'application/json' });
           dt.items.add(new File([blob], name, { type: 'application/json' }));
           const inp = document.getElementById('importCompanies');
           inp.files = dt.files;
           inp.dispatchEvent(new Event('change'));
-          await new Promise(r => setTimeout(r, 150));
-          return document.getElementById('issueStatus').textContent;
+          return await waitFor(() => document.getElementById('issueStatus').textContent.trim(), 'import status: ' + name);
         };
 
         // LC-06 & LC-09: Import v1 trùng MST khác tên -> giữ tên hiện tại, thêm B; import lại không nhân bản
@@ -211,9 +234,11 @@ crit(['LC-10', 'LC-11', 'LC-12', 'LC-13'], 'RC1 kiểm tra đầu vào theo app 
       document.getElementById('newIssuerPassword').value = ${JSON.stringify(PASS)};
       document.getElementById('repeatIssuerPassword').value = ${JSON.stringify(PASS)};
       document.querySelector('#initializeIssuer button').click();
-      await new Promise(r => setTimeout(r, 350));
+      await waitFor(() => localStorage.getItem('hak-ed25519-issuer-v1'), 'issuer initialized');
 
       const tryIssue = async (wire, fields, expiry = '2099-12-31') => {
+        document.getElementById('issueStatus').textContent = '';
+        document.getElementById('replyCode').value = '';
         document.getElementById('requestCode').value = wire;
         document.getElementById('requestCode').dispatchEvent(new Event('input'));
         document.getElementById('companyDetails').open = true;
@@ -225,7 +250,7 @@ crit(['LC-10', 'LC-11', 'LC-12', 'LC-13'], 'RC1 kiểm tra đầu vào theo app 
         document.getElementById('issueConfirm').checked = true;
         document.getElementById('unlockIssuerPassword').value = ${JSON.stringify(PASS)};
         document.querySelector('#issueForm button[type=submit]').click();
-        await new Promise(r => setTimeout(r, 250));
+        await waitFor(() => document.getElementById('issueStatus').textContent.trim() || document.getElementById('replyCode').value, 'issue result');
         return { reply: document.getElementById('replyCode').value, status: document.getElementById('issueStatus').textContent };
       };
       const base = { TenCty: ${JSON.stringify(CTY_A.TenCty)}, DiaChi: ${JSON.stringify(CTY_A.DiaChi)}, MST: ${JSON.stringify(CTY_A.MST)}, SDT: ${JSON.stringify(CTY_A.SDT)} };
@@ -367,39 +392,35 @@ crit(['LC-20', 'LC-21', 'LC-22', 'LC-23', 'LC-24', 'LC-45'], 'Recovery LC: sai s
 crit(['LC-28', 'LC-29', 'LC-30', 'LC-31', 'LC-32', 'LC-33', 'LC-34'], 'License Center RC1 (Electron Chromium): restore .hakkey, mất storage không tự sinh key, journal chống lỗi ghi sổ, khóa đa tab, backup/restore danh mục, export CSV an toàn, chống XSS & không tải script mạng', () => {
   const wire1 = P.newSession('com.hakgroup.khodamkeo', P.encode(Buffer.alloc(16, 4))).wire;
   const wire2 = P.newSession('com.hakgroup.khodamkeo', P.encode(Buffer.alloc(16, 5))).wire;
-  const out = runRc1Scenario(`async ({ win, runScenario, downloads, netRequests }) => {
+  const out = runRc1Scenario(`async ({ win, runScenario, waitForDownload, downloads, netRequests }) => {
     const step1 = await runScenario(\`(async () => {
       const initialVault = localStorage.getItem('hak-ed25519-issuer-v1');
       document.getElementById('issuerDetails').open = true;
       document.getElementById('newIssuerPassword').value = ${JSON.stringify(PASS)};
       document.getElementById('repeatIssuerPassword').value = ${JSON.stringify(PASS)};
       document.querySelector('#initializeIssuer button').click();
-      await new Promise(r => setTimeout(r, 350));
+      await waitFor(() => localStorage.getItem('hak-ed25519-issuer-v1'), 'issuer vault initialized');
       const vault = JSON.parse(localStorage.getItem('hak-ed25519-issuer-v1'));
       localStorage.clear();
       return { initialVault, vault };
     })()\`);
+    const hakkeyDownload = await waitForDownload(d => d.name.endsWith('.hakkey'), '.hakkey download');
     await win.reload();
     const step2 = await runScenario(\`(async () => {
       const afterReload = localStorage.getItem('hak-ed25519-issuer-v1');
-      const setKeyFile = async (text) => {
+      const setKeyFile = (text) => {
         const dt = new DataTransfer();
         dt.items.add(new File([text], 'key.hakkey', { type: 'application/json' }));
         document.getElementById('restoreIssuer').files = dt.files;
       };
       // LC-28: file hỏng & sai mật khẩu bị chặn; file hợp lệ + đúng pass mở lại được
-      await setKeyFile('{"format":"wrong"}');
+      document.getElementById('issuerStatus').textContent = '';
+      setKeyFile('{"format":"wrong"}');
       document.getElementById('restoreIssuerPassword').value = ${JSON.stringify(PASS)};
       document.querySelector('#restoreIssuerForm button').click();
-      await new Promise(r => setTimeout(r, 150));
-      const badFileMsg = document.getElementById('issuerStatus').textContent;
-
-      await setKeyFile(JSON.stringify(${JSON.stringify({ format: 'hak-ed25519-issuer-v1' })}));
-      const vaultJson = JSON.stringify(step1Vault = undefined || null);
+      const badFileMsg = await waitFor(() => document.getElementById('issuerStatus').textContent.trim(), 'bad key file msg');
       return { afterReload, badFileMsg };
     })()\`);
-    await new Promise(r => setTimeout(r, 150));
-    const hakkeyDownload = downloads.find(d => d.name.endsWith('.hakkey'));
     await runScenario('window.__hakkeyText = ' + JSON.stringify(hakkeyDownload.content));
     const step3 = await runScenario(\`(async () => {
       const hakkeyText = window.__hakkeyText;
@@ -408,16 +429,16 @@ crit(['LC-28', 'LC-29', 'LC-30', 'LC-31', 'LC-32', 'LC-33', 'LC-34'], 'License C
         dt.items.add(new File([text], 'key.hakkey', { type: 'application/json' }));
         document.getElementById('restoreIssuer').files = dt.files;
       };
+      document.getElementById('issuerStatus').textContent = '';
       setKeyFile(hakkeyText);
       document.getElementById('restoreIssuerPassword').value = 'sai-mat-khau';
       document.querySelector('#restoreIssuerForm button').click();
-      await new Promise(r => setTimeout(r, 250));
-      const wrongPassMsg = document.getElementById('issuerStatus').textContent;
+      const wrongPassMsg = await waitFor(() => document.getElementById('issuerStatus').textContent.trim(), 'wrong pass msg');
 
       setKeyFile(hakkeyText);
       document.getElementById('restoreIssuerPassword').value = ${JSON.stringify(PASS)};
       document.querySelector('#restoreIssuerForm button').click();
-      await new Promise(r => setTimeout(r, 300));
+      await waitFor(() => localStorage.getItem('hak-ed25519-issuer-v1'), 'vault restored');
       const restoredVault = JSON.parse(localStorage.getItem('hak-ed25519-issuer-v1'));
 
       // LC-34: XSS payload + công thức CSV trong TenCty
@@ -431,39 +452,46 @@ crit(['LC-28', 'LC-29', 'LC-30', 'LC-31', 'LC-32', 'LC-33', 'LC-34'], 'License C
       document.getElementById('saveCompany').click();
 
       // LC-31: Hai thao tác ký liên tiếp qua exclusiveIssue giữ đủ cả 2 bản ghi
+      let expectedLen = 0;
       for (const w of [${JSON.stringify(wire1)}, ${JSON.stringify(wire2)}]) {
+        expectedLen++;
         document.getElementById('requestCode').value = w;
         document.getElementById('requestCode').dispatchEvent(new Event('input'));
         document.getElementById('issueNote').value = 'ky';
         document.getElementById('issueConfirm').checked = true;
         document.getElementById('unlockIssuerPassword').value = ${JSON.stringify(PASS)};
         document.querySelector('#issueForm button[type=submit]').click();
-        await new Promise(r => setTimeout(r, 350));
+        await waitFor(() => {
+          const raw = localStorage.getItem('hak-issuance-ledger-v2-rc1');
+          return raw && JSON.parse(raw).length === expectedLen;
+        }, 'ledger entry ' + expectedLen);
       }
       const hist = JSON.parse(localStorage.getItem('hak-issuance-ledger-v2-rc1'));
 
       // LC-32: Export/import danh mục không đổi vault key, không mất lịch sử
       const backupCo = localStorage.getItem('hak-company-profiles-v1');
       localStorage.removeItem('hak-company-profiles-v1');
+      document.getElementById('issueStatus').textContent = '';
       const dtCo = new DataTransfer();
       dtCo.items.add(new File([backupCo], 'co.json', { type: 'application/json' }));
       const inpCo = document.getElementById('importCompanies');
       inpCo.files = dtCo.files;
       inpCo.dispatchEvent(new Event('change'));
-      await new Promise(r => setTimeout(r, 150));
+      await waitFor(() => document.getElementById('issueStatus').textContent.trim(), 'reimport companies');
 
       // LC-33: Export CSV & JSON
       document.getElementById('exportCsv').click();
       document.getElementById('exportHistory').click();
-      await new Promise(r => setTimeout(r, 200));
 
       // LC-30: Sổ phát hành hỏng -> từ chối cấp phép
+      document.getElementById('issueStatus').textContent = '';
+      document.getElementById('replyCode').value = '';
       localStorage.setItem('hak-issuance-ledger-v2-rc1', '[{}]');
       document.getElementById('issueNote').value = 'hong';
       document.getElementById('issueConfirm').checked = true;
       document.getElementById('unlockIssuerPassword').value = ${JSON.stringify(PASS)};
       document.querySelector('#issueForm button[type=submit]').click();
-      await new Promise(r => setTimeout(r, 200));
+      await waitFor(() => document.getElementById('issueStatus').textContent.trim(), 'corrupt ledger msg');
 
       return {
         wrongPassMsg,
@@ -475,7 +503,8 @@ crit(['LC-28', 'LC-29', 'LC-30', 'LC-31', 'LC-32', 'LC-33', 'LC-34'], 'License C
         badLedgerStatus: document.getElementById('issueStatus').textContent,
       };
     })()\`);
-    await new Promise(r => setTimeout(r, 200));
+    await waitForDownload(d => d.name.endsWith('.csv'), 'csv download');
+    await waitForDownload(d => d.name === 'HAK-SoPhatHanh.json', 'json ledger download');
     return { step1, step2, step3, downloads, netRequests };
   }`);
   assert.equal(out.netRequests.length, 0);

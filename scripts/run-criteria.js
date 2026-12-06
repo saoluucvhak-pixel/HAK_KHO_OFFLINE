@@ -29,4 +29,20 @@ fs.mkdirSync(path.dirname(OUT), { recursive: true });
 fs.writeFileSync(OUT, JSON.stringify(doc, null, 2));
 fs.writeFileSync(OUT.replace(/\.json$/, '.tap.log'), out);
 console.log(`criteria: ${Object.keys(byId).length} ID có test gắn thẻ; top-level ${total} test, ${failed} FAIL, ${skipped} SKIP; exit=${r.status}`);
+if (r.status !== 0 || failed > 0) {
+  const lines = out.split(/\r?\n/);
+  for (let i = 0; i < lines.length; i++) {
+    const fm = lines[i].match(/^(\s*)not ok \d+ - (.*)$/);
+    if (!fm) continue;
+    const indent = fm[1];
+    const tags = [...fm[2].matchAll(/\[((?:TC|LC|KHO|RC)-\d{2})\]/g)].map(x => x[1]);
+    console.error(`\n[FAIL] ${tags.length ? tags.join(',') : 'UNTAGGED'} :: ${fm[2]}`);
+    for (let j = i + 1; j < Math.min(i + 45, lines.length); j++) {
+      if (lines[j].startsWith(`${indent}...`)) break;
+      if (/^\s*(location|error|expected|actual|operator|code|name):/.test(lines[j]) || /^\s{4,}/.test(lines[j])) {
+        console.error(lines[j]);
+      }
+    }
+  }
+}
 process.exit(r.status === 0 ? 0 : 1);
