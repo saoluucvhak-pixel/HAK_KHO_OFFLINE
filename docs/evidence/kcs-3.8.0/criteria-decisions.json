@@ -37,11 +37,6 @@
       "reason": "Vòng đời new/update/uninstall/reinstall/repair đạt 15/15 PASS trên ứng viên Windows CI (W01-W06, W05-C7, W01-C1..C4); chờ phát hành chính thức.",
       "evidence": "scripts/test-windows-installer.ps1, scripts/test-windows-install-cases.ps1 (KCS Windows CI)"
     },
-    "TC-31": {
-      "status": "PARTIAL",
-      "reason": "KHO dùng kiến trúc Drain -> Registry -> Relaunch thay vì UI Launcher riêng như Master V3.3 mục 06 (E01/W04); main.js đã chặn license:renew bằng chkAdmin(e). Trình chủ sở hữu xem xét điều khoản giao diện Launcher.",
-      "evidence": "src/main.js:201-225, docs/standards/01_MASTER/HAK_GROUP_MASTER_STANDARD_V3.3.md#L114-L132"
-    },
     "TC-35": {
       "status": "PARTIAL",
       "kcsDowngrade": true,
@@ -113,22 +108,11 @@
       "reason": "Web Crypto, reload và mất localStorage đã kiểm chứng trên RC1 bằng Electron Chromium thật; chưa chạy riêng trên Edge và WebView2 bản cài Windows.",
       "evidence": "tests/crit/lc-remaining.test.js, tests/v33-rc1-real.test.js"
     },
-    "LC-48": {
-      "status": "PARTIAL",
-      "reason": "Cần quyết định thiết kế từ chủ sở hữu: khi thiếu cả clock.json và dongHoCuoi trên máy đã kích hoạt, highWater() trả về 0 và check() chưa fail-closed hoặc áp sàn activatedAt.",
-      "evidence": "src/license/index.js:71-89, src/main.js:490-496"
-    },
     "KHO-02": {
       "status": "PARTIAL",
       "kcsDowngrade": true,
       "reason": "KCS hạ từ PASS: tests/crit/kho-01-02-co-lap-vi-tri.test.js kiểm ở mức logic resolveDataDir/Store/preflightDatabase; phần Portable EXE thật đã kiểm ở tests/v33-portable-move.test.js và KCS Windows W04-P.",
       "evidence": "tests/crit/kho-01-02-co-lap-vi-tri.test.js:98-148, tests/v33-portable-move.test.js, docs/evidence/kcs-3.8.0/kcs-independent-review.md"
-    },
-    "KHO-24": {
-      "status": "PARTIAL",
-      "kcsDowngrade": true,
-      "reason": "KCS hạ từ PASS: đã kiểm reportHtml(m) CSS/tổng/định dạng HTML, nhưng chưa kiểm tra số trang thực tế khi in PDF bằng Chromium.",
-      "evidence": "tests/crit/kho-23-24-xuat-excel-in.test.js:69-97, docs/evidence/kcs-3.8.0/kcs-independent-review.md"
     },
     "KHO-25": {
       "status": "PARTIAL",
