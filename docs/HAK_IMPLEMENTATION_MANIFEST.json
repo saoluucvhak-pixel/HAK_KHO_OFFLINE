@@ -1,16 +1,25 @@
 {
   "schemaVersion": 1,
   "standardVersion": "3.3",
-  "status": "READY_FOR_OWNER_REVIEW",
+  "status": "RELEASED_V3_8_0_KCS_REAUDIT_IN_PROGRESS",
   "repository": {
     "url": "https://github.com/saoluucvhak-pixel/HAK_KHO_OFFLINE",
     "baseBranch": "main",
     "baseSha": "b89453dbd5969423a90b94c1b47cc38528df7c77",
-    "workBranch": "feat/v3.3-kho-acceptance",
+    "workBranch": "feat/v3.3-kho-acceptance (đã gộp vào main)",
     "sourceVersion": "3.7.1",
-    "latestPublishedRelease": "3.7.1",
+    "latestPublishedRelease": "3.8.0",
     "targetVersion": "3.8.0",
-    "targetApproved": true
+    "targetApproved": true,
+    "previousProductionRelease": "3.7.1",
+    "releaseTag": "v3.8.0",
+    "releaseCommit": "f57e2c1a3734e46c99af58d2ca1886c3bfed4b4d",
+    "releaseAssets": {
+      "KhoDamKeoHAK-Setup-3.8.0.exe": "00ebb4c78880dfdfee06e805e9fcfaa3b340fb9b480c127c2fe9631183252f76",
+      "KhoDamKeoHAK-Portable-3.8.0.exe": "70cd2b189ee2814fba793fb21ac2055f5b7beaff2b4893181a2f9a318caa70b5",
+      "SHA256SUMS.txt": "25ebcaef8fa1f17d3ff7886bff74d7cb5c5444f0b7016f9393565c9f8848caf3",
+      "acceptance.json": "6130e056cba91c3e2823eb205c183363171ff13f24be151571a07d766a5d640b"
+    }
   },
   "identity": {
     "appName": "Quản lý kho dăm keo",
@@ -27,7 +36,9 @@
   },
   "storage": {
     "dbEngine": "SQLite WASM (sql.js), schema 2",
-    "schemaVersions": [2],
+    "schemaVersions": [
+      2
+    ],
     "modules": [
       "src/db.js",
       "src/account.js",
@@ -64,11 +75,19 @@
     "protocol": "HAK4/HAKA4/.haksetup",
     "recovery": "legacy V4 active; O04 HAKR1/HAKRA1 QA implemented in src/license/recovery-o04.js (production OFF)",
     "issuerPublicFingerprint": "d30874bfa60984599b21222284e9b1a14bcd41146f947771531b99b3cf07b34a",
-    "lockedFields": ["TenCty", "DiaChi", "MST"],
+    "lockedFields": [
+      "TenCty",
+      "DiaChi",
+      "MST"
+    ],
     "clockPolicy": "highWater, CLOCK_TOL 86400; src/license/index.js + clock.json + meta.dongHoCuoi"
   },
   "auth": {
-    "roles": ["ADMIN", "ENTRY", "VIEW"],
+    "roles": [
+      "ADMIN",
+      "ENTRY",
+      "VIEW"
+    ],
     "installAdmin": "src/install-admin.js (isolated from company business data)",
     "kdf": "scrypt (salt 16B, keylen 64B, timingSafeEqual)",
     "lockout": "Persistent exponential backoff in dang_nhap_sai.json (1s to 15m)"
@@ -79,12 +98,29 @@
       "acceptance": "npm run acceptance",
       "verifyFlow": "npm run verify:flow",
       "licenseVerify": "npm run license:verify",
-      "dist": "npm run dist"
+      "dist": "npm run dist",
+      "e2eKho": "npm run e2e:kho"
     },
     "ciWorkflows": [
       ".github/workflows/ci.yml",
       ".github/workflows/release-installer.yml",
       ".github/workflows/publish-installer.yml"
+    ]
+  },
+  "kcsReaudit": {
+    "evidenceDir": "docs/evidence/kcs-3.8.0",
+    "verifiedDirectIds": [
+      "TC-01",
+      "TC-09",
+      "TC-38",
+      "TC-47",
+      "TC-61",
+      "TC-65"
+    ],
+    "upgradeScript": "scripts/verify-windows-upgrade.ps1 dùng production liền trước 3.7.1 (không còn 3.3.0)",
+    "knownGaps": [
+      "TC-66/B01/W01-W06 trên EXE chính thức ở Windows sạch chưa tái hiện (SHA trong HAK_WINDOWS_INSTALLER_REPORT.md khác Release)",
+      "179 ID mới chỉ dựa vào nhóm test (GROUP-ONLY)"
     ]
   }
 }

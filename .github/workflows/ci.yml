@@ -27,6 +27,8 @@ jobs:
         with: { node-version: 22 }
       - run: npm ci
       - run: npm run acceptance
+      - name: KCS e2e Electron thật (main.js + IPC thật, TC-01/09/38/47/61/65)
+        run: npm run e2e:kho
       - name: Measure warehouse save performance on Windows
         if: github.event_name == 'pull_request'
         run: npm run perf -- "10000,50000,100000" dist/acceptance/perf.json
@@ -50,6 +52,8 @@ jobs:
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
+          # TC-66: bản production liền trước của dòng 3.8.0 (chặn script tự lùi về bản cũ khác)
+          KHO_PREVIOUS_PRODUCTION: '3.7.1'
         run: ./scripts/verify-windows-upgrade.ps1
       - uses: actions/upload-artifact@v4
         if: github.ref_type != 'tag' && github.event_name != 'workflow_dispatch'

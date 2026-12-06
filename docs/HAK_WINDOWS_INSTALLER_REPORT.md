@@ -1,5 +1,7 @@
 # HAK_KHO_OFFLINE — BÁO CÁO KIỂM THỬ WINDOWS INSTALLER & B01 NÂNG CẤP (`3.8.0`)
 
+> **KCS độc lập (hậu kiểm 3.8.0) — đối chiếu với Release thật:** hai SHA-256 ghi bên dưới (`a38d29be…f153`, `b1c49131…d9c4`) là của **bản dựng kiểm thử**, KHÔNG phải EXE trong Release `v3.8.0` (Setup `00ebb4c78880dfdfee06e805e9fcfaa3b340fb9b480c127c2fe9631183252f76`, Portable `70cd2b189ee2814fba793fb21ac2055f5b7beaff2b4893181a2f9a318caa70b5`; đã tải về, khớp `SHA256SUMS.txt`, nội dung `app.asar` khớp mã nguồn tag `v3.8.0` ngoài khác biệt CRLF). Vì vậy kết quả W01–W06/B01 dưới đây **chưa phải bằng chứng cho EXE đã phát hành** cho tới khi chạy lại bằng đúng hai EXE chính thức trên Windows sạch. `W04` chỉ sao chép tệp (`Copy-Item`) nên không chứng minh Portable chạy được. Xem `docs/HAK_KCS_REAUDIT_3.8.0.md`.
+
 ## 1. B02 — Kiểm thử bộ cài Windows Setup & Portable (`v3.8.0`)
 - **Bộ cài kiểm thử (`3.8.0`):**
   - `KhoDamKeoHAK-Setup-3.8.0.exe` (`SHA-256`: `a38d29beecfa1ffe6a03273247aa3f20fc51f85be3d2283664a0a835c447f153`)

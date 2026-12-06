@@ -32,13 +32,15 @@ function Open-App($exe, $version) {
   $app = Start-Process -FilePath $exe.FullName -PassThru
   try {
     $deadline = (Get-Date).AddSeconds(45)
+    # Bản đóng gói luôn bắt buộc giấy phép HAK thật (khóa production): trên máy sạch không có giấy phép, cửa sổ đầu tiên hợp lệ là
+    # màn kích hoạt (cổng cấp phép chạy sau khi dữ liệu đã được mở/sao lưu). Cả hai tiêu đề đều chứng minh app đã khởi động.
     do {
       Start-Sleep -Milliseconds 500
       $app.Refresh()
       if ($app.HasExited) { throw "Application exited before displaying its window: $($app.ExitCode)" }
-    } until ($app.MainWindowTitle -match '^Kho' -or (Get-Date) -ge $deadline)
-    if ($app.MainWindowTitle -notmatch '^Kho') { throw 'Warehouse application window did not appear' }
-    Write-Host "Observed window for $version"
+    } until ($app.MainWindowTitle -match '^(Kho|K[ií]ch ho[aạ]t)' -or (Get-Date) -ge $deadline)
+    if ($app.MainWindowTitle -notmatch '^(Kho|K[ií]ch ho[aạ]t)') { throw 'Warehouse application window did not appear' }
+    Write-Host "Observed window for ${version}: $($app.MainWindowTitle)"
   } finally {
     if (-not $app.HasExited) {
       if ($app.CloseMainWindow()) { $null = $app.WaitForExit(20000) }
@@ -47,8 +49,24 @@ function Open-App($exe, $version) {
   }
 }
 
-$previous = '3.3.0'
+# TC-66: bản nâng cấp phải xuất phát từ bản PRODUCTION liền trước (bản phát hành chính thức cao nhất nhỏ hơn bản đang dựng),
+# không dùng một bản cũ tùy ý. Tự tra từ danh sách Release; KHO_PREVIOUS_PRODUCTION (đặt trong CI) là mốc kỳ vọng để chặn trôi.
+function Get-PreviousProduction($current) {
+  $tags = @(gh api "repos/$env:GITHUB_REPOSITORY/releases" --paginate --jq '.[] | select(.draft == false and .prerelease == false) | .tag_name')
+  $cur = [version]$current
+  $candidates = @($tags | ForEach-Object { $_.TrimStart('v') } | Where-Object { $_ -match '^\d+\.\d+\.\d+$' -and ([version]$_) -lt $cur } |
+    Sort-Object { [version]$_ } -Descending)
+  if ($candidates.Count -eq 0) { throw "No production release older than $current was found" }
+  $prev = $candidates[0]
+  if ($env:KHO_PREVIOUS_PRODUCTION -and $env:KHO_PREVIOUS_PRODUCTION -ne $prev) {
+    throw "Previous production mismatch: expected $($env:KHO_PREVIOUS_PRODUCTION) but the highest release below $current is $prev"
+  }
+  return $prev
+}
+
 $version = node -p "require('./package.json').version"
+$previous = Get-PreviousProduction $version
+Write-Host "TC-66: upgrading from production $previous to $version"
 $old = Download-Setup $previous
 $new = (Resolve-Path "dist/KhoDamKeoHAK-Setup-$version.exe").Path
 

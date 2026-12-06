@@ -177,6 +177,31 @@ function specificEvidence(item) {
 }
 
 const rows = items.map(specificEvidence);
+
+// KCS độc lập 3.8.0: KHÔNG gán PASS theo tên nhóm test. Chỉ ID có assertion riêng (Electron thật, main.js + IPC thật) trong
+// docs/evidence/kcs-3.8.0/kho-real-e2e.json mới là PASS "DIRECT". ID chỉ dựa vào bằng chứng Windows/B01 (chạy trên bản dựng có SHA khác
+// Release v3.8.0) là PARTIAL; ID còn lại là GROUP-ONLY (chưa đối chiếu riêng từng ID với assertion).
+const e2e = JSON.parse(fs.readFileSync(path.join(ROOT, 'docs', 'evidence', 'kcs-3.8.0', 'kho-real-e2e.json'), 'utf8'));
+const direct = {};
+for (const c of e2e.checks) (direct[c.id] = direct[c.id] || []).push(c);
+for (const r of rows) {
+  if (r.status === 'APPROVED EXCEPTION') { r.tier = 'EXCEPTION'; continue; }
+  const d = direct[r.id];
+  if (d) {
+    r.tier = 'DIRECT'; r.status = d.every(c => c.pass) ? 'PASS' : 'FAIL';
+    r.component = `Electron thật (main.js + IPC thật): ${d.length} assertion, tất cả có PID/SHA-256/thông báo lỗi thật`;
+    r.evidence = `scripts/e2e-kho-real.js -> docs/evidence/kcs-3.8.0/kho-real-e2e.json (đã kiểm đột biến: bỏ kiểm tra sản phẩm thì test FAIL)`;
+    r.note = d.slice(0, 3).map(c => c.name).join('; ') + (d.length > 3 ? '; …' : '');
+    continue;
+  }
+  if (/B01|W0[1-6]|Wizard|bản cài Windows/.test(`${r.component} ${r.evidence}`)) {
+    r.tier = 'WINDOWS'; r.status = 'PARTIAL';
+    r.note = `${r.note} | KCS: bằng chứng B01/W01–W06 ghi SHA khác Release v3.8.0, chưa tái hiện bằng EXE chính thức trên Windows sạch.`;
+    continue;
+  }
+  r.tier = 'GROUP'; r.status = 'GROUP-ONLY';
+  r.note = `${r.note} | KCS: chỉ dựa vào nhóm test; chưa có assertion riêng cho ID này.`;
+}
 const groups = ['TC', 'LC', 'KHO', 'RC'];
 const summary = {};
 for (const g of groups) {
@@ -188,6 +213,7 @@ for (const g of groups) {
     PARTIAL: sub.filter(r => r.status === 'PARTIAL').length,
     BLOCKED: sub.filter(r => r.status === 'BLOCKED').length,
     FAIL: sub.filter(r => r.status === 'FAIL').length,
+    GROUP_ONLY: sub.filter(r => r.status === 'GROUP-ONLY').length,
     NA: sub.filter(r => r.status === 'N/A').length,
   };
 }
@@ -198,21 +224,23 @@ const grand = {
   PARTIAL: rows.filter(r => r.status === 'PARTIAL').length,
   BLOCKED: rows.filter(r => r.status === 'BLOCKED').length,
   FAIL: rows.filter(r => r.status === 'FAIL').length,
+  GROUP_ONLY: rows.filter(r => r.status === 'GROUP-ONLY').length,
   NA: rows.filter(r => r.status === 'N/A').length,
 };
 
 let md = `# HAK_KHO_OFFLINE — MA TRẬN NGHIỆM THU V3.3 (210 TIÊU CHÍ DUY NHẤT)\n\n`;
 md += `- **Phiên bản mục tiêu:** \`3.8.0\` | **Production liền trước:** \`3.7.1\`\n`;
-md += `- **Nhánh:** \`feat/v3.3-kho-acceptance\` | **PR:** #49 | **CI:** GitHub Actions Run \`47603573107\` (\`success\`)\n`;
+md += `- **Mốc phát hành:** tag \`v3.8.0\` tại \`f57e2c1\`; Release assets: Setup \`00ebb4c78880dfdfee06e805e9fcfaa3b340fb9b480c127c2fe9631183252f76\`, Portable \`70cd2b189ee2814fba793fb21ac2055f5b7beaff2b4893181a2f9a318caa70b5\` (đã tải về và đối chiếu SHA256SUMS.txt; nội dung app.asar khớp mã nguồn tag, chỉ khác CRLF)\n`;
+md += `- **Phương pháp KCS độc lập:** PASS chỉ khi có assertion riêng cho ID (docs/evidence/kcs-3.8.0). GROUP-ONLY = chưa chứng minh riêng ID; PARTIAL = chỉ có bằng chứng Windows chưa tái hiện bằng EXE chính thức.\n`;
 md += `- **Tổng số ID duy nhất:** **${grand.total}** (không trùng, không thiếu; tổng hợp tự động bởi \`scripts/generate-acceptance-matrix.js\`)\n\n`;
 md += `## 1. Bảng tổng hợp tự động theo từng nhóm\n\n`;
-md += `| Nhóm | Tổng | PASS | APPROVED EXCEPTION (DEFERRED) | PARTIAL | BLOCKED | FAIL | N/A |\n`;
-md += `|---|---:|---:|---:|---:|---:|---:|---:|\n`;
+md += `| Nhóm | Tổng | PASS (assertion riêng) | APPROVED EXCEPTION (DEFERRED) | PARTIAL | BLOCKED | FAIL | GROUP-ONLY (chưa đối chiếu ID) | N/A |\n`;
+md += `|---|---:|---:|---:|---:|---:|---:|---:|---:|\n`;
 for (const g of groups) {
   const s = summary[g];
-  md += `| **${g}** | ${s.total} | ${s.PASS} | ${s.APPROVED_EXCEPTION} | ${s.PARTIAL} | ${s.BLOCKED} | ${s.FAIL} | ${s.NA} |\n`;
+  md += `| **${g}** | ${s.total} | ${s.PASS} | ${s.APPROVED_EXCEPTION} | ${s.PARTIAL} | ${s.BLOCKED} | ${s.FAIL} | ${s.GROUP_ONLY} | ${s.NA} |\n`;
 }
-md += `| **TỔNG** | **${grand.total}** | **${grand.PASS}** | **${grand.APPROVED_EXCEPTION}** | **${grand.PARTIAL}** | **${grand.BLOCKED}** | **${grand.FAIL}** | **${grand.NA}** |\n\n`;
+md += `| **TỔNG** | **${grand.total}** | **${grand.PASS}** | **${grand.APPROVED_EXCEPTION}** | **${grand.PARTIAL}** | **${grand.BLOCKED}** | **${grand.FAIL}** | **${grand.GROUP_ONLY}** | **${grand.NA}** |\n\n`;
 
 md += `## 2. Bảng 8 ngoại lệ O04-B đã phê duyệt giới hạn theo KHO-D09 (HAKR1/HAKRA1 production OFF)\n\n`;
 md += `> Theo quyết định **KHO-D09**, Chủ sở hữu chấp thuận ngoại lệ có giới hạn cho đúng 8 tiêu chí thực sự phụ thuộc O04-B production cutover (**APPROVED EXCEPTION / DEFERRED**); toàn bộ các tiêu chí độc lập (\`RC-55\`, \`RC-57\`, \`RC-58\`, \`RC-59\`, \`RC-60\`, bảo mật, RBAC, V4) đều đã kiểm định **PASS**.\n\n`;

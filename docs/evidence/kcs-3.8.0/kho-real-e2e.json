@@ -1,0 +1,796 @@
+{
+  "version": "3.8.0",
+  "startedAt": "2026-12-06T05:10:53.830Z",
+  "checks": [
+    {
+      "id": "TC-47",
+      "name": "giấy phép thật (khóa QA) được ép áp dụng: enforced=true, expiresAt đúng",
+      "pass": true,
+      "detail": {
+        "enforced": true,
+        "company": {
+          "TenCty": "CÔNG TY HẾT HẠN",
+          "DiaChi": "Đà Nẵng",
+          "MST": "0401447476",
+          "SDT": "",
+          "DiaChiThuMua": "",
+          "MaHS": "",
+          "NhaMay": ""
+        },
+        "expiresAt": 1796533899,
+        "installMode": null,
+        "notices": [
+          {
+            "title": "Thông tin công ty theo giấy phép",
+            "text": "Dữ liệu trên máy đã được gắn với công ty trong giấy phép: CÔNG TY HẾT HẠN · MST 0401447476."
+          },
+          {
+            "title": "Giấy phép sắp hết hạn",
+            "text": "Giấy phép HAK sẽ hết hạn vào ngày 6/12/2026 (còn 1 ngày).\nNhờ HAK cấp lại mã phản hồi và file .haksetup, rồi vào Cài đặt → Đơn vị → \"Cập nhật giấy phép\" trước ngày đó để ứng dụng không bị dừng."
+          }
+        ]
+      }
+    },
+    {
+      "id": "TC-47",
+      "name": "trước hạn: state:save thành công",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "id": "TC-47",
+      "name": "sau hạn: IPC ghi save bị từ chối với thông báo hết hạn",
+      "pass": true,
+      "detail": "Error invoking remote method 'state:save': Error: Giấy phép HAK đã hết hạn trong phiên làm việc. Vui lòng gia hạn để tiếp tục ghi dữ liệu mới."
+    },
+    {
+      "id": "TC-47",
+      "name": "sau hạn: IPC ghi delta bị từ chối với thông báo hết hạn",
+      "pass": true,
+      "detail": "Error invoking remote method 'state:delta': Error: Giấy phép HAK đã hết hạn trong phiên làm việc. Vui lòng gia hạn để tiếp tục ghi dữ liệu mới."
+    },
+    {
+      "id": "TC-47",
+      "name": "sau hạn: IPC ghi archive bị từ chối với thông báo hết hạn",
+      "pass": true,
+      "detail": "Error invoking remote method 'archive:write': Error: Giấy phép HAK đã hết hạn trong phiên làm việc. Vui lòng gia hạn để tiếp tục ghi dữ liệu mới."
+    },
+    {
+      "id": "TC-47",
+      "name": "sau hạn: IPC ghi ct bị từ chối với thông báo hết hạn",
+      "pass": true,
+      "detail": "Error invoking remote method 'ct:remove': Error: Giấy phép HAK đã hết hạn trong phiên làm việc. Vui lòng gia hạn để tiếp tục ghi dữ liệu mới."
+    },
+    {
+      "id": "TC-47",
+      "name": "sau hạn: IPC ghi lt bị từ chối với thông báo hết hạn",
+      "pass": true,
+      "detail": "Error invoking remote method 'lt:restore': Error: Giấy phép HAK đã hết hạn trong phiên làm việc. Vui lòng gia hạn để tiếp tục ghi dữ liệu mới."
+    },
+    {
+      "id": "TC-47",
+      "name": "SHA-256 kho.sqlite KHÔNG đổi sau các lần ghi bị từ chối",
+      "pass": true,
+      "detail": {
+        "before": "64cfdd4fb873b5f05e209feb99b389a41a6bc46fc7dd4bf27834636083af797f",
+        "after": "64cfdd4fb873b5f05e209feb99b389a41a6bc46fc7dd4bf27834636083af797f"
+      }
+    },
+    {
+      "id": "TC-47",
+      "name": "đọc vẫn được; dữ liệu trước hạn bảo toàn, không có bản ghi sau hạn",
+      "pass": true,
+      "detail": [
+        [
+          "E-01",
+          120
+        ]
+      ]
+    },
+    {
+      "id": "TC-47",
+      "name": "sao lưu (chỉ đọc) vẫn dùng được sau hạn để người dùng cứu dữ liệu",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "id": "TC-47",
+      "name": "mở lại sau hạn: hiện màn kích hoạt kèm lý do hết hạn (không vào thẳng app)",
+      "pass": true,
+      "detail": "Giấy phép đã hết hạn hoặc chưa có hiệu lực. Làm theo 3 bước dưới đây để kích hoạt."
+    },
+    {
+      "id": "TC-47",
+      "name": "đóng màn kích hoạt khi hết hạn: app thoát, không mở cửa sổ dữ liệu",
+      "pass": true,
+      "detail": {
+        "exitCode": 0
+      }
+    },
+    {
+      "id": "TC-47",
+      "name": "đọc trực tiếp SQLite sau khi thoát: E-01 (120 MT) còn nguyên, không có E-02/E-03",
+      "pass": true,
+      "detail": [
+        [
+          "E-01",
+          120
+        ]
+      ]
+    },
+    {
+      "id": "TC-09",
+      "name": "P0 thiết lập tài khoản quản trị qua IPC",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "id": "TC-01",
+      "name": "đăng ký CÔNG TY A qua company:register",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "id": "TC-01",
+      "name": "đăng ký CÔNG TY B qua company:register",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "id": "TC-01",
+      "name": "đăng ký CÔNG TY C qua company:register",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "id": "TC-01",
+      "name": "trùng MST bị từ chối (không ghi chồng hồ sơ)",
+      "pass": true,
+      "detail": "Error invoking remote method 'company:register': Error: Công ty với MST 0401447476 đã được đăng ký trong hệ thống."
+    },
+    {
+      "id": "TC-01",
+      "name": "trùng/chồng thư mục dữ liệu bị từ chối",
+      "pass": true,
+      "detail": "Error invoking remote method 'company:register': Error: Thư mục dữ liệu bị chồng lấn với hồ sơ \"CÔNG TY A\"."
+    },
+    {
+      "id": "TC-65",
+      "name": "company:switch → A: tiến trình P0 thoát thật (exit 0), registry đổi hoạt động",
+      "pass": true,
+      "detail": {
+        "p": {
+          "ok": false,
+          "e": "Error: page.evaluate: Target page, context or browser has been closed"
+        },
+        "exitCode": 0
+      }
+    },
+    {
+      "id": "TC-65",
+      "name": "A#1: PID khác mọi tiến trình trước",
+      "pass": true,
+      "detail": [
+        4531,
+        4602,
+        4685,
+        4759,
+        4833,
+        4909
+      ]
+    },
+    {
+      "id": "TC-01",
+      "name": "A#1: tài khoản riêng của A còn trống (không thừa hưởng tài khoản hồ sơ mặc định)",
+      "pass": true,
+      "detail": {
+        "mode": "setup",
+        "username": null,
+        "canAccess": false
+      }
+    },
+    {
+      "id": "TC-09",
+      "name": "A#1 chưa thiết lập tài khoản: state:load/backup:now/app:info bị từ chối",
+      "pass": true,
+      "detail": [
+        "Error invoking remote method 'state:load': Error: Hãy hoàn tất thiết lập hoặc đăng nhập trước.",
+        "Error invoking remote method 'backup:now': Error: Hãy hoàn tất thiết lập hoặc đăng nhập trước.",
+        "Error invoking remote method 'app:info': Error: Hãy hoàn tất thiết lập hoặc đăng nhập trước."
+      ]
+    },
+    {
+      "id": "TC-09",
+      "name": "A#1: bật tài khoản ADMIN",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "id": "TC-65",
+      "name": "A#1: ngữ cảnh công ty đúng (MST 0401447476, companyId, databaseId, thư mục dữ liệu)",
+      "pass": true,
+      "detail": {
+        "companyId": "1062b3f6-ee52-40ec-abdb-1d6ff1bef2e4",
+        "mst": "0401447476",
+        "tenCty": "CÔNG TY A",
+        "databaseId": "d1fd4fd5-18b7-4186-9d5d-3a0aaca47784",
+        "dataDir": "/tmp/kho-real-MzNE1h/dataA"
+      }
+    },
+    {
+      "id": "TC-09",
+      "name": "A#1: ADMIN thêm user VIEW",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "id": "TC-01",
+      "name": "A#1: ghi phiếu SHARED-ID-01 mt=120",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "id": "TC-01",
+      "name": "A#1: sao lưu nằm trong thư mục A",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "id": "TC-61",
+      "name": "A#1: sau tải lại (phiên cũ) state:save bị từ chối",
+      "pass": true,
+      "detail": "Error invoking remote method 'state:save': Error: Hãy hoàn tất thiết lập hoặc đăng nhập trước."
+    },
+    {
+      "id": "TC-01",
+      "name": "A#1: tài khoản của B không đăng nhập được vào A",
+      "pass": true,
+      "detail": "Error invoking remote method 'account:login': Error: Tên đăng nhập hoặc mật khẩu không đúng."
+    },
+    {
+      "id": "TC-09",
+      "name": "A#1: đăng nhập lại ADMIN A",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "id": "TC-61",
+      "name": "cửa sổ/màn sai (không phải renderer chính): state:load/backup/auth/state:save đều bị từ chối",
+      "pass": true,
+      "detail": [
+        "Error invoking remote method 'state:load': Error: Yêu cầu không hợp lệ",
+        "Error invoking remote method 'backup:now': Error: Yêu cầu không hợp lệ",
+        "Error invoking remote method 'auth:listUsers': Error: Yêu cầu không hợp lệ",
+        "Error invoking remote method 'state:save': Error: Yêu cầu không hợp lệ"
+      ]
+    },
+    {
+      "id": "TC-61",
+      "name": "iframe không có cầu nối window.native (không gọi được IPC)",
+      "pass": true,
+      "detail": "undefined"
+    },
+    {
+      "id": "TC-61",
+      "name": "dữ liệu A không bị ghi từ cửa sổ sai (mt vẫn 120)",
+      "pass": true,
+      "detail": [
+        [
+          "SHARED-ID-01",
+          120
+        ]
+      ]
+    },
+    {
+      "id": "TC-65",
+      "name": "CÔNG TY A (lần mở lại): ngữ cảnh công ty đúng (MST 0401447476, companyId, databaseId, thư mục dữ liệu)",
+      "pass": true,
+      "detail": {
+        "companyId": "1062b3f6-ee52-40ec-abdb-1d6ff1bef2e4",
+        "mst": "0401447476",
+        "tenCty": "CÔNG TY A",
+        "databaseId": "d1fd4fd5-18b7-4186-9d5d-3a0aaca47784",
+        "dataDir": "/tmp/kho-real-MzNE1h/dataA"
+      }
+    },
+    {
+      "id": "TC-61",
+      "name": "tác vụ nền (backup:full) đang chạy, có trong task:status",
+      "pass": true,
+      "detail": {
+        "state": "ACTIVE",
+        "generation": 1,
+        "active": [
+          {
+            "taskId": "T-1-1",
+            "type": "backup",
+            "generation": 1,
+            "cancellable": false,
+            "criticalCommit": false,
+            "state": "RUNNING",
+            "startedAt": "2026-12-06T05:11:42.752Z"
+          }
+        ]
+      }
+    },
+    {
+      "id": "TC-61",
+      "name": "đang drain: state:save / state:delta / tác vụ nền mới đều bị từ chối",
+      "pass": true,
+      "detail": [
+        "Error invoking remote method 'state:save': Error: Đang chuyển công ty hoặc đóng ứng dụng.",
+        "Error invoking remote method 'state:delta': Error: Đang chuyển công ty hoặc đóng ứng dụng.",
+        "Error invoking remote method 'backup:full': Error: Hệ thống đang chuyển công ty hoặc đóng ứng dụng, không nhận tác vụ mới."
+      ]
+    },
+    {
+      "id": "TC-61",
+      "name": "thông báo từ chối nêu rõ đang chuyển công ty",
+      "pass": true,
+      "detail": "Error invoking remote method 'state:save': Error: Đang chuyển công ty hoặc đóng ứng dụng."
+    },
+    {
+      "id": "TC-65",
+      "name": "sau khi tác vụ nền xong, drain hoàn tất và tiến trình A thoát thật (exit 0)",
+      "pass": true,
+      "detail": {
+        "exitCode": 0,
+        "bgRes": {
+          "ok": true,
+          "v": null
+        }
+      }
+    },
+    {
+      "id": "TC-61",
+      "name": "A không nhận ghi nào trong lúc drain: đọc trực tiếp SQLite chỉ còn SHARED-ID-01 mt=120 (không có 31337/DRAIN-1)",
+      "pass": true,
+      "detail": [
+        [
+          "SHARED-ID-01",
+          120,
+          "KHO_A"
+        ]
+      ]
+    },
+    {
+      "id": "TC-65",
+      "name": "B#1: PID khác mọi tiến trình trước",
+      "pass": true,
+      "detail": [
+        4531,
+        4602,
+        4685,
+        4759,
+        4833,
+        4909
+      ]
+    },
+    {
+      "id": "TC-01",
+      "name": "B#1: tài khoản của B độc lập (A đã có tài khoản, B còn trống)",
+      "pass": true,
+      "detail": {
+        "mode": "setup",
+        "username": null,
+        "canAccess": false
+      }
+    },
+    {
+      "id": "TC-09",
+      "name": "B#1: bật tài khoản ADMIN B",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "id": "TC-65",
+      "name": "B#1: ngữ cảnh công ty đúng (MST 0312345678, companyId, databaseId, thư mục dữ liệu)",
+      "pass": true,
+      "detail": {
+        "companyId": "f40fb17a-31cd-4b5c-b8e4-05cbc022dd8a",
+        "mst": "0312345678",
+        "tenCty": "CÔNG TY B",
+        "databaseId": "00f4a268-487b-42be-94dc-7fbf13ac031b",
+        "dataDir": "/tmp/kho-real-MzNE1h/dataB"
+      }
+    },
+    {
+      "id": "TC-09",
+      "name": "B#1: thêm user ENTRY",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "id": "TC-01",
+      "name": "B#1: dữ liệu B ban đầu trống, không lẫn phiếu A",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "id": "TC-01",
+      "name": "B#1: ghi SHARED-ID-01 mt=999 (ID trùng với A có chủ ý)",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "id": "TC-01",
+      "name": "B#1: sao lưu của B nằm trong thư mục B, danh sách IPC chỉ gồm tệp có thật ở thư mục B, nội dung (SHA-256) khác mọi bản sao lưu của A",
+      "pass": true,
+      "detail": {
+        "lbNames": [
+          "kho-nam-2026.sqlite",
+          "kho-2026-12-06-051143410.sqlite",
+          "kho-2026-12-06.sqlite"
+        ],
+        "bkB": [
+          "ChungThu",
+          "ChungThu.manifest.json",
+          "LuuTru",
+          "LuuTru.manifest.json",
+          "kho-2026-12-06-051143410.sqlite",
+          "kho-2026-12-06.sqlite",
+          "kho-nam-2026.sqlite"
+        ],
+        "sA": [
+          "abae94506331fb2dbd2acabcc50979cd67315f107fc6f23a4a038001d1c339f0",
+          "abae94506331fb2dbd2acabcc50979cd67315f107fc6f23a4a038001d1c339f0",
+          "abae94506331fb2dbd2acabcc50979cd67315f107fc6f23a4a038001d1c339f0",
+          "abae94506331fb2dbd2acabcc50979cd67315f107fc6f23a4a038001d1c339f0"
+        ],
+        "sB": [
+          "c95eab8d5fe5502886d0c48ae085b3355024e0584491febd8155f9350bd3290a",
+          "c95eab8d5fe5502886d0c48ae085b3355024e0584491febd8155f9350bd3290a",
+          "c95eab8d5fe5502886d0c48ae085b3355024e0584491febd8155f9350bd3290a"
+        ]
+      }
+    },
+    {
+      "id": "TC-09",
+      "name": "B#1: đăng nhập ENTRY",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "id": "TC-09",
+      "name": "ENTRY gọi auth:addUser trực tiếp bị từ chối",
+      "pass": true,
+      "detail": "Error invoking remote method 'auth:addUser': Error: Thao tác này yêu cầu quyền Quản trị (ADMIN)."
+    },
+    {
+      "id": "TC-09",
+      "name": "ENTRY gọi company:register bị từ chối",
+      "pass": true,
+      "detail": "Error invoking remote method 'company:register': Error: Thao tác này yêu cầu quyền Quản trị (ADMIN)."
+    },
+    {
+      "id": "TC-09",
+      "name": "ENTRY gọi backup:restore (ADMIN) bị từ chối",
+      "pass": true,
+      "detail": "Error invoking remote method 'backup:restore': Error: Thao tác này yêu cầu quyền Quản trị (ADMIN)."
+    },
+    {
+      "id": "TC-09",
+      "name": "ENTRY gọi dir:apply (ADMIN) bị từ chối",
+      "pass": true,
+      "detail": "Error invoking remote method 'dir:apply': Error: Thao tác này yêu cầu quyền Quản trị (ADMIN)."
+    },
+    {
+      "id": "TC-09",
+      "name": "ENTRY ghi dữ liệu được (đúng vai trò)",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "id": "TC-65",
+      "name": "B → C: tiến trình B thoát thật (exit 0)",
+      "pass": true,
+      "detail": 0
+    },
+    {
+      "id": "TC-65",
+      "name": "C#1: PID khác mọi tiến trình trước",
+      "pass": true,
+      "detail": [
+        4531,
+        4602,
+        4685,
+        4759,
+        4833,
+        4909
+      ]
+    },
+    {
+      "id": "TC-01",
+      "name": "C#1: tài khoản C độc lập",
+      "pass": true,
+      "detail": {
+        "mode": "setup",
+        "username": null,
+        "canAccess": false
+      }
+    },
+    {
+      "id": "TC-65",
+      "name": "C#1: ngữ cảnh công ty đúng (MST 0100109106, companyId, databaseId, thư mục dữ liệu)",
+      "pass": true,
+      "detail": {
+        "companyId": "51b58a9f-3ecd-4b02-be4e-0bb7070d5f53",
+        "mst": "0100109106",
+        "tenCty": "CÔNG TY C",
+        "databaseId": "3b8b55fc-0211-4478-8337-b36a2900dabd",
+        "dataDir": "/tmp/kho-real-MzNE1h/dataC"
+      }
+    },
+    {
+      "id": "TC-01",
+      "name": "C#1: ghi PC-01 mt=50",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "id": "TC-65",
+      "name": "C → A: tiến trình C thoát thật (exit 0)",
+      "pass": true,
+      "detail": 0
+    },
+    {
+      "id": "TC-65",
+      "name": "A#2: PID khác mọi tiến trình trước",
+      "pass": true,
+      "detail": [
+        4531,
+        4602,
+        4685,
+        4759,
+        4833,
+        4909
+      ]
+    },
+    {
+      "id": "TC-65",
+      "name": "A#2: tài khoản A còn nguyên (mode=account), phiên mới bị khóa",
+      "pass": true,
+      "detail": {
+        "mode": "account",
+        "username": null,
+        "canAccess": false
+      }
+    },
+    {
+      "id": "TC-61",
+      "name": "A#2: chưa đăng nhập → state:load bị từ chối",
+      "pass": true,
+      "detail": "Error invoking remote method 'state:load': Error: Hãy hoàn tất thiết lập hoặc đăng nhập trước."
+    },
+    {
+      "id": "TC-65",
+      "name": "A#2: đăng nhập bằng VIEW (vai trò khác lần trước)",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "id": "TC-65",
+      "name": "A#2: ngữ cảnh công ty đúng (MST 0401447476, companyId, databaseId, thư mục dữ liệu)",
+      "pass": true,
+      "detail": {
+        "companyId": "1062b3f6-ee52-40ec-abdb-1d6ff1bef2e4",
+        "mst": "0401447476",
+        "tenCty": "CÔNG TY A",
+        "databaseId": "d1fd4fd5-18b7-4186-9d5d-3a0aaca47784",
+        "dataDir": "/tmp/kho-real-MzNE1h/dataA"
+      }
+    },
+    {
+      "id": "TC-09",
+      "name": "VIEW gọi trực tiếp state:save/state:delta/auth:addUser/auth:listUsers: đều bị từ chối",
+      "pass": true,
+      "detail": [
+        "Error invoking remote method 'state:save': Error: Tài khoản chỉ xem (VIEW) không có quyền thay đổi dữ liệu.",
+        "Error invoking remote method 'state:delta': Error: Tài khoản chỉ xem (VIEW) không có quyền thay đổi dữ liệu.",
+        "Error invoking remote method 'auth:addUser': Error: Thao tác này yêu cầu quyền Quản trị (ADMIN).",
+        "Error invoking remote method 'auth:listUsers': Error: Thao tác này yêu cầu quyền Quản trị (ADMIN)."
+      ]
+    },
+    {
+      "id": "TC-65",
+      "name": "A#2: A đúng 120 MT, KHO_A, không lẫn 999 của B hay PC-01 của C",
+      "pass": true,
+      "detail": [
+        [
+          "SHARED-ID-01",
+          120,
+          "KHO_A"
+        ]
+      ]
+    },
+    {
+      "id": "TC-01",
+      "name": "A#2: SQLite của A trên đĩa vẫn chỉ có dữ liệu A (không lẫn B/C)",
+      "pass": true,
+      "detail": [
+        [
+          "SHARED-ID-01",
+          120,
+          "KHO_A"
+        ]
+      ]
+    },
+    {
+      "id": "TC-01",
+      "name": "B và C không bị ghi từ A (SHA-256 không đổi)",
+      "pass": true,
+      "detail": {
+        "A1": "abae94506331fb2dbd2acabcc50979cd67315f107fc6f23a4a038001d1c339f0",
+        "A_left": "8f34d04e0a96ae9724fc1b1ec060f97aae3d122ab44fd287e637e86fdf543e3f",
+        "B_left": "2f765777467320416000ad2d8f9533579b2383cf25dfa3b332dd8940d7875bd7",
+        "C_left": "4c32e213a292dd28878472ca041913576ee4797421ba75a362866b27f4731f18"
+      }
+    },
+    {
+      "id": "TC-65",
+      "name": "registry: hoạt động = A, 4 hồ sơ (Mặc định + A + B + C), databaseId khác nhau",
+      "pass": true,
+      "detail": [
+        [
+          "",
+          "ACTIVE"
+        ],
+        [
+          "0401447476",
+          "ACTIVE"
+        ],
+        [
+          "0312345678",
+          "ACTIVE"
+        ],
+        [
+          "0100109106",
+          "ACTIVE"
+        ]
+      ]
+    },
+    {
+      "id": "TC-38",
+      "name": "tiến trình 1 giữ khóa và ghi được",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "id": "TC-38",
+      "name": "kho.lock ghi đúng PID tiến trình 1",
+      "pass": true,
+      "detail": {
+        "pid": 4981,
+        "startedAt": "2026-12-06T05:11:45.276Z",
+        "appId": "vn.hak.khodamkeo",
+        "companyId": "61374d1b-e17a-410a-902a-44f72df826bf",
+        "databaseId": "18e91c66-33a6-47fe-aeec-0c3a1abbce7f"
+      }
+    },
+    {
+      "id": "TC-38",
+      "name": "tiến trình 2 (PID khác) bị từ chối mở cùng thư mục dữ liệu bằng lỗi DATA_DIR_LOCKED thật",
+      "pass": true,
+      "detail": {
+        "code": 3,
+        "err": {
+          "t": "Kho dăm keo HAK",
+          "m": "Thư mục dữ liệu đang được tiến trình khác sử dụng (PID 4981). Hãy đóng cửa sổ kia trước khi mở lại.",
+          "pid": 5054
+        }
+      }
+    },
+    {
+      "id": "TC-38",
+      "name": "tiến trình 2 không ghi gì: SHA-256 kho.sqlite giữ nguyên, khóa vẫn của tiến trình 1",
+      "pass": true,
+      "detail": {
+        "h0": "1bf065b0fb59232729bf0216653c8d3a36454b097e5206f1e349ac116ea335ea"
+      }
+    },
+    {
+      "id": "TC-38",
+      "name": "tiến trình 1 vẫn ghi được sau khi tiến trình 2 bị chặn",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "id": "TC-38",
+      "name": "sau kill -9 khóa mồ côi còn trên đĩa (PID đã chết)",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "id": "TC-38",
+      "name": "tiến trình 3 thu hồi khóa mồ côi (kill -9) và thấy đúng trạng thái đã ghi cuối cùng của tiến trình 1 (state:save thay toàn bộ → chỉ T38-2, mt=11), không mất dữ liệu đã xác nhận",
+      "pass": true,
+      "detail": [
+        [
+          "T38-2",
+          11
+        ]
+      ]
+    },
+    {
+      "id": "TC-38",
+      "name": "đua 8 tiến trình độc lập xin khóa cùng lúc: đúng 1 thắng, 7 bị DATA_DIR_LOCKED",
+      "pass": true,
+      "detail": [
+        "WIN",
+        "LOCKED:DATA_DIR_LOCKED",
+        "LOCKED:DATA_DIR_LOCKED",
+        "LOCKED:DATA_DIR_LOCKED",
+        "LOCKED:DATA_DIR_LOCKED",
+        "LOCKED:DATA_DIR_LOCKED",
+        "LOCKED:DATA_DIR_LOCKED",
+        "LOCKED:DATA_DIR_LOCKED"
+      ]
+    }
+  ],
+  "expiry": {
+    "expiresAt": 1796533899,
+    "shaBefore": "64cfdd4fb873b5f05e209feb99b389a41a6bc46fc7dd4bf27834636083af797f",
+    "shaAfter": "64cfdd4fb873b5f05e209feb99b389a41a6bc46fc7dd4bf27834636083af797f",
+    "rejections": {
+      "save": "Error invoking remote method 'state:save': Error: Giấy phép HAK đã hết hạn trong phiên làm việc. Vui lòng gia hạn để tiếp tục ghi dữ liệu mới.",
+      "delta": "Error invoking remote method 'state:delta': Error: Giấy phép HAK đã hết hạn trong phiên làm việc. Vui lòng gia hạn để tiếp tục ghi dữ liệu mới.",
+      "archive": "Error invoking remote method 'archive:write': Error: Giấy phép HAK đã hết hạn trong phiên làm việc. Vui lòng gia hạn để tiếp tục ghi dữ liệu mới.",
+      "ct": "Error invoking remote method 'ct:remove': Error: Giấy phép HAK đã hết hạn trong phiên làm việc. Vui lòng gia hạn để tiếp tục ghi dữ liệu mới.",
+      "lt": "Error invoking remote method 'lt:restore': Error: Giấy phép HAK đã hết hạn trong phiên làm việc. Vui lòng gia hạn để tiếp tục ghi dữ liệu mới."
+    }
+  },
+  "observations": [
+    {
+      "id": "TC-65/cache",
+      "key": "hak.sf.presets",
+      "writtenInCompany": "A",
+      "visibleInCompanyB": true,
+      "value": "{\"LOC-RIENG-CTY-A\":{\"q\":\"NHA CUNG CAP RIENG CTY A\"}}"
+    },
+    {
+      "id": "TC-65/cache",
+      "key": "hak.sf.presets",
+      "companyA_second_visit": true
+    }
+  ],
+  "multiCompany": {
+    "pids": [
+      4531,
+      4602,
+      4685,
+      4759,
+      4833,
+      4909
+    ],
+    "hashes": {
+      "A1": "abae94506331fb2dbd2acabcc50979cd67315f107fc6f23a4a038001d1c339f0",
+      "A_left": "8f34d04e0a96ae9724fc1b1ec060f97aae3d122ab44fd287e637e86fdf543e3f",
+      "B_left": "2f765777467320416000ad2d8f9533579b2383cf25dfa3b332dd8940d7875bd7",
+      "C_left": "4c32e213a292dd28878472ca041913576ee4797421ba75a362866b27f4731f18"
+    }
+  },
+  "twoProcess": {
+    "pidA": 4981,
+    "tc38err": {
+      "t": "Kho dăm keo HAK",
+      "m": "Thư mục dữ liệu đang được tiến trình khác sử dụng (PID 4981). Hãy đóng cửa sổ kia trước khi mở lại.",
+      "pid": 5054
+    },
+    "race": [
+      "WIN",
+      "LOCKED:DATA_DIR_LOCKED",
+      "LOCKED:DATA_DIR_LOCKED",
+      "LOCKED:DATA_DIR_LOCKED",
+      "LOCKED:DATA_DIR_LOCKED",
+      "LOCKED:DATA_DIR_LOCKED",
+      "LOCKED:DATA_DIR_LOCKED",
+      "LOCKED:DATA_DIR_LOCKED"
+    ]
+  },
+  "result": "PASS",
+  "finishedAt": "2026-12-06T05:11:49.567Z",
+  "summary": {
+    "total": 78,
+    "pass": 78
+  }
+}
