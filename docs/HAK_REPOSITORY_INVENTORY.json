@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-06T01:47:34.707Z",
-  "baseCommit": "8eb283e0788b1730e276bc657ebaa1f7ba76eab7",
+  "generatedAt": "2026-12-06T02:08:33.498Z",
+  "baseCommit": "ceb594b05ffd2029870caaccd579fb474ef9231e",
   "totalFiles": 235,
   "files": [
     {
@@ -95,8 +95,8 @@
     },
     {
       "path": "build/hak-license.nsh",
-      "size": 6082,
-      "sha256": "754a034f680ea47f27309a3e048ced448090bcfc70793162132854fe5b75ec26"
+      "size": 6963,
+      "sha256": "cd48dc2fb9b1b1ef477454e37e373ab08e41d39c2a2c01ef93913100a53e04de"
     },
     {
       "path": "build/icon.ico",
@@ -130,8 +130,8 @@
     },
     {
       "path": "docs/HAK_ACCEPTANCE_MATRIX.md",
-      "size": 8102,
-      "sha256": "19d4f5f512592a7aee85e9db9f3b737ded8c95915803d030f8fdbecc84affb09"
+      "size": 51674,
+      "sha256": "f10b0683da43977c862851b48defb5df6ff372d4005f593a12e76fcded2d54ef"
     },
     {
       "path": "docs/HAK_CONFORMANCE_REPORT.md",
@@ -145,8 +145,8 @@
     },
     {
       "path": "docs/HAK_G0_G5_REPORT.md",
-      "size": 2460,
-      "sha256": "3fc57f19bd99b0f102e7c3a0a7a763b43038cfc004f2a2195c86fe554705fc7c"
+      "size": 2240,
+      "sha256": "063c5efffe0f0c00017593d93c3c8f874f9f5f222ef5816edca9de2f18148794"
     },
     {
       "path": "docs/HAK_IMPLEMENTATION_MANIFEST.json",
@@ -166,7 +166,7 @@
     {
       "path": "docs/HAK_REPOSITORY_INVENTORY.json",
       "size": 39147,
-      "sha256": "14d4cc3a39d0998baba57a802ed17fbf5a91267e0d9db0d3f85d2b256425908f"
+      "sha256": "e066c3063574e314262b74ae100a473582317a702635b937acdbb959125770a0"
     },
     {
       "path": "docs/HAK_WINDOWS_INSTALLER_REPORT.md",
@@ -390,8 +390,8 @@
     },
     {
       "path": "package.json",
-      "size": 3933,
-      "sha256": "b19d884abd3ceb59e0c134d1d994ac7507533f7a56a412e4e4bec905640dfca1"
+      "size": 3965,
+      "sha256": "1ae6c14554de3479952fc83631e57b85317bb4fdcb53b7a1e1b6df08ca9de4be"
     },
     {
       "path": "perf-result.json",
@@ -775,8 +775,8 @@
     },
     {
       "path": "scripts/test-windows-installer.ps1",
-      "size": 4639,
-      "sha256": "78f49211f9f5d51e64cb0eaa4cd1efc7ec3c10d18b5502417190cba9b58fdd6c"
+      "size": 6227,
+      "sha256": "ed2a3a50b51b26f7f7c97eb729c10d2e7c9112c6859041bc0512ddd77a55535d"
     },
     {
       "path": "scripts/verify-flow.js",
@@ -1040,8 +1040,8 @@
     },
     {
       "path": "tests/license.test.js",
-      "size": 19145,
-      "sha256": "4d4e3a03245e35ae41ef0288edd162dbbf9a8863530ba6d6362cdb764a9fb407"
+      "size": 19761,
+      "sha256": "ceb001eb432fe15198e3e6b71481a1c2925158c9ad815ce34a973a6900e8b36a"
     },
     {
       "path": "tests/mau-excel.test.js",

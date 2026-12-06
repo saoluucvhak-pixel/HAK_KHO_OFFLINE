@@ -26,21 +26,33 @@
   !include nsDialogs.nsh
   !include LogicLib.nsh
   Var HakMode
+  Var HakOldInstallId
   Var HakRadioNew
   Var HakRadioUpdate
 !endif
 
-; Nhận biết nâng cấp TRƯỚC khi bộ gỡ cài đặt của bản cũ chạy: electron-builder gỡ bản cũ rồi mới cài, mà bộ gỡ của các bản trước xóa
-; hak-install-id.txt nên lúc customInstall chạy file này không còn. Registry InstallLocation (có từ lần cài trước) vẫn còn ở bước khởi tạo.
+; Nhận biết nâng cấp TRƯỚC khi bộ gỡ cài đặt của bản cũ chạy: electron-builder chạy RMDir /r $INSTDIR ở bước gỡ bản cũ
+; nên hak-install-id.txt sẽ bị xóa trước khi customInstall chạy. Vì vậy phải đọc giữ lại từ customInit.
 !macro customInit
-  ${If} $HakMode == ""
-    Push $R0
-    ReadRegStr $R0 SHELL_CONTEXT "${INSTALL_REGISTRY_KEY}" InstallLocation
-    ${If} $R0 != ""
+  StrCpy $HakOldInstallId ""
+  Push $R0
+  Push $R1
+  ReadRegStr $R0 SHELL_CONTEXT "${INSTALL_REGISTRY_KEY}" InstallLocation
+  ${If} $R0 != ""
+    ${If} $HakMode == ""
       StrCpy $HakMode "update"
     ${EndIf}
-    Pop $R0
+    ${If} ${FileExists} "$R0\hak-install-id.txt"
+      ClearErrors
+      FileOpen $R1 "$R0\hak-install-id.txt" r
+      ${IfNot} ${Errors}
+        FileRead $R1 $HakOldInstallId
+        FileClose $R1
+      ${EndIf}
+    ${EndIf}
   ${EndIf}
+  Pop $R1
+  Pop $R0
 !macroend
 
 !macro customPageAfterChangeDir
@@ -86,32 +98,52 @@
   Page custom HakModePage HakModeLeave
 !macroend
 
-; Cấp phép HAK: mỗi lần cài / cài lại / nâng cấp ghi một MÃ LẦN CÀI mới cạnh file exe (và kiểu cài đã chọn).
-; App so mã này với giấy phép đã lưu: khác mã => giấy phép của lần cài cũ không còn dùng được và app tạo yêu cầu HAK4 mới.
+; Cấp phép HAK: khi cài mới ghi một MÃ LẦN CÀI mới cạnh file exe; khi nâng cấp (update) GIỮ nguyên mã lần cài hiện có
+; theo chuẩn HAK V3.3 (mục 07 & UX-01) để bảo toàn giấy phép hợp lệ trừ khi cài mới hoặc mất mã lần cài.
 ; (Bản portable không có các file này; app dùng mã riêng lưu ở userData.)
 !macro customInstall
   Push $R0
   Push $R1
   ; cài im lặng không qua trang chọn: suy ra từ việc thư mục cài đã có mã lần cài hay chưa (đọc TRƯỚC khi ghi mã mới)
   ${If} $HakMode == ""
-    IfFileExists "$INSTDIR\hak-install-id.txt" 0 +3
+    ${If} ${FileExists} "$INSTDIR\hak-install-id.txt"
       StrCpy $HakMode "update"
-      Goto +2
-    StrCpy $HakMode "new"
+    ${Else}
+      StrCpy $HakMode "new"
+    ${EndIf}
   ${EndIf}
   ClearErrors
   FileOpen $R1 "$INSTDIR\hak-install-mode.txt" w
-  IfErrors 0 +2
+  ${If} ${Errors}
     Abort "Không ghi được kiểu cài đặt của giấy phép HAK."
+  ${EndIf}
   FileWrite $R1 "$HakMode"
   FileClose $R1
-  System::Call 'ole32::CoCreateGuid(g .R0)i'
+  ; V3.3 (TC-66 / UX-01): Nâng cấp thông thường giữ nguyên hak-install-id.txt để bảo toàn giấy phép hợp lệ.
+  StrCpy $R0 ""
+  ${If} $HakMode == "update"
+    ${If} $HakOldInstallId != ""
+      StrCpy $R0 "$HakOldInstallId"
+    ${ElseIf} ${FileExists} "$INSTDIR\hak-install-id.txt"
+      ClearErrors
+      FileOpen $R1 "$INSTDIR\hak-install-id.txt" r
+      ${IfNot} ${Errors}
+        FileRead $R1 $R0
+        FileClose $R1
+      ${EndIf}
+    ${EndIf}
+  ${EndIf}
+  ${If} $R0 == ""
+    System::Call 'ole32::CoCreateGuid(g .R0)i'
+  ${EndIf}
   ClearErrors
   FileOpen $R1 "$INSTDIR\hak-install-id.txt" w
-  IfErrors 0 +2
+  ${If} ${Errors}
     Abort "Không ghi được mã lần cài của giấy phép HAK."
+  ${EndIf}
   FileWrite $R1 "$R0"
   FileClose $R1
+  WriteRegStr SHELL_CONTEXT "${UNINSTALL_REGISTRY_KEY}" "InstallLocation" "$INSTDIR"
   Pop $R1
   Pop $R0
 !macroend

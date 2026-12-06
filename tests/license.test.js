@@ -253,6 +253,9 @@ test('Điểm kiểm tra trong app và bộ cài: main.js gọi cổng sau khi m
   assert.ok(!/!include[^\n]*"installer\.nsh"/.test(code), 'gọi theo tên ngắn "installer.nsh" sẽ nạp nhầm file cùng tên của electron-builder (lỗi macro trùng khi build trên CI)');
   assert.ok(!/!include\s+\/NONFATAL/i.test(code), 'electron-builder chạy makensis với -WX: "!include /NONFATAL" vẫn cảnh báo khi thiếu file nên bị coi là lỗi');
   assert.match(nsh, /!macro customInstall[\s\S]*CoCreateGuid[\s\S]*hak-install-id\.txt/);
+  assert.match(nsh, /!macro customInit[\s\S]*HakOldInstallId[\s\S]*hak-install-id\.txt/, 'customInit phải đọc giữ HakOldInstallId trước khi bản cũ gỡ bỏ $INSTDIR');
+  assert.match(nsh, /!macro customInstall[\s\S]*\$HakMode == "update"[\s\S]*\$HakOldInstallId != ""[\s\S]*\$\{If\} \$R0 == ""[\s\S]*CoCreateGuid/, 'nâng cấp (update) phải giữ nguyên hak-install-id.txt từ HakOldInstallId hoặc file hiện có');
+  assert.match(nsh, /WriteRegStr SHELL_CONTEXT "\$\{UNINSTALL_REGISTRY_KEY\}" "InstallLocation" "\$INSTDIR"/, 'bộ cài phải ghi InstallLocation vào Uninstall registry');
   assert.match(nsh, /!macro customUnInstall/);
   const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
   assert.ok(pkg.build.files.includes('licensing/**'));
