@@ -27,6 +27,13 @@ jobs:
         with: { node-version: 22 }
       - run: npm ci
       - run: npm run acceptance
+      - name: Bằng chứng theo từng ID tiêu chí (test gắn thẻ [TC|LC|KHO|RC-nn])
+        run: npm run test:criteria
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: criteria-results-windows
+          path: docs/evidence/kcs-3.8.0/criteria-results.*
       - name: KCS e2e Electron thật (main.js + IPC thật, TC-01/09/38/47/61/65)
         run: npm run e2e:kho
       - name: Measure warehouse save performance on Windows
@@ -99,3 +106,19 @@ jobs:
           node-version: 20
       - run: sudo apt-get update && sudo apt-get install -y nsis
       - run: npm run test:nsis
+
+  criteria-linux:
+    # Bằng chứng theo từng ID trên Linux (có Electron + xvfb); ca phụ thuộc nền tảng chỉ chạy được ở đây.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: xvfb-run -a npm run test:criteria
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: criteria-results-linux
+          path: docs/evidence/kcs-3.8.0/criteria-results.*
