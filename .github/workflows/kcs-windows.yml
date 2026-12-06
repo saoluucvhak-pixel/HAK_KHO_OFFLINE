@@ -82,7 +82,11 @@ jobs:
         with: { node-version: 22 }
       - run: npm ci
       - run: npm test
-      - run: npm run e2e:kho
+      - name: e2e Electron thật (không chặn bằng chứng cài đặt; lỗi vẫn làm job đỏ ở bước kết luận)
+        id: e2e
+        shell: pwsh
+        continue-on-error: true
+        run: npm run e2e:kho 2>&1 | Tee-Object evidence-e2e.log
       - run: npm run dist
       - name: BUILD_INFO and checksums
         shell: pwsh
@@ -109,6 +113,12 @@ jobs:
       - name: Upgrade 3.7.1 -> candidate with data preservation (B01 automation)
         shell: pwsh
         run: ./scripts/verify-windows-upgrade.ps1 2>&1 | Tee-Object evidence/candidate-upgrade-3.7.1.log
+      - name: Kết luận e2e Electron thật
+        if: steps.e2e.outcome == 'failure'
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force evidence | Out-Null; Copy-Item evidence-e2e.log evidence/ -ErrorAction SilentlyContinue
+          Write-Error 'npm run e2e:kho thất bại (xem evidence-e2e.log)'; exit 1
       - uses: actions/upload-artifact@v4
         if: always()
         with:
