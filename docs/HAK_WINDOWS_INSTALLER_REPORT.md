@@ -1,5 +1,11 @@
 # HAK_KHO_OFFLINE — BÁO CÁO KIỂM THỬ WINDOWS INSTALLER & B01 NÂNG CẤP (`3.8.0`)
 
+> **Cập nhật hậu kiểm PR #50 (`claude/kho-postrelease-3.8.0` @ `1ea4747` / `3.8.1`, KCS Windows Run `4766577431`, CI Runs `4766577424` & `4766582191`):**
+> - **Production `v3.8.0` (`f57e2c1`, job `146135807327`):** Setup `00ebb4c78880dfdfee06e805e9fcfaa3b340fb9b480c127c2fe9631183252f76`, Portable `70cd2b189ee2814fba793fb21ac2055f5b7beaff2b4893181a2f9a318caa70b5` — `W01–W06` 6/6 PASS, `W04-P` PASS, `install-cases`: `Cases: 10, FAIL: 3` (tái hiện có chủ đích lỗi `W01-C2/C3/C4` khi registry tồn dư/gián đoạn). Artifact `kcs-windows-production` (`15994717312`).
+> - **Ứng viên `3.8.1` PR #50 (`1ea4747`, job `146135807691`):** `W01–W06` **PASS**, `install-cases (strict)` **15/15 PASS**, `kho-real-e2e.json` **92/92 PASS**, **TC-66 nâng cấp `3.8.0 -> 3.8.1` PASS** (`kho-truoc-app-3.8.1.sqlite` + `kho.sqlite`, `markerCount=1`, `databaseId=89a941f6-0f07-46db-af3f-614ca7364084`, `PRAGMA integrity_check=ok`, `restoredOk=true`). Setup SHA-256 `eb59b42a99db5651ab28aeec9d87acc77345000f328aa0c182774d1b203dd3a3`, Portable SHA-256 `7a4074fbbaee1350ce52ea8413775ca10c974a9072b47755e0778b2a6345df6e` (artifact `kcs-windows-candidate` `15995266714`, `ban-cai` `15994822400`).
+> - **Mốc tham chiếu trước đó:** `88acf16` (Run `47638665341`, Setup `a14a400a...`, Portable `0e055534...`); `b70b7e7` (KCS #35 `47635759382`, Setup `1cec691c...`, Portable `4991aa67...`).
+> - **Lưu ý lịch sử:** hai SHA-256 (`a38d29be…f153`, `b1c49131…d9c4`) ở mục dưới là bản dựng kiểm thử cục bộ trước khi phát hành `v3.8.0`. Xem `docs/evidence/kcs-3.8.0/SHA256SUMS_CANDIDATE.txt` và `docs/HAK_KCS_REAUDIT_3.8.0.md`.
+
 ## 1. B02 — Kiểm thử bộ cài Windows Setup & Portable (`v3.8.0`)
 - **Bộ cài kiểm thử (`3.8.0`):**
   - `KhoDamKeoHAK-Setup-3.8.0.exe` (`SHA-256`: `a38d29beecfa1ffe6a03273247aa3f20fc51f85be3d2283664a0a835c447f153`)

@@ -4,11 +4,12 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
+const { runElectron } = require('./helpers/run-electron');
 const { execFileSync } = require('node:child_process');
 
 const electronPath = require('electron');
 
-test('Electron E2E thật: Đa công ty A->B->C->A, cô lập DB/Auth, IPC default-deny (VIEW/unauth) và hết hạn license giữa phiên', () => {
+test('Electron E2E thật: Đa công ty A->B->C->A, cô lập DB/Auth, IPC default-deny (VIEW/unauth) ở mức module (KHÔNG phải e2e main.js; xem scripts/e2e-kho-real.js)', () => {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'hak-mc-e2e-'));
   const driver = path.join(tmp, 'e2e-driver.js');
   const outFile = path.join(tmp, 'e2e-result.json');
@@ -64,13 +65,12 @@ test('Electron E2E thật: Đa công ty A->B->C->A, cô lập DB/Auth, IPC defau
       ctx.acc.login('viewA', 'PassView@1');
       const viewCanWrite = ctx.acc.canWrite();
 
-      // Kiểm tra hết hạn giữa phiên (TC-47)
-      const nowSec = Math.floor(Date.now() / 1000);
-      const expiredMidSession = (nowSec >= (nowSec - 10));
+      // TC-47 KHÔNG kiểm ở đây: biểu thức cũ (nowSec >= nowSec - 10) luôn đúng nên không chứng minh gì.
+      // Hết hạn giữa phiên được kiểm qua main.js + IPC thật tại scripts/e2e-kho-real.js (npm run e2e:kho).
 
       ctx.store.db.close();
       ctx.lock.release();
-      results.steps.push({ company: 'A', viewCanWrite, expiredMidSession, pid: process.pid });
+      results.steps.push({ company: 'A', viewCanWrite, pid: process.pid });
 
       // E04: Chuyển sang B, ghi ID trùng có chủ ý SHARED-ID-01 với mt = 999
       reg.setActive(regB.companyId);
@@ -103,7 +103,6 @@ test('Electron E2E thật: Đa công ty A->B->C->A, cô lập DB/Auth, IPC defau
 
       fs.writeFileSync(${JSON.stringify(outFile)}, JSON.stringify({
         viewCanWrite,
-        expiredMidSession,
         hashMatched: hashA_before === hashA_after,
         aMt: stateA.phieu[0].mt,
         aKho: stateA.phieu[0].kho,
@@ -119,10 +118,9 @@ test('Electron E2E thật: Đa công ty A->B->C->A, cô lập DB/Auth, IPC defau
   `;
   fs.writeFileSync(driver, script, 'utf8');
   try {
-    execFileSync(electronPath, ['--no-sandbox', '--disable-gpu', `--user-data-dir=${path.join(tmp, 'eud')}`, driver], { timeout: 60000 });
+    runElectron(electronPath, ['--no-sandbox', '--disable-gpu', `--user-data-dir=${path.join(tmp, 'eud')}`, driver], { timeout: 60000 });
     const res = JSON.parse(fs.readFileSync(outFile, 'utf8'));
     assert.equal(res.viewCanWrite, false);
-    assert.equal(res.expiredMidSession, true);
     assert.equal(res.hashMatched, true);
     assert.equal(res.aMt, 120);
     assert.equal(res.aKho, 'KHO_A');

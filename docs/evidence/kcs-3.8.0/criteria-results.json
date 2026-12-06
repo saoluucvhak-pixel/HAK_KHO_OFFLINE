@@ -1,0 +1,1275 @@
+{
+  "sha": "10cc4e81fa0a9378240b669789ecb9cfea2ee045",
+  "platform": "win32",
+  "node": "v22.23.5",
+  "ciRun": "47638665393",
+  "ciJob": "test-build",
+  "topLevel": {
+    "total": 503,
+    "failed": 0,
+    "skipped": 2
+  },
+  "exitCode": 0,
+  "ids": {
+    "KHO-01": [
+      {
+        "test": "Mở tuần tự A→B→C→A: số liệu, chứng thư, lưu trữ, sao lưu, ràng buộc MST của từng kho độc lập; sao lưu kho khác bị từ chối",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "KHO-02": [
+      {
+        "test": "Portable: đổi vị trí cả thư mục giữ DB/tài khoản, chỉ chép EXE không tạo DB trắng; Setup: dữ liệu ở userData, đổi thư mục cài không ảnh hưởng; hai chế độ không ghi nhầm thư mục của nhau",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "KHO-03": [
+      {
+        "test": "Nhập kho: số phiếu và tổng MT/BDMT khớp fixture sau khi lưu SQLite và mở lại; phiếu xóa/kế hoạch không tính",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "KHO-04": [
+      {
+        "test": "Xuất kho: số phiếu và tổng MT/BDMT khớp fixture sau khi lưu SQLite và mở lại; kế hoạch/đã xóa không tính",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "KHO-05": [
+      {
+        "test": "Tồn đầu kỳ: tồn đầu lô L26 = tồn cuối L25 (TON_DAU/CHUYEN_LO), bảo toàn qua SQLite và qua lưu trữ lô L25",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "KHO-06": [
+      {
+        "test": "Tồn cuối kỳ = tồn đầu kỳ + nhập − xuất, theo kho, theo lô và theo từng kỳ; khớp số tính tay trong fixture",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "KHO-07": [
+      {
+        "test": "MT: bảo toàn độ chính xác (SQLite, cộng dồn) và quy đổi kg↔tấn không lệch",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "KHO-08": [
+      {
+        "test": "BDMT: bảo toàn công thức MT × độ khô, tiêu hao SX, BDMT chứng thư = KL khô; cờ lệch khi BDMT ≠ MT × độ khô",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "KHO-09": [
+      {
+        "test": "Độ ẩm: độ khô = 1 − độ ẩm% trên chứng thư, giữ dữ liệu nguồn qua SQLite; thiếu/sai độ ẩm hoặc độ khô được phát hiện",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "KHO-10": [
+      {
+        "test": "Chứng thư: file PDF, metadata, SHA-256 và liên kết phiếu→file được bảo toàn qua lưu, sao lưu, mất thư mục và khôi phục; bản phản chiếu sai băm không được chép lại; gói .zip kiểm băm",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "KHO-11": [
+      {
+        "test": "OCR chứng thư: ảnh scan tổng hợp → tesseract (offline) → bóc tách đúng so với expected; chữ rác không bị coi là chứng thư; chọn hướng xoay bằng điểm từ khóa",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "KHO-12": [
+      {
+        "test": "PDF text: PDF tổng hợp (cả trang xoay 90°) → đúng số liệu; không phải PDF thì lỗi; đọc PDF không ghi dữ liệu; IPC đọc chứng thư chỉ trả văn bản + token, việc điền vào phiếu chỉ khi bấm xác nhận",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "KHO-13": [
+      {
+        "test": "Nhập liệu thủ công (form lập phiếu thật): từ chối thiếu trường bắt buộc/độ khô ngoài 0–1/lô đóng/khóa sổ; nhập đúng thì ghi đúng số và tổng khớp",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "KHO-14": [
+      {
+        "test": "Nhập Excel: tệp .xlsx tổng hợp đúng cấu trúc sổ kho → đúng cột, ngày (serial lẫn chuỗi), khối lượng; bỏ dòng Total, cảnh báo dòng thiếu ngày; phiếu cân đọc đúng kg/ngày/mã giữ số 0",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "KHO-15": [
+      {
+        "test": "Chống trùng: phiếu lập tay nghi trùng bị cảnh báo (chỉ lưu khi xác nhận lần hai); nhập lại phiếu cân / đổi số phiếu không nhân đôi; nhập lại sổ kho thay thế không cộng dồn",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "KHO-16": [
+      {
+        "test": "Lô hàng: mã lô và liên kết chứng từ (phiếu cân ↔ phiếu, cặp xuất–nhập, file chứng thư) được bảo toàn qua SQLite, lưu trữ lô, gộp năm và gỡ lô",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "KHO-17": [
+      {
+        "test": "Báo cáo theo lô (báo cáo nhập–xuất–tồn lọc lô/kho, hàm báo cáo thật): tổng MT/BDMT của dòng tổng khớp chi tiết, tổng các lô = toàn kho, khớp số tính tay",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "KHO-18": [
+      {
+        "test": "Xuất bán: số liệu (MT, độ khô ghi/chứng thư, BDMT, chênh) và liên kết (chứng từ, file chứng thư, lô nhập nguồn) bảo toàn qua SQLite và khớp số tính tay",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "KHO-19": [
+      {
+        "test": "Cân đối kho theo lô, kho, kỳ: tồn theo sổ = tồn theo các lô (không lệch), từng lô/kho/kỳ khớp baseline tính tay; cân đối xuất bán ra đúng phần còn lệch",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "KHO-20": [
+      {
+        "test": "Báo cáo năm (so sánh năm thật): tổng từng năm khớp tính tay; lọc tháng, kho, năm, \"chung\" và gộp mùa cộng lại đúng tổng năm",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "KHO-21": [
+      {
+        "test": "So sánh năm không đổi sau nâng cấp schema v1→v2: kết quả từng năm/tháng/kho trước và sau nâng cấp bằng nhau từng số",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "KHO-22": [
+      {
+        "test": "Chuyển năm (chuyển lô cuối năm → tồn đầu lô năm sau + lưu trữ lô): giữ số dư (tồn đầu = tồn cuối), giữ lịch sử đủ phiếu/tổng tháng, tổng năm và tồn toàn kho không đổi",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "KHO-23": [
+      {
+        "test": "Mẫu Excel xuất: báo cáo nhập–xuất–tồn xuất ra .xlsx đọc lại đúng (tiêu đề, cột, số liệu = mô hình = số tính tay, định dạng số, khổ giấy/in, dòng tổng); xuất theo mẫu nhập đọc lại khớp từng phiếu",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "KHO-24": [
+      {
+        "test": "Báo cáo in (HTML/PDF): khổ A4 đúng hướng, tiêu đề bảng lặp mỗi trang, không cắt dòng; tổng và số liệu trên bản in khớp mô hình và số nguồn tính tay; chuỗi nguy hiểm được escape",
+        "status": "PASS",
+        "nested": false
+      },
+      {
+        "test": "Báo cáo in PDF thật từ reportHtml(m): phân trang A4 >= 2 trang, tiêu đề/số liệu/tổng cộng khớp nguồn",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "KHO-25": [
+      {
+        "test": "Đồng bộ Web App (liên kết gửi báo cáo tồn): đúng công ty/đơn vị và nguồn, đúng địa chỉ riêng từng công ty, số liệu khớp sổ; so với lần gửi trước phát hiện đúng phần xung đột, không tính lệch nhỏ; ứng dụng không tự gọi mạng",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "KHO-26": [
+      {
+        "test": "Mất mạng: ứng dụng không phụ thuộc/không gọi mạng (CSP chặn kết nối, không mã gọi mạng, mọi đường mạng bị chặn vẫn lưu/sao lưu/khôi phục); dữ liệu không mất và bản sao lưu cũ không ghi đè bản mới (có bản an toàn)",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "KHO-27": [
+      {
+        "test": "Sao lưu chứng thư: khôi phục bản sao lưu đưa DB, ChungThu và LuuTru về đồng bộ (đủ tệp, đúng SHA-256), không ghi đè tệp đang có; bản chứng thư hỏng bị loại",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "KHO-28": [
+      {
+        "test": "Migration schema v1→v2: trước/sau nâng cấp mọi phiếu, tiêu hao, cân xe giữ nguyên từng trường; bản sao lưu nguồn (v1) được giữ nguyên byte; mở lại không nâng cấp lần nữa; schema mới hơn bị từ chối, tệp không đổi",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "KHO-29": [
+      {
+        "test": "Crash khi lưu sql.js: kill tiến trình trước/giữa/sau khi ghi tệp tạm và sau khi đổi tên → mở lại luôn nhất quán (bản cũ nguyên vẹn hoặc bản mới đầy đủ, không nửa vời), lưu lại được; crash khi ghi tệp lưu trữ không tạo tệp hỏng",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "KHO-30": [
+      {
+        "test": "Đối chiếu tổng thể trước/sau nâng cấp (app 3.8.0 → 3.9.0, schema v1→v2): toàn bộ phiếu/cân xe/kiểm kê/ảnh chụp/cấu hình giống từng trường, tổng MT/BDMT/tồn từng kho/lô và tệp chứng thư, lưu trữ nguyên byte; có bản sao lưu trước nâng cấp",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "LC-48": [
+      {
+        "test": "Cơ chế đồng hồ fail-closed: cài mới hợp lệ, mất 1 nguồn phục hồi, mất/hỏng cả 2 nguồn trên máy đã kích hoạt -> clock_anomaly, bảo toàn dữ liệu, phục hồi hợp lệ",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "RC-57": [
+      {
+        "test": "E2E: RC1 (Chrome thật) cấp phép cho yêu cầu của dịch vụ KHO thật -> kích hoạt đạt bằng khóa test; yêu cầu reset được cấp riêng, phản hồi kích hoạt không dùng cho reset",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "LC-39": [
+      {
+        "test": "E2E: RC1 (Chrome thật) cấp phép cho yêu cầu của dịch vụ KHO thật -> kích hoạt đạt bằng khóa test; yêu cầu reset được cấp riêng, phản hồi kích hoạt không dùng cho reset",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "LC-04": [
+      {
+        "test": "RC1 không ký cho product ngoài danh mục: không tạo file/mã phản hồi",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "LC-05": [
+      {
+        "test": "MST 10/13 số: giữ số 0 đầu và chuẩn hóa canonical 10 số-3 số, không gộp công ty mẹ và chi nhánh",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "LC-06": [
+      {
+        "test": "Quản lý danh mục công ty RC1 & CompanyRegistry: migration/import trùng MST không ghi đè, MST sai/xung đột bị cách ly, đổi tên giữ lịch sử, hỏng/oversize không ghi đè",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "LC-07": [
+      {
+        "test": "Quản lý danh mục công ty RC1 & CompanyRegistry: migration/import trùng MST không ghi đè, MST sai/xung đột bị cách ly, đổi tên giữ lịch sử, hỏng/oversize không ghi đè",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "LC-08": [
+      {
+        "test": "Quản lý danh mục công ty RC1 & CompanyRegistry: migration/import trùng MST không ghi đè, MST sai/xung đột bị cách ly, đổi tên giữ lịch sử, hỏng/oversize không ghi đè",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "LC-09": [
+      {
+        "test": "Quản lý danh mục công ty RC1 & CompanyRegistry: migration/import trùng MST không ghi đè, MST sai/xung đột bị cách ly, đổi tên giữ lịch sử, hỏng/oversize không ghi đè",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "LC-10": [
+      {
+        "test": "RC1 kiểm tra đầu vào theo app & hạn VN: Báo cáo ngày thiếu trường, Xuất hàng sai MaHS, Google Sheets URL sai origin/path/gid, ngày quá khứ/sai đều bị từ chối",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "LC-11": [
+      {
+        "test": "RC1 kiểm tra đầu vào theo app & hạn VN: Báo cáo ngày thiếu trường, Xuất hàng sai MaHS, Google Sheets URL sai origin/path/gid, ngày quá khứ/sai đều bị từ chối",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "LC-12": [
+      {
+        "test": "RC1 kiểm tra đầu vào theo app & hạn VN: Báo cáo ngày thiếu trường, Xuất hàng sai MaHS, Google Sheets URL sai origin/path/gid, ngày quá khứ/sai đều bị từ chối",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "LC-13": [
+      {
+        "test": "RC1 kiểm tra đầu vào theo app & hạn VN: Báo cáo ngày thiếu trường, Xuất hàng sai MaHS, Google Sheets URL sai origin/path/gid, ngày quá khứ/sai đều bị từ chối",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "LC-14": [
+      {
+        "test": "Gia hạn/nâng cấp/cấp lại từng hồ sơ & thất bại từng pha: cùng MST giữ DB, khác MST/lỗi pha giữ nguyên license cũ, upgrade giữ license, hồ sơ B độc lập",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "LC-15": [
+      {
+        "test": "Gia hạn/nâng cấp/cấp lại từng hồ sơ & thất bại từng pha: cùng MST giữ DB, khác MST/lỗi pha giữ nguyên license cũ, upgrade giữ license, hồ sơ B độc lập",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "LC-16": [
+      {
+        "test": "Gia hạn/nâng cấp/cấp lại từng hồ sơ & thất bại từng pha: cùng MST giữ DB, khác MST/lỗi pha giữ nguyên license cũ, upgrade giữ license, hồ sơ B độc lập",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "LC-17": [
+      {
+        "test": "Gia hạn/nâng cấp/cấp lại từng hồ sơ & thất bại từng pha: cùng MST giữ DB, khác MST/lỗi pha giữ nguyên license cũ, upgrade giữ license, hồ sơ B độc lập",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "LC-46": [
+      {
+        "test": "Gia hạn/nâng cấp/cấp lại từng hồ sơ & thất bại từng pha: cùng MST giữ DB, khác MST/lỗi pha giữ nguyên license cũ, upgrade giữ license, hồ sơ B độc lập",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "LC-20": [
+      {
+        "test": "Recovery LC: sai scope/MST/account/product/binding/request, hết hạn/giả mạo/phát lại, hủy/crash, lockout+expired không bypass, thu hồi session, hai yêu cầu đồng thời",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "LC-21": [
+      {
+        "test": "Recovery LC: sai scope/MST/account/product/binding/request, hết hạn/giả mạo/phát lại, hủy/crash, lockout+expired không bypass, thu hồi session, hai yêu cầu đồng thời",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "LC-22": [
+      {
+        "test": "Recovery LC: sai scope/MST/account/product/binding/request, hết hạn/giả mạo/phát lại, hủy/crash, lockout+expired không bypass, thu hồi session, hai yêu cầu đồng thời",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "LC-23": [
+      {
+        "test": "Recovery LC: sai scope/MST/account/product/binding/request, hết hạn/giả mạo/phát lại, hủy/crash, lockout+expired không bypass, thu hồi session, hai yêu cầu đồng thời",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "LC-24": [
+      {
+        "test": "Recovery LC: sai scope/MST/account/product/binding/request, hết hạn/giả mạo/phát lại, hủy/crash, lockout+expired không bypass, thu hồi session, hai yêu cầu đồng thời",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "LC-45": [
+      {
+        "test": "Recovery LC: sai scope/MST/account/product/binding/request, hết hạn/giả mạo/phát lại, hủy/crash, lockout+expired không bypass, thu hồi session, hai yêu cầu đồng thời",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "LC-28": [
+      {
+        "test": "License Center RC1 (Electron Chromium): restore .hakkey, mất storage không tự sinh key, journal chống lỗi ghi sổ, khóa đa tab, backup/restore danh mục, export CSV an toàn, chống XSS & không tải script mạng",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "LC-29": [
+      {
+        "test": "License Center RC1 (Electron Chromium): restore .hakkey, mất storage không tự sinh key, journal chống lỗi ghi sổ, khóa đa tab, backup/restore danh mục, export CSV an toàn, chống XSS & không tải script mạng",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "LC-30": [
+      {
+        "test": "License Center RC1 (Electron Chromium): restore .hakkey, mất storage không tự sinh key, journal chống lỗi ghi sổ, khóa đa tab, backup/restore danh mục, export CSV an toàn, chống XSS & không tải script mạng",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "LC-31": [
+      {
+        "test": "License Center RC1 (Electron Chromium): restore .hakkey, mất storage không tự sinh key, journal chống lỗi ghi sổ, khóa đa tab, backup/restore danh mục, export CSV an toàn, chống XSS & không tải script mạng",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "LC-32": [
+      {
+        "test": "License Center RC1 (Electron Chromium): restore .hakkey, mất storage không tự sinh key, journal chống lỗi ghi sổ, khóa đa tab, backup/restore danh mục, export CSV an toàn, chống XSS & không tải script mạng",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "LC-33": [
+      {
+        "test": "License Center RC1 (Electron Chromium): restore .hakkey, mất storage không tự sinh key, journal chống lỗi ghi sổ, khóa đa tab, backup/restore danh mục, export CSV an toàn, chống XSS & không tải script mạng",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "LC-34": [
+      {
+        "test": "License Center RC1 (Electron Chromium): restore .hakkey, mất storage không tự sinh key, journal chống lỗi ghi sổ, khóa đa tab, backup/restore danh mục, export CSV an toàn, chống XSS & không tải script mạng",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "LC-35": [
+      {
+        "test": "Kiểm tra hạn độc lập từng công ty, chống lùi đồng hồ, máy cũ offline sau chuyển thiết bị, không báo PASS giả chức năng chưa hỗ trợ, tương thích phiên bản",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "LC-36": [
+      {
+        "test": "Kiểm tra hạn độc lập từng công ty, chống lùi đồng hồ, máy cũ offline sau chuyển thiết bị, không báo PASS giả chức năng chưa hỗ trợ, tương thích phiên bản",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "LC-41": [
+      {
+        "test": "Kiểm tra hạn độc lập từng công ty, chống lùi đồng hồ, máy cũ offline sau chuyển thiết bị, không báo PASS giả chức năng chưa hỗ trợ, tương thích phiên bản",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "LC-42": [
+      {
+        "test": "Kiểm tra hạn độc lập từng công ty, chống lùi đồng hồ, máy cũ offline sau chuyển thiết bị, không báo PASS giả chức năng chưa hỗ trợ, tương thích phiên bản",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "LC-47": [
+      {
+        "test": "Kiểm tra hạn độc lập từng công ty, chống lùi đồng hồ, máy cũ offline sau chuyển thiết bị, không báo PASS giả chức năng chưa hỗ trợ, tương thích phiên bản",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "LC-01": [
+      {
+        "test": "Golden V4 từ bên cấp phép độc lập: HAK4 đọc được, HAKA4 và .haksetup xác minh đúng chữ ký, giải mã đúng công ty (MST canonical giữ đuôi -001)",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "RC-55": [
+      {
+        "test": "Golden V4 từ bên cấp phép độc lập: HAK4 đọc được, HAKA4 và .haksetup xác minh đúng chữ ký, giải mã đúng công ty (MST canonical giữ đuôi -001)",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "LC-02": [
+      {
+        "test": "Sai chữ ký, encoding, key, nonce, kích thước: HAKA4/.haksetup/HAK4 bị từ chối với mã lỗi đúng",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "LC-03": [
+      {
+        "test": "Sai product / machine / request: .haksetup không kích hoạt (identity/request/product); hết hạn hoặc chưa hiệu lực cũng bị chặn",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "RC-01": [
+      {
+        "test": "Request hợp lệ: HAKR1 đúng wire (canonical JSON, base64url chuẩn, requestHash = SHA-256 của wire, TTL 24 giờ) và parse độc lập thành công",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "RC-02": [
+      {
+        "test": "Response hợp lệ: chữ ký đúng khóa ghim, đúng mục đích/phạm vi/ràng buộc → xác minh thành công, grant ≤ 5 phút và không vượt hạn phản hồi",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "RC-03": [
+      {
+        "test": "Sai chữ ký: chữ ký bị sửa hoặc nội dung body bị sửa sau khi ký → từ chối, không cấp grant",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "RC-04": [
+      {
+        "test": "Sai khóa ghim: phản hồi ký bằng khóa khác khóa ghim → từ chối; khóa lạ không qua được bước nạp khóa ghim",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "RC-05": [
+      {
+        "test": "Sai signature domain: chữ ký theo domain của V4 (unlock/setup), domain khác hoặc không domain → từ chối; domain recovery tách khỏi V4",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "RC-06": [
+      {
+        "test": "Sửa purpose: phản hồi ký hợp lệ nhưng khác RESET_ADMIN_PASSWORD → từ chối; sửa purpose sau khi ký → chữ ký sai",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "RC-07": [
+      {
+        "test": "Sửa scope: phản hồi INSTALL_ADMIN cho yêu cầu COMPANY_ADMIN (và ngược lại), hoặc scope người gọi khác yêu cầu → từ chối",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "RC-08": [
+      {
+        "test": "Sửa request ID / requestHash: phản hồi của yêu cầu khác (kể cả ký hợp lệ) → từ chối",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "RC-09": [
+      {
+        "test": "Encoding không hợp lệ: ký tự lạ, đệm \"=\", base64url không chuẩn, UTF-8 sai, JSON không phải đối tượng, chữ ký sai độ dài → từ chối",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "RC-10": [
+      {
+        "test": "Payload vượt giới hạn: phản hồi > 16 KiB, yêu cầu quá lớn, tệp trạng thái quá lớn → từ chối (fail closed), không cấp quyền",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "RC-11": [
+      {
+        "test": "Sai Product ID: phản hồi của sản phẩm khác (ký hợp lệ) → từ chối",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "RC-12": [
+      {
+        "test": "Sai Machine binding: máy trong phản hồi, máy người gọi hoặc máy của yêu cầu không khớp → từ chối",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "RC-13": [
+      {
+        "test": "Sai Installation ID: bản cài trong phản hồi, người gọi hoặc yêu cầu không khớp → từ chối",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "RC-14": [
+      {
+        "test": "Sai Company ID: phản hồi hoặc hồ sơ công ty đang mở khác công ty đã yêu cầu → từ chối",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "RC-15": [
+      {
+        "test": "Sai MST: MST khác, hoặc 10 số khác 10-3 số (không gộp chi nhánh) → từ chối; viết khác cách nhưng cùng MST chuẩn thì đạt",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "RC-16": [
+      {
+        "test": "Sai Account ID: tài khoản trong phản hồi hoặc tài khoản người gọi khác yêu cầu → từ chối",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "RC-17": [
+      {
+        "test": "COMPANY_ADMIN dùng cho INSTALL_ADMIN: phản hồi scope công ty không mở được yêu cầu bản cài → từ chối",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "RC-18": [
+      {
+        "test": "INSTALL_ADMIN dùng cho COMPANY_ADMIN: phản hồi scope bản cài không mở được yêu cầu công ty → từ chối",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "RC-19": [
+      {
+        "test": "Response của app A dùng cho app B: dịch vụ của sản phẩm khác (cùng máy/bản cài/tài khoản) từ chối phản hồi",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "RC-20": [
+      {
+        "test": "HAKA4 kích hoạt thông thường (và phong bì .haksetup V4) không dùng được làm phản hồi reset → từ chối",
+        "status": "PASS",
+        "nested": false
+      },
+      {
+        "test": "HAKA4 kích hoạt thông thường không dùng để reset: bị từ chối (signature), không cấp quyền reset",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "RC-21": [
+      {
+        "test": "Request hết hạn: quá 24 giờ (+60 giây sai số) → từ chối; trong hạn thì đạt",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "RC-22": [
+      {
+        "test": "Response hết hạn: quá hạn, TTL > 15 phút, phát hành ở tương lai, thời gian không phải số nguyên → từ chối",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "RC-23": [
+      {
+        "test": "Response phát lại: sau khi dùng một lần, phát lại (kể cả khi pending còn sót) bị từ chối; không áp dụng lần hai",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "RC-24": [
+      {
+        "test": "Request cũ sau khi tạo request mới: phản hồi cũ và grant cũ đều vô hiệu, bền vững qua khởi động lại",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "RC-25": [
+      {
+        "test": "Hai lần submit đồng thời: chỉ một giao dịch hợp lệ (áp dụng đúng một lần), lần còn lại bị từ chối",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "RC-26": [
+      {
+        "test": "Lùi đồng hồ: dùng mốc giờ lớn nhất (không kéo dài hạn); giờ lùi sau khi xác minh thì từ chối commit",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "RC-27": [
+      {
+        "test": "Mất file clock: mốc giờ mất / hỏng / không đọc được → fail closed ở mọi bước (tạo request, xác minh, commit), không bypass",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "RC-28": [
+      {
+        "test": "Khởi động lại trong phiên recovery: không tự gia hạn pending 24 giờ hay grant 5 phút",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "RC-29": [
+      {
+        "test": "Hủy recovery: sau khi hủy không còn grant, không còn pending, phản hồi cũ không dùng được",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "RC-30": [
+      {
+        "test": "Response cho tài khoản đã xóa: tài khoản đích không còn khi xác minh hoặc khi commit → từ chối, không áp dụng",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "RC-35": [
+      {
+        "test": "Crash trước commit (O04): tiến trình chết trước khi đổi credential → credential cũ còn nguyên, phản hồi không dùng lại được",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "RC-36": [
+      {
+        "test": "Crash sau commit (O04): credential mới giữ nguyên và không thể phát lại phản hồi đã dùng",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "RC-37": [
+      {
+        "test": "Lỗi ghi journal: không ghi được journal thì không có grant và không có mutation (applyFn không được gọi)",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "RC-38": [
+      {
+        "test": "Hết dung lượng: ENOSPC ở bất kỳ bước ghi nào → rollback an toàn (credential/pending/journal cũ còn nguyên, không để tệp tạm)",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "RC-39": [
+      {
+        "test": "Journal hỏng: journal / sổ tiêu thụ hỏng, cắt cụt, sai cấu trúc → fail closed, không cấp quyền; yêu cầu mới giữ bằng chứng",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "RC-42": [
+      {
+        "test": "Gọi IPC trực tiếp và renderer tự khai admin: checkSender chặn nguồn lạ, chkAdmin/chkWrite từ chối VIEW/ENTRY tự khai isAdmin",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "RC-43": [
+      {
+        "test": "Gọi IPC trực tiếp và renderer tự khai admin: checkSender chặn nguồn lạ, chkAdmin/chkWrite từ chối VIEW/ENTRY tự khai isAdmin",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "RC-45": [
+      {
+        "test": "Reset khi lockout (đa tài khoản): trước commit không xóa lockout; sau commit CHỈ xóa lockout của tài khoản đích, lockout của tài khoản khác giữ nguyên",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "RC-46": [
+      {
+        "test": "Reset thành công thu hồi phiên cũ của tài khoản đích (cấp sessionId mới, mật khẩu cũ không mở được phiên mới), giữ nguyên tài khoản khác",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "RC-31": [
+      {
+        "test": "Reset admin hợp lệ qua recovery V4: mật khẩu mới đăng nhập được, mật khẩu cũ không còn hoạt động (kể cả sau mở lại từ đĩa)",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "RC-32": [
+      {
+        "test": "Reset admin hợp lệ qua recovery V4: mật khẩu mới đăng nhập được, mật khẩu cũ không còn hoạt động (kể cả sau mở lại từ đĩa)",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "RC-33": [
+      {
+        "test": "Mật khẩu mới không hợp lệ (rỗng/chỉ khoảng trắng): ném lỗi, không commit, mật khẩu cũ vẫn dùng được, quyền reset còn để nhập lại",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "RC-34": [
+      {
+        "test": "Giao diện reset (Chrome thật): nhập lại mật khẩu không khớp -> báo lỗi và KHÔNG gọi accountResetPassword; khớp thì mới gọi",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "RC-40": [
+      {
+        "test": "Reset tài khoản A: tài khoản B không đổi (salt, hash, vai trò, trạng thái); dữ liệu nghiệp vụ (kho.sqlite) nguyên vẹn byte-for-byte",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "RC-50": [
+      {
+        "test": "Reset tài khoản A: tài khoản B không đổi (salt, hash, vai trò, trạng thái); dữ liệu nghiệp vụ (kho.sqlite) nguyên vẹn byte-for-byte",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "RC-41": [
+      {
+        "test": "Verify recovery thành công nhưng chưa đổi mật khẩu: chưa vào nghiệp vụ (canAccess/canWrite/isAdmin đều false)",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "RC-44": [
+      {
+        "test": "Reset khi license đã hết hạn: reset được, nhưng không gia hạn/bypass (license.json không đổi, check vẫn expired)",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "RC-47": [
+      {
+        "test": "Reset mật khẩu Install Admin: thu hồi phiên, đăng nhập bằng mật khẩu mới, KHÔNG mở nghiệp vụ công ty và không đụng tài khoản/dữ liệu hồ sơ",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "LC-19": [
+      {
+        "test": "Reset mật khẩu Install Admin: thu hồi phiên, đăng nhập bằng mật khẩu mới, KHÔNG mở nghiệp vụ công ty và không đụng tài khoản/dữ liệu hồ sơ",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "RC-48": [
+      {
+        "test": "Reset không đổi account mode: vẫn là mode account, tên đăng nhập và vai trò giữ nguyên",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "RC-49": [
+      {
+        "test": "Reset không đổi license: license.json giống hệt byte-for-byte trước/sau; reset không ghi giấy phép",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "LC-18": [
+      {
+        "test": "Reset không đổi license: license.json giống hệt byte-for-byte trước/sau; reset không ghi giấy phép",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "TC-17": [
+      {
+        "test": "Chuyển công ty khi form có dữ liệu chưa lưu trên Electron thật: Lưu / Bỏ thay đổi / Hủy / Lưu lỗi / Chuyển sạch & quay lại công ty nguồn",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "TC-31": [
+      {
+        "test": "Launcher trước xác thực: hiển thị danh mục/hạn/mode, tìm kiếm, không tự mở hay đọc DB trước auth, gia hạn từ Launcher khi hết hạn với quyền ADMIN, hủy giữ nguyên trạng thái",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "TC-35": [
+      {
+        "test": "Xác nhận quản trị khi khôi phục/mở DB cùng MST nhưng khác databaseId: từ chối giữ nguyên dữ liệu, xác nhận gắn lại tiếp tục",
+        "status": "PASS",
+        "nested": false
+      },
+      {
+        "test": "DB/gói cùng MST nhưng khác databaseId: bị DATABASE_ID_MISMATCH, chỉ thay thế khi quản trị xác nhận (confirmDatabaseIdMismatch)",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "TC-69": [
+      {
+        "test": "Cổng chặn CI: chặn 4 ca lỗi (cancelled, timeout, missing_artifact, sha_mismatch) và cho qua ca đối chứng xanh",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "TC-10": [
+      {
+        "test": "Vô hiệu/xóa/hạ quyền admin cuối cùng đang hoạt động bị LAST_ADMIN_PROTECTED (cả sau khi mở lại); admin đã khóa không được tính",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "TC-32": [
+      {
+        "test": "Từ chế độ tài khoản sang một người dùng: cần đăng nhập admin + nhập lại mật khẩu; chưa đăng nhập/không phải admin/sai mật khẩu đều bị chặn và không đổi chế độ",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "TC-33": [
+      {
+        "test": "Reset mật khẩu hồ sơ A bằng phản hồi recovery của hồ sơ B bị từ chối; không cấp quyền reset, không đổi tài khoản/chế độ của A",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "TC-39": [
+      {
+        "test": "Tệp bộ đếm khóa đăng nhập hỏng: fail closed (phải chờ), không reset âm thầm; tệp tài khoản hỏng: không mở, không ghi đè",
+        "status": "PASS",
+        "nested": false
+      },
+      {
+        "test": "Registry hỏng (JSON, checksum, schema): fail closed REGISTRY_CORRUPT, không ghi đè tệp hỏng; phục hồi LKG giữ bằng chứng và không làm hỏng LKG",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "TC-44": [
+      {
+        "test": "Quản trị bản cài không có admin hồ sơ: không truy cập nghiệp vụ công ty, không đụng tài khoản/dữ liệu hồ sơ, reset mật khẩu bản cài không mở dữ liệu",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "TC-49": [
+      {
+        "test": "Quên mật khẩu admin hồ sơ: recovery CapPhep hợp lệ đặt mật khẩu mới không cần mật khẩu cũ; đăng nhập lại được; người dùng khác và dữ liệu giữ nguyên",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "TC-54": [
+      {
+        "test": "Reset khi đang bị khóa đăng nhập hoặc license đã hết hạn: reset hợp lệ xóa khóa đích; không gia hạn, license vẫn hết hạn khi mở nghiệp vụ",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "TC-55": [
+      {
+        "test": "Reset thành công: phiên đích được thu hồi và cấp phiên mới; tài khoản/vai trò khác không đổi; tài khoản bị khóa của đích được mở",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "TC-02": [
+      {
+        "test": "HAKA4/.haksetup của công ty B không nạp được vào hồ sơ A: bị từ chối, license cũ của A nguyên vẹn byte-for-byte",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "TC-04": [
+      {
+        "test": "License của A hết hạn: gate của A từ chối (expired), license của B và C vẫn hợp lệ, file license của B/C không bị đổi",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "TC-06": [
+      {
+        "test": "Gia hạn khác MST hoặc khác product bị từ chối TRƯỚC khi ghi: license.json không đổi, yêu cầu đang chờ còn nguyên",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "TC-07": [
+      {
+        "test": "Hủy hoặc lỗi gia hạn giữ nguyên license cũ và dữ liệu cũ",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "TC-14": [
+      {
+        "test": "Crash từng pha gia hạn: ghi license lỗi/ngắt không tạo trạng thái nửa commit; license hỏng một phần fail closed; thử lại thành công",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "TC-41": [
+      {
+        "test": "Trường optional rỗng vẫn mở khóa đúng; trường required (tên, MST) thiếu thì bị từ chối; chính sách bắt buộc theo bản đóng gói",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "TC-60": [
+      {
+        "test": "Hai lần submit đồng thời (kích hoạt và khôi phục): chỉ một giao dịch hợp lệ; license/yêu cầu của hồ sơ khác không bị commit",
+        "status": "PASS",
+        "nested": false
+      },
+      {
+        "test": "Hai lần xác nhận đồng thời hoặc đổi/hủy yêu cầu giữa chừng: chỉ một giao dịch hợp lệ, không commit vào yêu cầu/ngữ cảnh khác",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "TC-51": [
+      {
+        "test": "Recovery sai product/máy/lần cài/request/tài khoản/phạm vi/MST/mục đích bị từ chối; tài khoản và yêu cầu đang chờ không đổi",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "TC-52": [
+      {
+        "test": "Recovery hết hạn, giả mạo hoặc phát lại bị từ chối; mỗi yêu cầu chỉ dùng một lần",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "TC-53": [
+      {
+        "test": "Hủy hoặc crash khi đặt mật khẩu mới: credential cũ nguyên vẹn, không mất tài khoản, phản hồi đã commit không dùng lại được",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "TC-50": [
+      {
+        "test": "Quên mật khẩu quản trị bản cài: recovery INSTALL_ADMIN đúng phạm vi; không cấp quyền nghiệp vụ công ty; COMPANY_ADMIN và INSTALL_ADMIN không dùng chéo",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "TC-68": [
+      {
+        "test": "Journal/sổ tiêu thụ recovery hỏng hoặc quá giới hạn: fail closed, không áp dụng thay đổi, giữ tệp làm bằng chứng, không ghi ngoài thư mục hồ sơ",
+        "status": "PASS",
+        "nested": false
+      },
+      {
+        "test": "Journal registry hỏng: không được tin, không ảnh hưởng dữ liệu, được giữ làm bằng chứng (fail closed, không đọc ngoài phạm vi)",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "TC-03": [
+      {
+        "test": "MST 13 số liền và 10-3 trùng bị DUPLICATE_MST; MST sai định dạng bị INVALID_MST; công ty mẹ và chi nhánh là hai hồ sơ",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "TC-20": [
+      {
+        "test": "Đường dẫn chồng lấn (trùng, con, cha, tên khác hoa/thường) bị OVERLAPPING_PATH; anh em cùng tiền tố tên hợp lệ; backup nằm trong hồ sơ của chính nó",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "TC-21": [
+      {
+        "test": "Traversal, UNC, đường dẫn tương đối, ký tự điều khiển bị chặn; \"..\" chuẩn hóa trước khi so chồng lấn",
+        "status": "PASS",
+        "nested": false
+      },
+      {
+        "test": "Symlink/junction trỏ vào hồ sơ khác bị coi là chồng lấn; liên kết trong ChungThu trỏ ra ngoài bị chặn; chungThuPath và safeRel/zip chặn traversal",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "TC-22": [
+      {
+        "test": "Gỡ hồ sơ (tombstone): dữ liệu, tài khoản, backup, chứng thư vẫn nguyên; hồ sơ không còn trong danh sách đang dùng; không chuyển sang được",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "TC-23": [
+      {
+        "test": "Đăng ký lại hồ sơ đã gỡ: giữ companyId/databaseId/dataDir/profileDir, không reset tài khoản hay dữ liệu",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "TC-48": [
+      {
+        "test": "Lỗi giữa commit registry: bộ nhớ và đĩa vẫn nhất quán (bản cũ), journal ngắt được ghi nhận khi mở lại, retry thành công không trùng",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "TC-58": [
+      {
+        "test": "Crash đăng ký hồ sơ mới ở từng pha (registry commit, journal): không có hồ sơ nửa vời, thư mục nguồn nguyên vẹn, đăng ký lại được",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "TC-05": [
+      {
+        "test": "Lùi clock A rồi mở B phát hiện theo policy không reset mốc; migration clock từ v1/clock.json giữ nguyên mốc lớn nhất",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "TC-24": [
+      {
+        "test": "localStorage bộ lọc (view-phieu.js) fail-closed khi chưa có scope, cô lập theo companyId+databaseId, chỉ migrate legacy khi c.legacy=true",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "TC-29": [
+      {
+        "test": "Regression nghiệp vụ: baseline TT/XK/FIFO/DC/cân đối và tổng số liệu tồn kho khớp chính xác, không NaN",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "TC-37": [
+      {
+        "test": "Move qua volume crash giữa chừng trước khi copy kho.sqlite / commit registry: nguồn nguyên vẹn, registry nhất quán",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "TC-63": [
+      {
+        "test": "Crash trong migration account và lockout: không clone credential sang công ty mới, tệp .tmp/hỏng fail-closed không tự reset, replay an toàn",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "TC-71": [
+      {
+        "test": "Khôi phục snapshot cũ hoặc xóa clock trong hồ sơ đã cấp phép: không tự coi lần đầu, recovery theo policy, giữ dongHoCuoi",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "TC-72": [
+      {
+        "test": "Nghiệp vụ đặc thù (cân xe, template, khóa kỳ, tỷ lệ hao hụt) và import/export trước/sau nâng cấp v1→v2 được bảo toàn",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "TC-11": [
+      {
+        "test": "Restore gói/backup khác MST (kể cả chi nhánh 10-3 so với công ty mẹ) bị MST_MISMATCH trước khi ghi; DB đích không đổi",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "TC-12": [
+      {
+        "test": "Restore gói khác product bị từ chối trước khi ghi; DB và thư mục chứng thư không đổi",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "TC-13": [
+      {
+        "test": "Crash ở từng pha migration v1→v2 (sao lưu, ghi, flush, tệp .tmp dở): file nguồn nguyên vẹn, mở lại tiếp tục được, số liệu khớp",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "TC-15": [
+      {
+        "test": "Migration/đăng ký lặp lại không nhân đôi: mở lại nhiều lần, gắn công ty lặp, đăng ký hồ sơ legacy lặp",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "TC-18": [
+      {
+        "test": "Rút ổ dữ liệu ngoài: thiếu thư mục/tệp bị chặn, không tạo DB trắng, người dùng được hỏi (không mở im lặng)",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "TC-26": [
+      {
+        "test": "Mẫu Excel/mapping/mặc định của công ty A và B tách biệt: lưu A không làm đổi B, mở lại vẫn độc lập",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "TC-34": [
+      {
+        "test": "Gói backup hỏng/cắt dở/traversal/sai băm/schema mới bị từ chối trước khi hoán đổi: DB, chứng thư, lưu trữ không đổi, không để lại tệp dở",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "TC-36": [
+      {
+        "test": "DB chưa rõ binding: preflight/mở không tự gán MST; gắn công ty phải qua xác nhận (confirm/warn), không âm thầm",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "TC-42": [
+      {
+        "test": "Schema mới hơn app hỗ trợ: Store/preflight/restore chặn ghi, thông báo hướng dẫn dùng bản mới hơn; dữ liệu không đổi",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "TC-45": [
+      {
+        "test": "MST đối tác khác trên phiếu/phiếu cân: lưu và đọc đúng trong context công ty; không đổi owner binding, không làm backup/restore báo MST_MISMATCH",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "TC-46": [
+      {
+        "test": "Gói nghiệp vụ không ghi đè trạng thái bảo mật: tai_khoan/khóa đăng nhập/license/đồng hồ/databaseId/binding giữ nguyên dù gói cố tình chứa chúng",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "TC-57": [
+      {
+        "test": "Đọc DB lỗi / rỗng / schema lạ / MST sai trước Store/migrator: không ghi, không migrate, mã lỗi phân biệt, không tạo DB trắng",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "TC-40": [
+      {
+        "test": "Sửa trường công ty do giấy phép khóa (tên, MST, địa chỉ) bằng lưu toàn bộ/delta/khôi phục: bị từ chối giữ giá trị giấy phép, có ghi nhật ký; trường không khóa vẫn sửa được",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "TC-16": [
+      {
+        "test": "Chuyển công ty khi backup/OCR/import/sync đang chạy: hủy hợp tác tác vụ hủy được, chờ tác vụ không hủy được, chặn tác vụ mới, callback muộn không ghi sang context mới",
+        "status": "PASS",
+        "nested": false
+      }
+    ],
+    "TC-43": [
+      {
+        "test": "Worker không phản hồi khi chuyển công ty: DRAIN_TIMEOUT, không ép thoát tác vụ đang commit, không báo thành công, generation giữ nguyên; thử lại được sau khi worker xong",
+        "status": "PASS",
+        "nested": false
+      }
+    ]
+  }
+}

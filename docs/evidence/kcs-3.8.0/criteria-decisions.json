@@ -1,0 +1,124 @@
+{
+  "generatedAt": "2026-12-06T08:25:00Z",
+  "note": "Quyết định trạng thái đối với các tiêu chí chưa đạt PASS toàn phần hoặc được KCS độc lập hạ cấp.",
+  "ids": {
+    "TC-08": {
+      "status": "PARTIAL",
+      "reason": "Ứng viên PR #50 đạt 15/15 ca Windows (W03-C6 repair, B01-C9 update, W01-W06 6/6 PASS); bản production 3.8.0 tái hiện lỗi W01-C2/C3/C4.",
+      "evidence": "build/hak-license.nsh, scripts/test-windows-install-cases.ps1 (KCS Windows CI candidate), tests/crit/tc-license.test.js"
+    },
+    "TC-19": {
+      "status": "PARTIAL",
+      "reason": "Toàn vẹn Store khi lỗi flush/backup/restore đã test trong tc-store.test.js; kịch bản hết dung lượng ổ đĩa thật khi di chuyển thư mục cần môi trường Windows thực tế.",
+      "evidence": "tests/crit/tc-store.test.js:180"
+    },
+    "TC-25": {
+      "status": "N/A",
+      "reason": "Repo không có mã Google Sheets hay OAuth (sync.js là đồng bộ tồn kho nội bộ).",
+      "evidence": "renderer-src/sync.js, tests/crit/TC_NOTES.md"
+    },
+    "TC-27": {
+      "status": "PARTIAL",
+      "reason": "Đóng gói NSIS makensis -WX sạch không cảnh báo trên CI Windows (nsis-compile & test-build) cho ứng viên PR #50; chưa phát hành bản vá chính thức.",
+      "evidence": ".github/workflows/ci.yml (nsis-compile, test-build), build/hak-license.nsh"
+    },
+    "TC-28": {
+      "status": "PARTIAL",
+      "reason": "Silent install /S /D=..., argv và log W01-W06 + W01-C1..C4 đạt 15/15 PASS trên ứng viên Windows CI; bản production 3.8.0 tái hiện lỗi W01-C2/C3/C4.",
+      "evidence": "scripts/test-windows-installer.ps1, scripts/test-windows-install-cases.ps1 (KCS Windows CI)"
+    },
+    "TC-30": {
+      "status": "PARTIAL",
+      "reason": "Vòng đời new/update/uninstall/reinstall/repair đạt 15/15 PASS trên ứng viên Windows CI (W01-W06, W05-C7, W01-C1..C4); chờ phát hành chính thức.",
+      "evidence": "scripts/test-windows-installer.ps1, scripts/test-windows-install-cases.ps1 (KCS Windows CI)"
+    },
+    "TC-59": {
+      "status": "N/A",
+      "reason": "HAK_KHO_OFFLINE giữ license legacy tại chỗ (userData/license khi activeCompany.legacy === true) thay vì copy-migrate license.json sang thư mục mới.",
+      "evidence": "src/main.js:227, src/main.js:553-554"
+    },
+    "TC-62": {
+      "status": "PARTIAL",
+      "reason": "TaskRegistry và Store.dailyBackup/safetyBackup xử lý chạy tuần tự, cleanup khi lỗi và drain trước switch; hàng đợi + busy-tail trên IPC backup:full gắn Electron UI.",
+      "evidence": "src/task-registry.js, src/main.js:275-301"
+    },
+    "TC-64": {
+      "status": "PARTIAL",
+      "reason": "acquireDataLock (src/process-lock.js) và preflight check-only đã kiểm ở mức module & e2e; khóa đồng thời giữa bộ cài NSIS và app đang mở cần kiểm thử tương tác Windows.",
+      "evidence": "src/process-lock.js, src/preflight.js, build/hak-license.nsh"
+    },
+    "TC-66": {
+      "status": "PASS",
+      "reason": "KCS CONFIRMED PASS (3.8.0 -> 3.8.1 trên ứng viên 1ea4747): xác minh SHA-256 Setup 3.8.1 (eb59b42a...), đọc company_registry.json lấy activeCompany.dataDir (C:\\Users\\runneradmin\\AppData\\Roaming\\kho-dam-keo-hak\\DuLieu\\kho.sqlite), cấy phiếu đánh dấu duy nhất, nâng cấp từ production 3.8.0 lên 3.8.1, xác minh marker tồn tại đúng 1 lần trong bản sao lưu kho-truoc-app-3.8.1.sqlite và SQLite sau nâng cấp, giữ nguyên databaseId (89a941f6-0f07-46db-af3f-614ca7364084), PRAGMA integrity_check=ok trên cả hai và phục hồi thành công.",
+      "evidence": "scripts/verify-windows-upgrade.ps1, docs/evidence/kcs-3.8.0/tc-66-upgrade-3.8.0-to-3.8.1.log (KCS Windows Run 4766577431, Job 146135807691; CI 4766577424 & 4766582191)",
+      "note": "KCS CONFIRMED PASS trên ứng viên 3.8.1 (1ea4747)"
+    },
+    "TC-67": {
+      "status": "PARTIAL",
+      "reason": "install-admin (canAccessCompanyBusinessData() === false) và account.js tách quyền ở mức module, nhưng install-admin chưa được nối vào src/main.js cho luồng renew/reattach.",
+      "evidence": "src/install-admin.js, tests/crit/TC_NOTES.md:31"
+    },
+    "TC-70": {
+      "status": "PARTIAL",
+      "reason": "tc-license.test.js chứng minh packaged=true bỏ qua khóa QA/máy giả/HAKR1 và issuer-key.js ghim PINNED_SHA256; đối chiếu BUILD_INFO/SHA256SUMS bản phát hành thực hiện trên artifact CI.",
+      "evidence": "tests/crit/tc-license.test.js:254-266, src/license/issuer-key.js"
+    },
+    "LC-25": {
+      "status": "PARTIAL",
+      "reason": "RC1 không lưu cache khóa Ed25519 giải mã trong bộ nhớ (mỗi lần ký/xuất và sau reload đều yêu cầu mật khẩu), nhưng chưa có timer tự khóa hoặc nút khóa thủ công.",
+      "evidence": "docs/standards/10_LICENSE_CENTER/HAK_LICENSE_CENTER_V2.0_RC1.html"
+    },
+    "LC-26": {
+      "status": "PARTIAL",
+      "reason": "RC1 bắt xác thực lại mật khẩu khi ký và xuất vault; luồng recovery đang BLOCKED, đổi mật khẩu vault và ký hàng loạt chưa triển khai trong RC1.",
+      "evidence": "docs/standards/10_LICENSE_CENTER/HAK_LICENSE_CENTER_V2.0_RC1.html"
+    },
+    "LC-27": {
+      "status": "N/A",
+      "reason": "Chức năng đổi mật khẩu vault chưa được triển khai trong HAK_LICENSE_CENTER_V2.0_RC1.html.",
+      "evidence": "docs/standards/10_LICENSE_CENTER/HAK_LICENSE_CENTER_V2.0_RC1.html"
+    },
+    "LC-37": {
+      "status": "N/A",
+      "reason": "Thu hồi offline không được hỗ trợ ('nếu hỗ trợ').",
+      "evidence": "src/license/index.js, tests/crit/LCRC_NOTES.md"
+    },
+    "LC-38": {
+      "status": "N/A",
+      "reason": "Key rotation / revision enforcement chưa được phê duyệt hỗ trợ ('nếu được duyệt').",
+      "evidence": "src/license/protocol.js, tests/crit/LCRC_NOTES.md"
+    },
+    "LC-40": {
+      "status": "PARTIAL",
+      "reason": "Web Crypto, reload và mất localStorage đã kiểm chứng trên RC1 bằng Electron Chromium thật; chưa chạy riêng trên Edge và WebView2 bản cài Windows.",
+      "evidence": "tests/crit/lc-remaining.test.js, tests/v33-rc1-real.test.js"
+    },
+    "KHO-02": {
+      "status": "PARTIAL",
+      "kcsDowngrade": true,
+      "reason": "KCS hạ từ PASS: tests/crit/kho-01-02-co-lap-vi-tri.test.js kiểm ở mức logic resolveDataDir/Store/preflightDatabase; phần Portable EXE thật đã kiểm ở tests/v33-portable-move.test.js và KCS Windows W04-P.",
+      "evidence": "tests/crit/kho-01-02-co-lap-vi-tri.test.js:98-148, tests/v33-portable-move.test.js, docs/evidence/kcs-3.8.0/kcs-independent-review.md"
+    },
+    "KHO-25": {
+      "status": "PARTIAL",
+      "kcsDowngrade": true,
+      "reason": "KCS hạ từ PASS: đã kiểm tra logic URL/sai lệch phía ứng dụng KHO; quy tắc hợp nhất phía Google Apps Script Web App nằm ngoài repo.",
+      "evidence": "tests/crit/kho-25-26-webapp-offline.test.js:31-68, docs/evidence/kcs-3.8.0/kcs-independent-review.md"
+    },
+    "RC-58": {
+      "status": "PARTIAL",
+      "reason": "Đã kiểm tra artifact ứng viên trên CI và isHakr1Enabled({ packaged: true }) === false; bản EXE phát hành chính thức tiếp theo chỉ được tạo khi chủ sở hữu duyệt phát hành/tag.",
+      "evidence": ".github/workflows/ci.yml, src/license/recovery-o04.js:28-32"
+    },
+    "RC-59": {
+      "status": "PARTIAL",
+      "reason": "Nâng cấp từ production 3.7.1 -> ứng viên PR #50 giữ nguyên installId và dữ liệu PASS trên KCS Windows CI (B01-C5 & verify-windows-upgrade.ps1); chờ phát hành chính thức.",
+      "evidence": "scripts/verify-windows-upgrade.ps1, scripts/test-windows-install-cases.ps1"
+    },
+    "RC-60": {
+      "status": "PARTIAL",
+      "reason": "Ứng dụng KHO đạt kiểm thử trên SHA cuối (CI Linux + Windows + KCS Windows); các ứng dụng khác trong HAK Group nằm ngoài phạm vi repo này.",
+      "evidence": "tests/crit/lc-remaining.test.js, tests/crit/rc-remaining.test.js, docs/HAK_ACCEPTANCE_MATRIX.md"
+    }
+  }
+}

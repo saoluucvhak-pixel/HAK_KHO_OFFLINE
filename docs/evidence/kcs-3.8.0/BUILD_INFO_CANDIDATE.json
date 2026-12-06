@@ -1,0 +1,28 @@
+{
+  "repository": "https://github.com/saoluucvhak-pixel/HAK_KHO_OFFLINE",
+  "branch": "claude/kho-postrelease-3.8.0",
+  "sourceSha": "1ea47471561fd8659c59719c497dc79f32dbc13a",
+  "version": "3.8.1",
+  "productId": "com.hakgroup.khodamkeo",
+  "appId": "vn.hak.khodamkeo",
+  "environment": {
+    "os": "win32 x64",
+    "node": "v22.23.5",
+    "electron": "^45.0.0"
+  },
+  "packageLockSha256": "37514cc0f1ca3fb016d737e7c0894fff9c602810d9eb5a092531c7b778fe0b3d",
+  "publicKeySha256": "d30874bfa60984599b21222284e9b1a14bcd41146f947771531b99b3cf07b34a",
+  "builtAt": "2026-12-06T15:26:29.678Z",
+  "artifacts": [
+    {
+      "file": "KhoDamKeoHAK-Setup-3.8.1.exe",
+      "sha256": "eb59b42a99db5651ab28aeec9d87acc77345000f328aa0c182774d1b203dd3a3",
+      "size": 134879544
+    },
+    {
+      "file": "KhoDamKeoHAK-Portable-3.8.1.exe",
+      "sha256": "7a4074fbbaee1350ce52ea8413775ca10c974a9072b47755e0778b2a6345df6e",
+      "size": 134647182
+    }
+  ]
+}

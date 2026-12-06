@@ -1,0 +1,16 @@
+name: CI Gate Self-Test (Non-Release)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  verify-ci-gate-blocks:
+    name: Verify CI gate blocks invalid runs and passes valid control
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run TC-69 CI gate tests
+        run: node --test tests/crit/tc-69-ci-gate.test.js

@@ -45,27 +45,56 @@ function openAccount(profileDir) {
   let currentRole = null;
   let sessionId = null;
 
-  // Số lần nhập sai liên tiếp → thời gian chờ tăng dần (1 giây … 15 phút). Lưu vào đĩa để khởi động lại app không đặt lại bộ đếm.
+  // Số lần nhập sai liên tiếp theo từng tài khoản → thời gian chờ tăng dần (1 giây … 15 phút). Lưu vào đĩa để khởi động lại app không đặt lại bộ đếm.
   const failFile = path.join(profileDir, 'dang_nhap_sai.json');
-  let retryAt = 0, failures = 0;
-  try {
-    const f = JSON.parse(fs.readFileSync(failFile, 'utf8'));
-    if (Number.isInteger(f.failures) && f.failures > 0 && Number.isFinite(f.retryAt)) {
-      failures = Math.min(f.failures, 1000);
-      retryAt = f.retryAt;
+  let globalRetryAt = 0, globalFailures = 0;
+  let byUser = {};
+  let failRaw = null, penalised = false;
+  try { failRaw = fs.readFileSync(failFile, 'utf8'); } catch (e) { /* chưa có: coi như chưa sai lần nào */ }
+  const isValidFailEntry = e => e && Number.isInteger(e.failures) && e.failures > 0 && Number.isFinite(e.retryAt);
+  if (failRaw !== null) {
+    let f = null;
+    try { f = JSON.parse(failRaw); } catch (e) { f = null; }
+    let valid = false;
+    if (f && typeof f === 'object' && !Array.isArray(f)) {
+      if (f.users && typeof f.users === 'object' && !Array.isArray(f.users)) {
+        const entries = Object.entries(f.users);
+        if (entries.length > 0 && entries.every(([k, v]) => typeof k === 'string' && k.length > 0 && isValidFailEntry(v))) {
+          for (const [k, v] of entries) byUser[k] = { failures: Math.min(v.failures, 1000), retryAt: v.retryAt };
+          valid = true;
+        }
+      }
+      if (isValidFailEntry(f)) {
+        globalFailures = Math.min(f.failures, 1000);
+        globalRetryAt = f.retryAt;
+        valid = true;
+      }
     }
-  } catch (e) { /* chưa có / không đọc được: coi như chưa sai lần nào */ }
+    if (!valid) {
+      // Tệp bộ đếm có mà hỏng / sai cấu trúc: KHÔNG coi là "chưa sai lần nào" (kẻ tấn công có thể cố ý làm hỏng để xóa thời gian chờ).
+      // Fail closed: áp mức chờ cao, bắt đầu tính từ bây giờ; đăng nhập đúng sau thời gian chờ sẽ xóa bộ đếm.
+      globalFailures = 10; penalised = true;
+      globalRetryAt = Date.now() + Math.min(900000, 1000 * 2 ** (globalFailures - 1));
+    }
+  }
 
   const saveFailures = () => {
     try {
-      if (failures > 0) {
+      const hasUsers = Object.keys(byUser).length > 0;
+      if (globalFailures > 0 || hasUsers) {
         fs.mkdirSync(profileDir, { recursive: true });
-        fs.writeFileSync(failFile, JSON.stringify({ failures, retryAt }), { encoding: 'utf8', mode: 0o600 });
+        const tmp = failFile + '.tmp';
+        const payload = {};
+        if (globalFailures > 0) { payload.failures = globalFailures; payload.retryAt = globalRetryAt; }
+        if (hasUsers) payload.users = byUser;
+        fs.writeFileSync(tmp, JSON.stringify(payload), { encoding: 'utf8', mode: 0o600 });
+        fs.renameSync(tmp, failFile);
       } else {
         fs.rmSync(failFile, { force: true });
       }
     } catch (e) { /* không ghi được: giữ trong bộ nhớ */ }
   };
+  if (penalised) saveFailures(); // ghi mức chờ mới đè tệp hỏng để khởi động lại không đặt lại thời gian chờ
 
   let resetUntil = 0; // quyền đặt lại mật khẩu: chỉ do cổng cấp phép HAK cấp (allowReset), dùng một lần, ngắn hạn
   let resetTargetUser = null;
@@ -134,21 +163,36 @@ function openAccount(profileDir) {
       sessionId = null;
     }
     if (!opts.keepFailures) {
-      retryAt = 0; failures = 0; saveFailures();
+      if (opts.clearUser) {
+        delete byUser[opts.clearUser];
+        if (Object.keys(byUser).length === 0) { globalRetryAt = 0; globalFailures = 0; }
+      } else {
+        byUser = {}; globalRetryAt = 0; globalFailures = 0;
+      }
+      saveFailures();
     }
     return status();
   }
 
   function verify(username, password) {
-    if (Date.now() < retryAt) throw new Error('Vui lòng đợi một chút rồi thử lại.');
+    const uName = typeof username === 'string' ? username.trim() : '';
+    const userFail = uName ? byUser[uName] : null;
+    const effectiveRetryAt = Math.max(globalRetryAt, userFail ? userFail.retryAt : 0);
+    if (Date.now() < effectiveRetryAt) throw new Error('Vui lòng đợi một chút rồi thử lại.');
     const u = findUser(username);
     if (u && !u.disabled && validPassword(password) &&
       timingSafeEqual(scryptSync(password, u.salt, 64), Buffer.from(u.hash, 'hex'))) {
-      failures = 0; retryAt = 0; saveFailures();
+      if (uName) delete byUser[uName];
+      globalFailures = 0; globalRetryAt = 0; saveFailures();
       return u;
     }
-    failures++;
-    retryAt = Date.now() + Math.min(900000, 1000 * 2 ** Math.min(failures - 1, 10));
+    if (uName) {
+      const nextF = (userFail ? userFail.failures : 0) + 1;
+      byUser[uName] = { failures: nextF, retryAt: Date.now() + Math.min(900000, 1000 * 2 ** Math.min(nextF - 1, 10)) };
+    } else {
+      globalFailures++;
+      globalRetryAt = Date.now() + Math.min(900000, 1000 * 2 ** Math.min(globalFailures - 1, 10));
+    }
     saveFailures();
     throw new Error('Tên đăng nhập hoặc mật khẩu không đúng.');
   }
@@ -215,7 +259,7 @@ function openAccount(profileDir) {
       const next = { mode: 'account', username: primary.username, salt: primary.salt, hash: primary.hash, users: updatedUsers };
       resetUntil = 0;
       resetTargetUser = null;
-      return save(next, { username: targetName });
+      return save(next, { username: targetName, clearUser: targetName });
     },
     useSingle(username, password) {
       if (config.mode === 'account') {

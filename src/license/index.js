@@ -50,14 +50,71 @@ function qaReader({ packaged, env = process.env }) {
 /** Có bắt buộc cấp phép không: luôn bắt buộc với bản đã đóng gói; chạy từ mã nguồn thì bỏ qua trừ khi đặt HAK_LICENSE_ENFORCE=1. */
 const enforced = ({ packaged, env = process.env }) => !!packaged || env.HAK_LICENSE_ENFORCE === '1';
 
-function createService({ dir, appRoot, packaged, exeDir, env = process.env, reader, dataCompany = () => null, onCompanyMismatch, highWater = () => 0, now = () => Math.floor(Date.now() / 1000) }) {
+/** Đánh giá trạng thái đồng hồ fail-closed (LC-48): phân biệt cài mới vs hồ sơ đã kích hoạt; chỉ cần 1 nguồn tin cậy để phục hồi; mất/hỏng cả 2 nguồn trên hồ sơ đã kích hoạt -> clock_anomaly. */
+function assessClock({ clockFilePath, dbClock, activatedAt, hasLicense = false, now = Math.floor(Date.now() / 1000) } = {}) {
+  let fileStatus = 'missing';
+  let fileT = null;
+  if (clockFilePath && fs.existsSync(clockFilePath)) {
+    try {
+      const parsed = JSON.parse(fs.readFileSync(clockFilePath, 'utf8'));
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed) && typeof parsed.t === 'number' && Number.isFinite(parsed.t) && parsed.t > 0) {
+        fileStatus = 'ok';
+        fileT = parsed.t;
+      } else {
+        fileStatus = 'corrupt';
+      }
+    } catch (_) {
+      fileStatus = 'corrupt';
+    }
+  }
+  let dbStatus = 'missing';
+  let dbT = null;
+  if (dbClock !== null && dbClock !== undefined && String(dbClock).trim() !== '') {
+    const v = Number(dbClock);
+    if (Number.isFinite(v) && v > 0) {
+      dbStatus = 'ok';
+      dbT = v;
+    } else {
+      dbStatus = 'corrupt';
+    }
+  }
+  const act = Number(activatedAt);
+  const actFloor = Number.isFinite(act) && act > 0 ? act : 0;
+  if (fileStatus === 'ok' || dbStatus === 'ok') {
+    const t = Math.max(fileT || 0, dbT || 0, actFloor);
+    return { ok: true, anomaly: false, t, recovered: fileStatus !== 'ok' || dbStatus !== 'ok', fileStatus, dbStatus, activatedAtFloor: actFloor };
+  }
+  if (hasLicense || actFloor > 0) {
+    return {
+      ok: false,
+      anomaly: true,
+      code: 'clock_anomaly',
+      t: actFloor,
+      fileStatus,
+      dbStatus,
+      activatedAtFloor: actFloor,
+      message: 'Phát hiện bất thường đồng hồ (thiếu hoặc hỏng cả clock.json và dongHoCuoi trên hồ sơ đã kích hoạt). Hệ thống khóa nghiệp vụ (fail-closed) để bảo toàn dữ liệu; vui lòng khôi phục nguồn đồng hồ hợp lệ hoặc cấp lại giấy phép HAK.',
+    };
+  }
+  return { ok: true, anomaly: false, t: 0, recovered: false, fileStatus, dbStatus, activatedAtFloor: 0, now };
+}
+
+function createService({ dir, appRoot, packaged, exeDir, env = process.env, reader, dataCompany = () => null, onCompanyMismatch, highWater = () => 0, clockState = null, now = () => Math.floor(Date.now() / 1000) }) {
   const issuerKey = loadIssuer({ packaged, appRoot, env });
   const files = { pending: path.join(dir, 'pending.json'), license: path.join(dir, 'license.json'), reset: path.join(dir, 'reset-pending.json') };
   const installId = () => currentInstallId({ exeDir, dir });
   const machine = () => deviceFingerprint(reader);
   // Chống chỉnh đồng hồ: thời điểm dùng để xét hạn = max(giờ máy, mốc giờ lớn nhất đã thấy). Lùi đồng hồ không kéo dài được giấy phép.
   const CLOCK_TOL = 86400; // lệch nhỏ (múi giờ, đồng bộ giờ) không coi là lùi đồng hồ
-  const nowT = () => Math.max(now(), Number(highWater()) || 0);
+  const effectiveHighWater = (record) => {
+    const hw = Number(highWater()) || 0;
+    if (typeof clockState === 'function') {
+      const cs = clockState(record);
+      if (cs && Number.isFinite(cs.t)) return Math.max(hw, cs.t);
+    }
+    return hw;
+  };
+  const nowT = () => Math.max(now(), effectiveHighWater(readJson(files.license)));
 
   /** Lý do giấy phép không dùng được với công ty/dữ liệu hiện tại, hoặc null nếu hợp lệ. data = {mst, ten} của dữ liệu trên máy (đã gắn công ty) hoặc null. */
   function companyProblem(company) {
@@ -71,9 +128,14 @@ function createService({ dir, appRoot, packaged, exeDir, env = process.env, read
   async function check() { // → {ok:true, expiresAt, company} | {ok:false, code, message}
     const record = readJson(files.license);
     if (!record) return { ok: false, code: 'missing', message: 'Chưa có giấy phép cho lần cài này.' };
+    const cs = typeof clockState === 'function' ? clockState(record) : null;
+    if (cs && cs.anomaly) {
+      return { ok: false, code: 'clock_anomaly', clockAnomaly: true, fileStatus: cs.fileStatus, dbStatus: cs.dbStatus, effectiveNow: cs.t || 0, message: cs.message };
+    }
     try {
       const machineId = await machine();
-      const real = now(), t = Math.max(real, Number(highWater()) || 0), behind = t - real > CLOCK_TOL ? t - real : 0;
+      const hw = cs && Number.isFinite(cs.t) ? Math.max(Number(highWater()) || 0, cs.t) : (Number(highWater()) || 0);
+      const real = now(), t = Math.max(real, hw), behind = t - real > CLOCK_TOL ? t - real : 0;
       const r = P.verifyRecord(record, { issuerKey, product: PRODUCT, machine: machineId, installId: installId(), now: t });
       if (typeof record.secret !== 'string') return { ok: false, code: 'company-missing', message: 'Giấy phép này được cấp trước khi có thông tin công ty. Hãy xin HAK cấp lại (tạo mã yêu cầu mới) để gắn thông tin công ty.' };
       const company = P.readCompany(record.setup, { issuerKey, wire: record.wire, secret: record.secret, product: PRODUCT, machine: machineId, now: t });
@@ -96,6 +158,9 @@ function createService({ dir, appRoot, packaged, exeDir, env = process.env, read
     if (!usable || forceNew) { const n = P.newSession(PRODUCT, m); s = { wire: n.wire, secret: n.secret, installId: id, unlocked: false, createdAt: now() }; writeJson(files.pending, s); }
     return s;
   }
+  // Các thao tác GHI (nhập mã phản hồi, nạp file .haksetup) chạy lần lượt: hai lần gửi đồng thời không cùng đọc một yêu cầu rồi cùng commit.
+  let queue = Promise.resolve();
+  const serial = fn => (...a) => { const run = queue.then(() => fn(...a)); queue = run.then(() => {}, () => {}); return run; };
   async function submitResponse(code) {
     const s = await pending();
     s.unlock = P.verifyResponseCode(code, issuerKey, s.wire); s.unlocked = true; writeJson(files.pending, s);
@@ -147,15 +212,15 @@ function createService({ dir, appRoot, packaged, exeDir, env = process.env, read
     remove(files.reset);
     return { ok: true, expiresAt: r.expiresAt, company: r.company };
   }
-  return { check, pending, submitResponse, submitSetup, resetPending, resetSubmitResponse, resetSubmitSetup, product: PRODUCT, appName: APP_NAME, machine, files };
+  return { check, pending, submitResponse: serial(submitResponse), submitSetup: serial(submitSetup), resetPending, resetSubmitResponse: serial(resetSubmitResponse), resetSubmitSetup: serial(resetSubmitSetup), product: PRODUCT, appName: APP_NAME, machine, files };
 }
 
 const fmtDate = sec => new Date(sec * 1000).toLocaleDateString('vi-VN');
 
 /** Cổng lúc khởi động. Trả kết quả kiểm tra ({ok:true, company, expiresAt}) khi được phép vào app; false khi người dùng đóng cửa sổ kích hoạt. */
-async function gate({ app, BrowserWindow, ipcMain, dialog, shell, dataCompany, renewFlag, onCompanyMismatch, highWater, onActivated }) {
+async function gate({ app, BrowserWindow, ipcMain, dialog, shell, dataCompany, renewFlag, onCompanyMismatch, highWater, clockState, onActivated }) {
   if (!enforced({ packaged: app.isPackaged })) return { ok: true, company: null, skipped: true };
-  const svc = createService({ dir: path.join(app.getPath('userData'), 'license'), appRoot: app.getAppPath(), packaged: app.isPackaged, exeDir: path.dirname(process.execPath), reader: qaReader({ packaged: app.isPackaged }), dataCompany, onCompanyMismatch, highWater });
+  const svc = createService({ dir: path.join(app.getPath('userData'), 'license'), appRoot: app.getAppPath(), packaged: app.isPackaged, exeDir: path.dirname(process.execPath), reader: qaReader({ packaged: app.isPackaged }), dataCompany, onCompanyMismatch, highWater, clockState });
   let verdict = await svc.check();
   // Cập nhật giấy phép theo yêu cầu người dùng (thông tin công ty đổi ở HAK): vẫn mở màn kích hoạt dù giấy phép cũ còn hợp lệ.
   const renewing = !!(renewFlag && fs.existsSync(renewFlag) && verdict.ok);
@@ -183,6 +248,7 @@ async function gate({ app, BrowserWindow, ipcMain, dialog, shell, dataCompany, r
       const stat = fs.statSync(r.filePaths[0]);
       if (stat.size > 65536) throw new P.LicenseError('format', 'Chọn file .haksetup do HAK cấp cho bản này.');
       const out = await svc.submitSetup(fs.readFileSync(r.filePaths[0]));
+      if (onActivated) { try { onActivated(); } catch (_) { /* bỏ qua */ } }
       verdict = await svc.check();
       if (!verdict.ok) return { ok: false, error: verdict.message };
       return { ok: true, expires: fmtDate(out.expiresAt) };
@@ -203,4 +269,4 @@ async function gate({ app, BrowserWindow, ipcMain, dialog, shell, dataCompany, r
   });
 }
 
-module.exports = { gate, createService, currentInstallId, loadIssuer, qaReader, enforced, PRODUCT, INSTALL_MARKER };
+module.exports = { gate, createService, assessClock, currentInstallId, loadIssuer, qaReader, enforced, PRODUCT, INSTALL_MARKER };

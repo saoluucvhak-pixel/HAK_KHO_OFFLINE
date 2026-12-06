@@ -45,6 +45,11 @@ async function preflightDatabase({ dataDir, fileName = 'kho.sqlite', expectedDat
     try {
       schemaVersion = db.exec('PRAGMA user_version')[0].values[0][0] || 0;
     } catch (_) { schemaVersion = 0; }
+    // Store ghi phiên bản schema ở meta('schema_version') (không dùng PRAGMA user_version): lấy mức cao hơn của hai nguồn
+    try {
+      const st = db.prepare("SELECT value FROM meta WHERE key = 'schema_version'");
+      try { if (st.step()) schemaVersion = Math.max(schemaVersion, Number(st.get()[0]) || 0); } finally { st.free(); }
+    } catch (_) { /* chưa có bảng meta */ }
     if (schemaVersion > MAX_SCHEMA) {
       return { ok: false, code: 'UNSUPPORTED_SCHEMA', message: `Cơ sở dữ liệu dùng schema v${schemaVersion}, cao hơn phiên bản ứng dụng hỗ trợ (v${MAX_SCHEMA}).` };
     }

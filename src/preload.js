@@ -65,4 +65,5 @@ contextBridge.exposeInMainWorld('native', {
   onFlush: cb => ipcRenderer.on('app:flush', async () => { let r = { ok: true }; try { await cb(); } catch (e) { r = { ok: false, error: String(e && e.message || e) }; } ipcRenderer.send('app:flushed', r); }),
   onCtProgress: cb => ipcRenderer.on('ct:progress', (e, m) => cb(String(m))),
   onNotice: cb => ipcRenderer.on('app:notice', (e, n) => cb(n)),
+  companyOpenLauncher: () => ipcRenderer.invoke('company:open-launcher'),
 });

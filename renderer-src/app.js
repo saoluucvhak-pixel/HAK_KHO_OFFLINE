@@ -200,6 +200,7 @@ async function init() {
   if (NATIVE) {
     if (!await startAccount()) return;
     try {
+      await initStoreScope();
       const st = await window.native.loadState(); const meta = st._meta || {}; delete st._meta;
       S = Object.assign(S, st);
       if (meta.savedAt) lastSavedAt = new Date(meta.savedAt);
@@ -226,6 +227,7 @@ async function init() {
     if (window.native.onNotice) window.native.onNotice(n => toastLong(n.msg, n.level));
     if (window.native.onCtProgress) window.native.onCtProgress(m => ctStatus(m));
   } else {
+    await initStoreScope();
     const ok = await DB.open();
     if (ok) { const st = await DB.get('state'); if (st) S = Object.assign(S, st); }
     else toast('Trình duyệt không cho lưu dữ liệu cục bộ. Hãy sao lưu ra file thường xuyên.');
@@ -334,7 +336,7 @@ async function init() {
   document.addEventListener('change', e => { const t = e.target; if (isD(t) && t.dataset.typing === '1' && !t.closest('dialog')) { e.stopImmediatePropagation(); t.dataset.pending = '1'; } }, true);
   document.addEventListener('blur', e => { const t = e.target; if (isD(t)) { const p = t.dataset.pending; t.dataset.typing = ''; t.dataset.pending = ''; if (p) t.dispatchEvent(new Event('change', { bubbles: true })); } }, true);
   document.addEventListener('input', e => { const t = e.target; if (t.matches && t.matches('input[inputmode=decimal]')) { const v = t.value, c = v.replace(/[^0-9.,\-<>=]/g, ''); if (c !== v) t.value = c; } });
-  window.addEventListener('beforeunload', () => { if (dirty) saveNow(); });
+  window.addEventListener('beforeunload', () => { if (dirty && !discardingSwitch) saveNow(); });
   document.addEventListener('keydown', e => {
     if ($('#dlg').open) return;
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !/input|textarea/i.test(e.target.tagName)) { e.preventDefault(); doUndo(); }
@@ -347,9 +349,50 @@ async function init() {
   });
   render();
 }
+async function confirmUnsavedBeforeSwitch(actionFn) {
+  if (!hasUnsavedChanges()) return await actionFn();
+  let d = document.getElementById('unsavedSwitchDlg');
+  if (!d) {
+    d = document.createElement('dialog');
+    d.id = 'unsavedSwitchDlg';
+    d.innerHTML = `<div class="dlg-box" style="max-width:440px;padding:18px"><h3 style="margin:0 0 8px">Có thay đổi chưa lưu</h3><p style="margin:0 0 14px">Hồ sơ hiện tại đang có nội dung chưa lưu. Bạn muốn lưu trước khi chuyển công ty không?</p><div style="display:flex;gap:8px;justify-content:flex-end"><button id="btnSwitchSave" class="pri">Lưu</button><button id="btnSwitchDiscard">Bỏ thay đổi</button><button id="btnSwitchCancel">Hủy</button></div></div>`;
+    document.body.appendChild(d);
+  }
+  return await new Promise(resolve => {
+    const cleanup = () => { try { if (d.open) d.close(); } catch (_) {} };
+    d.querySelector('#btnSwitchSave').onclick = async () => {
+      const sv = await saveNow();
+      if (!sv || sv.ok === false || dirty) {
+        cleanup();
+        return resolve({ ok: false, saveFailed: true, error: (sv && sv.error) || 'Không lưu được dữ liệu' });
+      }
+      formDirty = false;
+      cleanup();
+      resolve(await actionFn());
+    };
+    d.querySelector('#btnSwitchDiscard').onclick = async () => {
+      discardingSwitch = true;
+      dirty = false;
+      formDirty = false;
+      cleanup();
+      resolve(await actionFn());
+    };
+    d.querySelector('#btnSwitchCancel').onclick = () => {
+      cleanup();
+      resolve({ ok: false, canceled: true });
+    };
+    d.showModal();
+  });
+}
+function switchCompanySafe(companyId) {
+  return confirmUnsavedBeforeSwitch(() => window.native.companySwitch(companyId));
+}
+function openLauncherSafe() {
+  return confirmUnsavedBeforeSwitch(() => window.native.companyOpenLauncher());
+}
 // nút trong bảng gọi bằng onclick nên phải là thuộc tính của window (app nằm trong IIFE)
 window.tinhLaiHHVC = tinhLaiHHVC;
-window.__app = { downloadPhieuCanTemplate, finalizeLo, syncHHPhieu, XB, NV, NKK, TL, TKD, NK, HH, vcNhacDinhKy, tinhLaiHHVC, vcDangCho, chotKhoCanhBao, cfg, setLK: o => Object.assign(LK, o), chayThuCap, lkCap, lkSoSanh, taoPhieuTuChungThu, pmPhieuXuat, pmKeHoach, nhapPhieuMuonFile, xuatPhieuMuon, ltKiemTra, thucHienLuuTru, khoiPhucLo, xemLuuTru, thoatXemLT, gopNam, smData, get XEM_LT() { return XEM_LT; }, doiSoatNhanh, syncChotKho, nhomChot, chotKho, tonKhoNgay, kiemTraBaoToan, syncDieuChinh, tinhLaiKetQuaLo, kiemTraChongLan, rounds: () => lastSyncRounds, get S() { return S; }, render, save, saveNow, log, editPhieu, bulkHT, counterpartMap, handleKhoImport, handleCanImport, E };
+window.__app = { downloadPhieuCanTemplate, finalizeLo, syncHHPhieu, XB, NV, NKK, TL, TKD, NK, HH, vcNhacDinhKy, tinhLaiHHVC, vcDangCho, chotKhoCanhBao, cfg, setLK: o => Object.assign(LK, o), chayThuCap, lkCap, lkSoSanh, taoPhieuTuChungThu, pmPhieuXuat, pmKeHoach, nhapPhieuMuonFile, xuatPhieuMuon, ltKiemTra, thucHienLuuTru, khoiPhucLo, xemLuuTru, thoatXemLT, gopNam, smData, get XEM_LT() { return XEM_LT; }, doiSoatNhanh, syncChotKho, nhomChot, chotKho, tonKhoNgay, kiemTraBaoToan, syncDieuChinh, tinhLaiKetQuaLo, kiemTraChongLan, rounds: () => lastSyncRounds, get S() { return S; }, get dirty() { return dirty; }, set dirty(v) { dirty = !!v; }, setFormDirty, hasUnsavedChanges, switchCompanySafe, openLauncherSafe, render, save, saveNow, log, editPhieu, bulkHT, counterpartMap, handleKhoImport, handleCanImport, E };
 init();
 
 })();

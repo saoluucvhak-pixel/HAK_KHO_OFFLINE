@@ -20,4 +20,15 @@ fs.mkdirSync(out, { recursive: true });
 fs.writeFileSync(path.join(out, 'tests.tap'), output);
 fs.writeFileSync(path.join(out, 'acceptance.json'), JSON.stringify(report, null, 2));
 console.log(JSON.stringify(report, null, 2));
+if (run.status !== 0 || report.fail > 0) {
+  const lines = output.split(/\r?\n/);
+  for (let i = 0; i < lines.length; i++) {
+    if (!/^\s*not ok \d+ - /.test(lines[i])) continue;
+    console.error('\n[ACCEPTANCE FAIL] ' + lines[i]);
+    for (let j = i + 1; j < Math.min(i + 35, lines.length); j++) {
+      if (/^\s*\.\.\./.test(lines[j])) break;
+      console.error(lines[j]);
+    }
+  }
+}
 process.exitCode = run.status === 0 && report.tests > 0 ? 0 : 1;

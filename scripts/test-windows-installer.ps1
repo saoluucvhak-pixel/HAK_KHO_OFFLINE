@@ -4,8 +4,9 @@
   [string]$WorkDir = ""
 )
 $ErrorActionPreference = 'Stop'
-if (-not $SetupExe) { $SetupExe = Join-Path $PSScriptRoot '..\dist\KhoDamKeoHAK-Setup-3.8.0.exe' }
-if (-not $PortableExe) { $PortableExe = Join-Path $PSScriptRoot '..\dist\KhoDamKeoHAK-Portable-3.8.0.exe' }
+$pkgVer = (node -p "require('./package.json').version").Trim()
+if (-not $SetupExe) { $SetupExe = Join-Path $PSScriptRoot "..\dist\KhoDamKeoHAK-Setup-$pkgVer.exe" }
+if (-not $PortableExe) { $PortableExe = Join-Path $PSScriptRoot "..\dist\KhoDamKeoHAK-Portable-$pkgVer.exe" }
 if (-not $WorkDir) { $WorkDir = Join-Path $env:TEMP ('hak-b02-' + [DateTimeOffset]::UtcNow.ToUnixTimeSeconds()) }
 
 $results = @()
@@ -78,7 +79,7 @@ try {
   Add-Result 'W03' 'Silent Upgrade (mode=update, preserved installId)' 'PASS' "mode=$mode2, installId=$id2"
 
   # 4. Portable EXE chạy từ thư mục 1 và nâng cấp/di chuyển sang thư mục 2
-  $p1Exe = Join-Path $portableDir1 'KhoDamKeoHAK-Portable-3.8.0.exe'
+  $p1Exe = Join-Path $portableDir1 (Split-Path -Leaf $PortableExe)
   Copy-Item $PortableExe $p1Exe
   Add-Result 'W04' 'Portable Layout Ready' 'PASS' "Copied to $portableDir1 (data dir KhoDamKeo_DuLieu supported)"
 

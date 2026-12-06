@@ -35,9 +35,24 @@ function normalizeAbsPath(p) {
   return resolved;
 }
 
+// Chuẩn hóa để SO SÁNH chồng lấn: giải realpath (gồm tên 8.3 trên Windows, ví dụ RUNNER~1) cho phần tổ tiên
+// đã tồn tại sâu nhất, rồi nối phần đuôi chưa tồn tại. Không dùng cho giá trị lưu trong registry.
+function canonicalForCompare(p) {
+  const resolved = normalizeAbsPath(p);
+  if (!resolved) return '';
+  let head = resolved; const tail = [];
+  for (let i = 0; i < 4096; i++) {
+    try { if (fs.existsSync(head)) { return path.join(fs.realpathSync.native(head), ...tail.reverse()); } } catch (_) { break; }
+    const up = path.dirname(head);
+    if (up === head) break;
+    tail.push(path.basename(head)); head = up;
+  }
+  return resolved;
+}
+
 function isSubOrSamePath(a, b) {
-  const na = normalizeAbsPath(a).toLowerCase();
-  const nb = normalizeAbsPath(b).toLowerCase();
+  const na = canonicalForCompare(a).toLowerCase();
+  const nb = canonicalForCompare(b).toLowerCase();
   if (!na || !nb) return false;
   if (na === nb) return true;
   return na.startsWith(nb + path.sep) || nb.startsWith(na + path.sep);
@@ -48,6 +63,19 @@ function isSafePathCandidate(p) {
   if (/[\x00-\x1f]/.test(p) || p.startsWith('\\\\')) return false; // chặn UNC / control chars ngoài phạm vi
   if (!path.isAbsolute(p.trim())) return false;
   return true;
+}
+
+/** Tệp registry hợp lệ (JSON đúng schema + checksum khớp)? Dùng để không bao giờ ghi đè bản LKG tốt bằng bản hỏng. */
+function isValidRegistryFile(file) {
+  try {
+    const parsed = JSON.parse(fs.readFileSync(file, 'utf8'));
+    if (!parsed || parsed.schemaVersion !== REGISTRY_SCHEMA || !Array.isArray(parsed.companies)) return false;
+    if (parsed.checksum) {
+      const body = JSON.stringify({ schemaVersion: parsed.schemaVersion, activeCompanyId: parsed.activeCompanyId, companies: parsed.companies });
+      if (sha256(body) !== parsed.checksum) return false;
+    }
+    return true;
+  } catch (_) { return false; }
 }
 
 class CompanyRegistry {
@@ -76,6 +104,7 @@ class CompanyRegistry {
           activeCompanyId: parsed.activeCompanyId || null,
           companies: parsed.companies,
         };
+        this._consumeJournal(parsed.checksum);
         return this.state;
       } catch (e) {
         const err = new Error('Hồ sơ công ty (Registry) bị hỏng: ' + e.message);
@@ -87,10 +116,30 @@ class CompanyRegistry {
     return this.state;
   }
 
+  /** Journal còn sót = lần commit trước bị ngắt. Registry luôn ghi nguyên tử nên tệp chính vẫn nhất quán (bản cũ hoặc bản mới);
+   *  journal chỉ để ghi nhận kết quả (completed = tệp chính đã là bản mới). Journal hỏng được giữ lại làm bằng chứng, không được tin. */
+  _consumeJournal(mainChecksum) {
+    this.interruptedCommit = null;
+    if (!fs.existsSync(this.journalFile)) return;
+    try {
+      const j = JSON.parse(fs.readFileSync(this.journalFile, 'utf8'));
+      if (!j || j.op !== 'COMMIT' || typeof j.checksum !== 'string') throw new Error('journal không hợp lệ');
+      this.interruptedCommit = { at: j.at, completed: !!mainChecksum && j.checksum === mainChecksum };
+      fs.rmSync(this.journalFile, { force: true });
+    } catch (_) {
+      try { fs.renameSync(this.journalFile, this.journalFile + '.corrupt-' + Date.now()); } catch (__) { /* giữ nguyên */ }
+      this.interruptedCommit = { corrupt: true };
+    }
+  }
+
   recoverFromLkg() {
     if (!fs.existsSync(this.lkgFile)) throw new Error('Không có bản sao lưu Last Known Good của Registry.');
     const parsed = JSON.parse(fs.readFileSync(this.lkgFile, 'utf8'));
     if (!parsed || !Array.isArray(parsed.companies)) throw new Error('Bản LKG không hợp lệ.');
+    // Giữ bản hỏng làm bằng chứng (không để _commit chép nó đè lên LKG)
+    if (fs.existsSync(this.file)) {
+      try { fs.renameSync(this.file, path.join(this.rootDir, 'company_registry.corrupt-' + Date.now() + '.json')); } catch (_) { /* không giữ được: _commit vẫn không chép bản hỏng vào LKG */ }
+    }
     this.state = {
       schemaVersion: parsed.schemaVersion || REGISTRY_SCHEMA,
       activeCompanyId: parsed.activeCompanyId || null,
@@ -111,13 +160,19 @@ class CompanyRegistry {
 
     // Journal trước khi commit
     writeAtomic(this.journalFile, JSON.stringify({ op: 'COMMIT', at: new Date().toISOString(), checksum }));
-    if (fs.existsSync(this.file)) {
+    if (fs.existsSync(this.file) && isValidRegistryFile(this.file)) { // chỉ bản đang tốt mới thành LKG
       try {
         writeAtomic(this.lkgFile, fs.readFileSync(this.file, 'utf8'));
       } catch (_) {}
     }
     writeAtomic(this.file, full);
     try { fs.rmSync(this.journalFile, { force: true }); } catch (_) {}
+  }
+
+  /** Chạy một thay đổi rồi commit; commit lỗi thì khôi phục trạng thái trong bộ nhớ (không để bộ nhớ lệch đĩa). */
+  _tx(fn) {
+    const snap = JSON.stringify(this.state);
+    try { return fn(); } catch (e) { this.state = JSON.parse(snap); throw e; }
   }
 
   list(includeTombstone = false) {
@@ -142,7 +197,12 @@ class CompanyRegistry {
     return this.state.companies.find(c => c.mst === norm) || null;
   }
 
-  register({ mst, tenCty, databaseId, dataDir, profileDir, legacy = false }) {
+  register(opts) { return this._tx(() => this._register(opts)); }
+  setActive(companyId) { return this._tx(() => this._setActive(companyId)); }
+  updateCompany(companyId, patch) { return this._tx(() => this._updateCompany(companyId, patch)); }
+  tombstone(companyId) { return this._tx(() => this._tombstone(companyId)); }
+
+  _register({ mst, tenCty, databaseId, dataDir, profileDir, legacy = false }) {
     const normMst = mst ? P.normalizeMst(mst) : '';
     if (mst && !/^\d{10}(-\d{3})?$/.test(normMst)) {
       const err = new Error('Mã số thuế phải gồm 10 số hoặc 10 số-3 số chi nhánh.');
@@ -206,7 +266,7 @@ class CompanyRegistry {
     return { company: { ...entry }, reactivated: false };
   }
 
-  setActive(companyId) {
+  _setActive(companyId) {
     const c = this.getById(companyId);
     if (!c || c.status === 'TOMBSTONE') {
       const err = new Error('Không tìm thấy hồ sơ công ty đang hoạt động.');
@@ -219,7 +279,7 @@ class CompanyRegistry {
     return { ...c };
   }
 
-  updateCompany(companyId, patch) {
+  _updateCompany(companyId, patch) {
     const c = this.getById(companyId);
     if (!c) throw new Error('Không tìm thấy hồ sơ công ty.');
     if (patch.mst !== undefined) {
@@ -249,7 +309,7 @@ class CompanyRegistry {
     return { ...c };
   }
 
-  tombstone(companyId) {
+  _tombstone(companyId) {
     const c = this.getById(companyId);
     if (!c) throw new Error('Không tìm thấy hồ sơ công ty.');
     c.status = 'TOMBSTONE';

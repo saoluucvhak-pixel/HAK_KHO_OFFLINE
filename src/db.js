@@ -69,6 +69,8 @@ class Store {
   }
   // Kiểm tra một bản CSDL (Buffer): mở được, integrity_check = ok; trả về số phiếu nếu đọc được
   inspect(buf) {
+    // tệp 0 byte KHÔNG phải cơ sở dữ liệu hợp lệ (sql.js mở nó như CSDL trống → sẽ âm thầm thay dữ liệu bằng bản trắng)
+    if (!buf || !buf.length) return { ok: false, reason: 'tệp rỗng (0 byte)' };
     let d = null;
     try {
       d = new this.SQL.Database(buf);
@@ -148,6 +150,7 @@ class Store {
       this.migrated = { from, to: SCHEMA_VERSION, backup: path.basename(bak), check: a };
     }
     d.run(`INSERT OR REPLACE INTO meta VALUES ('schema_version', ?)`, [String(SCHEMA_VERSION)]);
+    if (this.migrated && !this.archive) this.flush();   // ghi dấu schema mới xuống đĩa ngay: nếu không, lần mở sau nâng cấp lại từ v1 và tạo thêm một bản sao lưu
   }
   load() {
     const st = {};
@@ -209,6 +212,11 @@ class Store {
     }
     if (nDel >= BULK_DEL) this.requireSafetyBackup('xoa-hang-loat');
     else if (nUp >= BULK_UP) this.requireSafetyBackup('nhap-lon');
+    let lockedRejected = [];
+    if (dl.meta && Object.prototype.hasOwnProperty.call(dl.meta, 'company')) {
+      const g = this.guardLockedCompany(dl.meta.company);
+      if (g) { dl = Object.assign({}, dl, { meta: Object.assign({}, dl.meta, { company: g.value }) }); lockedRejected = g.rejected; }
+    }
     d.exec('BEGIN');
     try {
       Object.entries(dl.meta || {}).forEach(([k, v]) => { if (META_KEYS.includes(k)) d.run('INSERT OR REPLACE INTO meta VALUES (?, ?)', [k, JSON.stringify(v == null ? null : v)]); });
@@ -226,6 +234,7 @@ class Store {
         }
         ins.free();
       }
+      this._auditLockedRejected(d, lockedRejected);
       d.exec('COMMIT');
     } catch (e) { d.exec('ROLLBACK'); throw e; }
     this.flushOrReload();
@@ -241,6 +250,8 @@ class Store {
       if (cur > 0 && inc === 0 && !(opt && opt.allowEmpty)) throw new Error(`Từ chối ghi: dữ liệu gửi lên không có phiếu nào trong khi CSDL đang có ${cur} phiếu.`);
       if (cur > 0 && Math.abs(inc - cur) >= Math.max(BULK_DEL, cur * 0.1)) this.requireSafetyBackup('ghi-toan-bo');
     }
+    const lockedCo = this.guardLockedCompany(st.company);
+    if (lockedCo) st = Object.assign({}, st, { company: lockedCo.value });
     d.exec('BEGIN');
     try {
       for (const k of META_KEYS) d.run('INSERT OR REPLACE INTO meta VALUES (?, ?)', [k, JSON.stringify(st[k] == null ? null : st[k])]);
@@ -261,6 +272,7 @@ class Store {
         const def = TABLES.audit_log;
         d.run(`INSERT INTO audit_log (${def.cols.map(snake).join(', ')}, extra) VALUES (${def.cols.map(() => '?').join(', ')}, ?)`, this.rowValues('audit_log', def, opt.auditEntry));
       }
+      if (lockedCo) this._auditLockedRejected(d, lockedCo.rejected);
       d.exec('COMMIT');
     } catch (e) { d.exec('ROLLBACK'); throw e; }
     this.flushOrReload();
@@ -335,6 +347,24 @@ class Store {
       d.exec('COMMIT');
     } catch (e) { d.exec('ROLLBACK'); throw e; }
     this.flushOrReload();
+  }
+  /** Trường công ty do giấy phép khóa (tên, MST, địa chỉ): khi dữ liệu đã gắn công ty thì ghi từ giao diện / IPC / nhập khôi phục KHÔNG được đổi chúng
+   *  (giá trị giữ theo giấy phép, đồng bộ lại ở lần mở sau). Trả null nếu chưa gắn công ty; ngược lại {value, rejected[]}. */
+  guardLockedCompany(incoming) {
+    if (!this.getCompanyBinding()) return null;
+    let cur = {}; try { cur = JSON.parse(this.getMeta('company') || '{}') || {}; } catch (e) { cur = {}; }
+    if (incoming == null) return { value: cur, rejected: [] };
+    if (typeof incoming !== 'object' || Array.isArray(incoming)) return { value: cur, rejected: ['company'] };
+    const out = Object.assign({}, incoming), rejected = [];
+    for (const k of ['ten', 'mst', 'diaChi']) {
+      if (String(out[k] == null ? '' : out[k]).trim() !== String(cur[k] == null ? '' : cur[k]).trim()) { out[k] = cur[k]; rejected.push(k); }
+    }
+    return { value: out, rejected };
+  }
+  _auditLockedRejected(d, rejected) {
+    if (!rejected || !rejected.length) return;
+    const def = TABLES.audit_log;
+    d.run(`INSERT INTO audit_log (${def.cols.map(snake).join(', ')}, extra) VALUES (${def.cols.map(() => '?').join(', ')}, ?)`, this.rowValues('audit_log', def, { at: new Date().toLocaleString('vi-VN'), action: 'TRUONG_KHOA_BI_TU_CHOI', refId: null, detail: 'Từ chối sửa trường công ty do giấy phép khóa: ' + rejected.join(', ') + ' (giữ giá trị theo giấy phép).' }));
   }
   finishArchiveRestore(name, lo) {
     const r = this.db.exec("SELECT value FROM meta WHERE key = 'luuTruChoDon'");
@@ -505,9 +535,9 @@ class Store {
       this.db = old; try { this.flush(); } catch (x) { /* bỏ qua */ }   // trả lại dữ liệu đang dùng
       throw e;
     }
-    try { this.restoreChungThu(); } catch (x) { /* PDF không khôi phục được: dữ liệu phiếu vẫn đã khôi phục */ }
+    let chungThu = null; try { this.restoreChungThu(); chungThu = this.lastChungThuRestore; } catch (x) { chungThu = { restored: 0, kept: 0, bad: [], error: x.message }; /* PDF không khôi phục được: dữ liệu phiếu vẫn đã khôi phục */ }
     let luuTru = null; try { luuTru = this.restoreLuuTru(); } catch (x) { luuTru = { restored: 0, kept: 0, bad: [], error: x.message }; }
-    const st = this.load(); st._meta.luuTruKhoiPhuc = luuTru;
+    const st = this.load(); st._meta.luuTruKhoiPhuc = luuTru; st._meta.chungThuKhoiPhuc = chungThu;
     return st;
   }
   // Phản chiếu chứng thư và kiểm SHA-256 của từng bản sao.
@@ -533,22 +563,12 @@ class Store {
     } finally { try { d.close(); } catch (e) { /* bỏ qua */ } }
   }
   // Khôi phục ngược: chép từ backups/ChungThu về ChungThu/ những file còn thiếu (máy mới / sau khi mất thư mục)
-  restoreChungThu() { return copyTree(path.join(this.backupDir, 'ChungThu'), path.join(this.dir, 'ChungThu'), true); }
-}
-
-// Sao chép đệ quy file từ src sang dst; chỉ chép file thiếu, hoặc (mặc định) file khác cỡ. Trả về số file đã chép
-function copyTree(src, dst, onlyMissing) {
-  if (!fs.existsSync(src)) return 0;
-  let n = 0;
-  fs.mkdirSync(dst, { recursive: true });
-  for (const e of fs.readdirSync(src, { withFileTypes: true })) {
-    const s = path.join(src, e.name), d = path.join(dst, e.name);
-    if (e.isDirectory()) { n += copyTree(s, d, onlyMissing); continue; }
-    if (!e.isFile()) continue;
-    const exists = fs.existsSync(d);
-    if (!exists || (!onlyMissing && fs.statSync(d).size !== fs.statSync(s).size)) { fs.copyFileSync(s, d); n++; }
+  // Chỉ chép file còn thiếu và chỉ khi khớp SHA-256 trong ChungThu.manifest.json (bản phản chiếu sai băm bị bỏ qua, báo trong lastChungThuRestore.bad). Trả số file đã chép.
+  restoreChungThu() {
+    const r = SL.restoreMissing(path.join(this.backupDir, 'ChungThu'), path.join(this.dir, 'ChungThu'), path.join(this.backupDir, 'ChungThu.manifest.json'));
+    this.lastChungThuRestore = r;
+    return r.restored;
   }
-  return n;
 }
 
 // ---------- Tệp lưu trữ (theo lô / theo năm): cùng cấu trúc CSDL, đặt trong thư mục LuuTru ----------

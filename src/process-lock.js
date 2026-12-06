@@ -13,6 +13,21 @@ function isPidAlive(pid) {
   }
 }
 
+const sleepMs = ms => { try { Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms); } catch (_) { const t = Date.now() + ms; while (Date.now() < t) { /* chờ */ } } };
+
+// Đọc nội dung khóa. Tiến trình thắng 'wx' tạo tệp RỖNG trước khi ghi payload: tệp rỗng/ghi dở KHÔNG phải khóa cũ.
+// Chờ ngắn cho payload hoàn tất; chỉ coi là hỏng (có thể thu hồi) khi vẫn không đọc được sau thời gian chờ và tệp đã cũ.
+function readLockStable(lockFile) {
+  for (let i = 0; i < 100; i++) {
+    try { const j = JSON.parse(fs.readFileSync(lockFile, 'utf8')); if (j && typeof j === 'object') return { existing: j, torn: false }; } catch (_) { /* rỗng/ghi dở/đã bị xóa */ }
+    if (!fs.existsSync(lockFile)) return { existing: null, torn: false };
+    sleepMs(20);
+  }
+  let old = false;
+  try { old = Date.now() - fs.statSync(lockFile).mtimeMs > 10000; } catch (_) { /* đã mất */ }
+  return { existing: null, torn: !old };
+}
+
 function acquireDataLock(dataDir, meta = {}) {
   fs.mkdirSync(dataDir, { recursive: true });
   const lockFile = path.join(dataDir, 'kho.lock');
@@ -47,8 +62,13 @@ function acquireDataLock(dataDir, meta = {}) {
       };
     } catch (e) {
       if (e.code !== 'EEXIST') throw e;
-      let existing = null;
-      try { existing = JSON.parse(fs.readFileSync(lockFile, 'utf8')); } catch (_) { existing = null; }
+      const rd = readLockStable(lockFile);
+      const existing = rd.existing;
+      if (rd.torn) {
+        const err = new Error('Thư mục dữ liệu đang được tiến trình khác khóa (tệp khóa đang được ghi). Hãy thử lại sau giây lát.');
+        err.code = 'DATA_DIR_LOCKED';
+        throw err;
+      }
       if (existing && existing.pid && existing.pid !== process.pid && isPidAlive(existing.pid)) {
         const err = new Error(`Thư mục dữ liệu đang được tiến trình khác sử dụng (PID ${existing.pid}). Hãy đóng cửa sổ kia trước khi mở lại.`);
         err.code = 'DATA_DIR_LOCKED';
@@ -56,7 +76,10 @@ function acquireDataLock(dataDir, meta = {}) {
         throw err;
       }
       // Lock cũ từ tiến trình đã tắt đột ngột (stale lock): thu hồi an toàn
-      try { fs.unlinkSync(lockFile); } catch (_) { /* thử lại ở vòng sau */ }
+      try {
+        const again = JSON.parse(fs.readFileSync(lockFile, 'utf8'));   // chỉ xóa nếu vẫn là đúng khóa cũ đó (tránh xóa khóa vừa được tiến trình khác tạo)
+        if (!existing || again.pid === existing.pid) fs.unlinkSync(lockFile);
+      } catch (_) { try { if (!existing) fs.unlinkSync(lockFile); } catch (_e) { /* thử lại ở vòng sau */ } }
     }
   }
   const err = new Error('Không thể khóa thư mục dữ liệu để đảm bảo an toàn ghi.');

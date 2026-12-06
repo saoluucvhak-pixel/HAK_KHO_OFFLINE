@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { execFileSync } = require('node:child_process');
+const { runElectron } = require('./helpers/run-electron');
 
 const electronPath = require('electron');
 
@@ -140,7 +140,7 @@ test('License Center V2.0 RC1 HTML thật <-> Verifier KHO thật (Electron Chro
   `;
   fs.writeFileSync(driver, script, 'utf8');
   try {
-    execFileSync(electronPath, ['--no-sandbox', '--disable-gpu', `--user-data-dir=${path.join(tmp, 'ud')}`, driver], { timeout: 60000 });
+    runElectron(electronPath, ['--no-sandbox', '--disable-gpu', `--user-data-dir=${path.join(tmp, 'ud')}`, driver], { timeout: 60000 });
     const result = JSON.parse(fs.readFileSync(outFile, 'utf8'));
     assert.equal(result.product, 'com.hakgroup.khodamkeo');
     assert.equal(result.actOk, true);

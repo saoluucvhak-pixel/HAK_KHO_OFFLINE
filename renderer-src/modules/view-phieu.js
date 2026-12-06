@@ -60,7 +60,28 @@ function gridItems(rows, cols) {
   return out;
 }
 // ===== Bộ lọc phiếu (lõi HAK Smart Filter): trạng thái PF ⇄ trạng thái chuẩn của lõi, bộ lọc đã lưu, chip điều kiện =====
-const SF_STORE = { getItem: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, setItem: (k, v) => { localStorage.setItem(k, v); } };
+// Bộ lọc đã lưu là dữ liệu của TỪNG công ty (có thể chứa tên khách hàng, biển số…): khóa localStorage gắn companyId + databaseId,
+// không dùng khóa chung. Chưa biết công ty (chưa gọi initStoreScope) thì không đọc, không ghi (fail-closed).
+// Màu / kính / nền (hak.kho.*) là tùy chọn giao diện của máy, không phải dữ liệu công ty nên giữ khóa chung.
+let STORE_SCOPE = null;
+const SF_SCOPED_KEYS = ['hak.sf.presets', 'hak.rf.presets'];
+const scopedKey = k => (STORE_SCOPE ? k + '@' + STORE_SCOPE : null);
+async function initStoreScope() {
+  STORE_SCOPE = null;
+  try {
+    const c = NATIVE && window.native.companyContext ? await window.native.companyContext() : null;
+    if (c && c.companyId && c.databaseId) STORE_SCOPE = c.companyId + '.' + c.databaseId;
+    else if (!NATIVE) STORE_SCOPE = 'browser';
+    // Chuyển khóa cũ (không phân công ty) CHỈ cho hồ sơ công ty mặc định đã có từ trước khi có đa công ty; công ty khác không bao giờ nhận.
+    if (STORE_SCOPE && c && c.legacy) {
+      for (const k of SF_SCOPED_KEYS) {
+        const old = localStorage.getItem(k), nk = scopedKey(k);
+        if (old != null) { if (localStorage.getItem(nk) == null) localStorage.setItem(nk, old); localStorage.removeItem(k); }
+      }
+    }
+  } catch (e) { STORE_SCOPE = null; }
+}
+const SF_STORE = { getItem: k => { const nk = scopedKey(k); if (!nk) return null; try { return localStorage.getItem(nk); } catch (e) { return null; } }, setItem: (k, v) => { const nk = scopedKey(k); if (!nk) throw new Error('Chưa xác định công ty'); localStorage.setItem(nk, v); } };
 const SF_PRESET = SF.presets(SF_STORE);
 function pfToSf() {
   const sel = {}, one = {}, flag = {};

@@ -27,6 +27,8 @@
   !include LogicLib.nsh
   Var HakMode
   Var HakOldInstallId
+  Var HakOldVersion
+  Var HakReason
   Var HakRadioNew
   Var HakRadioUpdate
 !endif
@@ -34,22 +36,51 @@
 ; Nhận biết nâng cấp TRƯỚC khi bộ gỡ cài đặt của bản cũ chạy: electron-builder chạy RMDir /r $INSTDIR ở bước gỡ bản cũ
 ; nên hak-install-id.txt sẽ bị xóa trước khi customInstall chạy. Vì vậy phải đọc giữ lại từ customInit.
 !macro customInit
+  ; W01: KHÔNG suy ra "cập nhật" chỉ vì Registry có InstallLocation. Khóa sót (gỡ lỗi, xóa thư mục thủ công, lần cài bị ngắt, máy dựng thử)
+  ; không được biến cài sạch thành "update". Chỉ coi là cập nhật khi thư mục đó THẬT SỰ còn một bản cài đã hoàn tất (có hak-install-id.txt,
+  ; tệp chỉ được ghi ở cuối customInstall). Không xóa / sửa Registry hay dữ liệu nào ở bước này; chỉ đọc.
+  ; Lý do ghi vào hak-install-reason.txt (new | update | repair | stale-registry | interrupted) để kiểm thử và chẩn đoán.
   StrCpy $HakOldInstallId ""
+  StrCpy $HakOldVersion ""
+  StrCpy $HakReason ""
   Push $R0
   Push $R1
   ReadRegStr $R0 SHELL_CONTEXT "${INSTALL_REGISTRY_KEY}" InstallLocation
-  ${If} $R0 != ""
+  ${If} $R0 == ""
+    ; không có Registry: nếu thư mục cài hiện tại (kể cả /D=) đã có dấu hiệu bản cài thì xử lý ở customInstall; ngược lại là cài mới
+    StrCpy $HakReason "new"
+  ${ElseIfNot} ${FileExists} "$R0\*.*"
+    ; Registry trỏ tới thư mục không còn: tồn dư, cài mới (không xóa khóa, bộ cài sẽ ghi đè khi cài xong)
+    StrCpy $HakReason "stale-registry"
+  ${ElseIf} ${FileExists} "$R0\hak-install-id.txt"
+    ; bản cài hoàn tất còn nguyên: cập nhật, hoặc cài lại cùng phiên bản (repair)
     ${If} $HakMode == ""
       StrCpy $HakMode "update"
     ${EndIf}
-    ${If} ${FileExists} "$R0\hak-install-id.txt"
+    StrCpy $HakReason "update"
+    ClearErrors
+    FileOpen $R1 "$R0\hak-install-id.txt" r
+    ${IfNot} ${Errors}
+      FileRead $R1 $HakOldInstallId
+      FileClose $R1
+    ${EndIf}
+    ${If} ${FileExists} "$R0\hak-install-version.txt"
       ClearErrors
-      FileOpen $R1 "$R0\hak-install-id.txt" r
+      FileOpen $R1 "$R0\hak-install-version.txt" r
       ${IfNot} ${Errors}
-        FileRead $R1 $HakOldInstallId
+        FileRead $R1 $HakOldVersion
         FileClose $R1
       ${EndIf}
+      ${If} $HakOldVersion == "${VERSION}"
+        StrCpy $HakReason "repair"
+      ${EndIf}
     ${EndIf}
+  ${ElseIf} ${FileExists} "$R0\Kho Dam Keo HAK.exe"
+    ; có tệp chạy nhưng không có mã lần cài: lần cài trước bị ngắt giữa chừng → coi là cài mới (không có giấy phép hợp lệ để giữ)
+    StrCpy $HakReason "interrupted"
+  ${Else}
+    ; thư mục còn nhưng không phải bản cài của ứng dụng (không đụng tới, không xóa)
+    StrCpy $HakReason "stale-registry"
   ${EndIf}
   Pop $R1
   Pop $R0
@@ -119,6 +150,20 @@
   ${EndIf}
   FileWrite $R1 "$HakMode"
   FileClose $R1
+  ; lý do chọn chế độ (chẩn đoán / kiểm thử Windows). Im lặng và không có customInit: suy ra từ thư mục cài.
+  ${If} $HakReason == ""
+    ${If} $HakMode == "update"
+      StrCpy $HakReason "update"
+    ${Else}
+      StrCpy $HakReason "new"
+    ${EndIf}
+  ${EndIf}
+  ClearErrors
+  FileOpen $R1 "$INSTDIR\hak-install-reason.txt" w
+  ${IfNot} ${Errors}
+    FileWrite $R1 "$HakReason"
+    FileClose $R1
+  ${EndIf}
   ; V3.3 (TC-66 / UX-01): Nâng cấp thông thường giữ nguyên hak-install-id.txt để bảo toàn giấy phép hợp lệ.
   StrCpy $R0 ""
   ${If} $HakMode == "update"
@@ -143,6 +188,13 @@
   ${EndIf}
   FileWrite $R1 "$R0"
   FileClose $R1
+  ; ghi phiên bản đã cài để lần sau phân biệt repair / update; ghi SAU mã lần cài (mã lần cài là dấu hiệu "cài hoàn tất")
+  ClearErrors
+  FileOpen $R1 "$INSTDIR\hak-install-version.txt" w
+  ${IfNot} ${Errors}
+    FileWrite $R1 "${VERSION}"
+    FileClose $R1
+  ${EndIf}
   WriteRegStr SHELL_CONTEXT "${UNINSTALL_REGISTRY_KEY}" "InstallLocation" "$INSTDIR"
   Pop $R1
   Pop $R0
@@ -153,5 +205,7 @@
   ${IfNot} ${isUpdated}
     Delete "$INSTDIR\hak-install-id.txt"
     Delete "$INSTDIR\hak-install-mode.txt"
+    Delete "$INSTDIR\hak-install-reason.txt"
+    Delete "$INSTDIR\hak-install-version.txt"
   ${EndIf}
 !macroend

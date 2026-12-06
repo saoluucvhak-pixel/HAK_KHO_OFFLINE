@@ -1,0 +1,100 @@
+{
+  "_ghiChu": "DỮ LIỆU TỔNG HỢP (không phải số liệu thật). Hai kho K1/K2, hai lô L25 (2025) / L26 (2026). Mọi số trong 'expected' được tính tay từ danh sách phiếu bên dưới, không sinh từ engine.",
+  "tieuHao": [{ "thang": "32026", "dot": "L26", "tyLe": 0.10 }],
+  "phieu": [
+    { "id": "a1", "loai": "TT", "ngay": "2025-11-10", "ky": "112025", "dot": "L25", "hinhThuc": "NK", "kho": "K1", "mt": 200, "doKho": 0.45, "bdmt": 90, "bdmtTay": true, "doKhoTheo": "TAY", "trangThai": "THUC_TE", "deleted": false },
+    { "id": "a2", "loai": "XK", "ngay": "2025-12-05", "ky": "122025", "dot": "L25", "hinhThuc": "XB", "kho": "K1", "mt": 80, "doKho": 0.45, "bdmt": 36, "bdmtTay": true, "doKhoTheo": "TAY", "trangThai": "THUC_TE", "deleted": false },
+    { "id": "c0", "loai": "XK", "ngay": "2025-12-31", "ky": "122025", "dot": "L25", "hinhThuc": "CHUYEN_LO", "kho": "K1", "mt": 120, "doKho": 0.45, "bdmt": 54, "bdmtTay": true, "doKhoTheo": "TAY", "nguon": "CHUYEN_LO", "trangThai": "THUC_TE", "deleted": false },
+    { "id": "b0", "loai": "TT", "ngay": "2026-01-01", "ky": "12026", "dot": "L26", "hinhThuc": "TON_DAU", "kho": "K1", "mt": 120, "doKho": 0.45, "bdmt": 54, "bdmtTay": true, "doKhoTheo": "TAY", "nguon": "TON_DAU", "pairId": "c0", "trangThai": "THUC_TE", "deleted": false },
+    { "id": "b1", "loai": "TT", "ngay": "2026-02-03", "ky": "22026", "dot": "L26", "hinhThuc": "NK", "kho": "K1", "mt": 100, "doKho": 0.50, "bdmt": 50, "bdmtTay": true, "doKhoTheo": "TAY", "trangThai": "THUC_TE", "deleted": false },
+    { "id": "b2", "loai": "TT", "ngay": "2026-02-10", "ky": "22026", "dot": "L26", "hinhThuc": "NK", "kho": "K2", "mt": 60, "doKho": 0.48, "bdmt": 28.8, "bdmtTay": true, "doKhoTheo": "TAY", "trangThai": "THUC_TE", "deleted": false },
+    { "id": "b3", "loai": "XK", "ngay": "2026-03-01", "ky": "32026", "dot": "L26", "hinhThuc": "XB", "kho": "K1", "mt": 150, "doKho": 0.47, "bdmt": 70.5, "bdmtTay": true, "doKhoTheo": "TAY", "trangThai": "THUC_TE", "deleted": false },
+    { "id": "b4", "loai": "SX", "ngay": "2026-03-15", "ky": "32026", "dot": "L26", "hinhThuc": "NTP", "kho": "K1", "klGo": 100, "doKho": 0.50, "trangThai": "THUC_TE", "deleted": false },
+    { "id": "b6", "loai": "XK", "ngay": "2026-03-20", "ky": "32026", "dot": "L26", "hinhThuc": "XB", "kho": "K2", "mt": 20, "doKho": 0.48, "bdmt": 9.6, "bdmtTay": true, "doKhoTheo": "TAY", "trangThai": "THUC_TE", "deleted": false },
+    { "id": "x_huy", "loai": "TT", "ngay": "2026-03-05", "ky": "32026", "dot": "L26", "hinhThuc": "NK", "kho": "K1", "mt": 999, "doKho": 0.5, "bdmt": 499.5, "bdmtTay": true, "doKhoTheo": "TAY", "trangThai": "THUC_TE", "deleted": true, "deletedReason": "nhập nhầm" },
+    { "id": "x_kh", "loai": "XK", "ngay": "2026-03-25", "ky": "32026", "dot": "L26", "hinhThuc": "XB", "kho": "K1", "mt": 777, "doKho": 0.5, "bdmt": 388.5, "bdmtTay": true, "doKhoTheo": "TAY", "trangThai": "KE_HOACH", "deleted": false }
+  ],
+  "expected": {
+    "tonDauLoL26": { "mt": 120, "bdmt": 54, "ghiChu": "tồn đầu lô L26 = tồn cuối lô L25 tại K1 (chuyển lô cuối 2025)" },
+    "soPhieuHieuLuc": 9,
+    "nhapNghiepVu": { "hinhThuc": "NK", "soPhieu": 3, "mt": 360, "bdmt": 168.8, "ghiChu": "a1 + b1 + b2" },
+    "nhapTatCaTT": { "soPhieu": 4, "mt": 480, "bdmt": 222.8, "ghiChu": "gồm TON_DAU b0" },
+    "nhapSX": { "soPhieu": 1, "klGo": 100, "mt": 90, "bdmt": 45 },
+    "xuatNghiepVu": { "hinhThuc": "XB", "soPhieu": 3, "mt": 250, "bdmt": 116.1, "ghiChu": "a2 + b3 + b6" },
+    "xuatTatCaXK": { "soPhieu": 4, "mt": 370, "bdmt": 170.1, "ghiChu": "gồm CHUYEN_LO c0" },
+    "tonCuoiToanKho": { "mt": 200, "bdmt": 97.7 },
+    "tonCuoiTheoKho": { "K1": { "mt": 160, "bdmt": 78.5 }, "K2": { "mt": 40, "bdmt": 19.2 } },
+    "tonCuoiTheoLo": { "L25": { "mt": 0, "bdmt": 0 }, "L26": { "mt": 200, "bdmt": 97.7 } },
+    "theoKy": {
+      "tonCuoi_2026-02-28_K1": { "mt": 220, "bdmt": 104 },
+      "tonCuoi_2026-03-31_K1": { "mt": 160, "bdmt": 78.5 },
+      "phatSinhThang_2026-03_K1": { "nhapMT": 90, "nhapBD": 45, "xuatMT": 150, "xuatBD": 70.5 }
+    },
+    "theoNam": {
+      "2025": { "nMT": 200, "nBD": 90, "xMT": 200, "xBD": 90, "ghiChu": "gồm CHUYEN_LO c0" },
+      "2026": { "nMT": 280, "nBD": 132.8, "sMT": 90, "sBD": 45, "xMT": 170, "xBD": 80.1 }
+    }
+  },
+  "xuatBan": {
+    "_ghiChu": "Một kho K, hai lô nhập 100 MT@0,40 và 100 MT@0,50, xuất bán 150 MT theo chứng thư độ khô 0,47. Độ khô bình quân kho = (40+50)/200 = 0,45.",
+    "phieu": [
+      { "id": "n1", "soCT": "N1", "loai": "TT", "ngay": "2026-10-01", "hinhThuc": "MUON_QS", "kho": "K", "mt": 100, "doKho": 0.40, "bdmt": 40, "doiTac": "Doi tac A" },
+      { "id": "n2", "soCT": "N2", "loai": "TT", "ngay": "2026-10-02", "hinhThuc": "MUON_QS", "kho": "K", "mt": 100, "doKho": 0.50, "bdmt": 50, "doiTac": "Doi tac B" },
+      { "id": "x", "soCT": "X1", "loai": "XK", "ngay": "2026-10-05", "hinhThuc": "XB", "kho": "K", "mt": 150, "doKho": 0.47, "doKhoTheo": "TAY", "dkThucTe": 0.47, "bdmt": 70.5, "thamChieu": "Chung thu SYN-0001", "ghiChu": "Tau MV SYNTH, giao dot 1", "chungThuFile": "ChungThu/SYN-0001.pdf", "ct": { "soCT": "SYN-0001", "mtUot": 150, "tau": "MV SYNTH" } }
+    ],
+    "expected": { "tau": "MV SYNTH", "tonMT": 200, "dkTB": 0.45, "bdKho": 67.5, "bdGhi": 70.5, "bdCT": 70.5, "chenh": 3.0, "soLoTon": 2 }
+  },
+  "workbook": {
+    "_ghiChu": "Sổ kho tổng hợp đúng cấu trúc sheet của file kho cũ (NL_NHAPTT / NL_XUATKHO / NL_NHAPSX / Nhaplieu_tieuhao). Ngày: 'd:' = số serial Excel, 't:' = chuỗi dd/mm/yyyy. Có dòng Total và một dòng có số lượng nhưng thiếu ngày (phải bị bỏ qua có cảnh báo).",
+    "sheets": {
+      "NL_NHAPTT": [
+        ["Ngày", "Kỳ nhập", "Độ khô TT", "Nhập TT (MT)", "Nhập TT (BDMT)", "Đợt vét bãi ", "Hình thức N/X", "Kho nhập", "Trạng thái", "Ghi chú"],
+        ["d:2025-11-10", 112025, 0.45, 200, 90, "L25", "NK", "K1", "Thực tế", ""],
+        ["t:01/01/2026", 12026, 0.45, 120, 54, "L26", "TON_DAU", "K1", "Thực tế", "tồn đầu lô từ L25"],
+        ["d:2026-02-03", 22026, 0.50, 100, 50, "L26", "NK", "K1", "Thực tế", ""],
+        ["d:2026-02-10", 22026, 0.48, 60, 28.8, "L26", "NK", "K2", "Thực tế", ""],
+        [null, null, 0.5, 5, 2.5, "L26", "NK", "K1", "Thực tế", "dòng thiếu ngày"],
+        ["Total", null, null, 480, 222.8, null, null, null, null, null]
+      ],
+      "NL_XUATKHO": [
+        ["Ngày", "Kỳ xuất", "Đợt vét bãi trong năm", "Độ khô XK", "Xuất (MT)", "Xuất (BDMT)", "Hình thức N/X", "Kho xuất", "Trạng thái", "Ghi chú"],
+        ["d:2025-12-05", 122025, "L25", 0.45, 80, 36, "XB", "K1", "Thực tế", ""],
+        ["d:2025-12-31", 122025, "L25", 0.45, 120, 54, "CHUYEN_LO", "K1", "Thực tế", ""],
+        ["t:01/03/2026", 32026, "L26", 0.47, 150, 70.5, "XB", "K1", "Thực tế", ""],
+        ["d:2026-03-20", 32026, "L26", 0.48, 20, 9.6, "XB", "K2", "Thực tế", ""]
+      ],
+      "NL_NHAPSX": [
+        ["Ngày", "Kỳ nhập", "Độ khô áp dụng", "KL Gỗ keo nhập", "Đợt vét bãi ", "Hình thức N/X", "Kho nhập", "Trạng thái", "Ghi chú"],
+        ["d:2026-03-15", 32026, 0.50, 100, "L26", "NTP", "K1", "Thực tế", ""]
+      ],
+      "Nhaplieu_tieuhao": [
+        ["Tháng", "Đợt vét bãi trong năm", "Tỷ lệ tiêu hao áp dụng"],
+        [32026, "L26", 0.10]
+      ]
+    },
+    "expected": { "phieuTT": 4, "phieuXK": 4, "phieuSX": 1, "tieuHao": 1, "canhBaoThieuNgay": 1, "tonCuoi": { "mt": 200, "bdmt": 97.7 } }
+  },
+  "phieuCan": {
+    "_ghiChu": "Bảng kê phiếu cân tổng hợp (kg). Ngày cân: số serial Excel và chuỗi ISO lẫn lộn. Mã phiếu giữ số 0 đầu.",
+    "header": ["Số phiếu", "Biển số", "Ngày cân", "Khối lượng hàng (kg)"],
+    "rows": [["000101", "43C-100.01", "d:2026-11-20", 25400], ["000102", "43C-100.02", "d:2026-11-20", 30200], ["000103", "92H-200.03", "2026-11-21", 18400]],
+    "expected": { "soXe": 3, "tongKg": 74000, "tongMT": 74, "soPhieuDauTien": "000101" }
+  },
+  "chungThu": {
+    "_ghiChu": "Văn bản chứng thư giám định TỔNG HỢP (MV SYNTH), dùng để dựng PDF thử. Không phải chứng thư thật.",
+    "lines": [
+      "CHUNG THU GIAM DINH VE KHOI LUONG",
+      "So: 99E04GPT00777-07",
+      "Ngay : 12/10/2026",
+      "Ten hang : DAM GO KEO TONG HOP",
+      "Khoi luong : 8.000,00 TAN TUOI / 4.200,00 TAN KHO",
+      "Ten tau : MV SYNTH 77",
+      "B/L so : SYN.77",
+      "AM: 47,5000%",
+      "KHOI LUONG DAM GO KEO KHO: 4.200,00 TAN KHO",
+      "Thoi gian giam dinh : Tu ngay 08/10/2026 den ngay 12/10/2026.",
+      "Nguoi mua hang : SYNTH BUYER CO LTD"
+    ],
+    "expected": { "tau": "MV SYNTH 77", "soCT": "99E04GPT00777-07", "blSo": "SYN.77", "ngayCT": "12/10/2026", "mtUot": 8000, "klKho": 4200, "doAm": 47.5, "doKho": 0.525, "muaHang": "SYNTH BUYER CO LTD" }
+  }
+}

@@ -13,6 +13,7 @@ const { preflightDatabase } = require('./preflight');
 const { TaskRegistry } = require('./task-registry');
 const SL = require('./saoluu');
 const License = require('./license');
+const Launcher = require('./license/launcher');
 app.on('before-quit', () => {
   try { require('./ocr').shutdown(); } catch (e) { /* chưa dùng OCR */ }
   try { dataLock && dataLock.release(); dataLock = null; } catch (_) {}
@@ -42,7 +43,13 @@ const chk = e => {
 };
 function assertLicenseActive() {
   if (!licenseInfo || !licenseInfo.expiresAt) return;
-  const eff = Math.max(Math.floor(Date.now() / 1000), readClock());
+  const cs = assessMainClock(licenseInfo.record || { activatedAt: licenseInfo.activatedAt || 1 });
+  if (cs.anomaly) {
+    const err = new Error(cs.message);
+    err.code = 'CLOCK_ANOMALY';
+    throw err;
+  }
+  const eff = Math.max(Math.floor(Date.now() / 1000), cs.t || readClock());
   if (eff >= licenseInfo.expiresAt) {
     const err = new Error('Giấy phép HAK đã hết hạn trong phiên làm việc. Vui lòng gia hạn để tiếp tục ghi dữ liệu mới.');
     err.code = 'LICENSE_EXPIRED_MID_SESSION';
@@ -177,7 +184,7 @@ ipcMain.handle('auth:setDisabled', (e, username, disabled) => { chkAdmin(e); ret
 ipcMain.handle('auth:removeUser', (e, username) => { chkAdmin(e); return account.removeUser(username); });
 
 ipcMain.handle('task:status', e => { chk(e); return { state: taskRegistry.getState(), generation: taskRegistry.getGeneration(), active: taskRegistry.listActive() }; });
-ipcMain.handle('company:context', e => { chk(e); return activeCompany ? { companyId: activeCompany.companyId, mst: activeCompany.mst, tenCty: activeCompany.tenCty, databaseId: activeCompany.databaseId, dataDir: activeCompany.dataDir } : null; });
+ipcMain.handle('company:context', e => { chk(e); return activeCompany ? { companyId: activeCompany.companyId, mst: activeCompany.mst, tenCty: activeCompany.tenCty, databaseId: activeCompany.databaseId, dataDir: activeCompany.dataDir, legacy: !!activeCompany.legacy } : null; });
 ipcMain.handle('company:list', e => { chk(e); return registry ? registry.list() : []; });
 ipcMain.handle('company:register', async (e, opts) => {
   chkAdmin(e);
@@ -211,6 +218,7 @@ ipcMain.handle('company:switch', async (e, companyId) => {
     taskRegistry.advanceGeneration();
 
     registry.setActive(companyId);
+    try { const sf = switchFlagFile(); fs.mkdirSync(path.dirname(sf), { recursive: true }); fs.writeFileSync(sf, String(companyId)); } catch (_) {}
     app.relaunch();
     app.exit(0);
     return { ok: true, relaunching: true };
@@ -218,6 +226,22 @@ ipcMain.handle('company:switch', async (e, companyId) => {
     taskRegistry.abortDrain();
     throw err;
   }
+});
+ipcMain.handle('company:open-launcher', async e => {
+  chk(e);
+  const drainRes = await taskRegistry.drain({ timeoutMs: 10000 });
+  if (!drainRes.ok) return { ok: false, code: drainRes.code, blocking: drainRes.blocking };
+  try { store && store.flush(); } catch (_) {}
+  try { store && store.db && store.db.close(); } catch (_) {}
+  try { dataLock && dataLock.release(); dataLock = null; } catch (_) {}
+  account.lock();
+  licSvc = null;
+  licenseInfo = null;
+  taskRegistry.advanceGeneration();
+  try { const lf = launcherFlagFile(); fs.mkdirSync(path.dirname(lf), { recursive: true }); fs.writeFileSync(lf, String(Date.now())); } catch (_) {}
+  app.relaunch();
+  app.exit(0);
+  return { ok: true, relaunching: true };
 });
 ipcMain.handle('license:info', e => { chk(e); return { enforced: !!licenseInfo, company: licenseInfo ? licenseInfo.company : null, expiresAt: licenseInfo ? licenseInfo.expiresAt : null, installMode: installMode(), notices: licenseNotices.splice(0) }; });
 // Thông tin công ty thay đổi ở HAK = cấp lại mã + file: mở lại màn kích hoạt (giữ giấy phép cũ nếu người dùng đóng màn đó)
@@ -485,17 +509,44 @@ async function separateForNewCompany({ company, data }) {
   return true;
 }
 const renewFlagFile = () => path.join(app.getPath('userData'), 'license', 'renew.flag');
+const switchFlagFile = () => path.join(app.getPath('userData'), 'switch-selected.flag');
+const launcherFlagFile = () => path.join(app.getPath('userData'), 'launcher.flag');
+function consumeFlag(file) {
+  try {
+    if (!fs.existsSync(file)) return null;
+    const v = fs.readFileSync(file, 'utf8').trim();
+    fs.unlinkSync(file);
+    return v || '1';
+  } catch (_) { return null; }
+}
 /** Chế độ do bộ cài ghi: 'new' (cài mới) | 'update' (cập nhật). Bản portable / chạy từ mã nguồn không có file này → null. */
 // ---- Mốc giờ lớn nhất đã thấy (chống lùi đồng hồ kéo dài giấy phép): file userData/license/clock.json + meta 'dongHoCuoi' trong dữ liệu.
 const clockFile = () => path.join(app.getPath('userData'), 'license', 'clock.json');
+function assessMainClock(record = null) {
+  let dbClock = null;
+  try { dbClock = store ? store.getMeta('dongHoCuoi') : null; } catch (_) {}
+  return License.assessClock({
+    clockFilePath: clockFile(),
+    dbClock,
+    activatedAt: record && record.activatedAt,
+    hasLicense: !!record,
+    now: Math.floor(Date.now() / 1000),
+  });
+}
 function readClock() {
   let t = 0;
-  try { const v = Number(JSON.parse(fs.readFileSync(clockFile(), 'utf8')).t); if (Number.isFinite(v)) t = v; } catch (e) { /* chưa có */ }
-  try { const v = Number(store && store.getMeta('dongHoCuoi')); if (Number.isFinite(v)) t = Math.max(t, v); } catch (e) { /* chưa có */ }
+  try { const v = Number(JSON.parse(fs.readFileSync(clockFile(), 'utf8')).t); if (Number.isFinite(v) && v > 0) t = v; } catch (e) { /* chưa có */ }
+  try { const v = Number(store && store.getMeta('dongHoCuoi')); if (Number.isFinite(v) && v > 0) t = Math.max(t, v); } catch (e) { /* chưa có */ }
   return t;
 }
 function writeClock(t) {
-  try { fs.mkdirSync(path.dirname(clockFile()), { recursive: true }); fs.writeFileSync(clockFile(), JSON.stringify({ t })); } catch (e) { ghiLoi(e); }
+  try {
+    const f = clockFile();
+    fs.mkdirSync(path.dirname(f), { recursive: true });
+    const tmp = f + '.tmp';
+    fs.writeFileSync(tmp, JSON.stringify({ t }), 'utf8');
+    fs.renameSync(tmp, f);
+  } catch (e) { ghiLoi(e); }
   try { if (store) store.setMeta('dongHoCuoi', String(t)); } catch (e) { ghiLoi(e); }
 }
 const expiryWarnedFile = () => path.join(app.getPath('userData'), 'license', 'expiry-warned.txt');
@@ -549,7 +600,25 @@ app.whenReady().then(async () => {
       if (regErr.code === 'REGISTRY_CORRUPT' && regErr.hasLkg) registry.recoverFromLkg();
       else throw regErr;
     }
-    if (!registry.getActive()) {
+    const switchFlag = consumeFlag(switchFlagFile());
+    const noLauncher = process.argv.includes('--no-launcher') || process.env.HAK_NO_LAUNCHER === '1';
+    const forceLauncher = process.argv.includes('--launcher') || process.env.HAK_LAUNCHER === '1' || !!consumeFlag(launcherFlagFile());
+    const activeProfiles = registry.list().filter(c => c.status !== 'TOMBSTONE');
+    if (forceLauncher || (!noLauncher && activeProfiles.length >= 2 && !switchFlag)) {
+      const lres = await Launcher.openLauncherWindow({
+        app, BrowserWindow, ipcMain, dialog, registry,
+        userDataDir: app.getPath('userData'),
+        appRoot: app.getAppPath(),
+        exeDir: path.dirname(process.execPath),
+        writeClock,
+      });
+      if (!lres || lres.action !== 'open') {
+        booting = false;
+        app.quit();
+        return;
+      }
+      activeCompany = registry.getActive();
+    } else if (!registry.getActive()) {
       const legacyDir = PATHS.resolveDataDir({ portableDir: process.env.PORTABLE_EXECUTABLE_DIR, userDataDir: app.getPath('userData') });
       const { company } = registry.register({ mst: '', tenCty: 'Mặc định', dataDir: legacyDir, profileDir: app.getPath('userData'), legacy: true });
       activeCompany = company;
@@ -576,6 +645,23 @@ app.whenReady().then(async () => {
     expectedMst: activeCompany.mst || null,
     isNewSetup: !fs.existsSync(path.join(targetDir, 'kho.sqlite')),
   });
+  if (!pre.ok && pre.code === 'DATABASE_ID_MISMATCH') {
+    const choice = dialog.showMessageBoxSync({
+      type: 'warning',
+      title: APP_NAME,
+      message: 'Dữ liệu kho có mã định danh (databaseId) khác hồ sơ đã đăng ký.',
+      detail: `${pre.message}\n\nXác nhận của quản trị viên trước khi thay thế/gắn lại hồ sơ này?`,
+      buttons: ['Xác nhận gắn lại và tiếp tục', 'Thoát'],
+      defaultId: 1,
+      cancelId: 1,
+      noLink: true,
+    });
+    if (choice !== 0) {
+      try { dataLock && dataLock.release(); } catch (_) {}
+      app.quit();
+      return;
+    }
+  }
   if (!pre.ok && ['MST_MISMATCH', 'UNSUPPORTED_SCHEMA', 'MISSING_DATA_DIR'].includes(pre.code)) {
     dialog.showErrorBox(APP_NAME, pre.message);
     try { dataLock && dataLock.release(); } catch (_) {}
@@ -599,9 +685,9 @@ app.whenReady().then(async () => {
   // Cấp phép HAK: dữ liệu đã mở xong (kể cả bản sao lưu an toàn khi nâng cấp) nhưng cửa sổ chính CHƯA tạo, nên chưa có gì truy cập được
   // dữ liệu. Giấy phép không hợp lệ thì mở màn kích hoạt; đóng màn đó = thoát app. Chỉ khi hợp lệ mới vào màn hình chính.
   const passed = await License.gate({ app, BrowserWindow, ipcMain, dialog, shell, dataCompany: () => store.getCompanyBinding(), renewFlag: renewFlagFile(), onCompanyMismatch: installMode() === 'new' ? separateForNewCompany : undefined,
-    highWater: readClock, onActivated: () => writeClock(Math.floor(Date.now() / 1000)) }); // kích hoạt / cấp lại giấy phép mới: HAK đã xác nhận → đặt lại mốc giờ
+    highWater: readClock, clockState: assessMainClock, onActivated: () => writeClock(Math.floor(Date.now() / 1000)) }); // kích hoạt / cấp lại giấy phép mới: HAK đã xác nhận → đặt lại mốc giờ
   if (!passed) { app.quit(); return; }
-  licenseInfo = passed.skipped ? null : { company: passed.company, expiresAt: passed.expiresAt };
+  licenseInfo = passed.skipped ? null : { company: passed.company, expiresAt: passed.expiresAt, activatedAt: passed.activatedAt || Math.floor(Date.now() / 1000) };
   // Gắn dữ liệu với công ty của giấy phép (mã số thuế) và đồng bộ thông tin công ty. Không cho vào app nếu người dùng từ chối gắn.
   if (!passed.skipped && !bindLicensedCompany(passed.company)) { app.quit(); return; }
   if (!passed.skipped && passed.company && activeCompany) {

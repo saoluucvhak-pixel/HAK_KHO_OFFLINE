@@ -27,6 +27,15 @@ jobs:
         with: { node-version: 22 }
       - run: npm ci
       - run: npm run acceptance
+      - name: Bằng chứng theo từng ID tiêu chí (test gắn thẻ [TC|LC|KHO|RC-nn])
+        run: npm run test:criteria
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: criteria-results-windows
+          path: docs/evidence/kcs-3.8.0/criteria-results.*
+      - name: KCS e2e Electron thật (main.js + IPC thật, TC-01/09/38/47/61/65)
+        run: npm run e2e:kho
       - name: Measure warehouse save performance on Windows
         if: github.event_name == 'pull_request'
         run: npm run perf -- "10000,50000,100000" dist/acceptance/perf.json
@@ -50,6 +59,8 @@ jobs:
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
+          # TC-66: bản production liền trước của dòng 3.8.1 (chặn script tự lùi về bản cũ khác)
+          KHO_PREVIOUS_PRODUCTION: '3.8.0'
         run: ./scripts/verify-windows-upgrade.ps1
       - uses: actions/upload-artifact@v4
         if: github.ref_type != 'tag' && github.event_name != 'workflow_dispatch'
@@ -84,3 +95,30 @@ jobs:
           gh release create "$RELEASE_TAG" "KhoDamKeoHAK-Setup-$VERSION.exe" "KhoDamKeoHAK-Portable-$VERSION.exe" SHA256SUMS.txt acceptance/acceptance.json \
             --verify-tag --repo "$GITHUB_REPOSITORY" --title "Kho Dam Keo HAK v$VERSION - Windows" \
             --notes "Bộ cài và bản Portable Windows x64 được build và kiểm tra SHA-256 trên CI. Mã nguồn: $SHA. Đã thử cài và nâng cấp trên Windows với dữ liệu kho giả lập. Xem acceptance.json để biết kết quả kiểm thử tự động."
+
+  nsis-compile:
+    # Biên dịch build/hak-license.nsh bằng makensis -WX (trên Linux; Windows runner không có makensis sẵn trong PATH).
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: sudo apt-get update && sudo apt-get install -y nsis
+      - run: npm run test:nsis
+
+  criteria-linux:
+    # Bằng chứng theo từng ID trên Linux (có Electron + xvfb); ca phụ thuộc nền tảng chỉ chạy được ở đây.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: xvfb-run -a npm run test:criteria
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: criteria-results-linux
+          path: docs/evidence/kcs-3.8.0/criteria-results.*
