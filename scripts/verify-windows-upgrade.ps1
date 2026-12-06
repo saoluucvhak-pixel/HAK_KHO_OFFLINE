@@ -1,4 +1,4 @@
-$ErrorActionPreference = 'Stop'
+﻿$ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $true
 $source = Join-Path $env:RUNNER_TEMP 'kho-installers'
 $install = Join-Path $env:RUNNER_TEMP 'kho-installed'
@@ -72,23 +72,75 @@ $previous = Get-PreviousProduction $version
 Write-Host "TC-66: upgrading from production $previous to $version"
 $old = Download-Setup $previous
 $new = (Resolve-Path "dist/KhoDamKeoHAK-Setup-$version.exe").Path
+$newSha = (Get-FileHash $new -Algorithm SHA256).Hash.ToLower()
+$oldSha = (Get-FileHash $old -Algorithm SHA256).Hash.ToLower()
+Write-Host "TC-66 Setup $previous SHA-256: $oldSha"
+Write-Host "TC-66 Setup $version SHA-256: $newSha"
+$sumsFile = Join-Path (Split-Path $new -Parent) 'SHA256SUMS.txt'
+if (Test-Path $sumsFile) {
+  $leaf = Split-Path $new -Leaf
+  $rec = @(Get-Content $sumsFile | Where-Object { $_ -match ('^[0-9a-fA-F]{64}\s+\*?' + [regex]::Escape($leaf) + '$') })
+  if ($rec.Count -ne 1 -or $rec[0].Substring(0, 64).ToLower() -ne $newSha) {
+    throw "SHA-256 mismatch for $leaf against SHA256SUMS.txt"
+  }
+  Write-Host "TC-66 verified $leaf against SHA256SUMS.txt"
+}
 
 Open-App (Install-Setup $old) $previous
 
-$settings = @(Get-ChildItem $env:APPDATA -Directory | Where-Object {
-  Test-Path (Join-Path $_.FullName 'DuLieu/backups')
+$profiles = @(Get-ChildItem $env:APPDATA -Directory | Where-Object {
+  (Test-Path (Join-Path $_.FullName 'company_registry.json')) -or (Test-Path (Join-Path $_.FullName 'DuLieu/backups'))
 })
-if ($settings.Count -ne 1) { throw 'Could not identify the isolated warehouse profile' }
-$settingsFile = Join-Path $settings[0].FullName 'cai_dat_may.json'
-@{ duLieuDir = $data } | ConvertTo-Json | Set-Content -Encoding utf8NoBOM $settingsFile
-@'
+if ($profiles.Count -ne 1) { throw "Could not identify the isolated warehouse profile (found $($profiles.Count))" }
+$profileDir = $profiles[0].FullName
+$env:KHO_PROFILE_DIR = $profileDir
+$env:KHO_UPGRADE_PREV = $previous
+$env:KHO_UPGRADE_NEW = $version
+
+$preJson = @'
+const fs = require('node:fs');
+const path = require('node:path');
+const assert = require('node:assert/strict');
+const { CompanyRegistry } = require('./src/company-registry');
 const { Store } = require('./src/db');
 (async () => {
-  const store = new Store(process.env.KHO_ACCEPTANCE_DATA);
-  await store.open();
-  store.save({ phieu: [{ id: 'smoke-warehouse', loai: 'TT', ngay: '2026-11-20', kho: 'TEST', mt: 42 }] });
+  const profileDir = process.env.KHO_PROFILE_DIR;
+  const regPath = path.join(profileDir, 'company_registry.json');
+  assert.ok(fs.existsSync(regPath), 'company_registry.json phải tồn tại sau khi mở bản ' + process.env.KHO_UPGRADE_PREV);
+  const reg = new CompanyRegistry(profileDir);
+  const loaded = reg.load();
+  const active = reg.getActive();
+  assert.ok(active && active.dataDir, 'Phải xác định được activeCompany và dataDir từ company_registry.json');
+  const store = new Store(active.dataDir);
+  await store.open(process.env.KHO_UPGRADE_PREV);
+  const beforeDbId = store.ensureDatabaseId(active.databaseId);
+  const existing = store.load();
+  const markerId = 'tc66-upgrade-marker-' + Date.now();
+  const nextPhieu = (existing.phieu || []).filter(p => !String(p.id || '').startsWith('tc66-upgrade-marker-'));
+  nextPhieu.push({ id: markerId, loai: 'TT', ngay: '2026-12-06', dot: 'L1', hinhThuc: 'MUA_TU_DO', kho: 'TEST', mt: 42.5, bdmt: 21.25, doKho: 50 });
+  store.save(Object.assign({}, existing, { phieu: nextPhieu }), 'tc66-seed');
+  const integrity = store.db.exec('PRAGMA integrity_check')[0]?.values?.[0]?.[0];
+  assert.equal(integrity, 'ok');
+  try { store.db.close(); } catch (_) {}
+  console.log(JSON.stringify({
+    profileDir,
+    companyId: active.companyId,
+    databaseId: beforeDbId,
+    dataDir: active.dataDir,
+    sqlitePath: path.join(active.dataDir, 'kho.sqlite'),
+    markerId,
+    phieuCount: nextPhieu.length
+  }));
 })().catch(error => { console.error(error); process.exitCode = 1; });
 '@ | node
+if ($LASTEXITCODE -ne 0) { throw 'Failed to seed TC-66 marker in active company SQLite' }
+$preInfo = ($preJson | Select-Object -Last 1) | ConvertFrom-Json
+$actualDataDir = $preInfo.dataDir
+$env:KHO_TC66_DATA_DIR = $actualDataDir
+$env:KHO_TC66_MARKER_ID = $preInfo.markerId
+$env:KHO_TC66_DB_ID = $preInfo.databaseId
+$env:KHO_TC66_PHIEU_COUNT = [string]$preInfo.phieuCount
+Write-Host "TC-66 seeded marker=$($preInfo.markerId) company=$($preInfo.companyId) dbId=$($preInfo.databaseId) sqlite=$($preInfo.sqlitePath)"
 
 Open-App (Install-Setup $new) $version
 # Bộ cài ghi kiểu cài: nâng cấp im lặng đè lên bản đã cài phải là "update" (không phải "new")
@@ -97,29 +149,102 @@ if (!(Test-Path $modeFile)) { throw 'Installer did not write hak-install-mode.tx
 $mode = (Get-Content -Raw $modeFile).Trim()
 if ($mode -ne 'update') { throw "Silent upgrade recorded install mode '$mode' instead of 'update'" }
 Write-Host "Install mode after silent upgrade: $mode"
-$backup = Join-Path $data "backups/kho-truoc-app-$version.sqlite"
+
+$backup = Join-Path $actualDataDir "backups/kho-truoc-app-$version.sqlite"
 if (!(Test-Path $backup)) {
   Write-Host '--- chẩn đoán: cây thư mục dữ liệu và hồ sơ ---'
-  Get-ChildItem -Recurse -Force $data -ErrorAction SilentlyContinue | ForEach-Object { Write-Host ('DATA ' + $_.FullName.Substring($data.Length) + ' ' + $_.Length) }
-  Get-ChildItem -Recurse -Force $settings[0].FullName -ErrorAction SilentlyContinue | Where-Object { $_.Name -match 'sqlite|json|backup|kho' } | ForEach-Object { Write-Host ('PROFILE ' + $_.FullName.Substring($settings[0].FullName.Length) + ' ' + $_.Length) }
-  $reg = Join-Path $settings[0].FullName 'company_registry.json'; if (Test-Path $reg) { Write-Host (Get-Content -Raw $reg) }
-  throw 'Upgrade safety backup was not created'
+  Get-ChildItem -Recurse -Force $actualDataDir -ErrorAction SilentlyContinue | ForEach-Object { Write-Host ('DATA ' + $_.FullName.Substring($actualDataDir.Length) + ' ' + $_.Length) }
+  Get-ChildItem -Recurse -Force $profileDir -ErrorAction SilentlyContinue | Where-Object { $_.Name -match 'sqlite|json|backup|kho' } | ForEach-Object { Write-Host ('PROFILE ' + $_.FullName.Substring($profileDir.Length) + ' ' + $_.Length) }
+  $reg = Join-Path $profileDir 'company_registry.json'; if (Test-Path $reg) { Write-Host (Get-Content -Raw $reg) }
+  throw "Upgrade safety backup was not created at $backup"
 }
+$env:KHO_TC66_BACKUP_PATH = $backup
+
 @'
-const { Store } = require('./src/db');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
 const assert = require('node:assert/strict');
+const initSqlJs = require('sql.js');
+const { CompanyRegistry } = require('./src/company-registry');
+const { Store } = require('./src/db');
+
+async function inspectSqlite(SQL, filePath, markerId) {
+  assert.ok(fs.existsSync(filePath), 'Thiếu tệp SQLite: ' + filePath);
+  const db = new SQL.Database(fs.readFileSync(filePath));
+  try {
+    const integrity = db.exec('PRAGMA integrity_check')[0]?.values?.[0]?.[0];
+    assert.equal(integrity, 'ok', 'PRAGMA integrity_check failed for ' + filePath);
+    const metaRows = db.exec("SELECT k, v FROM meta WHERE k='databaseId'");
+    const dbId = metaRows[0]?.values?.[0]?.[1] || '';
+    const phieuRows = db.exec('SELECT id, data FROM phieu');
+    const allPhieu = (phieuRows[0]?.values || []).map(([id, raw]) => ({ id, ...JSON.parse(raw) }));
+    const matches = allPhieu.filter(p => p.id === markerId);
+    return { integrity, dbId, totalPhieu: allPhieu.length, markerMatches: matches };
+  } finally {
+    db.close();
+  }
+}
+
 (async () => {
-  const store = new Store(process.env.KHO_ACCEPTANCE_DATA);
-  await store.open();
-  const rows = store.load().phieu;
-  assert.equal(rows.length, 1);
-  assert.equal(rows[0].id, 'smoke-warehouse');
-  assert.equal(rows[0].mt, 42);
-  console.log('Synthetic warehouse data retained after upgrade');
+  const SQL = await initSqlJs();
+  const profileDir = process.env.KHO_PROFILE_DIR;
+  const dataDir = process.env.KHO_TC66_DATA_DIR;
+  const backupPath = process.env.KHO_TC66_BACKUP_PATH;
+  const markerId = process.env.KHO_TC66_MARKER_ID;
+  const expectedDbId = process.env.KHO_TC66_DB_ID;
+  const expectedCount = Number(process.env.KHO_TC66_PHIEU_COUNT);
+
+  const reg = new CompanyRegistry(profileDir);
+  reg.load();
+  const activeAfter = reg.getActive();
+  assert.ok(activeAfter, 'activeCompany phải còn sau nâng cấp');
+  assert.equal(activeAfter.databaseId, expectedDbId, 'company_registry.json phải giữ nguyên databaseId');
+
+  const livePath = path.join(dataDir, 'kho.sqlite');
+  const live = await inspectSqlite(SQL, livePath, markerId);
+  assert.equal(live.dbId, expectedDbId, 'kho.sqlite sau nâng cấp phải giữ nguyên databaseId');
+  assert.equal(live.markerMatches.length, 1, 'Phiếu đánh dấu phải tồn tại đúng 1 lần trong kho.sqlite sau nâng cấp');
+  assert.equal(live.markerMatches[0].mt, 42.5);
+  assert.equal(live.totalPhieu, expectedCount, 'Dữ liệu gốc không mất, không nhân đôi');
+
+  const bak = await inspectSqlite(SQL, backupPath, markerId);
+  assert.equal(bak.dbId, expectedDbId, 'Bản sao lưu phải giữ nguyên databaseId');
+  assert.equal(bak.markerMatches.length, 1, 'Phiếu đánh dấu phải tồn tại đúng 1 lần trong bản sao lưu mới');
+  assert.equal(bak.markerMatches[0].mt, 42.5);
+  assert.equal(bak.totalPhieu, expectedCount, 'Bản sao lưu phải chứa đúng toàn bộ dữ liệu gốc');
+
+  // Xác minh bản sao lưu có thể mở và phục hồi đúng dữ liệu vào thư mục sạch
+  const restoreDir = fs.mkdtempSync(path.join(os.tmpdir(), 'tc66-restore-'));
+  try {
+    fs.copyFileSync(backupPath, path.join(restoreDir, 'kho.sqlite'));
+    const restored = new Store(restoreDir);
+    await restored.open(process.env.KHO_UPGRADE_NEW);
+    const loaded = restored.load();
+    const restoredMarkers = (loaded.phieu || []).filter(p => p.id === markerId);
+    assert.equal(restoredMarkers.length, 1, 'Phục hồi từ bản sao lưu phải đọc lại đúng phiếu đánh dấu');
+    assert.equal(restored.ensureDatabaseId(), expectedDbId, 'Phục hồi từ bản sao lưu phải giữ đúng databaseId');
+    try { restored.db.close(); } catch (_) {}
+  } finally {
+    fs.rmSync(restoreDir, { recursive: true, force: true });
+  }
+
+  console.log('TC-66 VERIFIED:', JSON.stringify({
+    dataDir,
+    livePath,
+    backupPath,
+    databaseId: expectedDbId,
+    integrityLive: live.integrity,
+    integrityBackup: bak.integrity,
+    markerCountLive: live.markerMatches.length,
+    markerCountBackup: bak.markerMatches.length,
+    totalPhieu: live.totalPhieu,
+    restoredOk: true
+  }));
 })().catch(error => { console.error(error); process.exitCode = 1; });
 '@ | node
+if ($LASTEXITCODE -ne 0) { throw 'TC-66 post-upgrade verification failed' }
 
-Remove-Item $settingsFile
 $installed = Install-Setup $new
 Open-App $installed $version
 # Bản đóng gói bắt buộc giấy phép HAK thật nên luồng tài khoản chạy bằng Electron + mã nguồn (không bật cấp phép), hồ sơ tạm riêng.
