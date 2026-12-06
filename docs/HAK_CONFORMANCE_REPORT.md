@@ -1,6 +1,6 @@
 # HAK_KHO_OFFLINE — BÁO CÁO TUÂN THỦ TIÊU CHUẨN V3.3 (CONFORMANCE REPORT)
 
-- **Phiên bản:** `3.7.1`
+- **Phiên bản mục tiêu:** `3.8.0` (chỉ đạo KHO-D06) | **Production liền trước:** `3.7.1`
 - **Product ID:** `com.hakgroup.khodamkeo` | **App ID:** `vn.hak.khodamkeo`
 - **Public Key Fingerprint (SHA-256):** `d30874bfa60984599b21222284e9b1a14bcd41146f947771531b99b3cf07b34a`
 

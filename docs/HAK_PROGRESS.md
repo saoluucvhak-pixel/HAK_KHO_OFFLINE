@@ -1,7 +1,7 @@
 # HAK_KHO_OFFLINE — BÁO CÁO TIẾN ĐỘ THỰC THI V3.3
 
 - **Nhánh làm việc:** `feat/v3.3-kho-acceptance` (dựa trên `origin/handoff/v33-consolidated-20261202` / `main` `b89453dbd5969423a90b94c1b47cc38528df7c77`)
-- **Phiên bản:** `3.7.1` (giữ nguyên theo ràng buộc XXI.6, không tự tăng phiên bản)
+- **Phiên bản mục tiêu (đã phê duyệt KHO-D06):** `3.8.0` (giữ `3.7.1` làm bản production liền trước để kiểm thử nâng cấp)
 - **Định danh:** Product ID `com.hakgroup.khodamkeo` | App ID `vn.hak.khodamkeo`
 - **Public key SHA-256:** `d30874bfa60984599b21222284e9b1a14bcd41146f947771531b99b3cf07b34a`
 

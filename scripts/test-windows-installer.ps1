@@ -4,8 +4,8 @@
   [string]$WorkDir = ""
 )
 $ErrorActionPreference = 'Stop'
-if (-not $SetupExe) { $SetupExe = Join-Path $PSScriptRoot '..\dist\KhoDamKeoHAK-Setup-3.7.1.exe' }
-if (-not $PortableExe) { $PortableExe = Join-Path $PSScriptRoot '..\dist\KhoDamKeoHAK-Portable-3.7.1.exe' }
+if (-not $SetupExe) { $SetupExe = Join-Path $PSScriptRoot '..\dist\KhoDamKeoHAK-Setup-3.8.0.exe' }
+if (-not $PortableExe) { $PortableExe = Join-Path $PSScriptRoot '..\dist\KhoDamKeoHAK-Portable-3.8.0.exe' }
 if (-not $WorkDir) { $WorkDir = Join-Path $env:TEMP ('hak-b02-' + [DateTimeOffset]::UtcNow.ToUnixTimeSeconds()) }
 
 $results = @()

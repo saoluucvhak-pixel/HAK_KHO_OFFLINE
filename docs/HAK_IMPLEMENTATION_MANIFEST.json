@@ -9,8 +9,8 @@
     "workBranch": "feat/v3.3-kho-acceptance",
     "sourceVersion": "3.7.1",
     "latestPublishedRelease": "3.7.1",
-    "targetVersion": "3.7.1",
-    "targetApproved": false
+    "targetVersion": "3.8.0",
+    "targetApproved": true
   },
   "identity": {
     "appName": "Quản lý kho dăm keo",

@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## 3.8.0
+- **Kiến trúc Đa Công Ty & Cô lập dữ liệu (V3.3):** Bổ sung `CompanyRegistry` (`companyId`, `databaseId` UUID, canonical MST 10/13 số không gộp chi nhánh, chống chồng lấn đường dẫn, `TOMBSTONE` giữ identity/dữ liệu, `LKG` + `journal`), khóa liên tiến trình (`kho.lock`), `preflightDatabase` chỉ đọc trước khi mở `Store`, và `TaskRegistry` quản lý drain/hủy an toàn khi chuyển công ty `A → B → C → A`.
+- **Xác thực, Phân quyền & Bảo mật IPC:** Bổ sung phân quyền vai trò `ADMIN` / `ENTRY` / `VIEW`, bảo vệ quản trị viên cuối (`LAST_ADMIN_PROTECTED`), `stepUpVerify`, `InstallAdmin` độc lập không truy cập dữ liệu nghiệp vụ công ty, và kiểm tra chặt `chk` / `chkWrite` / `chkAdmin` cùng `LICENSE_EXPIRED_MID_SESSION` trên toàn bộ IPC.
+- **Backup Manifest V2 & Giao dịch Restore:** Nâng cấp `manifest.json` V2 (`productId`, `companyId`, `mst`, `databaseId`, `schemaVersion`, `provenance`, SHA-256), chặn khôi phục sai MST/productId/databaseId, có `restore.journal.json` rollback và giữ nguyên `tai_khoan.json`, `license.json`, `clock.json`.
+- **O04 Recovery QA (`HAKR1`/`HAKRA1`):** Hoàn thiện quy trình Recovery QA trong `src/license/recovery-o04.js` (pending 24h, response 15p, grant 5p, skew 60s, one-time consume); giữ nguyên **HAKR1 production OFF** theo quyết định KHO-D08 và giữ nguyên đường recovery V4 legacy.
+
 ## 3.7.1
 - **Cảnh báo sớm khi giấy phép sắp hết hạn:** từ 7 ngày trước hạn, mỗi ngày một lần app báo "còn N ngày" kèm cách xử lý (nhờ HAK cấp lại mã + file rồi bấm Cập nhật giấy phép); Cài đặt → Đơn vị cũng hiện số ngày còn lại. Trước đây giấy phép hết hạn là bị chặn đột ngột.
 - **Chống chỉnh đồng hồ:** hạn giấy phép tính theo mốc giờ lớn nhất app từng thấy, không chỉ giờ máy; lùi đồng hồ không kéo dài được giấy phép và app báo khi giờ máy bị lùi. Cấp lại giấy phép mới (HAK xác nhận) thì đặt lại mốc giờ.
