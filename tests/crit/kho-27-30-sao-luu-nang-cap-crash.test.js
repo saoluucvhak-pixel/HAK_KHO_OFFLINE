@@ -15,6 +15,9 @@ const near = (a, b, eps = 1e-6, m) => H.near(assert, a, b, eps, m);
 const FX = H.loadFixture();
 const sha = f => crypto.createHash('sha256').update(fs.readFileSync(f)).digest('hex');
 const treeSha = d => { const o = {}; const w = (x, rel) => { for (const e of fs.readdirSync(x, { withFileTypes: true })) { const p = path.join(x, e.name), r = rel ? rel + '/' + e.name : e.name; if (e.isDirectory()) w(p, r); else o[r] = sha(p); } }; if (fs.existsSync(d)) w(d, ''); return o; };
+// POSIX: signal === 'SIGKILL'. Windows: process.kill(SIGKILL) = TerminateProcess, Node báo signal null + mã thoát khác 0;
+// khi đó coi là bị kill nếu không in KHONG-BI-KILL và không thoát bằng lỗi chủ động (mã 3 / 'LOI ').
+const biKill = r => r.signal === 'SIGKILL' || (process.platform === 'win32' && r.signal == null && r.status != null && r.status !== 0 && r.status !== 3 && !/KHONG-BI-KILL/.test(r.stdout || '') && !/LOI /.test(r.stderr || ''));
 const tong = ps => ps.filter(p => !p.deleted).reduce((s, p) => s + (+p.mt || 0) + (+p.klGo || 0), 0);
 const canXe = () => FX.phieuCan.rows.map((r, i) => ({ id: 'cx' + i, tram: 'T1', soPhieu: String(r[0]), ngay: i < 2 ? '2026-11-20' : '2026-11-21', bienSo: r[1], kl: r[3], kieuCan: 'NHAP', loaiHang: 'Dăm', nhom: 'N' + i, phieuIds: i === 0 ? ['a1'] : [], boQua: false, src: { file: 'tong-hop.xlsx', row: i + 2 }, importedAt: '2026-11-22T01:00:00.000Z' }));
 const trangThaiDay = () => H.stateOf(H.clone(FX.phieu), FX.tieuHao, {
@@ -91,7 +94,7 @@ crit('KHO-29', 'Crash khi lưu sql.js: kill tiến trình trước/giữa/sau kh
     try {
       const st = new Store(dir); await st.open('3.8.0'); st.save(cu); st.db.close();
       const goc = sha(path.join(dir, 'kho.sqlite')), r = chay(dir, 'db', pha, moi);
-      assert.equal(r.signal, 'SIGKILL', `pha ${pha}: tiến trình phải bị kill (${r.stdout}${r.stderr})`);
+      assert.ok(biKill(r), `pha ${pha}: tiến trình phải bị kill (${r.stdout}${r.stderr})`);
       if (ketQua === 'cu') assert.equal(sha(path.join(dir, 'kho.sqlite')), goc, `pha ${pha}: tệp chính nguyên byte`);
       const s2 = new Store(dir); await s2.open('3.8.0');   // mở lại bình thường, không báo hỏng
       const L = s2.load(), ds = ketQua === 'cu' ? cu.phieu : moi.phieu;
@@ -106,7 +109,7 @@ crit('KHO-29', 'Crash khi lưu sql.js: kill tiến trình trước/giữa/sau kh
     const dir = H.tmpDir('kho29a-');
     try {
       const r = chay(dir, 'archive', pha, H.stateOf(FX.phieu.filter(p => p.dot === 'L25'), []));
-      assert.equal(r.signal, 'SIGKILL', `lưu trữ ${pha}: ${r.stdout}${r.stderr}`);
+      assert.ok(biKill(r), `lưu trữ ${pha}: ${r.stdout}${r.stderr}`);
       const ds = await Archive.list(dir); assert.ok(ds.every(x => !x.loi), 'mọi tệp lưu trữ liệt kê được đều đọc được');
       if (pha === 'sau-promote') assert.deepEqual(ds.map(x => x.name), ['lo-crash.sqlite']); else assert.deepEqual(ds, [], 'chưa có tệp lưu trữ chính thức');
       const w = await Archive.write(dir, 'lo-crash.sqlite', H.stateOf(FX.phieu.filter(p => p.dot === 'L25'), []), true); assert.equal(w.check.phieu, FX.phieu.filter(p => p.dot === 'L25').length);

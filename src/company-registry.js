@@ -35,9 +35,24 @@ function normalizeAbsPath(p) {
   return resolved;
 }
 
+// Chuẩn hóa để SO SÁNH chồng lấn: giải realpath (gồm tên 8.3 trên Windows, ví dụ RUNNER~1) cho phần tổ tiên
+// đã tồn tại sâu nhất, rồi nối phần đuôi chưa tồn tại. Không dùng cho giá trị lưu trong registry.
+function canonicalForCompare(p) {
+  const resolved = normalizeAbsPath(p);
+  if (!resolved) return '';
+  let head = resolved; const tail = [];
+  for (let i = 0; i < 4096; i++) {
+    try { if (fs.existsSync(head)) { return path.join(fs.realpathSync.native(head), ...tail.reverse()); } } catch (_) { break; }
+    const up = path.dirname(head);
+    if (up === head) break;
+    tail.push(path.basename(head)); head = up;
+  }
+  return resolved;
+}
+
 function isSubOrSamePath(a, b) {
-  const na = normalizeAbsPath(a).toLowerCase();
-  const nb = normalizeAbsPath(b).toLowerCase();
+  const na = canonicalForCompare(a).toLowerCase();
+  const nb = canonicalForCompare(b).toLowerCase();
   if (!na || !nb) return false;
   if (na === nb) return true;
   return na.startsWith(nb + path.sep) || nb.startsWith(na + path.sep);

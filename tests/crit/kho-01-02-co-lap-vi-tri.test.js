@@ -56,7 +56,7 @@ crit('KHO-01', 'Mở tuần tự A→B→C→A: số liệu, chứng thư, lưu 
     // A → B → C → A (mỗi lần mở là một Store mới, như tiến trình mới sau Relaunch)
     for (const k of ['A', 'B', 'C', 'A']) {
       const c = COS.find(x => x.k === k), co = reg2.findByMst(c.mst);
-      assert.equal(co.dataDir, path.normalize(dirs[k]));
+      assert.equal(co.dataDir, fs.realpathSync.native(dirs[k]));   // registry lưu realpath (Windows: tên dài thay cho 8.3 RUNNER~1)
       const st = new Store(co.dataDir); await st.open('3.8.0');
       const s = st.load();
       assert.equal(s.phieu.length, c.n, 'số phiếu kho ' + k);
