@@ -1,0 +1,32 @@
+# PROMPT BÀN GIAO #3 — HOÀN THÀNH HẬU KIỂM VÀ NGHIỆM THU KHO (PR #50)
+
+Dán nguyên văn phần dưới vào phiên Agent mới. Đọc trước `docs/HANDOFF_PROMPT_KHO_NGHIEM_THU.md` (ràng buộc, mục 1) và `docs/HANDOFF_PROMPT_KHO_NGHIEM_THU_2.md` (hạ tầng bằng chứng, danh sách ID). Tệp này ghi trạng thái MỚI HƠN.
+
+---
+
+Bạn tiếp quản nhiệm vụ nghiệm thu KHO cho `saoluucvhak-pixel/HAK_KHO_OFFLINE` (Issue #48, Draft PR #50, nhánh `claude/kho-postrelease-3.8.0`, production 3.8.0 = tag `v3.8.0`). Việc đầu tiên: `git fetch`, xác định HEAD nhánh (tại lúc bàn giao là `6a7807f` hoặc mới hơn), xem run CI và `KCS Windows post-release (3.8.0)` trên HEAD, đọc Issue #48.
+
+## 1. Trạng thái tại thời điểm bàn giao
+- Việc tạm dừng theo yêu cầu chủ sở hữu; KHÔNG hoàn tất. Chưa có kết luận nghiệm thu nào.
+- HEAD `6a7807f` đã push. Run CI/KCS Windows trên SHA này **đang chạy lúc bàn giao** (CI `47624087428`, `47624083749`; KCS `47624087488`, `47624083714`) — chưa biết kết quả. Hai SHA trước (`f1b675d`, `27610a3`) đỏ ở job ứng viên Windows (xem `docs/evidence/kcs-3.8.0/agent-d-windows-ci.md`).
+- Bốn nguyên nhân đỏ Windows (Agent D tìm từ log, đã sửa ở `6a7807f`, **chưa có run Windows xác nhận**): (1) `isSubOrSamePath` ở `src/company-registry.js` không giải đường dẫn thật cho thư mục chưa tồn tại → bỏ lọt chồng lấn trên Windows (8.3 `RUNNER~1`) — lỗi mã thật, TC-20; (2) test KHO-01 so đường dẫn 8.3 với đường dẫn dài; (3) test KHO-29 đòi `signal==='SIGKILL'` (Windows trả `null`); (4) race `acquireDataLock` ở `src/process-lock.js` (tệp khóa rỗng bị coi là khóa cũ, hai tiến trình cùng thắng) → e2e TC-38 `FAIL 91/92` — lỗi mã thật. Cục bộ Linux: `npm test` 478 pass/0 fail/2 skip, e2e 92/92.
+- Production 3.8.0 (job `production` của KCS): `Cases: 10, FAIL: 3` — W01-C2/C3/C4 FAIL có chủ đích (mode=update thay vì new); 7 case PASS; Setup/Portable tải về khớp 2 checksum (Setup `00ebb4c78880dfdfee06e805e9fcfaa3b340fb9b480c127c2fe9631183252f76`, Portable `70cd2b189ee2814fba793fb21ac2055f5b7beaff2b4893181a2f9a318caa70b5`) và SHA256SUMS. Giữ tách riêng khỏi ứng viên. Checksum EXE ứng viên, BUILD_INFO, source SHA: **NOT_VERIFIED** (job ứng viên chưa tới bước build/KCS).
+- Ma trận (`docs/HAK_ACCEPTANCE_MATRIX.md`, sinh bởi `node scripts/generate-acceptance-matrix.js` từ `criteria-results.json` + `criteria-decisions.json`): 134 PASS, 8 APPROVED EXCEPTION, 14 PARTIAL, 54 GROUP-ONLY, 0 FAIL — dựa trên lần chạy `test:criteria` cục bộ Linux ở SHA trước (không có CI run). **Cần thay bằng kết quả đúng SHA cuối.** `criteria-decisions.json` chưa tạo.
+- CI đã có bước `npm run test:criteria` (job Windows `test-build` + job `criteria-linux`, có upload artifact).
+- **KCS độc lập**: một Agent KCS (chỉ đọc) được giao kiểm mẫu ≥40 ID PASS, mutation ~8 ID, diff `src/` từ `2646041`; kết quả dự kiến ở `docs/evidence/kcs-3.8.0/kcs-independent-review.md`. **Lúc bàn giao Agent này chưa báo kết quả**; nếu tệp đó chưa tồn tại thì KCS CHƯA làm — hãy giao lại cho Agent khác (không tự KCS phần mình viết). Mọi ID mà KCS đề xuất hạ (WEAK/MISTAGGED/FAIL) phải hạ khỏi PASS, đừng giữ cho đẹp.
+
+## 2. Việc phải làm (theo thứ tự)
+1. Đọc kết quả run CI/KCS trên HEAD (log job: `gh api repos/saoluucvhak-pixel/HAK_KHO_OFFLINE/actions/jobs/<id>/logs`; sandbox không tải được artifact). Đỏ → đọc log, sửa gốc rễ (không skip/quarantine test), push, chạy lại. Đọc `Cases: N, FAIL: M` trong log KCS chứ không chỉ nhìn màu.
+2. Lấy kết quả `test:criteria` đúng SHA cuối (CI job Windows + `criteria-linux`; hoặc chạy cục bộ `unset NODE_OPTIONS; xvfb-run -a npm run test:criteria` trên cây sạch đúng SHA, rồi ghi rõ nguồn). Commit `criteria-results.json`, sinh lại ma trận.
+3. Hoàn tất KCS độc lập (đọc `kcs-independent-review.md` hoặc giao lại), áp các hạ cấp.
+4. Đóng 54 GROUP-ONLY + 14 PARTIAL theo danh sách ở `HANDOFF_PROMPT_KHO_NGHIEM_THU_2.md` mục 3: viết test gắn thẻ nếu đo được, nếu không thì ghi `criteria-decisions.json` (`ids: { "TC-25": { status, reason, evidence } }`, status NOT_RUN/BLOCKED/N/A) kèm lý do thật. Đặc biệt TC-24 (cô lập localStorage theo công ty: viết test cho `scopedKey`/`initStoreScope`), RC-45 (bộ đếm khóa đăng nhập toàn cục: nếu Expected yêu cầu chỉ xóa lockout tài khoản đích thì sửa code), LC-48 (cần quyết định thiết kế → trình chủ sở hữu), TC-31/Launcher (giữ Drain → Registry → Relaunch; điều khoản giao diện Launcher còn khác thì trình riêng).
+5. Windows: kiểm chứng ứng viên bằng `.github/workflows/kcs-windows.yml` (workflow_dispatch nếu cần): TC-27/28/30/64/66, LC-40, RC-59/60, W01-C2/C3/C4 trên ứng viên phải PASS, Registry tồn dư, cài đặt gián đoạn, không xóa nhầm dữ liệu, nâng cấp từ 3.7.1, rollback, Portable. Đối chiếu BUILD_INFO, SHA256SUMS, EXE, source SHA.
+6. **Đồng bộ hồ sơ** (CHƯA làm; chỉ mới có ma trận và `agent-d-windows-ci.md`): HAK_ACCEPTANCE_MATRIX.md, HAK_IMPLEMENTATION_MANIFEST.json, HAK_CONFORMANCE_REPORT.md, HAK_PROGRESS.md, HAK_G0_G5_REPORT.md, HAK_KCS_REAUDIT_3.8.0.md, HAK_POSTRELEASE_FIX_3.8.0.md, HAK_WINDOWS_INSTALLER_REPORT.md, BUILD_INFO, SHA256SUMS, CHANGELOG. Phân biệt rõ production 3.8.0 và ứng viên; mỗi kết luận gắn đúng SHA/run/job; không sửa trạng thái cho đẹp. Không tự tăng version (CHANGELOG ghi mục "Chưa phát hành/ứng viên").
+7. Rà diff `src/` toàn bộ (`git diff 2646041 -- src`): nhiều Agent cùng sửa `src/db.js`, `src/license/recovery-o04.js` (từng chồng lấn một lần). Xác nhận không đổi công thức nghiệp vụ, không đụng sql.js/scrypt/Product ID/App ID/public key/HAK V4, không mở rộng 8 ngoại lệ KHO-D09 (TC-56, LC-43, LC-44, RC-51, 52, 53, 54, 56), HAKR1/HAKRA1 production OFF.
+8. Chỉ trình nghiệm thu khi: không còn lỗi sản phẩm chưa xử lý; Full CI xanh trên SHA cuối; bộ cài ứng viên kiểm chứng; 210 ID đối chiếu; 8 ngoại lệ đúng phạm vi; KCS độc lập xong; G0–G5 đủ bằng chứng. Quyết định phiên bản/phát hành thuộc chủ sở hữu. KHÔNG tăng version, merge main, tag, ký, publish, ghi đè Release 3.8.0.
+
+## 3. Lưu ý
+- Test Electron cần `unset NODE_OPTIONS` và `xvfb-run -a` trong sandbox.
+- Chưa thêm hộp thoại xác nhận DATABASE_ID_MISMATCH ở `main.js` (TC-35 chỉ chứng minh mức Store); `src/install-admin.js` chưa nối vào `main.js`.
+- Ghi chú từng ID ở `tests/crit/TC_NOTES.md`, `LCRC_NOTES.md`, `KHO_NOTES.md`. ID PASS có phạm vi hạn chế: KHO-02 (logic), KHO-22 (không có chức năng chuyển năm riêng), KHO-24 (reportHtml), KHO-25 (phía app), KHO-29 (SIGKILL cấp tiến trình), RC-01..39 (dịch vụ QA, chưa nối main.js).
+- Mỗi Agent chỉ sửa tệp của mình, không `git stash/reset/checkout`; Agent chính tích hợp, commit (kèm `Co-Authored-By` và `Claude-Session` theo môi trường).
