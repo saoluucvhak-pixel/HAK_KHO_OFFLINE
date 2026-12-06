@@ -299,7 +299,10 @@ async function scenarioTwoProcess() {
   // Tiến trình 1 chết đột ngột (kill -9): khóa mồ côi; tiến trình 3 phải thu hồi an toàn và thấy đủ dữ liệu
   process.kill(pidA, 'SIGKILL'); await Promise.race([new Promise(res => a.process().once('exit', res)), wait(8000)]);
   check('TC-38', 'sau kill -9 khóa mồ côi còn trên đĩa (PID đã chết)', fs.existsSync(path.join(shared, 'kho.lock')), null);
-  const c = await launch(udB); const wc = await mainWin(c);
+  const udC = path.join(SP, 'ud38-c');
+  fs.mkdirSync(udC, { recursive: true });
+  fs.writeFileSync(path.join(udC, 'caidat.json'), JSON.stringify({ duLieuDir: shared }));
+  const c = await launch(udC); const wc = await mainWin(c);
   r = await ipc(wc, 'accountLogin', 'admin38', 'Pass38@123');
   if (!r.ok) r = await ipc(wc, 'accountEnable', 'admin38', 'Pass38@123');
   const lst = (await ipc(wc, 'loadState')).v;
