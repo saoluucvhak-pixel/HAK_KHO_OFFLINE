@@ -184,6 +184,9 @@ const rows = items.map(specificEvidence);
 const e2e = JSON.parse(fs.readFileSync(path.join(ROOT, 'docs', 'evidence', 'kcs-3.8.0', 'kho-real-e2e.json'), 'utf8'));
 const direct = {};
 for (const c of e2e.checks) (direct[c.id] = direct[c.id] || []).push(c);
+const rd = f => { try { return JSON.parse(fs.readFileSync(path.join(ROOT, 'docs', 'evidence', 'kcs-3.8.0', f), 'utf8')); } catch (e) { return null; } };
+const crit = rd('criteria-results.json') || { ids: {} };
+const decisions = (rd('criteria-decisions.json') || {}).ids || {};
 for (const r of rows) {
   if (r.status === 'APPROVED EXCEPTION') { r.tier = 'EXCEPTION'; continue; }
   const d = direct[r.id];
@@ -192,6 +195,22 @@ for (const r of rows) {
     r.component = `Electron thật (main.js + IPC thật): ${d.length} assertion, tất cả có PID/SHA-256/thông báo lỗi thật`;
     r.evidence = `scripts/e2e-kho-real.js -> docs/evidence/kcs-3.8.0/kho-real-e2e.json (đã kiểm đột biến: bỏ kiểm tra sản phẩm thì test FAIL)`;
     r.note = d.slice(0, 3).map(c => c.name).join('; ') + (d.length > 3 ? '; …' : '');
+    continue;
+  }
+  const ct = crit.ids[r.id];
+  if (ct && ct.length) {
+    const fail = ct.some(t => t.status === 'FAIL'), pass = ct.filter(t => t.status === 'PASS');
+    if (fail || pass.length) {
+      r.tier = 'DIRECT'; r.status = fail ? 'FAIL' : 'PASS';
+      r.component = `Assertion riêng (test gắn thẻ [${r.id}]): ${pass.length} PASS${fail ? ', có FAIL' : ''} — SHA ${(crit.sha || '').slice(0, 7)}, ${crit.platform}, CI run ${crit.ciRun || 'cục bộ'}`;
+      r.evidence = ct.map(t => t.test).slice(0, 4).join(' | ') + ' -> docs/evidence/kcs-3.8.0/criteria-results.json';
+      r.note = `Chứng minh trực tiếp yêu cầu Expected của ${r.id}`;
+      continue;
+    }
+  }
+  const dec = decisions[r.id];
+  if (dec) {
+    r.tier = 'DECIDED'; r.status = dec.status; r.component = dec.reason; r.evidence = dec.evidence || '—'; r.note = dec.note || 'Không gán PASS: ' + dec.status;
     continue;
   }
   if (/B01|W0[1-6]|Wizard|bản cài Windows/.test(`${r.component} ${r.evidence}`)) {
