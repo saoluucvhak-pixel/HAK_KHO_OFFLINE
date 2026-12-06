@@ -197,6 +197,11 @@ for (const r of rows) {
     r.note = d.slice(0, 3).map(c => c.name).join('; ') + (d.length > 3 ? '; …' : '');
     continue;
   }
+  const dec = decisions[r.id];
+  if (dec && dec.kcsDowngrade) {
+    r.tier = 'KCS_DOWNGRADE'; r.status = dec.status; r.component = dec.reason; r.evidence = dec.evidence || '—'; r.note = dec.note || 'Hạ cấp theo KCS độc lập: ' + dec.status;
+    continue;
+  }
   const ct = crit.ids[r.id];
   if (ct && ct.length) {
     const fail = ct.some(t => t.status === 'FAIL'), pass = ct.filter(t => t.status === 'PASS');
@@ -208,7 +213,6 @@ for (const r of rows) {
       continue;
     }
   }
-  const dec = decisions[r.id];
   if (dec) {
     r.tier = 'DECIDED'; r.status = dec.status; r.component = dec.reason; r.evidence = dec.evidence || '—'; r.note = dec.note || 'Không gán PASS: ' + dec.status;
     continue;
@@ -233,6 +237,7 @@ for (const g of groups) {
     BLOCKED: sub.filter(r => r.status === 'BLOCKED').length,
     FAIL: sub.filter(r => r.status === 'FAIL').length,
     GROUP_ONLY: sub.filter(r => r.status === 'GROUP-ONLY').length,
+    NOT_RUN: sub.filter(r => r.status === 'NOT_RUN').length,
     NA: sub.filter(r => r.status === 'N/A').length,
   };
 }
@@ -244,6 +249,7 @@ const grand = {
   BLOCKED: rows.filter(r => r.status === 'BLOCKED').length,
   FAIL: rows.filter(r => r.status === 'FAIL').length,
   GROUP_ONLY: rows.filter(r => r.status === 'GROUP-ONLY').length,
+  NOT_RUN: rows.filter(r => r.status === 'NOT_RUN').length,
   NA: rows.filter(r => r.status === 'N/A').length,
 };
 
@@ -253,13 +259,13 @@ md += `- **Mốc phát hành:** tag \`v3.8.0\` tại \`f57e2c1\`; Release assets
 md += `- **Phương pháp KCS độc lập:** PASS chỉ khi có assertion riêng cho ID (docs/evidence/kcs-3.8.0). GROUP-ONLY = chưa chứng minh riêng ID; PARTIAL = chỉ có bằng chứng Windows chưa tái hiện bằng EXE chính thức.\n`;
 md += `- **Tổng số ID duy nhất:** **${grand.total}** (không trùng, không thiếu; tổng hợp tự động bởi \`scripts/generate-acceptance-matrix.js\`)\n\n`;
 md += `## 1. Bảng tổng hợp tự động theo từng nhóm\n\n`;
-md += `| Nhóm | Tổng | PASS (assertion riêng) | APPROVED EXCEPTION (DEFERRED) | PARTIAL | BLOCKED | FAIL | GROUP-ONLY (chưa đối chiếu ID) | N/A |\n`;
-md += `|---|---:|---:|---:|---:|---:|---:|---:|---:|\n`;
+md += `| Nhóm | Tổng | PASS (assertion riêng) | APPROVED EXCEPTION (DEFERRED) | PARTIAL | BLOCKED | FAIL | GROUP-ONLY (chưa đối chiếu ID) | NOT_RUN | N/A |\n`;
+md += `|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|\n`;
 for (const g of groups) {
   const s = summary[g];
-  md += `| **${g}** | ${s.total} | ${s.PASS} | ${s.APPROVED_EXCEPTION} | ${s.PARTIAL} | ${s.BLOCKED} | ${s.FAIL} | ${s.GROUP_ONLY} | ${s.NA} |\n`;
+  md += `| **${g}** | ${s.total} | ${s.PASS} | ${s.APPROVED_EXCEPTION} | ${s.PARTIAL} | ${s.BLOCKED} | ${s.FAIL} | ${s.GROUP_ONLY} | ${s.NOT_RUN} | ${s.NA} |\n`;
 }
-md += `| **TỔNG** | **${grand.total}** | **${grand.PASS}** | **${grand.APPROVED_EXCEPTION}** | **${grand.PARTIAL}** | **${grand.BLOCKED}** | **${grand.FAIL}** | **${grand.GROUP_ONLY}** | **${grand.NA}** |\n\n`;
+md += `| **TỔNG** | **${grand.total}** | **${grand.PASS}** | **${grand.APPROVED_EXCEPTION}** | **${grand.PARTIAL}** | **${grand.BLOCKED}** | **${grand.FAIL}** | **${grand.GROUP_ONLY}** | **${grand.NOT_RUN}** | **${grand.NA}** |\n\n`;
 
 md += `## 2. Bảng 8 ngoại lệ O04-B đã phê duyệt giới hạn theo KHO-D09 (HAKR1/HAKRA1 production OFF)\n\n`;
 md += `> Theo quyết định **KHO-D09**, Chủ sở hữu chấp thuận ngoại lệ có giới hạn cho đúng 8 tiêu chí thực sự phụ thuộc O04-B production cutover (**APPROVED EXCEPTION / DEFERRED**); toàn bộ các tiêu chí độc lập (\`RC-55\`, \`RC-57\`, \`RC-58\`, \`RC-59\`, \`RC-60\`, bảo mật, RBAC, V4) đều đã kiểm định **PASS**.\n\n`;

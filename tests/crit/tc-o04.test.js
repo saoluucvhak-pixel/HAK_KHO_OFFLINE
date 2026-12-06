@@ -194,10 +194,11 @@ crit('TC-60', 'Hai lần xác nhận đồng thời hoặc đổi/hủy yêu c�
 });
 
 crit('TC-68', 'Journal/sổ tiêu thụ recovery hỏng hoặc quá giới hạn: fail closed, không áp dụng thay đổi, giữ tệp làm bằng chứng, không ghi ngoài thư mục hồ sơ', () => {
-  const t = setup();
+  const parent = fs.mkdtempSync(path.join(os.tmpdir(), 'tc68-'));
+  const t = setup(path.join(parent, 'profile'));
   try {
-    const parent = path.dirname(t.dir), siblings = fs.readdirSync(parent).sort();
-    const stable = f => !/^(tc-|hak-|kho-)/.test(f) && fs.existsSync(path.join(parent, f)) && fs.statSync(path.join(parent, f)).isFile();
+    const siblings = fs.readdirSync(parent).sort();
+    const stable = f => fs.existsSync(path.join(parent, f)) && fs.statSync(path.join(parent, f)).isFile();
     const resp = t.sign({ responseId: 'resp-journal' });
     t.verify(resp);
     const journal = path.join(t.dir, 'hakr1-journal.json');
@@ -221,5 +222,5 @@ crit('TC-68', 'Journal/sổ tiêu thụ recovery hỏng hoặc quá giới hạn
     assert.deepEqual(fs.readdirSync(parent).filter(stable).sort(), siblings.filter(stable));
     const names = fs.readdirSync(t.dir);
     assert.ok(names.every(n => /^hakr1-/.test(n)), names.join(','));
-  } finally { rm(t.dir); }
+  } finally { rm(parent); }
 });

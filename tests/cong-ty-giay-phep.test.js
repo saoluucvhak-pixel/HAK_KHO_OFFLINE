@@ -274,7 +274,7 @@ test('3.7.1 · thời gian chờ nhập sai mật khẩu bền qua khởi độn
   assert.ok(fs.existsSync(path.join(dir, 'dang_nhap_sai.json')), 'ghi số lần sai ra đĩa');
   const c = openAccount(dir); // khởi động lại app ngay sau lần sai
   assert.throws(() => c.login('quanly', 'dung'), /đợi/, 'khởi động lại không đặt lại thời gian chờ');
-  const old = JSON.parse(fs.readFileSync(path.join(dir, 'dang_nhap_sai.json'), 'utf8')); old.retryAt = Date.now() - 1; fs.writeFileSync(path.join(dir, 'dang_nhap_sai.json'), JSON.stringify(old));
+  const old = JSON.parse(fs.readFileSync(path.join(dir, 'dang_nhap_sai.json'), 'utf8')); old.retryAt = Date.now() - 1; if (old.users) for (const u of Object.values(old.users)) u.retryAt = Date.now() - 1; fs.writeFileSync(path.join(dir, 'dang_nhap_sai.json'), JSON.stringify(old));
   const e = openAccount(dir); assert.equal(e.login('quanly', 'dung').canAccess, true);
   assert.ok(!fs.existsSync(path.join(dir, 'dang_nhap_sai.json')), 'đăng nhập đúng thì xóa bộ đếm');
   fs.writeFileSync(path.join(dir, 'dang_nhap_sai.json'), '{hỏng'); assert.doesNotThrow(() => openAccount(dir), 'file hỏng không làm app lỗi');
