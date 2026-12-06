@@ -330,7 +330,11 @@ async function scenarioPresets() {
     if (st.mode === 'setup') { const r = await ipc(w, 'accountSingle', 'admin', ''); assert.ok(r.ok, r.e); }
     await w.reload(); await w.waitForLoadState('domcontentloaded');
     await w.evaluate(() => { location.hash = 'phieu'; });
-    await w.waitForSelector('#fq', { timeout: 40000 });
+    await w.waitForSelector('#fq', { timeout: 40000 }).catch(async e => {
+      const body = await w.evaluate(() => ({ hash: location.hash, text: (document.body && document.body.innerText || '').slice(0, 600), dlg: !!document.querySelector('dialog[open]') })).catch(x => ({ err: String(x) }));
+      const st = await ipc(w, 'accountStatus');
+      throw new Error('Giao diện chưa sẵn sàng: ' + JSON.stringify({ body, st, e: String(e.message).split('\n')[0] }));
+    });
   }
   async function savePreset(w, name, q) {
     await w.fill('#fq', q); await w.dispatchEvent('#fq', 'input');
