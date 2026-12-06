@@ -38,10 +38,10 @@ const overrides = {
     note: 'Giữ nguyên hak-install-id.txt khi update và ghi InstallLocation vào cả Uninstall & INSTALL_REGISTRY_KEY'
   },
   'TC-56': {
-    status: 'BLOCKED',
-    component: 'HAK V4 activation E2E PASS; O04 recovery với CapPhep production OFF (O04-B)',
+    status: 'APPROVED EXCEPTION',
+    component: 'HAK V4 activation E2E PASS; O04 recovery với CapPhep production OFF (DEFERRED — KHO-D09)',
     evidence: 'tests/v33-rc1-real.test.js; src/license/recovery-o04.js (isHakr1Enabled)',
-    note: 'Phụ thuộc O04-B Production Cutover (HAKR1 production giữ OFF theo chỉ đạo Chủ sở hữu)'
+    note: 'APPROVED EXCEPTION (DEFERRED O04-B theo KHO-D09; HAKR1 production giữ OFF)'
   },
   'TC-66': {
     status: 'PASS',
@@ -62,16 +62,16 @@ const overrides = {
     note: 'Đã chạy trên Chromium và bản cài Windows đóng gói 3.8.0'
   },
   'LC-43': {
-    status: 'BLOCKED',
-    component: 'O04 QA từ chối HAKA4 thường PASS; O04-B production OFF',
+    status: 'APPROVED EXCEPTION',
+    component: 'O04 QA từ chối HAKA4 thường PASS; O04-B production OFF (DEFERRED — KHO-D09)',
     evidence: 'src/license/recovery-o04.js -> tests/v33-security-ownership.test.js',
-    note: 'Phụ thuộc O04-B Production Cutover (HAKR1 production giữ OFF)'
+    note: 'APPROVED EXCEPTION (DEFERRED O04-B theo KHO-D09; HAKR1 production giữ OFF)'
   },
   'LC-44': {
-    status: 'BLOCKED',
-    component: 'O04 QA từ chối chéo scope Install/Company PASS; O04-B production OFF',
+    status: 'APPROVED EXCEPTION',
+    component: 'O04 QA từ chối chéo scope Install/Company PASS; O04-B production OFF (DEFERRED — KHO-D09)',
     evidence: 'src/license/recovery-o04.js -> tests/v33-security-ownership.test.js',
-    note: 'Phụ thuộc O04-B Production Cutover (HAKR1 production giữ OFF)'
+    note: 'APPROVED EXCEPTION (DEFERRED O04-B theo KHO-D09; HAKR1 production giữ OFF)'
   },
   'KHO-02': {
     status: 'PASS',
@@ -85,11 +85,11 @@ const overrides = {
     evidence: 'tests/v33-business-golden.test.js; B01 baseline vs 3.8.0 (databaseId, 4 phiếu, 135 MT, 68.6 BDMT, RBAC, Backup V2)',
     note: 'Khớp 100% trước/sau nâng cấp'
   },
-  'RC-51': { status: 'BLOCKED', component: 'QA domain check PASS; O04-B issuer gate OFF', evidence: 'src/license/recovery-o04.js -> tests/v33-security-ownership.test.js', note: 'Phụ thuộc O04-B Production Cutover' },
-  'RC-52': { status: 'BLOCKED', component: 'QA scope auth PASS; O04-B issuer auth OFF', evidence: 'src/license/recovery-o04.js -> tests/v33-security-ownership.test.js', note: 'Phụ thuộc O04-B Production Cutover' },
-  'RC-53': { status: 'BLOCKED', component: 'O04-B production Vault re-auth OFF', evidence: 'O04-B policy (HAKR1 production OFF)', note: 'Phụ thuộc O04-B Production Cutover' },
-  'RC-54': { status: 'BLOCKED', component: 'QA journal PASS; O04-B issuer ledger OFF', evidence: 'src/license/recovery-o04.js -> tests/v33-security-ownership.test.js', note: 'Phụ thuộc O04-B Production Cutover' },
-  'RC-56': { status: 'BLOCKED', component: 'Verifier chặn HAKRA1 khi production OFF PASS; O04-B cutover OFF', evidence: 'src/license/recovery-o04.js (isHakr1Enabled)', note: 'Phụ thuộc O04-B Production Cutover' },
+  'RC-51': { status: 'APPROVED EXCEPTION', component: 'QA domain check PASS; O04-B issuer gate OFF (DEFERRED — KHO-D09)', evidence: 'src/license/recovery-o04.js -> tests/v33-security-ownership.test.js', note: 'APPROVED EXCEPTION (DEFERRED O04-B theo KHO-D09)' },
+  'RC-52': { status: 'APPROVED EXCEPTION', component: 'QA scope auth PASS; O04-B issuer auth OFF (DEFERRED — KHO-D09)', evidence: 'src/license/recovery-o04.js -> tests/v33-security-ownership.test.js', note: 'APPROVED EXCEPTION (DEFERRED O04-B theo KHO-D09)' },
+  'RC-53': { status: 'APPROVED EXCEPTION', component: 'Re-auth Vault RC1 PASS; O04-B production Vault OFF (DEFERRED — KHO-D09)', evidence: 'O04-B policy (HAKR1 production OFF)', note: 'APPROVED EXCEPTION (DEFERRED O04-B theo KHO-D09)' },
+  'RC-54': { status: 'APPROVED EXCEPTION', component: 'QA journal PASS; O04-B issuer ledger OFF (DEFERRED — KHO-D09)', evidence: 'src/license/recovery-o04.js -> tests/v33-security-ownership.test.js', note: 'APPROVED EXCEPTION (DEFERRED O04-B theo KHO-D09)' },
+  'RC-56': { status: 'APPROVED EXCEPTION', component: 'Verifier chặn HAKRA1 khi production OFF PASS; O04-B cutover OFF (DEFERRED — KHO-D09)', evidence: 'src/license/recovery-o04.js (isHakr1Enabled)', note: 'APPROVED EXCEPTION (DEFERRED O04-B theo KHO-D09)' },
   'RC-59': { status: 'PASS', component: 'B01 3.7.1 -> 3.8.0 giữ nguyên installId, giấy phép thật, tài khoản, dữ liệu', evidence: 'build/hak-license.nsh; B01 3.7.1 -> 3.8.0 real EXE PASS', note: 'Độc lập O04-B; đã xác minh thực tế' },
   'RC-60': { status: 'PASS', component: 'Full test suite + CI 47596969624 + B01 + KCS độc lập trên SHA cuối', evidence: 'npm test (341/341 active pass); GitHub Actions 47596969624; kcs-verifier', note: 'Độc lập O04-B; xác minh trên SHA cuối' }
 };
@@ -184,34 +184,38 @@ for (const g of groups) {
   summary[g] = {
     total: sub.length,
     PASS: sub.filter(r => r.status === 'PASS').length,
+    APPROVED_EXCEPTION: sub.filter(r => r.status === 'APPROVED EXCEPTION').length,
     PARTIAL: sub.filter(r => r.status === 'PARTIAL').length,
     BLOCKED: sub.filter(r => r.status === 'BLOCKED').length,
+    FAIL: sub.filter(r => r.status === 'FAIL').length,
     NA: sub.filter(r => r.status === 'N/A').length,
   };
 }
 const grand = {
   total: rows.length,
   PASS: rows.filter(r => r.status === 'PASS').length,
+  APPROVED_EXCEPTION: rows.filter(r => r.status === 'APPROVED EXCEPTION').length,
   PARTIAL: rows.filter(r => r.status === 'PARTIAL').length,
   BLOCKED: rows.filter(r => r.status === 'BLOCKED').length,
+  FAIL: rows.filter(r => r.status === 'FAIL').length,
   NA: rows.filter(r => r.status === 'N/A').length,
 };
 
 let md = `# HAK_KHO_OFFLINE — MA TRẬN NGHIỆM THU V3.3 (210 TIÊU CHÍ DUY NHẤT)\n\n`;
 md += `- **Phiên bản mục tiêu:** \`3.8.0\` | **Production liền trước:** \`3.7.1\`\n`;
-md += `- **Nhánh:** \`feat/v3.3-kho-acceptance\` | **CI:** GitHub Actions Run \`47596969624\` (\`success\`)\n`;
+md += `- **Nhánh:** \`feat/v3.3-kho-acceptance\` | **PR:** #49 | **CI:** GitHub Actions Run \`47603573107\` (\`success\`)\n`;
 md += `- **Tổng số ID duy nhất:** **${grand.total}** (không trùng, không thiếu; tổng hợp tự động bởi \`scripts/generate-acceptance-matrix.js\`)\n\n`;
 md += `## 1. Bảng tổng hợp tự động theo từng nhóm\n\n`;
-md += `| Nhóm | Tổng | PASS | PARTIAL | BLOCKED | N/A |\n`;
-md += `|---|---:|---:|---:|---:|---:|\n`;
+md += `| Nhóm | Tổng | PASS | APPROVED EXCEPTION (DEFERRED) | PARTIAL | BLOCKED | FAIL | N/A |\n`;
+md += `|---|---:|---:|---:|---:|---:|---:|---:|\n`;
 for (const g of groups) {
   const s = summary[g];
-  md += `| **${g}** | ${s.total} | ${s.PASS} | ${s.PARTIAL} | ${s.BLOCKED} | ${s.NA} |\n`;
+  md += `| **${g}** | ${s.total} | ${s.PASS} | ${s.APPROVED_EXCEPTION} | ${s.PARTIAL} | ${s.BLOCKED} | ${s.FAIL} | ${s.NA} |\n`;
 }
-md += `| **TỔNG** | **${grand.total}** | **${grand.PASS}** | **${grand.PARTIAL}** | **${grand.BLOCKED}** | **${grand.NA}** |\n\n`;
+md += `| **TỔNG** | **${grand.total}** | **${grand.PASS}** | **${grand.APPROVED_EXCEPTION}** | **${grand.PARTIAL}** | **${grand.BLOCKED}** | **${grand.FAIL}** | **${grand.NA}** |\n\n`;
 
-md += `## 2. Bảng rà soát ngoại lệ O04-B theo từng tiêu chí (HAKR1/HAKRA1 production OFF)\n\n`;
-md += `> Chỉ các phần **thực sự phụ thuộc O04-B production cutover** mới được xếp ngoại lệ; các tiêu chí độc lập như \`RC-55\`, \`RC-57\`, \`RC-58\`, \`RC-59\`, \`RC-60\` đều đã kiểm định **PASS**. Trạng thái giữ **BLOCKED** cho tới khi Chủ sở hữu phê duyệt ngoại lệ (sau khi phê duyệt sẽ ghi **APPROVED EXCEPTION / DEFERRED**).\n\n`;
+md += `## 2. Bảng 8 ngoại lệ O04-B đã phê duyệt giới hạn theo KHO-D09 (HAKR1/HAKRA1 production OFF)\n\n`;
+md += `> Theo quyết định **KHO-D09**, Chủ sở hữu chấp thuận ngoại lệ có giới hạn cho đúng 8 tiêu chí thực sự phụ thuộc O04-B production cutover (**APPROVED EXCEPTION / DEFERRED**); toàn bộ các tiêu chí độc lập (\`RC-55\`, \`RC-57\`, \`RC-58\`, \`RC-59\`, \`RC-60\`, bảo mật, RBAC, V4) đều đã kiểm định **PASS**.\n\n`;
 md += `| ID | Yêu cầu nguyên bản | Phần đã đạt | Phần còn phụ thuộc production | Bằng chứng QA | Rủi ro còn lại | Biện pháp kiểm soát | Phạm vi ngoại lệ cho phiên bản 3.8.0 |\n`;
 md += `|---|---|---|---|---|---|---|---|\n`;
 const o04bMeta = {

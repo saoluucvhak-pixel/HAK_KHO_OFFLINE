@@ -1,22 +1,22 @@
 # HAK_KHO_OFFLINE — MA TRẬN NGHIỆM THU V3.3 (210 TIÊU CHÍ DUY NHẤT)
 
 - **Phiên bản mục tiêu:** `3.8.0` | **Production liền trước:** `3.7.1`
-- **Nhánh:** `feat/v3.3-kho-acceptance` | **CI:** GitHub Actions Run `47596969624` (`success`)
+- **Nhánh:** `feat/v3.3-kho-acceptance` | **PR:** #49 | **CI:** GitHub Actions Run `47603573107` (`success`)
 - **Tổng số ID duy nhất:** **210** (không trùng, không thiếu; tổng hợp tự động bởi `scripts/generate-acceptance-matrix.js`)
 
 ## 1. Bảng tổng hợp tự động theo từng nhóm
 
-| Nhóm | Tổng | PASS | PARTIAL | BLOCKED | N/A |
-|---|---:|---:|---:|---:|---:|
-| **TC** | 72 | 71 | 0 | 1 | 0 |
-| **LC** | 48 | 46 | 0 | 2 | 0 |
-| **KHO** | 30 | 30 | 0 | 0 | 0 |
-| **RC** | 60 | 55 | 0 | 5 | 0 |
-| **TỔNG** | **210** | **202** | **0** | **8** | **0** |
+| Nhóm | Tổng | PASS | APPROVED EXCEPTION (DEFERRED) | PARTIAL | BLOCKED | FAIL | N/A |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| **TC** | 72 | 71 | 1 | 0 | 0 | 0 | 0 |
+| **LC** | 48 | 46 | 2 | 0 | 0 | 0 | 0 |
+| **KHO** | 30 | 30 | 0 | 0 | 0 | 0 | 0 |
+| **RC** | 60 | 55 | 5 | 0 | 0 | 0 | 0 |
+| **TỔNG** | **210** | **202** | **8** | **0** | **0** | **0** | **0** |
 
-## 2. Bảng rà soát ngoại lệ O04-B theo từng tiêu chí (HAKR1/HAKRA1 production OFF)
+## 2. Bảng 8 ngoại lệ O04-B đã phê duyệt giới hạn theo KHO-D09 (HAKR1/HAKRA1 production OFF)
 
-> Chỉ các phần **thực sự phụ thuộc O04-B production cutover** mới được xếp ngoại lệ; các tiêu chí độc lập như `RC-55`, `RC-57`, `RC-58`, `RC-59`, `RC-60` đều đã kiểm định **PASS**. Trạng thái giữ **BLOCKED** cho tới khi Chủ sở hữu phê duyệt ngoại lệ (sau khi phê duyệt sẽ ghi **APPROVED EXCEPTION / DEFERRED**).
+> Theo quyết định **KHO-D09**, Chủ sở hữu chấp thuận ngoại lệ có giới hạn cho đúng 8 tiêu chí thực sự phụ thuộc O04-B production cutover (**APPROVED EXCEPTION / DEFERRED**); toàn bộ các tiêu chí độc lập (`RC-55`, `RC-57`, `RC-58`, `RC-59`, `RC-60`, bảo mật, RBAC, V4) đều đã kiểm định **PASS**.
 
 | ID | Yêu cầu nguyên bản | Phần đã đạt | Phần còn phụ thuộc production | Bằng chứng QA | Rủi ro còn lại | Biện pháp kiểm soát | Phạm vi ngoại lệ cho phiên bản 3.8.0 |
 |---|---|---|---|---|---|---|---|
@@ -88,7 +88,7 @@
 | **TC-53** | Hủy hoặc crash khi đặt mật khẩu mới | **PASS** | PASS (Recovery V4 + O04 QA) | src/license/index.js, src/license/recovery-o04.js -> tests/account-reset.test.js, tests/v33-security-ownership.test.js (O04 QA) | Recovery tách phạm vi công ty/bản cài, chống replay/hết hạn |
 | **TC-54** | Reset khi lockout hoặc license hết hạn | **PASS** | PASS (Recovery V4 + O04 QA) | src/license/index.js, src/license/recovery-o04.js -> tests/account-reset.test.js, tests/v33-security-ownership.test.js (O04 QA) | Recovery tách phạm vi công ty/bản cài, chống replay/hết hạn |
 | **TC-55** | Reset thành công, phiên cũ và tài khoản khác | **PASS** | PASS (Recovery V4 + O04 QA) | src/license/index.js, src/license/recovery-o04.js -> tests/account-reset.test.js, tests/v33-security-ownership.test.js (O04 QA) | Recovery tách phạm vi công ty/bản cài, chống replay/hết hạn |
-| **TC-56** | E2E app và CapPhep chính thức | **BLOCKED** | HAK V4 activation E2E PASS; O04 recovery với CapPhep production OFF (O04-B) | tests/v33-rc1-real.test.js; src/license/recovery-o04.js (isHakr1Enabled) | Phụ thuộc O04-B Production Cutover (HAKR1 production giữ OFF theo chỉ đạo Chủ sở hữu) |
+| **TC-56** | E2E app và CapPhep chính thức | **APPROVED EXCEPTION** | HAK V4 activation E2E PASS; O04 recovery với CapPhep production OFF (DEFERRED — KHO-D09) | tests/v33-rc1-real.test.js; src/license/recovery-o04.js (isHakr1Enabled) | APPROVED EXCEPTION (DEFERRED O04-B theo KHO-D09; HAKR1 production giữ OFF) |
 | **TC-57** | Đọc DB lỗi, schema lạ hoặc MST sai trước Store/migrator | **PASS** | PASS (Backup V2 / Preflight / Path) | src/saoluu.js (safeRel, verifyRestoreBinding, apDungGoi), src/preflight.js -> tests/v33-security-ownership.test.js, tests/saoluu.test.js, tests/paths.test.js | Từ chối sai MST/product/databaseId/traversal, không tạo DB trắng |
 | **TC-58** | Crash đăng ký mới từng pha registry/license/settings | **PASS** | PASS (TaskDrain / Journal / Crash-safe) | src/task-registry.js, src/db.js, src/saoluu.js -> tests/v33-security-ownership.test.js (TaskRegistry STALE_CONTEXT_REJECTED), tests/v33-business-golden.test.js (KHO_FAULT_FLUSH) | Drain tác vụ nền, atomic write, fault injection an toàn |
 | **TC-59** | Migration license legacy, đích tồn tại, lỗi giữa copy và commit | **PASS** | PASS (TaskDrain / Journal / Crash-safe) | src/task-registry.js, src/db.js, src/saoluu.js -> tests/v33-security-ownership.test.js (TaskRegistry STALE_CONTEXT_REJECTED), tests/v33-business-golden.test.js (KHO_FAULT_FLUSH) | Drain tác vụ nền, atomic write, fault injection an toàn |
@@ -147,8 +147,8 @@
 | **LC-40** | Chrome/Edge hỗ trợ Web Crypto, test reload/mất storage/bản cài Windows | **PASS** | Chromium WebCrypto PASS + bản cài Windows 3.8.0 với giấy phép production thật PASS | tests/v33-rc1-real.test.js (Chromium WebCrypto); B01 real Windows EXE 3.8.0 | Đã chạy trên Chromium và bản cài Windows đóng gói 3.8.0 |
 | **LC-41** | Máy cũ offline sau chuyển thiết bị: không tuyên bố vô hiệu tức thì | **PASS** | PASS (Multi-company Clock / Policy / Fail-closed) | src/license/index.js, src/license/recovery-o04.js -> tests/license.test.js, tests/v33-electron-e2e.test.js, tests/v33-security-ownership.test.js | Cô lập công ty, clock rollback fail-closed, one-time consume |
 | **LC-42** | Không có chức năng chưa hỗ trợ được báo PASS giả | **PASS** | PASS (Multi-company Clock / Policy / Fail-closed) | src/license/index.js, src/license/recovery-o04.js -> tests/license.test.js, tests/v33-electron-e2e.test.js, tests/v33-security-ownership.test.js | Cô lập công ty, clock rollback fail-closed, one-time consume |
-| **LC-43** | HAKA4 kích hoạt thông thường đưa vào recovery — Từ chối; không cấp quyền reset | **BLOCKED** | O04 QA từ chối HAKA4 thường PASS; O04-B production OFF | src/license/recovery-o04.js -> tests/v33-security-ownership.test.js | Phụ thuộc O04-B Production Cutover (HAKR1 production giữ OFF) |
-| **LC-44** | Recovery Install Admin dùng phản hồi admin công ty và ngược lại — Từ chối cả hai chiều | **BLOCKED** | O04 QA từ chối chéo scope Install/Company PASS; O04-B production OFF | src/license/recovery-o04.js -> tests/v33-security-ownership.test.js | Phụ thuộc O04-B Production Cutover (HAKR1 production giữ OFF) |
+| **LC-43** | HAKA4 kích hoạt thông thường đưa vào recovery — Từ chối; không cấp quyền reset | **APPROVED EXCEPTION** | O04 QA từ chối HAKA4 thường PASS; O04-B production OFF (DEFERRED — KHO-D09) | src/license/recovery-o04.js -> tests/v33-security-ownership.test.js | APPROVED EXCEPTION (DEFERRED O04-B theo KHO-D09; HAKR1 production giữ OFF) |
+| **LC-44** | Recovery Install Admin dùng phản hồi admin công ty và ngược lại — Từ chối cả hai chiều | **APPROVED EXCEPTION** | O04 QA từ chối chéo scope Install/Company PASS; O04-B production OFF (DEFERRED — KHO-D09) | src/license/recovery-o04.js -> tests/v33-security-ownership.test.js | APPROVED EXCEPTION (DEFERRED O04-B theo KHO-D09; HAKR1 production giữ OFF) |
 | **LC-45** | Hai yêu cầu recovery cùng lúc, phản hồi cũ, crash sau consume — Chỉ request đúng còn hiệu lực; không replay | **PASS** | PASS (Multi-company Clock / Policy / Fail-closed) | src/license/index.js, src/license/recovery-o04.js -> tests/license.test.js, tests/v33-electron-e2e.test.js, tests/v33-security-ownership.test.js | Cô lập công ty, clock rollback fail-closed, one-time consume |
 | **LC-46** | Renewal thất bại ở từng pha ghi license/metadata — Giữ license cũ, DB và pending nhất quán | **PASS** | PASS (Multi-company Clock / Policy / Fail-closed) | src/license/index.js, src/license/recovery-o04.js -> tests/license.test.js, tests/v33-electron-e2e.test.js, tests/v33-security-ownership.test.js | Cô lập công ty, clock rollback fail-closed, one-time consume |
 | **LC-47** | Issuer và verifier khác phiên bản — Golden V4 vẫn đạt; capability không hỗ trợ bị chặn | **PASS** | PASS (Multi-company Clock / Policy / Fail-closed) | src/license/index.js, src/license/recovery-o04.js -> tests/license.test.js, tests/v33-electron-e2e.test.js, tests/v33-security-ownership.test.js | Cô lập công ty, clock rollback fail-closed, one-time consume |
@@ -233,12 +233,12 @@
 | **RC-48** | Reset không đổi account mode | **PASS** | PASS (Account Reset / Journal / IPC Guard) | src/account.js, src/install-admin.js, src/license/recovery-o04.js, src/main.js -> tests/v33-security-ownership.test.js, tests/account-reset.test.js | Đặt lại mật khẩu an toàn, journal, bảo toàn dữ liệu và mode |
 | **RC-49** | So sánh license trước/sau | **PASS** | PASS (Account Reset / Journal / IPC Guard) | src/account.js, src/install-admin.js, src/license/recovery-o04.js, src/main.js -> tests/v33-security-ownership.test.js, tests/account-reset.test.js | Đặt lại mật khẩu an toàn, journal, bảo toàn dữ liệu và mode |
 | **RC-50** | So sánh dữ liệu nghiệp vụ trước/sau | **PASS** | PASS (Account Reset / Journal / IPC Guard) | src/account.js, src/install-admin.js, src/license/recovery-o04.js, src/main.js -> tests/v33-security-ownership.test.js, tests/account-reset.test.js | Đặt lại mật khẩu an toàn, journal, bảo toàn dữ liệu và mode |
-| **RC-51** | Product chưa đăng ký | **BLOCKED** | QA domain check PASS; O04-B issuer gate OFF | src/license/recovery-o04.js -> tests/v33-security-ownership.test.js | Phụ thuộc O04-B Production Cutover |
-| **RC-52** | Chưa xác minh quyền yêu cầu | **BLOCKED** | QA scope auth PASS; O04-B issuer auth OFF | src/license/recovery-o04.js -> tests/v33-security-ownership.test.js | Phụ thuộc O04-B Production Cutover |
-| **RC-53** | Vault chưa xác thực lại | **BLOCKED** | O04-B production Vault re-auth OFF | O04-B policy (HAKR1 production OFF) | Phụ thuộc O04-B Production Cutover |
-| **RC-54** | Lỗi ghi sổ phát hành | **BLOCKED** | QA journal PASS; O04-B issuer ledger OFF | src/license/recovery-o04.js -> tests/v33-security-ownership.test.js | Phụ thuộc O04-B Production Cutover |
+| **RC-51** | Product chưa đăng ký | **APPROVED EXCEPTION** | QA domain check PASS; O04-B issuer gate OFF (DEFERRED — KHO-D09) | src/license/recovery-o04.js -> tests/v33-security-ownership.test.js | APPROVED EXCEPTION (DEFERRED O04-B theo KHO-D09) |
+| **RC-52** | Chưa xác minh quyền yêu cầu | **APPROVED EXCEPTION** | QA scope auth PASS; O04-B issuer auth OFF (DEFERRED — KHO-D09) | src/license/recovery-o04.js -> tests/v33-security-ownership.test.js | APPROVED EXCEPTION (DEFERRED O04-B theo KHO-D09) |
+| **RC-53** | Vault chưa xác thực lại | **APPROVED EXCEPTION** | Re-auth Vault RC1 PASS; O04-B production Vault OFF (DEFERRED — KHO-D09) | O04-B policy (HAKR1 production OFF) | APPROVED EXCEPTION (DEFERRED O04-B theo KHO-D09) |
+| **RC-54** | Lỗi ghi sổ phát hành | **APPROVED EXCEPTION** | QA journal PASS; O04-B issuer ledger OFF (DEFERRED — KHO-D09) | src/license/recovery-o04.js -> tests/v33-security-ownership.test.js | APPROVED EXCEPTION (DEFERRED O04-B theo KHO-D09) |
 | **RC-55** | Golden fixture HAK V4 | **PASS** | PASS (Golden V4 Compatibility) | src/license/protocol.js -> tests/license.test.js (V4 golden fixture) | Độc lập O04-B; V4 tương thích hoàn toàn |
-| **RC-56** | Issuer mới, verifier chưa hỗ trợ | **BLOCKED** | Verifier chặn HAKRA1 khi production OFF PASS; O04-B cutover OFF | src/license/recovery-o04.js (isHakr1Enabled) | Phụ thuộc O04-B Production Cutover |
+| **RC-56** | Issuer mới, verifier chưa hỗ trợ | **APPROVED EXCEPTION** | Verifier chặn HAKRA1 khi production OFF PASS; O04-B cutover OFF (DEFERRED — KHO-D09) | src/license/recovery-o04.js (isHakr1Enabled) | APPROVED EXCEPTION (DEFERRED O04-B theo KHO-D09) |
 | **RC-57** | E2E License Center ↔ app | **PASS** | PASS (E2E RC1 HTML <-> KHO) | HAK_LICENSE_CENTER_V2.0_RC1.html -> tests/v33-rc1-real.test.js (Chromium WebCrypto) | Độc lập O04-B; E2E RC1 thật đạt |
 | **RC-58** | Production artifact | **PASS** | PASS (Production Artifact Security) | dist/win-unpacked/resources/app.asar (version 3.8.0, hakr1Packaged=false, hasTests=false, PINNED_SHA256) | Độc lập O04-B; ASAR sạch không bypass |
 | **RC-59** | Nâng cấp từ bản production trước | **PASS** | B01 3.7.1 -> 3.8.0 giữ nguyên installId, giấy phép thật, tài khoản, dữ liệu | build/hak-license.nsh; B01 3.7.1 -> 3.8.0 real EXE PASS | Độc lập O04-B; đã xác minh thực tế |

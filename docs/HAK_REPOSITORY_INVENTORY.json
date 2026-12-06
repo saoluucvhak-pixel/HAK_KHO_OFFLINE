@@ -1,7 +1,7 @@
 {
-  "generatedAt": "2026-12-06T03:30:07.056Z",
-  "baseCommit": "6d3b859cdbdc72bd5ef0c27658563e6c904f36c3",
-  "totalFiles": 239,
+  "generatedAt": "2026-12-06T03:37:50.497Z",
+  "baseCommit": "e12d0f2072444cd399ef157f2bcc9af336405919",
+  "totalFiles": 241,
   "files": [
     {
       "path": ".github/workflows/ci.yml",
@@ -135,8 +135,8 @@
     },
     {
       "path": "docs/HAK_ACCEPTANCE_MATRIX.md",
-      "size": 71555,
-      "sha256": "1b1d6f66356f249601fd15d73a8de95e519b675bea0ee0055cce3412f797eac9"
+      "size": 71976,
+      "sha256": "00722f794f43e645e4e84d9b0872c2ac0b3335d7c9359d156121c0dc7f5402a0"
     },
     {
       "path": "docs/HAK_CONFORMANCE_REPORT.md",
@@ -150,8 +150,8 @@
     },
     {
       "path": "docs/HAK_G0_G5_REPORT.md",
-      "size": 2359,
-      "sha256": "5cefd14b98e136acdca729037ecbfbef8d4cd09023e1a74a14cc40614b671d18"
+      "size": 2453,
+      "sha256": "3e495cd165d20415036efa672911548ecf6e0e8b7213374f05c137d2b43eafb4"
     },
     {
       "path": "docs/HAK_IMPLEMENTATION_MANIFEST.json",
@@ -160,18 +160,18 @@
     },
     {
       "path": "docs/HAK_KCS_FINAL_REPORT.md",
-      "size": 2707,
-      "sha256": "399b0550756e6e080dc3071f0f74b243733f718a028df2230dbd2fa4a8e11558"
+      "size": 2858,
+      "sha256": "b1d7c7edb94fff662b3745bb6f97048878253710602a25141cb29e31ef6e3ab7"
     },
     {
       "path": "docs/HAK_PROGRESS.md",
-      "size": 4389,
-      "sha256": "b8caaaf23c6afa2d74fa610a8b792c87b67d4266c2331152f0c2b83a01bbe518"
+      "size": 4601,
+      "sha256": "13c35fae0735bed7ebabfe09fec79e0f36093883d11a100023fe49bf71671ff8"
     },
     {
       "path": "docs/HAK_REPOSITORY_INVENTORY.json",
       "size": 39806,
-      "sha256": "d1f368b7ddb6e84f2815d53458a1786c40611081f24c9b718866b1de053080c2"
+      "sha256": "7e01ac6962fd7fc18ba46a0c3c33666308e6f88b5c8405724f2033ef46c3f4f4"
     },
     {
       "path": "docs/HAK_SKIPPED_TESTS_REPORT.md",
@@ -192,6 +192,16 @@
       "path": "docs/Mau_Nhap_Phieu_Can_Chuan_HAK.xlsx",
       "size": 8410,
       "sha256": "22abd4a1a28418eb5deaed1f353bf8d395ae59408ccee91a070c873fc53c1bf2"
+    },
+    {
+      "path": "docs/RELEASE_NOTES_3.8.0.md",
+      "size": 2110,
+      "sha256": "1f1a0209c1bbbe9fcbb82817c219d839d5c6b0210fd7d9cd8a12ea98feeeaa9b"
+    },
+    {
+      "path": "docs/ROLLBACK_PLAN_3.8.0.md",
+      "size": 2102,
+      "sha256": "d590e5519701d43df6f6ea2b33154d24059f986d8c672a9a2489e988c840ffc6"
     },
     {
       "path": "docs/WEBAPP_DONG_BO.md",
@@ -750,8 +760,8 @@
     },
     {
       "path": "scripts/generate-acceptance-matrix.js",
-      "size": 22847,
-      "sha256": "29b246b520f21037d8b9018b376ec00360e65a1d29670d78b642e4b2cab91ffc"
+      "size": 23586,
+      "sha256": "50261ac830abde8b3b83f1a705abe3d875d965e3291f69dc7db905cb43b99408"
     },
     {
       "path": "scripts/generate-build-info.js",

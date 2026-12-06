@@ -25,10 +25,10 @@
 5. **Kiểm thử tự động, Electron E2E thật, RC1 thật & Golden Kho (G2/G4):**
    - Bổ sung `tests/v33-security-ownership.test.js`, `tests/v33-business-golden.test.js`, `tests/v33-rc1-real.test.js`, `tests/v33-electron-e2e.test.js`, `tests/v33-portable-move.test.js`.
    - `npm test`: `346` tests — `341` PASS, `0` FAIL, `5` SKIPPED (`docs/HAK_SKIPPED_TESTS_REPORT.md`).
-   - GitHub Actions CI Run `47596969624` (`f0a694b86893100f7ea6e6f514dc274c0e8516e9`): `completed / success`.
+   - GitHub Actions CI Run `47603573107` (`e12d0f2072444cd399ef157f2bcc9af336405919`): `completed / success`.
 6. **Bộ cài Windows Setup & Portable & B01 Nâng cấp thật `3.7.1 -> 3.8.0` (G3):**
    - Sửa `build/hak-license.nsh` giữ nguyên `hak-install-id.txt` khi `update` và ghi `InstallLocation` vào cả `${UNINSTALL_REGISTRY_KEY}` & `${INSTALL_REGISTRY_KEY}`.
    - Đóng gói `KhoDamKeoHAK-Setup-3.8.0.exe` & `KhoDamKeoHAK-Portable-3.8.0.exe`, `W01`–`W06` **6/6 PASS**, Win32 NSIS Wizard UI PASS, `KHO-02` Portable move PASS, và **B01 `3.7.1 -> 3.8.0` PASS** (giữ nguyên `installId` và giấy phép production thật).
-7. **Ma trận 210 tiêu chí & KCS độc lập (G5):**
-   - Ma trận 210 ID duy nhất (`docs/HAK_ACCEPTANCE_MATRIX.md`): `202` PASS | `0` PARTIAL | `8` BLOCKED (chỉ phạm vi O04-B production cutover).
-   - KCS độc lập (`kcs-verifier`): `PASS WITH O04-B EXCEPTIONS`.
+7. **Ma trận 210 tiêu chí, KHO-D09 & KHO-D10 (G5):**
+   - Ma trận 210 ID duy nhất (`docs/HAK_ACCEPTANCE_MATRIX.md`): `202` PASS | `8` APPROVED EXCEPTION (DEFERRED — KHO-D09) | `0` PARTIAL | `0` BLOCKED | `0` FAIL.
+   - Kiểm tra chéo tự động `kcs-verifier`: `PASS WITH O04-B EXCEPTIONS` (không thay thế chữ ký KCS nhân sự); đã lập `docs/HAK_O07_REVIEW_PACKET.md` cho ChatGPT giám sát kỹ thuật (KHO-D10) và trình phiếu quyết định O07 cho PR #49.
