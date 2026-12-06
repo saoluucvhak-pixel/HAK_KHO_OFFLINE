@@ -7,11 +7,17 @@ const path = require('path');
 const P = require('../src/license/protocol');
 
 let chromium = null;
-try { ({ chromium } = require('playwright')); } catch (e) { /* không có playwright */ }
+try { ({ chromium } = require('playwright')); } catch (e) { try { ({ chromium } = require('playwright-core')); } catch (e2) { /* không có playwright */ } }
+// Windows CI có sẵn Chrome / Edge: dùng làm trình duyệt WebCrypto khi chưa tải Chromium của Playwright (tránh bỏ qua 3 test đối chiếu HAK-CapPhep thật).
+async function launchBrowser() {
+  let err;
+  for (const opt of [undefined, { channel: 'chrome' }, { channel: 'msedge' }]) { try { return await chromium.launch(opt); } catch (e) { err = e; } }
+  throw err;
+}
 
 test('Phản hồi do HAK-CapPhep.html thật tạo ra được app nhận; sai máy / sai app bị từ chối', { skip: !chromium && 'không có playwright' }, async t => {
   let browser;
-  try { browser = await chromium.launch(); } catch (e) { return t.skip('không mở được trình duyệt: ' + e.message.split('\n')[0]); }
+  try { browser = await launchBrowser(); } catch (e) { return t.skip('không mở được trình duyệt: ' + e.message.split('\n')[0]); }
   try {
     const page = await browser.newPage();
     await page.goto('file://' + path.join(__dirname, 'fixtures', 'HAK-CapPhep.html'));
@@ -44,7 +50,7 @@ test('Khôi phục mật khẩu: yêu cầu HAK4 của app → HAK-CapPhep.html 
   const fs = require('fs'), os = require('os');
   const L = require('../src/license');
   let browser;
-  try { browser = await chromium.launch(); } catch (e) { return t.skip('không mở được trình duyệt: ' + e.message.split('\n')[0]); }
+  try { browser = await launchBrowser(); } catch (e) { return t.skip('không mở được trình duyệt: ' + e.message.split('\n')[0]); }
   try {
     const page = await browser.newPage();
     await page.goto('file://' + path.join(__dirname, 'fixtures', 'HAK-CapPhep.html'));
@@ -76,7 +82,7 @@ test('HAK-CapPhep.html (bản có thông tin công ty cho Kho dăm keo): bắt b
   const fs = require('fs'), os = require('os');
   const L = require('../src/license');
   let browser;
-  try { browser = await chromium.launch(); } catch (e) { return t.skip('không mở được trình duyệt: ' + e.message.split('\n')[0]); }
+  try { browser = await launchBrowser(); } catch (e) { return t.skip('không mở được trình duyệt: ' + e.message.split('\n')[0]); }
   try {
     const ctx = await browser.newContext({ acceptDownloads: true }), page = await ctx.newPage();
     await page.goto('file://' + path.join(__dirname, 'fixtures', 'HAK-CapPhep.html'));

@@ -117,7 +117,11 @@ test('Electron E2E thật: Đa công ty A->B->C->A, cô lập DB/Auth, IPC defau
   `;
   fs.writeFileSync(driver, script, 'utf8');
   try {
-    execFileSync(electronPath, ['--no-sandbox', '--disable-gpu', `--user-data-dir=${path.join(tmp, 'eud')}`, driver], { timeout: 60000 });
+    // Windows: electron.exe có thể tạm bị khóa (EBUSY) khi các tệp kiểm thử khác cũng đang khởi động Electron song song; thử lại, không bỏ qua lỗi khác.
+    for (let attempt = 1; ; attempt++) {
+      try { execFileSync(electronPath, ['--no-sandbox', '--disable-gpu', `--user-data-dir=${path.join(tmp, 'eud')}`, driver], { timeout: 60000 }); break; }
+      catch (e) { if (!(e && (e.code === 'EBUSY' || e.code === 'ETXTBSY')) || attempt >= 4) throw e; Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 1500 * attempt); }
+    }
     const res = JSON.parse(fs.readFileSync(outFile, 'utf8'));
     assert.equal(res.viewCanWrite, false);
     assert.equal(res.hashMatched, true);

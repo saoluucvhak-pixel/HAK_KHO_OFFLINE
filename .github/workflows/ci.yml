@@ -88,3 +88,14 @@ jobs:
           gh release create "$RELEASE_TAG" "KhoDamKeoHAK-Setup-$VERSION.exe" "KhoDamKeoHAK-Portable-$VERSION.exe" SHA256SUMS.txt acceptance/acceptance.json \
             --verify-tag --repo "$GITHUB_REPOSITORY" --title "Kho Dam Keo HAK v$VERSION - Windows" \
             --notes "Bộ cài và bản Portable Windows x64 được build và kiểm tra SHA-256 trên CI. Mã nguồn: $SHA. Đã thử cài và nâng cấp trên Windows với dữ liệu kho giả lập. Xem acceptance.json để biết kết quả kiểm thử tự động."
+
+  nsis-compile:
+    # Biên dịch build/hak-license.nsh bằng makensis -WX (trên Linux; Windows runner không có makensis sẵn trong PATH).
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: sudo apt-get update && sudo apt-get install -y nsis
+      - run: npm run test:nsis

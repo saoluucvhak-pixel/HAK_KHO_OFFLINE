@@ -32,34 +32,3 @@ test('customUnInstall dọn các tệp chẩn đoán mới cùng lúc với mã 
   for (const f of ['hak-install-id.txt', 'hak-install-mode.txt', 'hak-install-reason.txt', 'hak-install-version.txt']) assert.ok(un.includes(f), f);
 });
 
-const hasNsis = spawnSync('makensis', ['-VERSION'], { encoding: 'utf8' });
-test('biên dịch makensis -WX không cảnh báo', { skip: hasNsis.error ? 'không có makensis' : false }, () => {
-  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'nsh-'));
-  const nsi = path.join(tmp, 't.nsi');
-  fs.writeFileSync(nsi, `Unicode true
-!include MUI2.nsh
-!include LogicLib.nsh
-!define SHELL_CONTEXT HKCU
-!define INSTALL_REGISTRY_KEY "Software\\Test\\Inst"
-!define UNINSTALL_REGISTRY_KEY "Software\\Test\\Uninst"
-!define VERSION "3.8.0"
-!define BUILD_RESOURCES_DIR "${tmp.replace(/\\/g, '/')}/none"
-!include "${NSH.replace(/\\/g, '/')}"
-Name "t"
-OutFile "${path.join(tmp, 't.exe').replace(/\\/g, '/')}"
-InstallDir "$TEMP\\t"
-!insertmacro customPageAfterChangeDir
-!insertmacro MUI_PAGE_INSTFILES
-!insertmacro MUI_LANGUAGE "English"
-Function .onInit
-  !insertmacro customInit
-FunctionEnd
-Section
-  !insertmacro customInstall
-SectionEnd
-`);
-  try {
-    const r = spawnSync('makensis', ['-WX', nsi], { encoding: 'utf8' });
-    assert.equal(r.status, 0, r.stdout + r.stderr);
-  } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
-});
