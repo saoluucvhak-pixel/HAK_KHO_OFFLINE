@@ -47,12 +47,12 @@ Sửa hạ tầng test: bỏ biểu thức luôn đúng của TC-47; retry EBUSY
 | Test cần dữ liệu thật `KHO_XLSX` (#97) | Vẫn skip: cần tệp dữ liệu thật của chủ sở hữu. |
 | Test chỉ dành cho nền tảng không phải Windows (#165) | Vẫn skip trên Windows (chạy ở job Linux). |
 
-## 6. Launcher — căn cứ trong chuẩn
+## 6. Launcher (`TC-31`)
 
-Chuẩn nhắc "Launcher" ở: `HAK_KHO_OFFLINE_IMPLEMENTATION_STANDARD_V1.0.md` dòng 48 và 54; checklist **TC-31** ("Launcher chưa auth, entry thao tác license"); E2E đa công ty **E01**; Windows thủ công **W04**; Master V3.3 mục 06. Theo chỉ đạo, kiến trúc KHO giữ nguyên `Drain → ghi Registry → Relaunch`, không có cửa sổ Launcher riêng. Hành vi thực được kiểm: dừng tác vụ, thu hồi phiên cũ, ngữ cảnh công ty mới, cách ly DB/token/cache/bản nháp/bộ lọc, A→B→C→A. TC-31 được chứng minh ở dạng IPC chưa xác thực bị từ chối (TC-09/61), **không** phải ở dạng một cửa sổ Launcher. Nếu chủ sở hữu muốn Launcher UI đúng chữ chuẩn thì là hạng mục phát triển mới.
+Đã triển khai Launcher trước xác thực (`src/license/launcher.js`, `src/license/launcher-preload.js`, `src/license/launcher.html`) giữ nguyên kiến trúc `Drain → Registry → Relaunch`: hiển thị danh mục hồ sơ, tìm kiếm, không tự mở hay đọc DB trước xác thực, cho phép gia hạn từ Launcher với xác thực `ADMIN` khi hết hạn, được KCS độc lập xác nhận `CONFIRMED PASS` (`tests/crit/tc-31-launcher.test.js`).
 
-## 7. Còn lại cho chủ sở hữu
+## 7. Trạng thái hiện tại (trước merge & phát hành `3.8.1`)
 
-1. 179 ID GROUP-ONLY vẫn chưa có assertion riêng (không phải FAIL); cần duyệt phạm vi nâng cấp.
-2. KCS độc lập và G0–G5 theo dõi trong `docs/HAK_G0_G5_REPORT.md`; chưa ký.
-3. Quyết định phát hành bản vá (ví dụ 3.8.1) thuộc chủ sở hữu; nhánh này chưa tăng phiên bản.
+1. Ma trận 210 tiêu chí (`docs/HAK_ACCEPTANCE_MATRIX.md`): **`180/210 PASS (85,7%)` | `17 PARTIAL` | `8 APPROVED EXCEPTION` (KHO-D09) | `5 N/A` | `0 GROUP-ONLY` | `0 NOT_RUN` | `0 FAIL` | `0 BLOCKED`**.
+2. KCS độc lập hoàn thành tại `docs/evidence/kcs-3.8.0/kcs-independent-review.md` (`TC-31`, `LC-48`, `TC-17`, `TC-69`, `TC-35`, `KHO-24`, `TC-66` đều `CONFIRMED PASS`); G0–G5 theo dõi trong `docs/HAK_G0_G5_REPORT.md`.
+3. Phiên bản đã nâng lên `3.8.1` (`package.json`) theo phê duyệt chủ sở hữu; chờ chủ sở hữu duyệt merge PR #50, dựng và ghim một cặp Setup/Portable `3.8.1` trên `main`, KCS xác nhận `W01` và `TC-66` trên đúng bộ cài sẽ đưa lên Release `v3.8.1` (giữ nguyên Release `3.8.0`).
