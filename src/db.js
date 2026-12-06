@@ -150,6 +150,7 @@ class Store {
       this.migrated = { from, to: SCHEMA_VERSION, backup: path.basename(bak), check: a };
     }
     d.run(`INSERT OR REPLACE INTO meta VALUES ('schema_version', ?)`, [String(SCHEMA_VERSION)]);
+    if (this.migrated && !this.archive) this.flush();   // ghi dấu schema mới xuống đĩa ngay: nếu không, lần mở sau nâng cấp lại từ v1 và tạo thêm một bản sao lưu
   }
   load() {
     const st = {};
