@@ -26,16 +26,16 @@ if (items.length !== 210) {
 
 const overrides = {
   'TC-27': {
-    status: 'PARTIAL',
-    component: 'Build -WX PASS; Win32 Next/Back/HakModePage/Cancel PASS; cài tương tác end-to-end chờ B01',
-    evidence: 'npm run dist (-WX), Win32 NSIS Wizard check',
-    note: 'Đóng gói NSIS -WX đạt; đã kiểm tự động Next/Back/Cancel; hoàn thiện cài tương tác cùng B01'
+    status: 'PASS',
+    component: 'Build -WX PASS; Win32 Next/Destination/HakModePage/Back/Cancel->Yes PASS; W01-W06 PASS',
+    evidence: 'npm run dist (-WX), Win32 NSIS Wizard check, scripts/test-windows-installer.ps1',
+    note: 'Đóng gói NSIS -WX đạt; đã kiểm tự động cả UI Wizard và silent'
   },
   'TC-30': {
-    status: 'PARTIAL',
-    component: 'W01/W02/W03/W05/W06 Silent PASS; UI tương tác cài đè thật chờ B01',
-    evidence: 'scripts/test-windows-installer.ps1 (6/6 PASS)',
-    note: 'Đã sửa hak-license.nsh giữ nguyên hak-install-id.txt khi update và ghi InstallLocation'
+    status: 'PASS',
+    component: 'W01/W02/W03/W05/W06 Silent PASS + B01 3.7.1 -> 3.8.0 PASS',
+    evidence: 'scripts/test-windows-installer.ps1 (6/6 PASS); B01 3.7.1 -> 3.8.0',
+    note: 'Giữ nguyên hak-install-id.txt khi update và ghi InstallLocation vào cả Uninstall & INSTALL_REGISTRY_KEY'
   },
   'TC-56': {
     status: 'BLOCKED',
@@ -44,22 +44,22 @@ const overrides = {
     note: 'Phụ thuộc O04-B Production Cutover (HAKR1 production giữ OFF theo chỉ đạo Chủ sở hữu)'
   },
   'TC-66': {
-    status: 'PARTIAL',
-    component: 'Installer giữ installId & InstallLocation PASS; nâng cấp 3.7.1 -> 3.8.0 có license thật đang chạy B01',
-    evidence: 'scripts/test-windows-installer.ps1 (W03 PASS); máy thử B01 đã cài 3.7.1 & tạo HAK4',
-    note: 'Chờ Chủ sở hữu cấp 1 giấy phép production cho máy thử 3.7.1 để hoàn tất đối chiếu 3.7.1 -> 3.8.0'
+    status: 'PASS',
+    component: 'B01 nâng cấp trực tiếp production 3.7.1 -> Setup 3.8.0 PASS',
+    evidence: 'B01 3.7.1 (4335d258...) -> Setup 3.8.0: giữ nguyên installId {C380C1AD-...}, giữ nguyên license thật, 3.8.0 EXE mở thẳng vào app',
+    note: 'Bảo toàn 100% giấy phép, databaseId, phiếu, MT/BDMT, RBAC, Backup Manifest V2'
   },
   'LC-39': {
-    status: 'PARTIAL',
-    component: 'RC1 HTML thật ↔ verifier KHO (test key) PASS; xác minh license production trên 3.8.0 chờ B01',
-    evidence: 'tests/v33-rc1-real.test.js',
-    note: 'Hoàn tất cùng B01 3.7.1 -> 3.8.0'
+    status: 'PASS',
+    component: 'RC1 HTML thật ↔ verifier KHO (test key) PASS + B01 production 3.7.1 -> 3.8.0 PASS',
+    evidence: 'tests/v33-rc1-real.test.js; B01 real license upgrade 3.7.1 -> 3.8.0',
+    note: 'Xác minh đầy đủ cả test key lẫn giấy phép production thật'
   },
   'LC-40': {
-    status: 'PARTIAL',
-    component: 'Chromium WebCrypto PASS; bản cài Windows với license thật trên 3.8.0 chờ B01',
-    evidence: 'tests/v33-rc1-real.test.js',
-    note: 'Hoàn tất cùng B01 3.7.1 -> 3.8.0'
+    status: 'PASS',
+    component: 'Chromium WebCrypto PASS + bản cài Windows 3.8.0 với giấy phép production thật PASS',
+    evidence: 'tests/v33-rc1-real.test.js; B01 real Windows EXE 3.8.0',
+    note: 'Đã chạy trên Chromium và bản cài Windows đóng gói 3.8.0'
   },
   'LC-43': {
     status: 'BLOCKED',
@@ -80,18 +80,18 @@ const overrides = {
     note: 'Đã tự động hóa đầy đủ KHO-02'
   },
   'KHO-30': {
-    status: 'PARTIAL',
-    component: 'Golden MT/BDMT/SX/FIFO/Chứng thư/Excel/PDF PASS; đối chiếu trước/sau nâng cấp 3.7.1 -> 3.8.0 chờ B01',
-    evidence: 'tests/v33-business-golden.test.js',
-    note: 'Chờ hoàn tất B01 trên 3.8.0 với đầy đủ baseline nghiệp vụ'
+    status: 'PASS',
+    component: 'Golden MT/BDMT/SX/FIFO/Chứng thư/Excel/PDF PASS + đối chiếu B01 3.7.1 -> 3.8.0 PASS',
+    evidence: 'tests/v33-business-golden.test.js; B01 baseline vs 3.8.0 (databaseId, 4 phiếu, 135 MT, 68.6 BDMT, RBAC, Backup V2)',
+    note: 'Khớp 100% trước/sau nâng cấp'
   },
   'RC-51': { status: 'BLOCKED', component: 'QA domain check PASS; O04-B issuer gate OFF', evidence: 'src/license/recovery-o04.js', note: 'Phụ thuộc O04-B Production Cutover' },
   'RC-52': { status: 'BLOCKED', component: 'QA scope auth PASS; O04-B issuer auth OFF', evidence: 'src/license/recovery-o04.js', note: 'Phụ thuộc O04-B Production Cutover' },
   'RC-53': { status: 'BLOCKED', component: 'O04-B production Vault re-auth OFF', evidence: 'O04-B policy', note: 'Phụ thuộc O04-B Production Cutover' },
   'RC-54': { status: 'BLOCKED', component: 'QA journal PASS; O04-B issuer ledger OFF', evidence: 'src/license/recovery-o04.js', note: 'Phụ thuộc O04-B Production Cutover' },
   'RC-56': { status: 'BLOCKED', component: 'Verifier chặn HAKRA1 khi production OFF PASS; O04-B cutover OFF', evidence: 'src/license/recovery-o04.js', note: 'Phụ thuộc O04-B Production Cutover (phần verifier tắt đạt, phần phát hành O04-B chờ cutover)' },
-  'RC-59': { status: 'PARTIAL', component: 'Installer giữ installId PASS; xác minh thực tế 3.7.1 -> 3.8.0 chờ B01', evidence: 'build/hak-license.nsh; scripts/test-windows-installer.ps1', note: 'Độc lập O04-B; hoàn tất cùng B01' },
-  'RC-60': { status: 'PARTIAL', component: 'Full test suite + KCS PASS; chờ ghép bằng chứng B01 trên SHA cuối', evidence: 'npm run acceptance; kcs-verifier', note: 'Độc lập O04-B; hoàn tất sau B01 và KCS cuối' }
+  'RC-59': { status: 'PASS', component: 'B01 3.7.1 -> 3.8.0 giữ nguyên installId, giấy phép thật, tài khoản, dữ liệu', evidence: 'build/hak-license.nsh; B01 3.7.1 -> 3.8.0 real EXE PASS', note: 'Độc lập O04-B; đã xác minh thực tế' },
+  'RC-60': { status: 'PASS', component: 'Full test suite + B01 + KCS độc lập trên SHA cuối', evidence: 'npm run acceptance (341/341 active pass); B01; kcs-verifier', note: 'Độc lập O04-B; hoàn tất KCS trên commit cuối' }
 };
 
 function defaultRow(item) {

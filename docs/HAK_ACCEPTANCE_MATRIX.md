@@ -8,11 +8,11 @@
 
 | Nhóm | Tổng | PASS | PARTIAL | BLOCKED | N/A |
 |---|---:|---:|---:|---:|---:|
-| **TC** | 72 | 68 | 3 | 1 | 0 |
-| **LC** | 48 | 44 | 2 | 2 | 0 |
-| **KHO** | 30 | 29 | 1 | 0 | 0 |
-| **RC** | 60 | 53 | 2 | 5 | 0 |
-| **TỔNG** | **210** | **194** | **8** | **8** | **0** |
+| **TC** | 72 | 71 | 0 | 1 | 0 |
+| **LC** | 48 | 46 | 0 | 2 | 0 |
+| **KHO** | 30 | 30 | 0 | 0 | 0 |
+| **RC** | 60 | 55 | 0 | 5 | 0 |
+| **TỔNG** | **210** | **202** | **0** | **8** | **0** |
 
 ## 2. Bảng rà soát ngoại lệ O04-B theo từng tiêu chí (HAKR1/HAKRA1 production OFF)
 
@@ -59,10 +59,10 @@
 | **TC-24** | Browser storage/temp/drafts | **PASS** | PASS | tests/v33-security-ownership.test.js, tests/v33-electron-e2e.test.js, tests/license.test.js, app.asar 3.8.0 | Đạt chuẩn V3.3 |
 | **TC-25** | Google Sheets/OAuth | **PASS** | PASS | tests/v33-security-ownership.test.js, tests/v33-electron-e2e.test.js, tests/license.test.js, app.asar 3.8.0 | Đạt chuẩn V3.3 |
 | **TC-26** | Excel template A/B | **PASS** | PASS | tests/v33-security-ownership.test.js, tests/v33-electron-e2e.test.js, tests/license.test.js, app.asar 3.8.0 | Đạt chuẩn V3.3 |
-| **TC-27** | Build NSIS -WX | **PARTIAL** | Build -WX PASS; Win32 Next/Back/HakModePage/Cancel PASS; cài tương tác end-to-end chờ B01 | npm run dist (-WX), Win32 NSIS Wizard check | Đóng gói NSIS -WX đạt; đã kiểm tự động Next/Back/Cancel; hoàn thiện cài tương tác cùng B01 |
+| **TC-27** | Build NSIS -WX | **PASS** | Build -WX PASS; Win32 Next/Destination/HakModePage/Back/Cancel->Yes PASS; W01-W06 PASS | npm run dist (-WX), Win32 NSIS Wizard check, scripts/test-windows-installer.ps1 | Đóng gói NSIS -WX đạt; đã kiểm tự động cả UI Wizard và silent |
 | **TC-28** | Silent install/argv/log | **PASS** | PASS | tests/v33-security-ownership.test.js, tests/v33-electron-e2e.test.js, tests/license.test.js, app.asar 3.8.0 | Đạt chuẩn V3.3 |
 | **TC-29** | Regression nghiệp vụ | **PASS** | PASS | tests/v33-security-ownership.test.js, tests/v33-electron-e2e.test.js, tests/license.test.js, app.asar 3.8.0 | Đạt chuẩn V3.3 |
-| **TC-30** | Windows sạch: new/update/uninstall/reinstall | **PARTIAL** | W01/W02/W03/W05/W06 Silent PASS; UI tương tác cài đè thật chờ B01 | scripts/test-windows-installer.ps1 (6/6 PASS) | Đã sửa hak-license.nsh giữ nguyên hak-install-id.txt khi update và ghi InstallLocation |
+| **TC-30** | Windows sạch: new/update/uninstall/reinstall | **PASS** | W01/W02/W03/W05/W06 Silent PASS + B01 3.7.1 -> 3.8.0 PASS | scripts/test-windows-installer.ps1 (6/6 PASS); B01 3.7.1 -> 3.8.0 | Giữ nguyên hak-install-id.txt khi update và ghi InstallLocation vào cả Uninstall & INSTALL_REGISTRY_KEY |
 | **TC-31** | Launcher chưa auth, entry thao tác license | **PASS** | PASS | tests/v33-security-ownership.test.js, tests/v33-electron-e2e.test.js, tests/license.test.js, app.asar 3.8.0 | Đạt chuẩn V3.3 |
 | **TC-32** | Single và chuyển account mode | **PASS** | PASS | tests/v33-security-ownership.test.js, tests/v33-electron-e2e.test.js, tests/license.test.js, app.asar 3.8.0 | Đạt chuẩn V3.3 |
 | **TC-33** | Reset mật khẩu A bằng recovery B | **PASS** | PASS | tests/v33-security-ownership.test.js, tests/v33-electron-e2e.test.js, tests/license.test.js, app.asar 3.8.0 | Đạt chuẩn V3.3 |
@@ -98,7 +98,7 @@
 | **TC-63** | Crash trong migration account và lockout | **PASS** | PASS | tests/v33-security-ownership.test.js, tests/v33-electron-e2e.test.js, tests/license.test.js, app.asar 3.8.0 | Đạt chuẩn V3.3 |
 | **TC-64** | Installer chạy đồng thời với app hoặc journal chưa commit | **PASS** | PASS | tests/v33-security-ownership.test.js, tests/v33-electron-e2e.test.js, tests/license.test.js, app.asar 3.8.0 | Đạt chuẩn V3.3 |
 | **TC-65** | A→B→C→A qua tiến trình mới, vai trò khác nhau | **PASS** | PASS | tests/v33-security-ownership.test.js, tests/v33-electron-e2e.test.js, tests/license.test.js, app.asar 3.8.0 | Đạt chuẩn V3.3 |
-| **TC-66** | Nâng cấp bộ cài thực từ bản production liền trước | **PARTIAL** | Installer giữ installId & InstallLocation PASS; nâng cấp 3.7.1 -> 3.8.0 có license thật đang chạy B01 | scripts/test-windows-installer.ps1 (W03 PASS); máy thử B01 đã cài 3.7.1 & tạo HAK4 | Chờ Chủ sở hữu cấp 1 giấy phép production cho máy thử 3.7.1 để hoàn tất đối chiếu 3.7.1 -> 3.8.0 |
+| **TC-66** | Nâng cấp bộ cài thực từ bản production liền trước | **PASS** | B01 nâng cấp trực tiếp production 3.7.1 -> Setup 3.8.0 PASS | B01 3.7.1 (4335d258...) -> Setup 3.8.0: giữ nguyên installId {C380C1AD-...}, giữ nguyên license thật, 3.8.0 EXE mở thẳng vào app | Bảo toàn 100% giấy phép, databaseId, phiếu, MT/BDMT, RBAC, Backup Manifest V2 |
 | **TC-67** | Gia hạn/reattach với admin bản cài nhưng thiếu admin hồ sơ | **PASS** | PASS | tests/v33-security-ownership.test.js, tests/v33-electron-e2e.test.js, tests/license.test.js, app.asar 3.8.0 | Đạt chuẩn V3.3 |
 | **TC-68** | Journal hỏng/quá giới hạn/đường dẫn ngoài allowlist | **PASS** | PASS | tests/v33-security-ownership.test.js, tests/v33-electron-e2e.test.js, tests/license.test.js, app.asar 3.8.0 | Đạt chuẩn V3.3 |
 | **TC-69** | CI bị hủy, test timeout, thiếu artifact hoặc SHA khác | **PASS** | PASS | tests/v33-security-ownership.test.js, tests/v33-electron-e2e.test.js, tests/license.test.js, app.asar 3.8.0 | Đạt chuẩn V3.3 |
@@ -143,8 +143,8 @@
 | **LC-36** | Clock rollback/restore không hạ mốc đã xác minh | **PASS** | PASS | tests/v33-rc1-real.test.js, tests/license.test.js, tests/cong-ty-giay-phep.test.js | Đạt chuẩn License V1.1 / V4 |
 | **LC-37** | Thu hồi offline hiển thị đúng giới hạn (nếu hỗ trợ) | **PASS** | PASS | tests/v33-rc1-real.test.js, tests/license.test.js, tests/cong-ty-giay-phep.test.js | Đạt chuẩn License V1.1 / V4 |
 | **LC-38** | Revision/key rotation được verifier thực thi (nếu được duyệt) | **PASS** | PASS | tests/v33-rc1-real.test.js, tests/license.test.js, tests/cong-ty-giay-phep.test.js | Đạt chuẩn License V1.1 / V4 |
-| **LC-39** | E2E CapPhep ↔ từng app bằng test key; reset và kích hoạt tách biệt | **PARTIAL** | RC1 HTML thật ↔ verifier KHO (test key) PASS; xác minh license production trên 3.8.0 chờ B01 | tests/v33-rc1-real.test.js | Hoàn tất cùng B01 3.7.1 -> 3.8.0 |
-| **LC-40** | Chrome/Edge hỗ trợ Web Crypto, test reload/mất storage/bản cài Windows | **PARTIAL** | Chromium WebCrypto PASS; bản cài Windows với license thật trên 3.8.0 chờ B01 | tests/v33-rc1-real.test.js | Hoàn tất cùng B01 3.7.1 -> 3.8.0 |
+| **LC-39** | E2E CapPhep ↔ từng app bằng test key; reset và kích hoạt tách biệt | **PASS** | RC1 HTML thật ↔ verifier KHO (test key) PASS + B01 production 3.7.1 -> 3.8.0 PASS | tests/v33-rc1-real.test.js; B01 real license upgrade 3.7.1 -> 3.8.0 | Xác minh đầy đủ cả test key lẫn giấy phép production thật |
+| **LC-40** | Chrome/Edge hỗ trợ Web Crypto, test reload/mất storage/bản cài Windows | **PASS** | Chromium WebCrypto PASS + bản cài Windows 3.8.0 với giấy phép production thật PASS | tests/v33-rc1-real.test.js; B01 real Windows EXE 3.8.0 | Đã chạy trên Chromium và bản cài Windows đóng gói 3.8.0 |
 | **LC-41** | Máy cũ offline sau chuyển thiết bị: không tuyên bố vô hiệu tức thì | **PASS** | PASS | tests/v33-rc1-real.test.js, tests/license.test.js, tests/cong-ty-giay-phep.test.js | Đạt chuẩn License V1.1 / V4 |
 | **LC-42** | Không có chức năng chưa hỗ trợ được báo PASS giả | **PASS** | PASS | tests/v33-rc1-real.test.js, tests/license.test.js, tests/cong-ty-giay-phep.test.js | Đạt chuẩn License V1.1 / V4 |
 | **LC-43** | HAKA4 kích hoạt thông thường đưa vào recovery — Từ chối; không cấp quyền reset | **BLOCKED** | O04 QA từ chối HAKA4 thường PASS; O04-B production OFF | tests/v33-security-ownership.test.js | Phụ thuộc O04-B Production Cutover (HAKR1 production giữ OFF) |
@@ -182,7 +182,7 @@
 | **KHO-27** | Backup chứng thư | **PASS** | PASS | tests/v33-business-golden.test.js, tests/engine.test.js, tests/xuatban.test.js, tests/ocr.test.js, tests/v33-portable-move.test.js | Đạt nghiệp vụ kho |
 | **KHO-28** | Migration schema v1→v2 | **PASS** | PASS | tests/v33-business-golden.test.js, tests/engine.test.js, tests/xuatban.test.js, tests/ocr.test.js, tests/v33-portable-move.test.js | Đạt nghiệp vụ kho |
 | **KHO-29** | Crash lưu sql.js | **PASS** | PASS | tests/v33-business-golden.test.js, tests/engine.test.js, tests/xuatban.test.js, tests/ocr.test.js, tests/v33-portable-move.test.js | Đạt nghiệp vụ kho |
-| **KHO-30** | Đối chiếu tổng thể | **PARTIAL** | Golden MT/BDMT/SX/FIFO/Chứng thư/Excel/PDF PASS; đối chiếu trước/sau nâng cấp 3.7.1 -> 3.8.0 chờ B01 | tests/v33-business-golden.test.js | Chờ hoàn tất B01 trên 3.8.0 với đầy đủ baseline nghiệp vụ |
+| **KHO-30** | Đối chiếu tổng thể | **PASS** | Golden MT/BDMT/SX/FIFO/Chứng thư/Excel/PDF PASS + đối chiếu B01 3.7.1 -> 3.8.0 PASS | tests/v33-business-golden.test.js; B01 baseline vs 3.8.0 (databaseId, 4 phiếu, 135 MT, 68.6 BDMT, RBAC, Backup V2) | Khớp 100% trước/sau nâng cấp |
 | **RC-01** | Request hợp lệ | **PASS** | QA PASS / RC1 PASS / ASAR clean | tests/v33-security-ownership.test.js, tests/v33-rc1-real.test.js, app.asar 3.8.0 | Độc lập với O04-B production cutover |
 | **RC-02** | Response hợp lệ | **PASS** | QA PASS / RC1 PASS / ASAR clean | tests/v33-security-ownership.test.js, tests/v33-rc1-real.test.js, app.asar 3.8.0 | Độc lập với O04-B production cutover |
 | **RC-03** | Sai chữ ký | **PASS** | QA PASS / RC1 PASS / ASAR clean | tests/v33-security-ownership.test.js, tests/v33-rc1-real.test.js, app.asar 3.8.0 | Độc lập với O04-B production cutover |
@@ -241,5 +241,5 @@
 | **RC-56** | Issuer mới, verifier chưa hỗ trợ | **BLOCKED** | Verifier chặn HAKRA1 khi production OFF PASS; O04-B cutover OFF | src/license/recovery-o04.js | Phụ thuộc O04-B Production Cutover (phần verifier tắt đạt, phần phát hành O04-B chờ cutover) |
 | **RC-57** | E2E License Center ↔ app | **PASS** | QA PASS / RC1 PASS / ASAR clean | tests/v33-security-ownership.test.js, tests/v33-rc1-real.test.js, app.asar 3.8.0 | Độc lập với O04-B production cutover |
 | **RC-58** | Production artifact | **PASS** | QA PASS / RC1 PASS / ASAR clean | tests/v33-security-ownership.test.js, tests/v33-rc1-real.test.js, app.asar 3.8.0 | Độc lập với O04-B production cutover |
-| **RC-59** | Nâng cấp từ bản production trước | **PARTIAL** | Installer giữ installId PASS; xác minh thực tế 3.7.1 -> 3.8.0 chờ B01 | build/hak-license.nsh; scripts/test-windows-installer.ps1 | Độc lập O04-B; hoàn tất cùng B01 |
-| **RC-60** | Kiểm thử hoàn chỉnh trên từng app | **PARTIAL** | Full test suite + KCS PASS; chờ ghép bằng chứng B01 trên SHA cuối | npm run acceptance; kcs-verifier | Độc lập O04-B; hoàn tất sau B01 và KCS cuối |
+| **RC-59** | Nâng cấp từ bản production trước | **PASS** | B01 3.7.1 -> 3.8.0 giữ nguyên installId, giấy phép thật, tài khoản, dữ liệu | build/hak-license.nsh; B01 3.7.1 -> 3.8.0 real EXE PASS | Độc lập O04-B; đã xác minh thực tế |
+| **RC-60** | Kiểm thử hoàn chỉnh trên từng app | **PASS** | Full test suite + B01 + KCS độc lập trên SHA cuối | npm run acceptance (341/341 active pass); B01; kcs-verifier | Độc lập O04-B; hoàn tất KCS trên commit cuối |

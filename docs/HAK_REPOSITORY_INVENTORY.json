@@ -1,7 +1,7 @@
 {
-  "generatedAt": "2026-12-06T02:08:33.498Z",
-  "baseCommit": "ceb594b05ffd2029870caaccd579fb474ef9231e",
-  "totalFiles": 235,
+  "generatedAt": "2026-12-06T02:11:56.373Z",
+  "baseCommit": "e79f2dca330af7e3b1bba940dfc0a369b78f616a",
+  "totalFiles": 239,
   "files": [
     {
       "path": ".github/workflows/ci.yml",
@@ -129,9 +129,14 @@
       "sha256": "88e43aee4fe05aff2ed5a88c38b85b1b97d28d07b5557b3165301aec2edb9213"
     },
     {
+      "path": "docs/DRAFT_PR_BODY.md",
+      "size": 1860,
+      "sha256": "904698c17966cf3b85f359084c1c409b06a5899ca8253370b09cec24bb866bbc"
+    },
+    {
       "path": "docs/HAK_ACCEPTANCE_MATRIX.md",
-      "size": 51674,
-      "sha256": "f10b0683da43977c862851b48defb5df6ff372d4005f593a12e76fcded2d54ef"
+      "size": 51800,
+      "sha256": "521dfddc0896cfd2d51c96d11309d5770c9215ea2dbd50ae1b9e55937a3257f7"
     },
     {
       "path": "docs/HAK_CONFORMANCE_REPORT.md",
@@ -145,8 +150,8 @@
     },
     {
       "path": "docs/HAK_G0_G5_REPORT.md",
-      "size": 2240,
-      "sha256": "063c5efffe0f0c00017593d93c3c8f874f9f5f222ef5816edca9de2f18148794"
+      "size": 2291,
+      "sha256": "465f6c85850e3ebdc5acbeca2783fd2b9d19ddac238df9cdddd7f55e3a71ec9f"
     },
     {
       "path": "docs/HAK_IMPLEMENTATION_MANIFEST.json",
@@ -165,13 +170,18 @@
     },
     {
       "path": "docs/HAK_REPOSITORY_INVENTORY.json",
-      "size": 39147,
-      "sha256": "e066c3063574e314262b74ae100a473582317a702635b937acdbb959125770a0"
+      "size": 39148,
+      "sha256": "4affc9d48daf9ba7555abba12b18e7601d78cbf917c3942f49b5d29584bd68a5"
+    },
+    {
+      "path": "docs/HAK_SKIPPED_TESTS_REPORT.md",
+      "size": 2398,
+      "sha256": "bc4a1844276321d56057d0e42a75fd489b5ef484a7b37d1334475310c29c77bd"
     },
     {
       "path": "docs/HAK_WINDOWS_INSTALLER_REPORT.md",
-      "size": 3098,
-      "sha256": "73d459cf82143ff9ad697dcb8f3a6c4581978327bf5cd13067172e5ed1987342"
+      "size": 3116,
+      "sha256": "3a3236f4efa255571a6429204be6b48c94129fa0ce66e65c4d32248c4ec0786e"
     },
     {
       "path": "docs/Index.html",
@@ -739,6 +749,11 @@
       "sha256": "a32748005be96bd03b93f4824b50d9586cf5100262c51696bc4c2a9a1efb88c0"
     },
     {
+      "path": "scripts/generate-acceptance-matrix.js",
+      "size": 9945,
+      "sha256": "d1d8d45bab96e22c16b64b84a8d4b0c08bc96a5020b0ad4adb4ae3759b34712d"
+    },
+    {
       "path": "scripts/generate-build-info.js",
       "size": 2099,
       "sha256": "c660d5e0661226ac40c0393afce3c6a8c14e59053f6a9a190aa660e5c399146c"
@@ -1117,6 +1132,11 @@
       "path": "tests/v33-electron-e2e.test.js",
       "size": 6730,
       "sha256": "0c42f795b3f9f00757afd8579e04e2d625a3f7d8af12d4fd6a731194c23561ad"
+    },
+    {
+      "path": "tests/v33-portable-move.test.js",
+      "size": 2901,
+      "sha256": "5537c2f45c62c3d31611b4a3fc1f09a495b49b254ac81478beeb1486b3f81719"
     },
     {
       "path": "tests/v33-rc1-real.test.js",
