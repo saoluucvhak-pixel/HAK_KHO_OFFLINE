@@ -1,8 +1,9 @@
 # CHANGELOG
 
-## Chưa phát hành
+## 3.8.2 (Giao diện đồng bộ và cảnh báo độ khô xuất nhập tay)
 - **Nghi vấn mới `DK_XUAT_TAY_LECH`:** phiếu xuất (trung chuyển, mượn…) NHẬP TAY độ khô lệch bình quân tồn kho quá 3 điểm (cấu hình `dkXuatTayLech`) bị cảnh báo mức CAO kèm số BDMT rút thiếu / dư. Nguyên nhân: BDMT rút khỏi kho sai làm độ khô / độ ẩm phần tồn còn lại và số gửi Web App bị lệch.
 - **Giao diện đồng bộ:** các màn Mẫu Excel, Báo cáo cân hàng, Tất cả phiếu, Nhập phiếu cân, Tổng quan, Thống kê độ khô dùng màu theo bảng màu (đúng chế độ tối / Kính); tài khoản hiện "1 người sử dụng" thay cho "None"; bỏ nút "Xóa bộ lọc" trùng và nhãn lọc kỹ thuật; số thập phân trong Cài đặt và tỷ trọng % dùng dấu phẩy.
+- *Ghi chú phát hành:* nâng phiên bản lên `3.8.2` theo yêu cầu chủ sở hữu ngày 2026-12-13; kiểm thử nâng cấp bộ cài Windows tính từ production `3.8.1`.
 
 ## 3.8.1 (Phát hành bản vá hậu kiểm PR #50)
 - **Bộ cài Windows (khắc phục W01):** `build/hak-license.nsh` kiểm tra thư mục cài, `hak-install-id.txt`/EXE và dấu hiệu cài gián đoạn; phân biệt `new / update / repair / stale-registry / interrupted`, không xóa nhầm dữ liệu người dùng khi registry tồn dư trỏ sang thư mục không còn hoặc thư mục lạ.
