@@ -1,6 +1,6 @@
 // Mô-đun: core-tien-ich. Build ghép vào app.js tại dấu «MODULE:core-tien-ich» (cùng phạm vi IIFE của app.js, đúng vị trí cũ nên thứ tự nạp không đổi).
 // ================= TIỆN ÍCH GIAO DIỆN =================
-function toastLong(m, level) { const d = document.createElement('div'); d.textContent = (level === 'warn' ? '⚠ ' : '') + m; d.style.cssText = 'border-left:4px solid #b42318;max-width:520px'; d.title = 'Bấm để đóng'; d.onclick = () => d.remove(); $('#toast').appendChild(d); setTimeout(() => d.remove(), 20000); }
+function toastLong(m, level) { const d = document.createElement('div'); d.textContent = (level === 'warn' ? '⚠ ' : '') + m; d.style.cssText = 'border-left:4px solid var(--neg);max-width:520px'; d.title = 'Bấm để đóng'; d.onclick = () => d.remove(); $('#toast').appendChild(d); setTimeout(() => d.remove(), 20000); }
 function toast(m) { const d = document.createElement('div'); d.textContent = m; $('#toast').appendChild(d); setTimeout(() => d.remove(), 4200); }
 function modal(title, body, buttons) {
   const d = $('#dlg');

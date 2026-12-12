@@ -126,10 +126,10 @@ async function downloadPhieuCanTemplate(targetTplId) {
   wb.created = new Date();
 
   const thinBorder = {
-    top: { style: 'thin', color: { argb: 'FFD0D7DE' } },
-    left: { style: 'thin', color: { argb: 'FFD0D7DE' } },
-    bottom: { style: 'thin', color: { argb: 'FFD0D7DE' } },
-    right: { style: 'thin', color: { argb: 'FFD0D7DE' } }
+    top: { style: 'thin', color:{ argb: 'FFD0D7DE' } },
+    left: { style: 'thin', color:{ argb: 'FFD0D7DE' } },
+    bottom: { style: 'thin', color:{ argb: 'FFD0D7DE' } },
+    right: { style: 'thin', color:{ argb: 'FFD0D7DE' } }
   };
 
   let name = `Mau_Nhap_Phieu_Can_HAK_${todayISO()}.xlsx`;
@@ -147,7 +147,7 @@ async function downloadPhieuCanTemplate(targetTplId) {
     if (hRowIdx > 1) {
       const topRow = ws1.getRow(1);
       topRow.getCell(1).value = `PHIẾU CÂN - ${tpl.name.toUpperCase()}`;
-      topRow.getCell(1).font = { name: 'Arial', size: 14, bold: true, color: { argb: 'FF1B365D' } };
+      topRow.getCell(1).font = { name: 'Arial', size: 14, bold: true, color:{ argb: 'FF1B365D' } };
       topRow.height = 30;
     }
 
@@ -169,7 +169,7 @@ async function downloadPhieuCanTemplate(targetTplId) {
     cols.forEach((c, idx) => {
       const cell = hr.getCell(idx + 1);
       cell.value = c.header;
-      cell.font = { name: 'Arial', size: 10, bold: true, color: { argb: 'FFFFFFFF' } };
+      cell.font = { name: 'Arial', size: 10, bold: true, color:{ argb: 'FFFFFFFF' } };
       cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1B365D' } };
       cell.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
       cell.border = thinBorder;
@@ -253,14 +253,14 @@ async function downloadPhieuCanTemplate(targetTplId) {
   const hr = ws1.getRow(1);
   hr.height = 28;
   const thinBorder = {
-    top: { style: 'thin', color: { argb: 'FFD0D7DE' } },
-    left: { style: 'thin', color: { argb: 'FFD0D7DE' } },
-    bottom: { style: 'thin', color: { argb: 'FFD0D7DE' } },
-    right: { style: 'thin', color: { argb: 'FFD0D7DE' } }
+    top: { style: 'thin', color:{ argb: 'FFD0D7DE' } },
+    left: { style: 'thin', color:{ argb: 'FFD0D7DE' } },
+    bottom: { style: 'thin', color:{ argb: 'FFD0D7DE' } },
+    right: { style: 'thin', color:{ argb: 'FFD0D7DE' } }
   };
 
   hr.eachCell(cell => {
-    cell.font = { name: 'Arial', size: 10, bold: true, color: { argb: 'FFFFFFFF' } };
+    cell.font = { name: 'Arial', size: 10, bold: true, color:{ argb: 'FFFFFFFF' } };
     cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1B365D' } }; // Xanh Navy HAK
     cell.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
     cell.border = thinBorder;
@@ -339,18 +339,18 @@ async function downloadPhieuCanTemplate(targetTplId) {
 
   ws2.addRow([]);
   gLine('QUY CHUẨN VÀ HƯỚNG DẪN NHẬP DỮ LIỆU PHIẾU CÂN XE (HAK KHO OFFLINE v3.2.2)', {
-    font: { size: 13, bold: true, color: { argb: 'FF1B365D' } },
+    font: { size: 13, bold: true, color:{ argb: 'FF1B365D' } },
     align: { horizontal: 'left' },
     height: 24
   });
   gLine('Hệ thống quản lý kho dăm keo Hoàng Anh Khôi - Hướng dẫn nhập phiếu cân & chuẩn hóa dữ liệu trạm cân', {
-    font: { size: 10, italic: true, color: { argb: 'FF555555' } },
+    font: { size: 10, italic: true, color:{ argb: 'FF555555' } },
     height: 18
   });
   ws2.addRow([]);
 
   const secTitle = title => gLine(title, {
-    font: { size: 11, bold: true, color: { argb: 'FFFFFFFF' } },
+    font: { size: 11, bold: true, color:{ argb: 'FFFFFFFF' } },
     fill: { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1B365D' } },
     height: 22
   });
@@ -436,7 +436,7 @@ VIEWS['phieu-can'] = {
         <span>Đợt nhập <b>${esc(curBatch.importId || CF.lan)}</b> (${esc(curBatch.importedAt || '')}) · Cấu hình đã dùng: <b>${esc(curBatch.template ? curBatch.template.name : 'Tự nhận diện')}</b> ${curBatch.template && curBatch.template.headerRow ? `(Dòng ${curBatch.template.headerRow}, ${curBatch.template.fallbackUnit || 'kg'})` : ''}</span>
         <button class="btn sm" id="cBatchDetails">Xem cấu hình mẫu của đợt này</button>
       </div>` : '';
-    return `${sfTopBar('phieu-can')}<div class="panel" id="can_drop_zone"><header><h2>Phiếu cân đã nhập</h2><span class="hint">Mỗi phiếu cân chỉ nhập một lần (theo trạm cân + số phiếu). Phiếu kho được gom theo ngày.</span><a href="#bc-can-hang" class="btn" title="Mở bảng tổng hợp cân hàng chi tiết và bộ lọc thông minh">📊 Báo cáo tổng hợp cân</a><button class="btn" id="cTpl" title="Tải file Excel mẫu nhập liệu chuẩn (Ctrl+Shift+T)">📥 Tải file Excel mẫu</button><div style="display:inline-flex;align-items:center;gap:6px"><select id="cImp_quick_tram" style="padding:6px 9px;border-radius:6px;font-size:12.5px;font-weight:700;max-width:180px;border:1.5px solid #0284c7;background:var(--pri-bg);color:var(--pri-ink)" title="Chọn sẵn trạm cân để tải phiếu">${tramOptions(CF.tramNhap || '', { blank: '— Tự nhận diện trạm —' })}</select><button class="btn pri" id="cImp" title="Tải file Excel phiếu cân lên ứng dụng">⬆️ Nhập phiếu cân</button></div></header>
+    return `${sfTopBar('phieu-can')}<div class="panel" id="can_drop_zone"><header><h2>Phiếu cân đã nhập</h2><span class="hint">Mỗi phiếu cân chỉ nhập một lần (theo trạm cân + số phiếu). Phiếu kho được gom theo ngày.</span><a href="#bc-can-hang" class="btn" title="Mở bảng tổng hợp cân hàng chi tiết và bộ lọc thông minh">📊 Báo cáo tổng hợp cân</a><button class="btn" id="cTpl" title="Tải file Excel mẫu nhập liệu chuẩn (Ctrl+Shift+T)">📥 Tải file Excel mẫu</button><div style="display:inline-flex;align-items:center;gap:6px"><select id="cImp_quick_tram" style="padding:6px 9px;border-radius:6px;font-size:12.5px;font-weight:700;max-width:180px;border:1.5px solid var(--pri);background:var(--pri-bg);color:var(--pri-ink)" title="Chọn sẵn trạm cân để tải phiếu">${tramOptions(CF.tramNhap || '', { blank: '— Tự nhận diện trạm —' })}</select><button class="btn pri" id="cImp" title="Tải file Excel phiếu cân lên ứng dụng">⬆️ Nhập phiếu cân</button></div></header>
     <div class="bar-f"><input type="search" id="cq" placeholder="Số phiếu, biển số, khách hàng…" value="${esc(CF.q)}">
       ${sel('ctram', trams, CF.tram, 'Mọi trạm cân')}${sel('cnhom', nhoms, CF.nhom, 'Mọi kiểu cân')}
       <select id="cqdate" title="Chọn nhanh khoảng ngày" style="max-width:130px"><option value="">Khoảng ngày…</option><option value="today">Hôm nay</option><option value="yesterday">Hôm qua</option><option value="7days">7 ngày qua</option><option value="this_month">Tháng này</option><option value="last_month">Tháng trước</option></select>
@@ -509,7 +509,7 @@ VIEWS['phieu-can'] = {
     // Kéo - thả file hàng loạt trực tiếp vào màn hình Phiếu cân
     const pcPanel = $('#can_drop_zone') || document.querySelector('.panel');
     if (pcPanel) {
-      pcPanel.ondragover = e => { e.preventDefault(); pcPanel.style.outline = '2px dashed #0284c7'; };
+      pcPanel.ondragover = e => { e.preventDefault(); pcPanel.style.outline = '2px dashed var(--pri)'; };
       pcPanel.ondragleave = () => { pcPanel.style.outline = ''; };
       pcPanel.ondrop = e => {
         e.preventDefault();
@@ -537,7 +537,7 @@ function openCanImportDialog(preselectedTram = '') {
 
     <div class="form" style="margin-bottom:14px">
       <label for="dlg_imp_tram" style="font-weight:700;font-size:13.5px">1. Chọn Trạm cân tiếp nhận</label>
-      <select id="dlg_imp_tram" style="font-size:14px;font-weight:700;padding:8px 10px;width:100%;border-radius:6px;border:1.5px solid #0284c7;background:var(--pri-bg);color:var(--pri-ink)">
+      <select id="dlg_imp_tram" style="font-size:14px;font-weight:700;padding:8px 10px;width:100%;border-radius:6px;border:1.5px solid var(--pri);background:var(--pri-bg);color:var(--pri-ink)">
         ${tramOptions(preselectedTram, { blank: '— Tự nhận diện theo file / trạm —' })}
       </select>
 
@@ -550,7 +550,7 @@ function openCanImportDialog(preselectedTram = '') {
 
     <div>
       <label style="font-weight:700;font-size:13.5px;display:block;margin-bottom:6px">3. Tải file phiếu cân lên ứng dụng</label>
-      <div id="dlg_imp_dropzone" style="border:2px dashed #0284c7;border-radius:8px;padding:24px 16px;text-align:center;background:var(--head);cursor:pointer;transition:all 0.2s">
+      <div id="dlg_imp_dropzone" style="border:2px dashed var(--pri);border-radius:8px;padding:24px 16px;text-align:center;background:var(--head);cursor:pointer;transition:all 0.2s">
         <div style="font-size:32px;margin-bottom:6px">📥</div>
         <div style="font-size:15px;font-weight:700;color:var(--info)">Bấm vào đây để chọn file Excel phiếu cân</div>
         <div class="muted" style="font-size:12px;margin-top:4px">Hỗ trợ các file .xlsx, .xls, .xlsm. Hoặc kéo thả file trực tiếp vào khung này.</div>
@@ -587,12 +587,12 @@ function openCanImportDialog(preselectedTram = '') {
       e.target.value = '';
     };
 
-    dropzone.ondragover = e => { e.preventDefault(); dropzone.style.background = 'var(--pri-bg)'; dropzone.style.borderColor = '#0369a1'; };
-    dropzone.ondragleave = () => { dropzone.style.background = 'var(--head)'; dropzone.style.borderColor = '#0284c7'; };
+    dropzone.ondragover = e => { e.preventDefault(); dropzone.style.background = 'var(--pri-bg)'; dropzone.style.borderColor = 'var(--pri-h)'; };
+    dropzone.ondragleave = () => { dropzone.style.background = 'var(--head)'; dropzone.style.borderColor = 'var(--pri)'; };
     dropzone.ondrop = e => {
       e.preventDefault();
       dropzone.style.background = 'var(--head)';
-      dropzone.style.borderColor = '#0284c7';
+      dropzone.style.borderColor = 'var(--pri)';
       if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) {
         doProceedWithFiles(e.dataTransfer.files);
       }
@@ -963,7 +963,7 @@ async function handleCanImport(files, opts = {}) {
           const o = matching[0];
           daNhapHtml = `${dVN(o.ngay)} · ${esc(o.bienSo || '')} · ${E.fmt(o.kl, 0)} kg${phieuCanBiKhoa(o, phieuKhoTheoId) ? ' <span class="tag">lô đã đóng hoặc kỳ đã khóa</span>' : ''}`;
         } else {
-          daNhapHtml = `<div style="display:flex;flex-direction:column;gap:3px"><span class="badge" style="background:#fef3c7;color:#92400e;font-size:11px;align-self:flex-start">Có ${matching.length} phiếu cũ cùng số</span>
+          daNhapHtml = `<div style="display:flex;flex-direction:column;gap:3px"><span class="badge" style="background:var(--warn-bg);color:var(--warn);font-size:11px;align-self:flex-start">Có ${matching.length} phiếu cũ cùng số</span>
             <select class="d-pick-old" data-so="${esc(so)}" style="max-width:270px;font-size:12px;padding:3px 6px">
               <option value="">— Chọn phiếu cũ —</option>
               ${matching.map(o => `<option value="${esc(o.id)}">${dVN(o.ngay)} · ${esc(o.bienSo || '—')} · ${E.fmt(o.kl, 0)} kg${phieuCanBiKhoa(o, phieuKhoTheoId) ? ' (khóa)' : ''}</option>`).join('')}
