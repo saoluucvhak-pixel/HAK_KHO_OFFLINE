@@ -450,7 +450,7 @@ html[data-theme]:is([data-skin="suong"],[data-skin="luc"],[data-skin="dem"]) mai
 <header id="top">
   <h1 id="title">Tổng quan</h1>
   <span class="src" id="src"></span>
-  <span class="src">Tài khoản <b id="current_account">None</b></span>
+  <span class="src">Tài khoản <b id="current_account">1 người sử dụng</b></span>
   <button class="btn pri" id="bImport" title="Nhập file báo cáo xe đã cân (Ctrl+O)">Nhập phiếu cân</button>
   <button class="btn" id="bExport" title="Xuất Excel bảng đang xem, đúng bộ lọc đang chọn">Xuất Excel</button>
   <button class="btn" id="bPdf" title="Xuất PDF bảng đang xem, đúng bộ lọc đang chọn">Xuất PDF</button>
@@ -3973,6 +3973,8 @@ const CHIEU = { NHAN_MUON: 'HAK đi mượn – nhận hàng', NHAN_TRA: 'Đối
 const dtOfHt = ht => ((S.danhMuc && S.danhMuc.doiTac) || []).find(d => d.htMuon === ht);
 const ST = { THUC_TE: 'Đã ghi sổ', KE_HOACH: 'Kế hoạch', NHAP: 'Nháp', CHO_DUYET: 'Chờ duyệt' };
 const curUser = () => access.username || 'None';
+// Tên hiển thị trên giao diện: không hiện giá trị kỹ thuật 'None' (vẫn dùng curUser() khi ghi createdBy/nhật ký như cũ)
+const curUserTen = () => access.username || (access.mode === 'account' ? 'Chưa đăng nhập' : '1 người sử dụng');
 const tramKho = ma => { const t = ((S.danhMuc && S.danhMuc.tramCan) || []).find(x => x.ma === ma); return t ? t.kho : ''; };
 function tramOptions(cur, opt) {
   const ts = (S.danhMuc.tramCan || []).filter(t => t.active || t.ma === cur);
@@ -4361,7 +4363,7 @@ function renderNav() {
 }
 function renderUser() {
   const el = $('#current_account');
-  if (el) el.textContent = curUser();
+  if (el) el.textContent = curUserTen();
 }
 let _backupMeta = window._backupMeta || { time: '', count: 0, fetching: false };
 window._backupMeta = _backupMeta;
@@ -4734,7 +4736,7 @@ const SF_SCREENS = {
   'tk-do-kho': { obj: () => TKD, def: { kho: '', from: '', to: '' }, dates: { tu: 'from', den: 'to' }, labels: { kho: 'Kho' } },
   'tra-cuu': { obj: () => TC, def: { from: '', to: '' }, dates: { tu: 'from', den: 'to' }, labels: {} },
   'phieu-can': { obj: () => CF, def: { q: '', tram: '', nhom: '', lan: '', from: '', to: '', only: '' }, dates: { tu: 'from', den: 'to' }, labels: { tram: 'Trạm cân', nhom: 'Kiểu cân', lan: 'Lần nhập', only: 'Cảnh báo' } },
-  'bc-can-hang': { obj: () => BCC, def: { q: '', from: '', to: '', tram: '', nhom: '', loaiHang: '', khachHang: '', khoHang: '', minKg: '', maxKg: '', viewMode: 'tonghop', groupBy: 'ngay' }, dates: { tu: 'from', den: 'to' }, labels: { q: 'Tìm', tram: 'Trạm', nhom: 'Kiểu cân', loaiHang: 'Loại hàng', khachHang: 'Khách hàng', khoHang: 'Kho nhận', minKg: 'Min kg', maxKg: 'Max kg', groupBy: 'Gom nhóm' } },
+  'bc-can-hang': { obj: () => BCC, def: { q: '', from: '', to: '', tram: '', nhom: '', loaiHang: '', khachHang: '', khoHang: '', minKg: '', maxKg: '', viewMode: 'tonghop', groupBy: 'ngay' }, dates: { tu: 'from', den: 'to' }, labels: { q: 'Tìm', tram: 'Trạm', nhom: 'Kiểu cân', loaiHang: 'Loại hàng', khachHang: 'Khách hàng', khoHang: 'Kho nhận', minKg: 'Min kg', maxKg: 'Max kg', viewMode: 'Bảng', groupBy: 'Gom nhóm' }, vals: { viewMode: { tonghop: 'tổng hợp gom nhóm', chitiet: 'chi tiết từng phiếu' }, groupBy: { ngay: 'ngày cân lần 1', khachHang: 'khách hàng / đối tác', loaiHang: 'loại hàng', tram: 'trạm cân', bienSo: 'biển số xe', kieuCan: 'kiểu cân', khoHang: 'kho nhận' } } },
   'so-muon': { obj: () => SM, def: { den: '', lo: '' }, dates: { den: 'den' }, labels: { lo: 'Lô' } },
 };
 const SF_CUR = {};
@@ -4768,8 +4770,10 @@ function sfChips(id) {
   Object.keys(c.def).forEach(k => {
     if (c.dates && (k === c.dates.tu || k === c.dates.den)) return;
     const v = o[k]; if (v === '' || v == null || v === false) return;
-    const lb = (c.labels && c.labels[k]) || k;
-    out.push([k, c.flags && c.flags.includes(k) ? lb : `${lb}: ${v === true ? 'có' : v}`]);
+    // Giá trị mặc định của màn (vd Bảng tổng hợp, gom theo ngày) không phải là điều kiện lọc: không hiện chip, không đếm vào "Xóa bộ lọc"
+    if (c.def[k] !== '' && v === c.def[k]) return;
+    const lb = (c.labels && c.labels[k]) || k, vt = (c.vals && c.vals[k] && c.vals[k][v]) || v;
+    out.push([k, c.flags && c.flags.includes(k) ? lb : `${lb}: ${vt === true ? 'có' : vt}`]);
   });
   return out;
 }
@@ -4816,8 +4820,7 @@ function sfTopBar(id) {
   return `<div class="fbar" role="search" aria-label="Bộ lọc" style="margin-bottom:10px;border:1px solid var(--line2);border-radius:10px">
     <div class="fbar-row">${dateRangeSel}<select data-sfpre="${id}" aria-label="Bộ lọc đã lưu"><option value="">Bộ lọc đã lưu…</option>${opts}</select>
       <button class="btn sm" data-sfsave="${id}" title="Lưu các điều kiện đang lọc thành bộ lọc dùng lại">Lưu bộ lọc</button>
-      ${cur ? `<button class="btn sm danger" data-sfdel="${id}">Xóa bộ lọc</button>` : ''}
-      ${clrBtn}
+      ${cur ? `<button class="btn sm danger" data-sfdel="${id}" title="Xóa bộ lọc đã lưu đang chọn">Xóa bộ lọc đã lưu</button>` : ''}
     </div>
     <div class="fchips">${chips.length ? chips.map(([k, t]) => `<span class="fchip">${esc(t)}<button data-sfchip="${id}|${k}" aria-label="Bỏ điều kiện" title="Bỏ điều kiện">✕</button></span>`).join('') + clrBtn : '<span class="muted" style="font-size:12.5px">Không có điều kiện lọc riêng</span>'}</div></div>`;
 }
@@ -4867,7 +4870,6 @@ VIEWS['phieu'] = {
     const presetOpts = SF_PRESET.list('phieu').map(n => `<option ${PF.preset === n ? 'selected' : ''}>${esc(n)}</option>`).join('');
     const dateWarn = SF.dateProblem(pfToSf()) ? 'Từ ngày lớn hơn đến ngày: không có phiếu nào khớp' : '';
     const chipsHtml = fChipsHtml();
-    const chipsCount = fChipsCount();
     const kieus = [...new Set(act0.filter(p => PF.loai === 'ALL' || (PF.loai === 'CD' ? heTh(p) : PF.loai === 'NHAP' ? p.loai === 'TT' && !heTh(p) : PF.loai === 'XK' ? p.loai === 'XK' && !heTh(p) : p.loai === PF.loai)).map(kieuOf))].sort();
     return `<div class="tabs">${TABS.map(([k, t, n]) => `<a href="#phieu" data-loai="${k}" class="${PF.loai === k ? 'on' : ''}">${t} <span class="muted">(${n})</span></a>`).join('')}</div>
     ${kieus.length > 1 ? `<div style="display:flex;gap:6px;flex-wrap:wrap;margin:-6px 0 10px"><button class="btn sm ${!PF.kieu ? 'pri' : ''}" data-kieu="">Mọi kiểu</button>${kieus.map(k => `<button class="btn sm ${PF.kieu === k ? 'pri' : ''}" data-kieu="${esc(k)}">${esc(k)}</button>`).join('')}</div>` : ''}
@@ -4881,8 +4883,7 @@ VIEWS['phieu'] = {
           </div>
           <select id="fpre" aria-label="Bộ lọc đã lưu"><option value="">Bộ lọc đã lưu…</option>${presetOpts}</select>
           <button class="btn sm" id="fsave" title="Lưu các điều kiện đang lọc thành bộ lọc dùng lại">Lưu bộ lọc</button>
-          ${PF.preset ? '<button class="btn sm danger" id="fdelp" title="Xóa bộ lọc đã lưu đang chọn">Xóa bộ lọc</button>' : ''}
-          ${chipsCount ? `<button class="btn sm danger" id="freset" title="Xóa nhanh tất cả bộ lọc">✕ Xóa bộ lọc <span class="badge" style="background:var(--neg);color:var(--on-pri,#fff);border-radius:10px;padding:1px 6px;font-size:11px;margin-left:4px">${chipsCount}</span></button>` : ''}
+          ${PF.preset ? '<button class="btn sm danger" id="fdelp" title="Xóa bộ lọc đã lưu đang chọn">Xóa bộ lọc đã lưu</button>' : ''}
           ${dateWarn ? `<span class="fwarn" role="alert">${dateWarn}</span>` : ''}
         </div>
         <div class="fbar-row">
@@ -8332,23 +8333,23 @@ VIEWS['cai-dat'] = {
     if (!CAIDAT.tab) { try { CAIDAT.tab = sessionStorage.getItem('hak_cd_tab') || ''; } catch (e) { CAIDAT.tab = ''; } }
     const cur = CAIDAT_TABS.some(t => t[0] === CAIDAT.tab) ? CAIDAT.tab : CAIDAT_TABS[0][0];
     const pQuyTac = `<div class="panel"><header><h2>Quy tắc kiểm tra</h2></header><div class="pad"><div class="form">
-      <label for="c_min">Độ khô tối thiểu</label><input type="text" inputmode="decimal" autocomplete="off" step="0.01" id="c_min" value="${c.doKhoMin}">
-      <label for="c_max">Độ khô tối đa</label><input type="text" inputmode="decimal" autocomplete="off" step="0.01" id="c_max" value="${c.doKhoMax}">
-      <label for="c_dk">Sai lệch độ khô ngầm cho phép</label><input type="text" inputmode="decimal" autocomplete="off" step="0.0001" id="c_dk" value="${c.dkTol}">
+      <label for="c_min">Độ khô tối thiểu</label><input type="text" inputmode="decimal" autocomplete="off" step="0.01" id="c_min" value="${vnIn(c.doKhoMin)}">
+      <label for="c_max">Độ khô tối đa</label><input type="text" inputmode="decimal" autocomplete="off" step="0.01" id="c_max" value="${vnIn(c.doKhoMax)}">
+      <label for="c_dk">Sai lệch độ khô ngầm cho phép</label><input type="text" inputmode="decimal" autocomplete="off" step="0.0001" id="c_dk" value="${vnIn(c.dkTol)}">
 
-      <label for="c_day">Lệch ngày tối đa khi ghép cặp</label><input type="text" inputmode="decimal" autocomplete="off" id="c_day" value="${c.pairDayTol}">
-      <label for="c_tol">Sai số khi đối chiếu tách/gộp (MT)</label><input type="text" inputmode="decimal" autocomplete="off" step="0.01" id="c_tol" value="${c.diffTol}">
-      <label for="c_dkcl">Chênh độ khô xuất so với nhập lô (cảnh báo)</label><input type="text" inputmode="decimal" autocomplete="off" step="0.001" id="c_dkcl" value="${c.dkChenhLo}">
+      <label for="c_day">Lệch ngày tối đa khi ghép cặp</label><input type="text" inputmode="decimal" autocomplete="off" id="c_day" value="${vnIn(c.pairDayTol)}">
+      <label for="c_tol">Sai số khi đối chiếu tách/gộp (MT)</label><input type="text" inputmode="decimal" autocomplete="off" step="0.01" id="c_tol" value="${vnIn(c.diffTol)}">
+      <label for="c_dkcl">Chênh độ khô xuất so với nhập lô (cảnh báo)</label><input type="text" inputmode="decimal" autocomplete="off" step="0.001" id="c_dkcl" value="${vnIn(c.dkChenhLo)}">
       <label for="c_dcn">Ngưỡng tổng DC / tổng nhập lô (%)</label><input type="text" inputmode="decimal" autocomplete="off" step="0.01" id="c_dcn" value="${vnIn(c.dcNguong * 100)}">
-      <label for="c_mds">Dung sai tất toán mượn (BDMT)</label><input type="text" inputmode="decimal" autocomplete="off" step="0.01" id="c_mds" value="${c.muonDungSai}">
+      <label for="c_mds">Dung sai tất toán mượn (BDMT)</label><input type="text" inputmode="decimal" autocomplete="off" step="0.01" id="c_mds" value="${vnIn(c.muonDungSai)}">
       <label for="c_tdcl" hidden>Tự động phiếu chênh lệch</label><label hidden><input type="checkbox" id="c_tdcl" ${c.tuDongChenhLech === true ? 'checked' : ''}></label><input type="date" id="c_tdtn" value="${c.tuDongTuNgay || ''}" hidden>
-      <label for="c_hhdm">Định mức hao hụt (% BDMT tồn / tháng)</label><input type="text" inputmode="decimal" id="c_hhdm" value="${c.haoHutDinhMuc ?? 0.3}">
-      <label for="c_hhvc">Định mức hao hụt vận chuyển (% BDMT mỗi lần bốc xếp)</label><input type="text" inputmode="decimal" id="c_hhvc" value="${c.haoHutVanChuyen ?? 0}">
+      <label for="c_hhdm">Định mức hao hụt (% BDMT tồn / tháng)</label><input type="text" inputmode="decimal" id="c_hhdm" value="${vnIn(c.haoHutDinhMuc ?? 0.3)}">
+      <label for="c_hhvc">Định mức hao hụt vận chuyển (% BDMT mỗi lần bốc xếp)</label><input type="text" inputmode="decimal" id="c_hhvc" value="${vnIn(c.haoHutVanChuyen ?? 0)}">
       <label>Hao hụt vận chuyển</label><div class="muted" style="font-size:12.5px">Lập tự động theo từng phiếu xuất: mỗi phiếu xuất chở rời kho sinh một phiếu hao hụt cùng ngày, lô và kho. Sửa hoặc xóa phiếu xuất thì phiếu hao hụt được cập nhật theo.</div>
       <label>Phiếu áp dụng định mức vận chuyển <span class="muted">(bắt buộc chọn khi định mức &gt; 0)</span></label><div>${['TC', 'TTXB', 'MUON_DN', 'MUON_QS', 'MUON_QC', 'MUON_DH'].map(ma => `<label style="margin-right:12px"><input type="checkbox" class="c_vcht" value="${ma}" ${(c.vcHinhThuc || ['TC', 'TTXB', 'MUON_DN', 'MUON_QS', 'MUON_QC', 'MUON_DH']).includes(ma) ? 'checked' : ''}> ${ma} – ${esc(htTen(ma))}</label>`).join('')}</div>
       <label for="c_cxa">Xuất vượt tồn</label><select id="c_cxa">${[['CANH_BAO', 'Cảnh báo – bấm Lưu lần nữa mới ghi'], ['CHAN', 'Chặn – không cho ghi'], ['KHONG', 'Không kiểm tra']].map(([v, t]) => `<option value="${v}" ${(c.xuatVuot || (c.chanXuatAm === false ? 'KHONG' : 'CANH_BAO')) === v ? 'selected' : ''}>${t}</option>`).join('')}</select>
       <label for="c_clc">Chặn ghi sổ khi lỗi mức Cao</label><label><input type="checkbox" id="c_clc" ${c.chanLoiCao !== false ? 'checked' : ''}> Độ khô ngoài khoảng, thiếu tỷ lệ tiêu hao… (tắt khi đang chuyển dữ liệu cũ)</label>
-      <label for="c_tl">Hàng tồn lâu (ngày)</label><input type="text" inputmode="decimal" autocomplete="off" step="1" id="c_tl" value="${c.tonLauNgay}">
+      <label for="c_tl">Hàng tồn lâu (ngày)</label><input type="text" inputmode="decimal" autocomplete="off" step="1" id="c_tl" value="${vnIn(c.tonLauNgay)}">
       <div class="full muted" style="font-size:12.5px">Kho nhà máy: <b>${esc(c.khoNhaMay)}</b> · Kho xuất bán: <b>${esc((c.khoXuatBan || [c.khoTrungChuyen]).join(', '))}</b> · TTXB: <b>${esc(c.ttxbCodes.join(', ') || '—')}</b> · Cần phiếu đối ứng: <b>${esc(c.noiBo.join(', ') || '—')}</b>. Thay đổi ở mục <a href="#danh-muc">Danh mục</a>.</div>
       <div class="full"><button class="btn pri" id="c_save">Lưu quy tắc</button></div></div></div></div>
 `, pSaoLuu = `      <div class="panel"><header><h2>Sao lưu đầy đủ</h2></header><div class="pad">
@@ -8378,7 +8379,7 @@ VIEWS['cai-dat'] = {
         <div class="bar-f"><label>Bản sao lưu <select id="n_sel" style="min-width:min(560px,60vw)"><option>Đang tải…</option></select></label><button class="btn sm pri" id="n_rb">Khôi phục bản đã chọn</button><button class="btn sm" id="n_chk">Kiểm tra bản đã chọn</button><span class="muted" id="n_cnt"></span></div></div>` : ''}
 `, pNguoiDung = NATIVE ? `<div class="panel"><header><h2>Tài khoản đăng nhập</h2></header><div class="pad">
         <p>Chế độ hiện tại: <b>${access.mode === 'account' ? 'Sử dụng tài khoản đăng nhập' : '1 người sử dụng'}</b></p>
-        <p>Tài khoản: <b>${esc(curUser())}</b></p>
+        <p>Tài khoản: <b>${esc(curUserTen())}</b></p>
         <button class="btn pri" id="account_change">${access.mode === 'account' ? 'Chuyển sang 1 người sử dụng…' : 'Sử dụng tài khoản đăng nhập…'}</button></div></div>` : ''
 , pDonVi = (() => {
   const lic = licInfo && licInfo.enforced && licInfo.company, ro = k => lic && CO_LICENSED.includes(k);
@@ -10168,7 +10169,7 @@ function finalizeLo(ma) {
 VIEWS['duyet'] = {
   html() {
     const ps = RP().filter(p => !p.deleted && p.trangThai === 'CHO_DUYET').sort((a, b) => a.ngay.localeCompare(b.ngay));
-    return `<div class="panel"><header><h2>Phiếu chờ duyệt</h2><span class="hint">Điều chỉnh (DC), cân đối trung chuyển (CĐTC), kết quả lô. Tài khoản hiện tại <b>${esc(curUser())}</b>.</span></header>
+    return `<div class="panel"><header><h2>Phiếu chờ duyệt</h2><span class="hint">Điều chỉnh (DC), cân đối trung chuyển (CĐTC), kết quả lô. Tài khoản hiện tại <b>${esc(curUserTen())}</b>.</span></header>
     <div class="tw"><table class="g compact"><thead><tr><th>Ngày</th><th>Phiếu</th><th>Kho</th><th>Lô</th><th class="num">MT</th><th class="num">Độ khô</th><th class="num">BDMT</th><th>Lý do / diễn giải</th><th>Người tạo</th><th></th></tr></thead><tbody>
     ${ps.map(p => `<tr><td>${dVN(p.ngay)}</td><td><b>${LOAI[p.loai]}</b> ${esc(p.hinhThuc)}<br><span class="muted">${esc(htTen(p.hinhThuc))}</span></td><td>${esc(p.kho)}</td><td>${esc(p.dot)}</td><td class="num">${f2(p.mt)}</td><td class="num">${f4(p.doKho)}</td><td class="num">${f2(E.effBdmt(p))}</td>
       <td class="wrap">${esc([p.lyDo, p.thamChieu, p.ghiChu].filter(Boolean).join(' · '))}</td><td>${esc(p.createdBy || '')}</td>
@@ -12235,7 +12236,7 @@ VIEWS['bc-can-hang'] = {
               <div style="flex:1;height:8px;background:var(--line);border-radius:4px;overflow:hidden;max-width:80px">
                 <div style="width:${item.pct.toFixed(1)}%;height:100%;background:var(--pri);border-radius:4px"></div>
               </div>
-              <span style="font-weight:600;font-size:12px;min-width:40px">${item.pct.toFixed(1)}%</span>
+              <span style="font-weight:600;font-size:12px;min-width:40px">${item.pct.toLocaleString('vi-VN', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%</span>
             </div>
           </td>
           <td class="num">${item.avgTan.toLocaleString('vi-VN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
@@ -12267,7 +12268,7 @@ VIEWS['bc-can-hang'] = {
               <td class="num">${agg.uniqueXe.toLocaleString('vi-VN')}</td>
               <td class="num font-semibold">${agg.grandKg.toLocaleString('vi-VN')}</td>
               <td class="num font-semibold" style="color:var(--info)">${agg.grandTan.toLocaleString('vi-VN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
-              <td class="num" style="text-align:center">100.0%</td>
+              <td class="num" style="text-align:center">100,0%</td>
               <td class="num">${agg.avgTan.toLocaleString('vi-VN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
             </tr>
           </tfoot>

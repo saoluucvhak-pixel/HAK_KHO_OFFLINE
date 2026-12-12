@@ -130,7 +130,7 @@ const SF_SCREENS = {
   'tk-do-kho': { obj: () => TKD, def: { kho: '', from: '', to: '' }, dates: { tu: 'from', den: 'to' }, labels: { kho: 'Kho' } },
   'tra-cuu': { obj: () => TC, def: { from: '', to: '' }, dates: { tu: 'from', den: 'to' }, labels: {} },
   'phieu-can': { obj: () => CF, def: { q: '', tram: '', nhom: '', lan: '', from: '', to: '', only: '' }, dates: { tu: 'from', den: 'to' }, labels: { tram: 'Trạm cân', nhom: 'Kiểu cân', lan: 'Lần nhập', only: 'Cảnh báo' } },
-  'bc-can-hang': { obj: () => BCC, def: { q: '', from: '', to: '', tram: '', nhom: '', loaiHang: '', khachHang: '', khoHang: '', minKg: '', maxKg: '', viewMode: 'tonghop', groupBy: 'ngay' }, dates: { tu: 'from', den: 'to' }, labels: { q: 'Tìm', tram: 'Trạm', nhom: 'Kiểu cân', loaiHang: 'Loại hàng', khachHang: 'Khách hàng', khoHang: 'Kho nhận', minKg: 'Min kg', maxKg: 'Max kg', groupBy: 'Gom nhóm' } },
+  'bc-can-hang': { obj: () => BCC, def: { q: '', from: '', to: '', tram: '', nhom: '', loaiHang: '', khachHang: '', khoHang: '', minKg: '', maxKg: '', viewMode: 'tonghop', groupBy: 'ngay' }, dates: { tu: 'from', den: 'to' }, labels: { q: 'Tìm', tram: 'Trạm', nhom: 'Kiểu cân', loaiHang: 'Loại hàng', khachHang: 'Khách hàng', khoHang: 'Kho nhận', minKg: 'Min kg', maxKg: 'Max kg', viewMode: 'Bảng', groupBy: 'Gom nhóm' }, vals: { viewMode: { tonghop: 'tổng hợp gom nhóm', chitiet: 'chi tiết từng phiếu' }, groupBy: { ngay: 'ngày cân lần 1', khachHang: 'khách hàng / đối tác', loaiHang: 'loại hàng', tram: 'trạm cân', bienSo: 'biển số xe', kieuCan: 'kiểu cân', khoHang: 'kho nhận' } } },
   'so-muon': { obj: () => SM, def: { den: '', lo: '' }, dates: { den: 'den' }, labels: { lo: 'Lô' } },
 };
 const SF_CUR = {};
@@ -164,8 +164,10 @@ function sfChips(id) {
   Object.keys(c.def).forEach(k => {
     if (c.dates && (k === c.dates.tu || k === c.dates.den)) return;
     const v = o[k]; if (v === '' || v == null || v === false) return;
-    const lb = (c.labels && c.labels[k]) || k;
-    out.push([k, c.flags && c.flags.includes(k) ? lb : `${lb}: ${v === true ? 'có' : v}`]);
+    // Giá trị mặc định của màn (vd Bảng tổng hợp, gom theo ngày) không phải là điều kiện lọc: không hiện chip, không đếm vào "Xóa bộ lọc"
+    if (c.def[k] !== '' && v === c.def[k]) return;
+    const lb = (c.labels && c.labels[k]) || k, vt = (c.vals && c.vals[k] && c.vals[k][v]) || v;
+    out.push([k, c.flags && c.flags.includes(k) ? lb : `${lb}: ${vt === true ? 'có' : vt}`]);
   });
   return out;
 }
@@ -212,8 +214,7 @@ function sfTopBar(id) {
   return `<div class="fbar" role="search" aria-label="Bộ lọc" style="margin-bottom:10px;border:1px solid var(--line2);border-radius:10px">
     <div class="fbar-row">${dateRangeSel}<select data-sfpre="${id}" aria-label="Bộ lọc đã lưu"><option value="">Bộ lọc đã lưu…</option>${opts}</select>
       <button class="btn sm" data-sfsave="${id}" title="Lưu các điều kiện đang lọc thành bộ lọc dùng lại">Lưu bộ lọc</button>
-      ${cur ? `<button class="btn sm danger" data-sfdel="${id}">Xóa bộ lọc</button>` : ''}
-      ${clrBtn}
+      ${cur ? `<button class="btn sm danger" data-sfdel="${id}" title="Xóa bộ lọc đã lưu đang chọn">Xóa bộ lọc đã lưu</button>` : ''}
     </div>
     <div class="fchips">${chips.length ? chips.map(([k, t]) => `<span class="fchip">${esc(t)}<button data-sfchip="${id}|${k}" aria-label="Bỏ điều kiện" title="Bỏ điều kiện">✕</button></span>`).join('') + clrBtn : '<span class="muted" style="font-size:12.5px">Không có điều kiện lọc riêng</span>'}</div></div>`;
 }
@@ -263,7 +264,6 @@ VIEWS['phieu'] = {
     const presetOpts = SF_PRESET.list('phieu').map(n => `<option ${PF.preset === n ? 'selected' : ''}>${esc(n)}</option>`).join('');
     const dateWarn = SF.dateProblem(pfToSf()) ? 'Từ ngày lớn hơn đến ngày: không có phiếu nào khớp' : '';
     const chipsHtml = fChipsHtml();
-    const chipsCount = fChipsCount();
     const kieus = [...new Set(act0.filter(p => PF.loai === 'ALL' || (PF.loai === 'CD' ? heTh(p) : PF.loai === 'NHAP' ? p.loai === 'TT' && !heTh(p) : PF.loai === 'XK' ? p.loai === 'XK' && !heTh(p) : p.loai === PF.loai)).map(kieuOf))].sort();
     return `<div class="tabs">${TABS.map(([k, t, n]) => `<a href="#phieu" data-loai="${k}" class="${PF.loai === k ? 'on' : ''}">${t} <span class="muted">(${n})</span></a>`).join('')}</div>
     ${kieus.length > 1 ? `<div style="display:flex;gap:6px;flex-wrap:wrap;margin:-6px 0 10px"><button class="btn sm ${!PF.kieu ? 'pri' : ''}" data-kieu="">Mọi kiểu</button>${kieus.map(k => `<button class="btn sm ${PF.kieu === k ? 'pri' : ''}" data-kieu="${esc(k)}">${esc(k)}</button>`).join('')}</div>` : ''}
@@ -277,8 +277,7 @@ VIEWS['phieu'] = {
           </div>
           <select id="fpre" aria-label="Bộ lọc đã lưu"><option value="">Bộ lọc đã lưu…</option>${presetOpts}</select>
           <button class="btn sm" id="fsave" title="Lưu các điều kiện đang lọc thành bộ lọc dùng lại">Lưu bộ lọc</button>
-          ${PF.preset ? '<button class="btn sm danger" id="fdelp" title="Xóa bộ lọc đã lưu đang chọn">Xóa bộ lọc</button>' : ''}
-          ${chipsCount ? `<button class="btn sm danger" id="freset" title="Xóa nhanh tất cả bộ lọc">✕ Xóa bộ lọc <span class="badge" style="background:var(--neg);color:var(--on-pri,#fff);border-radius:10px;padding:1px 6px;font-size:11px;margin-left:4px">${chipsCount}</span></button>` : ''}
+          ${PF.preset ? '<button class="btn sm danger" id="fdelp" title="Xóa bộ lọc đã lưu đang chọn">Xóa bộ lọc đã lưu</button>' : ''}
           ${dateWarn ? `<span class="fwarn" role="alert">${dateWarn}</span>` : ''}
         </div>
         <div class="fbar-row">

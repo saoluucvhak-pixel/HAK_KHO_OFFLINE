@@ -73,6 +73,8 @@ const CHIEU = { NHAN_MUON: 'HAK đi mượn – nhận hàng', NHAN_TRA: 'Đối
 const dtOfHt = ht => ((S.danhMuc && S.danhMuc.doiTac) || []).find(d => d.htMuon === ht);
 const ST = { THUC_TE: 'Đã ghi sổ', KE_HOACH: 'Kế hoạch', NHAP: 'Nháp', CHO_DUYET: 'Chờ duyệt' };
 const curUser = () => access.username || 'None';
+// Tên hiển thị trên giao diện: không hiện giá trị kỹ thuật 'None' (vẫn dùng curUser() khi ghi createdBy/nhật ký như cũ)
+const curUserTen = () => access.username || (access.mode === 'account' ? 'Chưa đăng nhập' : '1 người sử dụng');
 const tramKho = ma => { const t = ((S.danhMuc && S.danhMuc.tramCan) || []).find(x => x.ma === ma); return t ? t.kho : ''; };
 function tramOptions(cur, opt) {
   const ts = (S.danhMuc.tramCan || []).filter(t => t.active || t.ma === cur);

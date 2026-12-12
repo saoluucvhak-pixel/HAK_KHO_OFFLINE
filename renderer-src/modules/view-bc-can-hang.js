@@ -441,7 +441,7 @@ VIEWS['bc-can-hang'] = {
               <div style="flex:1;height:8px;background:var(--line);border-radius:4px;overflow:hidden;max-width:80px">
                 <div style="width:${item.pct.toFixed(1)}%;height:100%;background:var(--pri);border-radius:4px"></div>
               </div>
-              <span style="font-weight:600;font-size:12px;min-width:40px">${item.pct.toFixed(1)}%</span>
+              <span style="font-weight:600;font-size:12px;min-width:40px">${item.pct.toLocaleString('vi-VN', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%</span>
             </div>
           </td>
           <td class="num">${item.avgTan.toLocaleString('vi-VN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
@@ -473,7 +473,7 @@ VIEWS['bc-can-hang'] = {
               <td class="num">${agg.uniqueXe.toLocaleString('vi-VN')}</td>
               <td class="num font-semibold">${agg.grandKg.toLocaleString('vi-VN')}</td>
               <td class="num font-semibold" style="color:var(--info)">${agg.grandTan.toLocaleString('vi-VN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
-              <td class="num" style="text-align:center">100.0%</td>
+              <td class="num" style="text-align:center">100,0%</td>
               <td class="num">${agg.avgTan.toLocaleString('vi-VN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
             </tr>
           </tfoot>
