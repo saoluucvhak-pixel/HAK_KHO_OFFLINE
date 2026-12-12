@@ -108,7 +108,7 @@ function fChipsHtml() {
   if (PF.del) c.push(['del', 'Có phiếu đã huỷ']);
   if (PF.kieu) c.push(['kieu', `Kiểu: ${PF.kieu}`]);
   if (!c.length) return '<span class="muted" style="font-size:12.5px">Đang xem toàn bộ phiếu (không có điều kiện lọc)</span>';
-  return c.map(([k, t]) => `<span class="fchip">${esc(t)}<button data-chip="${k}" aria-label="Bỏ điều kiện ${esc(t)}" title="Bỏ điều kiện">✕</button></span>`).join('') + `<button class="btn sm danger fclear" id="fclr" title="Xóa toàn bộ điều kiện lọc">✕ Xóa bộ lọc <span class="badge" style="background:#dc2626;color:#fff;border-radius:10px;padding:1px 6px;font-size:11px;margin-left:4px">${c.length}</span></button>`;
+  return c.map(([k, t]) => `<span class="fchip">${esc(t)}<button data-chip="${k}" aria-label="Bỏ điều kiện ${esc(t)}" title="Bỏ điều kiện">✕</button></span>`).join('') + `<button class="btn sm danger fclear" id="fclr" title="Xóa toàn bộ điều kiện lọc">✕ Xóa bộ lọc <span class="badge" style="background:var(--neg);color:var(--on-pri,#fff);border-radius:10px;padding:1px 6px;font-size:11px;margin-left:4px">${c.length}</span></button>`;
 }
 function fChipsCount() {
   return [PF.q, PF.from || PF.to, PF.dot, PF.kho, PF.ht, PF.lv, PF.del, PF.kieu].filter(Boolean).length;
@@ -130,7 +130,7 @@ const SF_SCREENS = {
   'tk-do-kho': { obj: () => TKD, def: { kho: '', from: '', to: '' }, dates: { tu: 'from', den: 'to' }, labels: { kho: 'Kho' } },
   'tra-cuu': { obj: () => TC, def: { from: '', to: '' }, dates: { tu: 'from', den: 'to' }, labels: {} },
   'phieu-can': { obj: () => CF, def: { q: '', tram: '', nhom: '', lan: '', from: '', to: '', only: '' }, dates: { tu: 'from', den: 'to' }, labels: { tram: 'Trạm cân', nhom: 'Kiểu cân', lan: 'Lần nhập', only: 'Cảnh báo' } },
-  'bc-can-hang': { obj: () => BCC, def: { q: '', from: '', to: '', tram: '', nhom: '', loaiHang: '', khachHang: '', khoHang: '', minKg: '', maxKg: '', viewMode: 'tonghop', groupBy: 'ngay' }, dates: { tu: 'from', den: 'to' }, labels: { q: 'Tìm', tram: 'Trạm', nhom: 'Kiểu cân', loaiHang: 'Loại hàng', khachHang: 'Khách hàng', khoHang: 'Kho nhận', minKg: 'Min kg', maxKg: 'Max kg', groupBy: 'Gom nhóm' } },
+  'bc-can-hang': { obj: () => BCC, def: { q: '', from: '', to: '', tram: '', nhom: '', loaiHang: '', khachHang: '', khoHang: '', minKg: '', maxKg: '', viewMode: 'tonghop', groupBy: 'ngay' }, dates: { tu: 'from', den: 'to' }, labels: { q: 'Tìm', tram: 'Trạm', nhom: 'Kiểu cân', loaiHang: 'Loại hàng', khachHang: 'Khách hàng', khoHang: 'Kho nhận', minKg: 'Min kg', maxKg: 'Max kg', viewMode: 'Bảng', groupBy: 'Gom nhóm' }, vals: { viewMode: { tonghop: 'tổng hợp gom nhóm', chitiet: 'chi tiết từng phiếu' }, groupBy: { ngay: 'ngày cân lần 1', khachHang: 'khách hàng / đối tác', loaiHang: 'loại hàng', tram: 'trạm cân', bienSo: 'biển số xe', kieuCan: 'kiểu cân', khoHang: 'kho nhận' } } },
   'so-muon': { obj: () => SM, def: { den: '', lo: '' }, dates: { den: 'den' }, labels: { lo: 'Lô' } },
 };
 const SF_CUR = {};
@@ -164,8 +164,10 @@ function sfChips(id) {
   Object.keys(c.def).forEach(k => {
     if (c.dates && (k === c.dates.tu || k === c.dates.den)) return;
     const v = o[k]; if (v === '' || v == null || v === false) return;
-    const lb = (c.labels && c.labels[k]) || k;
-    out.push([k, c.flags && c.flags.includes(k) ? lb : `${lb}: ${v === true ? 'có' : v}`]);
+    // Giá trị mặc định của màn (vd Bảng tổng hợp, gom theo ngày) không phải là điều kiện lọc: không hiện chip, không đếm vào "Xóa bộ lọc"
+    if (c.def[k] !== '' && v === c.def[k]) return;
+    const lb = (c.labels && c.labels[k]) || k, vt = (c.vals && c.vals[k] && c.vals[k][v]) || v;
+    out.push([k, c.flags && c.flags.includes(k) ? lb : `${lb}: ${vt === true ? 'có' : vt}`]);
   });
   return out;
 }
@@ -207,13 +209,12 @@ function sfTopBar(id) {
   const c = SF_SCREENS[id], chips = sfChips(id), cur = SF_CUR[id] || '';
   const opts = SF_PRESET.list(id).map(n => `<option ${n === cur ? 'selected' : ''}>${esc(n)}</option>`).join('');
   const dateRangeSel = c && c.dates ? `<select data-sfdate="${id}" title="Chọn nhanh khoảng ngày" style="max-width:130px"><option value="">Khoảng ngày…</option><option value="today">Hôm nay</option><option value="yesterday">Hôm qua</option><option value="7days">7 ngày qua</option><option value="this_month">Tháng này</option><option value="last_month">Tháng trước</option></select>` : '';
-  const clrBtn = chips.length ? `<button class="btn sm danger fclear" data-sfclr="${id}" title="Xóa toàn bộ điều kiện lọc">✕ Xóa bộ lọc <span class="badge" style="background:#dc2626;color:#fff;border-radius:10px;padding:1px 6px;font-size:11px;margin-left:4px">${chips.length}</span></button>` : '';
+  const clrBtn = chips.length ? `<button class="btn sm danger fclear" data-sfclr="${id}" title="Xóa toàn bộ điều kiện lọc">✕ Xóa bộ lọc <span class="badge" style="background:var(--neg);color:var(--on-pri,#fff);border-radius:10px;padding:1px 6px;font-size:11px;margin-left:4px">${chips.length}</span></button>` : '';
 
   return `<div class="fbar" role="search" aria-label="Bộ lọc" style="margin-bottom:10px;border:1px solid var(--line2);border-radius:10px">
     <div class="fbar-row">${dateRangeSel}<select data-sfpre="${id}" aria-label="Bộ lọc đã lưu"><option value="">Bộ lọc đã lưu…</option>${opts}</select>
       <button class="btn sm" data-sfsave="${id}" title="Lưu các điều kiện đang lọc thành bộ lọc dùng lại">Lưu bộ lọc</button>
-      ${cur ? `<button class="btn sm danger" data-sfdel="${id}">Xóa bộ lọc</button>` : ''}
-      ${clrBtn}
+      ${cur ? `<button class="btn sm danger" data-sfdel="${id}" title="Xóa bộ lọc đã lưu đang chọn">Xóa bộ lọc đã lưu</button>` : ''}
     </div>
     <div class="fchips">${chips.length ? chips.map(([k, t]) => `<span class="fchip">${esc(t)}<button data-sfchip="${id}|${k}" aria-label="Bỏ điều kiện" title="Bỏ điều kiện">✕</button></span>`).join('') + clrBtn : '<span class="muted" style="font-size:12.5px">Không có điều kiện lọc riêng</span>'}</div></div>`;
 }
@@ -263,7 +264,6 @@ VIEWS['phieu'] = {
     const presetOpts = SF_PRESET.list('phieu').map(n => `<option ${PF.preset === n ? 'selected' : ''}>${esc(n)}</option>`).join('');
     const dateWarn = SF.dateProblem(pfToSf()) ? 'Từ ngày lớn hơn đến ngày: không có phiếu nào khớp' : '';
     const chipsHtml = fChipsHtml();
-    const chipsCount = fChipsCount();
     const kieus = [...new Set(act0.filter(p => PF.loai === 'ALL' || (PF.loai === 'CD' ? heTh(p) : PF.loai === 'NHAP' ? p.loai === 'TT' && !heTh(p) : PF.loai === 'XK' ? p.loai === 'XK' && !heTh(p) : p.loai === PF.loai)).map(kieuOf))].sort();
     return `<div class="tabs">${TABS.map(([k, t, n]) => `<a href="#phieu" data-loai="${k}" class="${PF.loai === k ? 'on' : ''}">${t} <span class="muted">(${n})</span></a>`).join('')}</div>
     ${kieus.length > 1 ? `<div style="display:flex;gap:6px;flex-wrap:wrap;margin:-6px 0 10px"><button class="btn sm ${!PF.kieu ? 'pri' : ''}" data-kieu="">Mọi kiểu</button>${kieus.map(k => `<button class="btn sm ${PF.kieu === k ? 'pri' : ''}" data-kieu="${esc(k)}">${esc(k)}</button>`).join('')}</div>` : ''}
@@ -277,8 +277,7 @@ VIEWS['phieu'] = {
           </div>
           <select id="fpre" aria-label="Bộ lọc đã lưu"><option value="">Bộ lọc đã lưu…</option>${presetOpts}</select>
           <button class="btn sm" id="fsave" title="Lưu các điều kiện đang lọc thành bộ lọc dùng lại">Lưu bộ lọc</button>
-          ${PF.preset ? '<button class="btn sm danger" id="fdelp" title="Xóa bộ lọc đã lưu đang chọn">Xóa bộ lọc</button>' : ''}
-          ${chipsCount ? `<button class="btn sm danger" id="freset" title="Xóa nhanh tất cả bộ lọc">✕ Xóa bộ lọc <span class="badge" style="background:#dc2626;color:#fff;border-radius:10px;padding:1px 6px;font-size:11px;margin-left:4px">${chipsCount}</span></button>` : ''}
+          ${PF.preset ? '<button class="btn sm danger" id="fdelp" title="Xóa bộ lọc đã lưu đang chọn">Xóa bộ lọc đã lưu</button>' : ''}
           ${dateWarn ? `<span class="fwarn" role="alert">${dateWarn}</span>` : ''}
         </div>
         <div class="fbar-row">
@@ -460,7 +459,7 @@ function nhanBanTu(src) {
 }
 // ---- Đọc chứng thư giám định (dán nội dung PDF): điền độ khô thực tế, tham chiếu, ghi chú tàu ----
 function cttHtml() {
-  return `<div class="full" style="border:1px dashed #b9c2cc;border-radius:8px;padding:8px 10px;margin:4px 0">
+  return `<div class="full" style="border:1px dashed var(--line3);border-radius:8px;padding:8px 10px;margin:4px 0">
     <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b>Chứng thư giám định</b> <button type="button" class="btn sm" id="e_ctt_open">Đọc chứng thư…</button> ${NATIVE ? '<button type="button" class="btn sm" id="e_ctt_pdf">Đọc số liệu từ file PDF…</button>' : ''} <span class="muted" style="font-size:12px">Mở PDF, bôi đen toàn bộ, Ctrl+C rồi dán vào ô bên dưới.</span></div>
     <div id="e_ctt_box" hidden style="margin-top:8px">
       <textarea id="e_ctt_txt" rows="5" style="width:100%" placeholder="Dán nội dung chứng thư vào đây"></textarea>
@@ -470,7 +469,7 @@ function cttHtml() {
 }
 function ctFileHtml(p, locked) {
   if (!NATIVE) return '';
-  return `<div class="full" id="e_ctf_box" style="border:1px solid #d8dee6;border-radius:8px;padding:8px 10px;margin:4px 0;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b>File chứng thư (PDF)</b> <span class="muted" style="font-size:13px">${p.chungThuFile ? esc(p.chungThuTen || p.chungThuFile.split('/').pop()) : 'Chưa đính kèm'}</span>${p.chungThuFile ? ' <button type="button" class="btn sm" id="e_ctf_open">Mở</button>' : ''}${locked ? '' : ` <button type="button" class="btn sm" id="e_ctf_add">${p.chungThuFile ? 'Thay file' : 'Đính kèm PDF…'}</button>${p.chungThuFile ? ' <button type="button" class="btn sm danger" id="e_ctf_del">Gỡ</button>' : ''}`}</div>`;
+  return `<div class="full" id="e_ctf_box" style="border:1px solid var(--line3);border-radius:8px;padding:8px 10px;margin:4px 0;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b>File chứng thư (PDF)</b> <span class="muted" style="font-size:13px">${p.chungThuFile ? esc(p.chungThuTen || p.chungThuFile.split('/').pop()) : 'Chưa đính kèm'}</span>${p.chungThuFile ? ' <button type="button" class="btn sm" id="e_ctf_open">Mở</button>' : ''}${locked ? '' : ` <button type="button" class="btn sm" id="e_ctf_add">${p.chungThuFile ? 'Thay file' : 'Đính kèm PDF…'}</button>${p.chungThuFile ? ' <button type="button" class="btn sm danger" id="e_ctf_del">Gỡ</button>' : ''}`}</div>`;
 }
 function wireCtFile(d, p, old, locked) {
   if (!NATIVE || !d.querySelector('#e_ctf_box')) return;
@@ -557,7 +556,7 @@ function ctGanThemDT(root, x, onPicked) {
   });
 }
 function ctMucHtml(ms, pre) {
-  return `<div style="display:grid;grid-template-columns:auto 1fr;gap:4px 10px;align-items:center;margin-top:6px">${ms.map(m => `<label style="display:contents"><input type="checkbox" data-ctm="${m.k}" ${m.v && m.def ? 'checked' : ''} ${m.v ? '' : 'disabled'}><span><b>${esc(m.t)}</b>: ${m.v ? esc(m.v) : `<span class="muted">${m.k === 'dt' ? 'chưa chọn' : 'không có trên chứng thư'}</span>`}${m.note ? ` <span style="color:#b54708">(${esc(m.note)})</span>` : ''}</span></label>`).join('')}</div>`;
+  return `<div style="display:grid;grid-template-columns:auto 1fr;gap:4px 10px;align-items:center;margin-top:6px">${ms.map(m => `<label style="display:contents"><input type="checkbox" data-ctm="${m.k}" ${m.v && m.def ? 'checked' : ''} ${m.v ? '' : 'disabled'}><span><b>${esc(m.t)}</b>: ${m.v ? esc(m.v) : `<span class="muted">${m.k === 'dt' ? 'chưa chọn' : 'không có trên chứng thư'}</span>`}${m.note ? ` <span style="color:var(--warn)">(${esc(m.note)})</span>` : ''}</span></label>`).join('')}</div>`;
 }
 function ctCanhBao(x, r, mtPhieu) {
   const c = [];
@@ -587,7 +586,7 @@ function wireChungThu(d, p, old) {
   };
   d.querySelector('#e_ctt_doc').onclick = () => {
     const kq = d.querySelector('#e_ctt_kq'), x = E.parseChungThu(d.querySelector('#e_ctt_txt').value);
-    if (!x.ok) { kq.innerHTML = '<span style="color:#b42318">Không tìm thấy khối lượng ướt / khô hoặc độ ẩm trong nội dung. Kiểm tra đã copy đủ phần kết quả giám định chưa. (Đã đọc ' + String(d.querySelector('#e_ctt_txt').value.length) + ' ký tự.)</span>'; return; }
+    if (!x.ok) { kq.innerHTML = '<span style="color:var(--neg)">Không tìm thấy khối lượng ướt / khô hoặc độ ẩm trong nội dung. Kiểm tra đã copy đủ phần kết quả giám định chưa. (Đã đọc ' + String(d.querySelector('#e_ctt_txt').value.length) + ' ký tự.)</span>'; return; }
     const eMt = d.querySelector('#e_mt'), mtPhieu = numKeep(eMt), mtRo = !eMt || eMt.readOnly;
     let dtMa = x.muaHang ? E.matchDoiTac(x.muaHang, (S.danhMuc.doiTac || []).filter(z => z.active)) : null;
     const mtKhac = mtPhieu != null && x.mtUot != null && Math.abs(mtPhieu - x.mtUot) > 0.5;

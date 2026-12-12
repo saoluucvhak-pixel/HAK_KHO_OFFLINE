@@ -86,7 +86,7 @@ async function verify(exe, appDir) {
     await waitForElement('#account_skip');
     assert.equal(await canLoad(), false);
     await click('#account_skip');
-    await accountIs('None');
+    await accountIs('1 người sử dụng');
     await openSettings();
     await submit(password, 'khac');
     await waitError('chưa khớp');
@@ -124,7 +124,7 @@ async function verify(exe, appDir) {
     assert.equal((await evaluate('window.native.accountStatus()')).mode, 'account');
     await delay(1100);
     await submit(password);
-    await accountIs('None');
+    await accountIs('1 người sử dụng');
     console.log('Verified first setup, login gate, and both account mode changes in the application');
   } finally {
     socket?.close();

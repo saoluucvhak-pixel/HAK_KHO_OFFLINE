@@ -25,7 +25,7 @@ function finalizeLo(ma) {
 VIEWS['duyet'] = {
   html() {
     const ps = RP().filter(p => !p.deleted && p.trangThai === 'CHO_DUYET').sort((a, b) => a.ngay.localeCompare(b.ngay));
-    return `<div class="panel"><header><h2>Phiếu chờ duyệt</h2><span class="hint">Điều chỉnh (DC), cân đối trung chuyển (CĐTC), kết quả lô. Tài khoản hiện tại <b>${esc(curUser())}</b>.</span></header>
+    return `<div class="panel"><header><h2>Phiếu chờ duyệt</h2><span class="hint">Điều chỉnh (DC), cân đối trung chuyển (CĐTC), kết quả lô. Tài khoản hiện tại <b>${esc(curUserTen())}</b>.</span></header>
     <div class="tw"><table class="g compact"><thead><tr><th>Ngày</th><th>Phiếu</th><th>Kho</th><th>Lô</th><th class="num">MT</th><th class="num">Độ khô</th><th class="num">BDMT</th><th>Lý do / diễn giải</th><th>Người tạo</th><th></th></tr></thead><tbody>
     ${ps.map(p => `<tr><td>${dVN(p.ngay)}</td><td><b>${LOAI[p.loai]}</b> ${esc(p.hinhThuc)}<br><span class="muted">${esc(htTen(p.hinhThuc))}</span></td><td>${esc(p.kho)}</td><td>${esc(p.dot)}</td><td class="num">${f2(p.mt)}</td><td class="num">${f4(p.doKho)}</td><td class="num">${f2(E.effBdmt(p))}</td>
       <td class="wrap">${esc([p.lyDo, p.thamChieu, p.ghiChu].filter(Boolean).join(' · '))}</td><td>${esc(p.createdBy || '')}</td>

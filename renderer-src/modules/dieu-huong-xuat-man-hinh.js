@@ -18,7 +18,7 @@ function renderNav() {
 }
 function renderUser() {
   const el = $('#current_account');
-  if (el) el.textContent = curUser();
+  if (el) el.textContent = curUserTen();
 }
 let _backupMeta = window._backupMeta || { time: '', count: 0, fetching: false };
 window._backupMeta = _backupMeta;

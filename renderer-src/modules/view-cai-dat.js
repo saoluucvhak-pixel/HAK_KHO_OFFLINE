@@ -23,23 +23,23 @@ VIEWS['cai-dat'] = {
     if (!CAIDAT.tab) { try { CAIDAT.tab = sessionStorage.getItem('hak_cd_tab') || ''; } catch (e) { CAIDAT.tab = ''; } }
     const cur = CAIDAT_TABS.some(t => t[0] === CAIDAT.tab) ? CAIDAT.tab : CAIDAT_TABS[0][0];
     const pQuyTac = `<div class="panel"><header><h2>Quy tắc kiểm tra</h2></header><div class="pad"><div class="form">
-      <label for="c_min">Độ khô tối thiểu</label><input type="text" inputmode="decimal" autocomplete="off" step="0.01" id="c_min" value="${c.doKhoMin}">
-      <label for="c_max">Độ khô tối đa</label><input type="text" inputmode="decimal" autocomplete="off" step="0.01" id="c_max" value="${c.doKhoMax}">
-      <label for="c_dk">Sai lệch độ khô ngầm cho phép</label><input type="text" inputmode="decimal" autocomplete="off" step="0.0001" id="c_dk" value="${c.dkTol}">
+      <label for="c_min">Độ khô tối thiểu</label><input type="text" inputmode="decimal" autocomplete="off" step="0.01" id="c_min" value="${vnIn(c.doKhoMin)}">
+      <label for="c_max">Độ khô tối đa</label><input type="text" inputmode="decimal" autocomplete="off" step="0.01" id="c_max" value="${vnIn(c.doKhoMax)}">
+      <label for="c_dk">Sai lệch độ khô ngầm cho phép</label><input type="text" inputmode="decimal" autocomplete="off" step="0.0001" id="c_dk" value="${vnIn(c.dkTol)}">
 
-      <label for="c_day">Lệch ngày tối đa khi ghép cặp</label><input type="text" inputmode="decimal" autocomplete="off" id="c_day" value="${c.pairDayTol}">
-      <label for="c_tol">Sai số khi đối chiếu tách/gộp (MT)</label><input type="text" inputmode="decimal" autocomplete="off" step="0.01" id="c_tol" value="${c.diffTol}">
-      <label for="c_dkcl">Chênh độ khô xuất so với nhập lô (cảnh báo)</label><input type="text" inputmode="decimal" autocomplete="off" step="0.001" id="c_dkcl" value="${c.dkChenhLo}">
+      <label for="c_day">Lệch ngày tối đa khi ghép cặp</label><input type="text" inputmode="decimal" autocomplete="off" id="c_day" value="${vnIn(c.pairDayTol)}">
+      <label for="c_tol">Sai số khi đối chiếu tách/gộp (MT)</label><input type="text" inputmode="decimal" autocomplete="off" step="0.01" id="c_tol" value="${vnIn(c.diffTol)}">
+      <label for="c_dkcl">Chênh độ khô xuất so với nhập lô (cảnh báo)</label><input type="text" inputmode="decimal" autocomplete="off" step="0.001" id="c_dkcl" value="${vnIn(c.dkChenhLo)}">
       <label for="c_dcn">Ngưỡng tổng DC / tổng nhập lô (%)</label><input type="text" inputmode="decimal" autocomplete="off" step="0.01" id="c_dcn" value="${vnIn(c.dcNguong * 100)}">
-      <label for="c_mds">Dung sai tất toán mượn (BDMT)</label><input type="text" inputmode="decimal" autocomplete="off" step="0.01" id="c_mds" value="${c.muonDungSai}">
+      <label for="c_mds">Dung sai tất toán mượn (BDMT)</label><input type="text" inputmode="decimal" autocomplete="off" step="0.01" id="c_mds" value="${vnIn(c.muonDungSai)}">
       <label for="c_tdcl" hidden>Tự động phiếu chênh lệch</label><label hidden><input type="checkbox" id="c_tdcl" ${c.tuDongChenhLech === true ? 'checked' : ''}></label><input type="date" id="c_tdtn" value="${c.tuDongTuNgay || ''}" hidden>
-      <label for="c_hhdm">Định mức hao hụt (% BDMT tồn / tháng)</label><input type="text" inputmode="decimal" id="c_hhdm" value="${c.haoHutDinhMuc ?? 0.3}">
-      <label for="c_hhvc">Định mức hao hụt vận chuyển (% BDMT mỗi lần bốc xếp)</label><input type="text" inputmode="decimal" id="c_hhvc" value="${c.haoHutVanChuyen ?? 0}">
+      <label for="c_hhdm">Định mức hao hụt (% BDMT tồn / tháng)</label><input type="text" inputmode="decimal" id="c_hhdm" value="${vnIn(c.haoHutDinhMuc ?? 0.3)}">
+      <label for="c_hhvc">Định mức hao hụt vận chuyển (% BDMT mỗi lần bốc xếp)</label><input type="text" inputmode="decimal" id="c_hhvc" value="${vnIn(c.haoHutVanChuyen ?? 0)}">
       <label>Hao hụt vận chuyển</label><div class="muted" style="font-size:12.5px">Lập tự động theo từng phiếu xuất: mỗi phiếu xuất chở rời kho sinh một phiếu hao hụt cùng ngày, lô và kho. Sửa hoặc xóa phiếu xuất thì phiếu hao hụt được cập nhật theo.</div>
       <label>Phiếu áp dụng định mức vận chuyển <span class="muted">(bắt buộc chọn khi định mức &gt; 0)</span></label><div>${['TC', 'TTXB', 'MUON_DN', 'MUON_QS', 'MUON_QC', 'MUON_DH'].map(ma => `<label style="margin-right:12px"><input type="checkbox" class="c_vcht" value="${ma}" ${(c.vcHinhThuc || ['TC', 'TTXB', 'MUON_DN', 'MUON_QS', 'MUON_QC', 'MUON_DH']).includes(ma) ? 'checked' : ''}> ${ma} – ${esc(htTen(ma))}</label>`).join('')}</div>
       <label for="c_cxa">Xuất vượt tồn</label><select id="c_cxa">${[['CANH_BAO', 'Cảnh báo – bấm Lưu lần nữa mới ghi'], ['CHAN', 'Chặn – không cho ghi'], ['KHONG', 'Không kiểm tra']].map(([v, t]) => `<option value="${v}" ${(c.xuatVuot || (c.chanXuatAm === false ? 'KHONG' : 'CANH_BAO')) === v ? 'selected' : ''}>${t}</option>`).join('')}</select>
       <label for="c_clc">Chặn ghi sổ khi lỗi mức Cao</label><label><input type="checkbox" id="c_clc" ${c.chanLoiCao !== false ? 'checked' : ''}> Độ khô ngoài khoảng, thiếu tỷ lệ tiêu hao… (tắt khi đang chuyển dữ liệu cũ)</label>
-      <label for="c_tl">Hàng tồn lâu (ngày)</label><input type="text" inputmode="decimal" autocomplete="off" step="1" id="c_tl" value="${c.tonLauNgay}">
+      <label for="c_tl">Hàng tồn lâu (ngày)</label><input type="text" inputmode="decimal" autocomplete="off" step="1" id="c_tl" value="${vnIn(c.tonLauNgay)}">
       <div class="full muted" style="font-size:12.5px">Kho nhà máy: <b>${esc(c.khoNhaMay)}</b> · Kho xuất bán: <b>${esc((c.khoXuatBan || [c.khoTrungChuyen]).join(', '))}</b> · TTXB: <b>${esc(c.ttxbCodes.join(', ') || '—')}</b> · Cần phiếu đối ứng: <b>${esc(c.noiBo.join(', ') || '—')}</b>. Thay đổi ở mục <a href="#danh-muc">Danh mục</a>.</div>
       <div class="full"><button class="btn pri" id="c_save">Lưu quy tắc</button></div></div></div></div>
 `, pSaoLuu = `      <div class="panel"><header><h2>Sao lưu đầy đủ</h2></header><div class="pad">
@@ -69,7 +69,7 @@ VIEWS['cai-dat'] = {
         <div class="bar-f"><label>Bản sao lưu <select id="n_sel" style="min-width:min(560px,60vw)"><option>Đang tải…</option></select></label><button class="btn sm pri" id="n_rb">Khôi phục bản đã chọn</button><button class="btn sm" id="n_chk">Kiểm tra bản đã chọn</button><span class="muted" id="n_cnt"></span></div></div>` : ''}
 `, pNguoiDung = NATIVE ? `<div class="panel"><header><h2>Tài khoản đăng nhập</h2></header><div class="pad">
         <p>Chế độ hiện tại: <b>${access.mode === 'account' ? 'Sử dụng tài khoản đăng nhập' : '1 người sử dụng'}</b></p>
-        <p>Tài khoản: <b>${esc(curUser())}</b></p>
+        <p>Tài khoản: <b>${esc(curUserTen())}</b></p>
         <button class="btn pri" id="account_change">${access.mode === 'account' ? 'Chuyển sang 1 người sử dụng…' : 'Sử dụng tài khoản đăng nhập…'}</button></div></div>` : ''
 , pDonVi = (() => {
   const lic = licInfo && licInfo.enforced && licInfo.company, ro = k => lic && CO_LICENSED.includes(k);

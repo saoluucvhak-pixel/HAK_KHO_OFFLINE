@@ -62,19 +62,19 @@ VIEWS['tong-quan'] = {
             <div style="font-size:20px;color:var(--text-muted)">➔</div>
             <div style="flex:1;background:var(--bg-box);border:1px solid var(--border);border-radius:6px;padding:10px;text-align:center">
               <span class="muted" style="font-size:12px;display:block">3. Kho Nhà Máy</span>
-              <b style="font-size:16px;color:#2e7d32">Tồn: ${f2(flow.summary.tonKhoNhaMayMT)}</b> <small>MT</small>
+              <b style="font-size:16px;color:var(--pos)">Tồn: ${f2(flow.summary.tonKhoNhaMayMT)}</b> <small>MT</small>
               <div class="muted" style="font-size:11px;margin-top:4px">Đã chuyển đi: ${f2(flow.summary.ttNhaMayDenCangMT)} MT</div>
             </div>
             <div style="font-size:20px;color:var(--text-muted)">➔</div>
             <div style="flex:1;background:var(--bg-box);border:1px solid var(--border);border-radius:6px;padding:10px;text-align:center">
               <span class="muted" style="font-size:12px;display:block">4. Kho Cảng (TS/DQ)</span>
-              <b style="font-size:16px;color:#0277bd">Tồn: ${f2(flow.summary.tonKhoCangMT)}</b> <small>MT</small>
+              <b style="font-size:16px;color:var(--info)">Tồn: ${f2(flow.summary.tonKhoCangMT)}</b> <small>MT</small>
               <div class="muted" style="font-size:11px;margin-top:4px">Hao VC: -${f2(flow.summary.haoVanChuyenBD)} BDMT</div>
             </div>
             <div style="font-size:20px;color:var(--text-muted)">➔</div>
             <div style="flex:1;background:var(--bg-box);border:1px solid var(--border);border-radius:6px;padding:10px;text-align:center">
               <span class="muted" style="font-size:12px;display:block">5. Xuất bán tàu</span>
-              <b style="font-size:16px;color:#d84315">${f2(flow.summary.xuatBanTauMT)}</b> <small>MT</small>
+              <b style="font-size:16px;color:var(--neg)">${f2(flow.summary.xuatBanTauMT)}</b> <small>MT</small>
               <div class="muted" style="font-size:11px;margin-top:4px">${f2(flow.summary.xuatBanTauBD)} BDMT</div>
             </div>
           </div>
