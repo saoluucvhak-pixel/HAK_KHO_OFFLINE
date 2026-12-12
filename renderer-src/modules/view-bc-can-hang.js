@@ -167,10 +167,10 @@ async function bccExportExcel() {
   wb.created = new Date();
 
   const thinBorder = {
-    top: { style: 'thin', color: { argb: 'FFD0D7DE' } },
-    left: { style: 'thin', color: { argb: 'FFD0D7DE' } },
-    bottom: { style: 'thin', color: { argb: 'FFD0D7DE' } },
-    right: { style: 'thin', color: { argb: 'FFD0D7DE' } }
+    top: { style: 'thin', color:{ argb: 'FFD0D7DE' } },
+    left: { style: 'thin', color:{ argb: 'FFD0D7DE' } },
+    bottom: { style: 'thin', color:{ argb: 'FFD0D7DE' } },
+    right: { style: 'thin', color:{ argb: 'FFD0D7DE' } }
   };
 
   // ----- SHEET 1: TỔNG HỢP -----
@@ -187,12 +187,12 @@ async function bccExportExcel() {
   ws1.addRow([]);
 
   ws1.getRow(1).font = { name: 'Arial', size: 11, bold: true };
-  ws1.getRow(3).font = { name: 'Arial', size: 14, bold: true, color: { argb: 'FF1E3A8A' } };
-  ws1.getRow(4).font = { name: 'Arial', size: 10, italic: true, color: { argb: 'FF475569' } };
+  ws1.getRow(3).font = { name: 'Arial', size: 14, bold: true, color:{ argb: 'FF1E3A8A' } };
+  ws1.getRow(4).font = { name: 'Arial', size: 10, italic: true, color:{ argb: 'FF475569' } };
 
   const hRow1 = ws1.addRow(['STT', BCC_GROUP_LABELS[BCC.groupBy] || 'Chỉ tiêu', 'Số lượt cân', 'Số biển số xe', 'Tổng KL (kg)', 'Tổng KL (tấn)', 'Tỷ trọng (%)', 'Bình quân (tấn/xe)']);
   hRow1.height = 26;
-  hRow1.font = { name: 'Arial', size: 10, bold: true, color: { argb: 'FFFFFFFF' } };
+  hRow1.font = { name: 'Arial', size: 10, bold: true, color:{ argb: 'FFFFFFFF' } };
   hRow1.eachCell(cell => {
     cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1B365D' } };
     cell.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
@@ -265,7 +265,7 @@ async function bccExportExcel() {
   ws2.addRow([]);
 
   ws2.getRow(1).font = { name: 'Arial', size: 11, bold: true };
-  ws2.getRow(3).font = { name: 'Arial', size: 14, bold: true, color: { argb: 'FF1E3A8A' } };
+  ws2.getRow(3).font = { name: 'Arial', size: 14, bold: true, color:{ argb: 'FF1E3A8A' } };
 
   const detailCols = [
     'STT', 'Trạm', 'Số phiếu', 'Ngày ghi sổ', 'Ngày cân 1', 'Ngày cân 2', 'Giờ cân',
@@ -274,7 +274,7 @@ async function bccExportExcel() {
   ];
   const hRow2 = ws2.addRow(detailCols);
   hRow2.height = 26;
-  hRow2.font = { name: 'Arial', size: 10, bold: true, color: { argb: 'FFFFFFFF' } };
+  hRow2.font = { name: 'Arial', size: 10, bold: true, color:{ argb: 'FFFFFFFF' } };
   hRow2.eachCell(cell => {
     cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1B365D' } };
     cell.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
@@ -380,12 +380,12 @@ VIEWS['bc-can-hang'] = {
         <div style="font-size:22px;font-weight:700;color:var(--text,#0f172a)">${agg.grandXe.toLocaleString('vi-VN')} <span style="font-size:13px;font-weight:normal;color:var(--muted,#64748b)">lượt</span></div>
         <div class="muted" style="font-size:11.5px;margin-top:2px">Biển số riêng: <b>${agg.uniqueXe}</b> xe</div>
       </div>
-      <div style="background:var(--bg-card,#fff);border:1px solid var(--border,#cbd5e1);border-radius:8px;padding:12px 16px;box-shadow:0 1px 2px rgba(0,0,0,0.03);border-left:4px solid #0284c7">
+      <div style="background:var(--bg-card,#fff);border:1px solid var(--border,#cbd5e1);border-radius:8px;padding:12px 16px;box-shadow:0 1px 2px rgba(0,0,0,0.03);border-left:4px solid var(--pri)">
         <div class="muted" style="font-size:12px;font-weight:600;text-transform:uppercase;margin-bottom:4px">Tổng KL hàng</div>
         <div style="font-size:22px;font-weight:700;color:var(--info)">${agg.grandTan.toLocaleString('vi-VN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} <span style="font-size:13px;font-weight:normal">tấn</span></div>
         <div class="muted" style="font-size:11.5px;margin-top:2px">Bằng: <b>${agg.grandKg.toLocaleString('vi-VN')}</b> kg</div>
       </div>
-      <div style="background:var(--bg-card,#fff);border:1px solid var(--border,#cbd5e1);border-radius:8px;padding:12px 16px;box-shadow:0 1px 2px rgba(0,0,0,0.03);border-left:4px solid #16a34a">
+      <div style="background:var(--bg-card,#fff);border:1px solid var(--border,#cbd5e1);border-radius:8px;padding:12px 16px;box-shadow:0 1px 2px rgba(0,0,0,0.03);border-left:4px solid var(--pos)">
         <div class="muted" style="font-size:12px;font-weight:600;text-transform:uppercase;margin-bottom:4px">Bình quân / lượt xe</div>
         <div style="font-size:22px;font-weight:700;color:var(--pos)">${agg.avgTan.toLocaleString('vi-VN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} <span style="font-size:13px;font-weight:normal">tấn/xe</span></div>
         <div class="muted" style="font-size:11.5px;margin-top:2px">Bình quân: <b>${agg.avgKg.toLocaleString('vi-VN')}</b> kg</div>
@@ -438,10 +438,10 @@ VIEWS['bc-can-hang'] = {
           <td class="num font-semibold" style="color:var(--info)">${item.tan.toLocaleString('vi-VN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
           <td class="num" style="min-width:140px">
             <div style="display:flex;align-items:center;justify-content:flex-end;gap:8px">
-              <div style="flex:1;height:8px;background:#e2e8f0;border-radius:4px;overflow:hidden;max-width:80px">
-                <div style="width:${item.pct.toFixed(1)}%;height:100%;background:#0284c7;border-radius:4px"></div>
+              <div style="flex:1;height:8px;background:var(--line);border-radius:4px;overflow:hidden;max-width:80px">
+                <div style="width:${item.pct.toFixed(1)}%;height:100%;background:var(--pri);border-radius:4px"></div>
               </div>
-              <span style="font-weight:600;font-size:12px;min-width:40px">${item.pct.toFixed(1)}%</span>
+              <span style="font-weight:600;font-size:12px;min-width:40px">${item.pct.toLocaleString('vi-VN', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%</span>
             </div>
           </td>
           <td class="num">${item.avgTan.toLocaleString('vi-VN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
@@ -473,7 +473,7 @@ VIEWS['bc-can-hang'] = {
               <td class="num">${agg.uniqueXe.toLocaleString('vi-VN')}</td>
               <td class="num font-semibold">${agg.grandKg.toLocaleString('vi-VN')}</td>
               <td class="num font-semibold" style="color:var(--info)">${agg.grandTan.toLocaleString('vi-VN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
-              <td class="num" style="text-align:center">100.0%</td>
+              <td class="num" style="text-align:center">100,0%</td>
               <td class="num">${agg.avgTan.toLocaleString('vi-VN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
             </tr>
           </tfoot>
@@ -482,7 +482,7 @@ VIEWS['bc-can-hang'] = {
     } else {
       // Chế độ chi tiết từng xe
       const detailRowsHtml = rows.map((t, idx) => {
-        const destStr = t.boQua ? '<span class="muted" style="color:#dc2626">Bỏ qua</span>' : (canDest(t) || t.khoHang || '—');
+        const destStr = t.boQua ? '<span class="muted" style="color:var(--neg)">Bỏ qua</span>' : (canDest(t) || t.khoHang || '—');
         const gioStr = t.gio1 ? `${t.gio1}${t.gio2 ? '–' + t.gio2 : ''}` : (t.gio2 || '—');
         return `<tr>
           <td style="text-align:center">${idx + 1}</td>

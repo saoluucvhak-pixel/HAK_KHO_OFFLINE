@@ -41,8 +41,8 @@ function tkChart(rows) {
   const step = Math.ceil(pts.length / 12);
   return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto" role="img" aria-label="Biểu đồ độ khô nhập và xuất bán">${ticks.map(v => `<line x1="${L}" x2="${W - 12}" y1="${ys(v)}" y2="${ys(v)}" stroke="var(--line)"/><text x="${L - 6}" y="${ys(v) + 4}" text-anchor="end" font-size="11" fill="var(--ink2)">${E.fmt(v, 3)}</text>`).join('')}
     ${pts.map((r, i) => (i % step ? '' : `<text x="${xs(i)}" y="${H - 10}" text-anchor="middle" font-size="11" fill="var(--ink2)">${esc(r.ten.replace('Quý ', 'Q').replace('Năm ', ''))}</text>`)).join('')}
-    ${line('dkN', 'var(--pri)')}${line('dkX', '#d97706')}</svg>
-    <div class="muted" style="font-size:12.5px;display:flex;gap:16px;margin-top:4px"><span><b style="color:var(--pri)">━</b> Độ khô nhập (${esc(TKD_NHOM[TKD.nhom])})</span><span><b style="color:#d97706">━</b> Độ khô xuất bán (chứng thư)</span></div>`;
+    ${line('dkN', 'var(--pri)')}${line('dkX', 'var(--warn)')}</svg>
+    <div class="muted" style="font-size:12.5px;display:flex;gap:16px;margin-top:4px"><span><b style="color:var(--pri)">━</b> Độ khô nhập (${esc(TKD_NHOM[TKD.nhom])})</span><span><b style="color:var(--warn)">━</b> Độ khô xuất bán (chứng thư)</span></div>`;
 }
 function tkModel(d) {
   const cty = company();
