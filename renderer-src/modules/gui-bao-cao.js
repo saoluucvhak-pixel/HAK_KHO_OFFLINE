@@ -297,7 +297,7 @@ VIEWS['gui-bao-cao'] = {
       ${v.bdDu.map(x => `<div class="msg warn"><b>${esc(x.kho)} đã hết MT nhưng còn ${f2(x.bd)} BDMT dư</b> (chênh độ khô giữa hàng bán theo chứng thư và độ khô lô). Web App sẽ báo tồn ${f2(x.bd)} BDMT cho kho này từ ngày sau. Tất toán trước khi gửi: <a href="#danh-gia">Cân đối kho định kỳ</a> hoặc phiếu cân đối xuất bán / kết quả lô, rồi mở lại màn này.</div>`).join('')}
       ${gbcVenhHtml(v, cf)}
       ${am.length ? `<div class="msg err">Tồn đang âm ở ${esc(am.join(', '))} – Web App không nhận số âm. Kiểm tra lại phiếu trước khi gửi. ${dcamNutLap('')}</div>` : ''}
-      <table class="tbl"><thead><tr><th>Mục trên Web App</th><th class="num">MT</th><th class="num">BDMT</th><th>Cách tính trong phần mềm</th></tr></thead><tbody>
+      <table class="g compact"><thead><tr><th>Mục trên Web App</th><th class="num">MT</th><th class="num">BDMT</th><th>Cách tính trong phần mềm</th></tr></thead><tbody>
       ${GBC_COT.filter(([k]) => k && v.dung.has(k)).map(([k, t]) => row(t, v.cot[k].mt, v.cot[k].bd, (v.candoi && v.candoi.cot === k ? `Tồn cuối ngày kho ${esc(Object.keys(cf.map).filter(m => cf.map[m] === k).join(', '))} (${f2(v.candoi.cuoiNgay.mt)} MT / ${f2(v.candoi.cuoiNgay.bd)} BDMT) + lượng xuất bán trong ngày – Web App lấy làm "MT kho", ngày sau trừ KL thực tế ra đúng tồn thật` : 'Tồn cuối ngày kho ' + esc(Object.keys(cf.map).filter(m => cf.map[m] === k).join(', '))))).join('')}
       ${row('Nhập gỗ keo trong ngày', v.nhapGo, null, 'Tổng KL gỗ keo của phiếu NTP trong ngày')}
       ${row('Mượn / trả', v.muonTra, null, `Cho mượn/trả đi ${f2(v.muonRa)} − nhận mượn/được trả ${f2(v.muonVao)} (dương = hàng ra, âm = hàng vào)`)}
@@ -305,7 +305,7 @@ VIEWS['gui-bao-cao'] = {
       ${row('Điều chỉnh KL (chênh lệch độ ẩm)', v.dieuChinh, null, v.dieuChinhDs.length ? `= Điều chỉnh bù để "Nhập trong kỳ" trên Web App khớp đúng ${f2(v.damSX)} MT dăm sản xuất (gồm ${v.dieuChinhDs.length} phiếu ${esc([...new Set(v.dieuChinhDs.map(p => p.hinhThuc))].join(', '))}) – bảo toàn định mức khi có trung chuyển kho, hao hụt hoặc điều chỉnh` : (Math.abs(v.dieuChinh) >= 0.005 ? `= Điều chỉnh bù ${f2(v.dieuChinh)} MT để "Nhập trong kỳ" trên Web App khớp đúng ${f2(v.damSX)} MT dăm sản xuất – định mức không bị lệch` : 'Không có chênh lệch / điều chỉnh trong ngày'))}
       </tbody></table>
       <h3 style="margin:16px 0 6px">Cân đối BDMT xuất hàng</h3>
-      ${v.candoi ? `<table class="tbl"><tbody>
+      ${v.candoi ? `<table class="g compact"><tbody>
         ${row('Kho xuất hàng cần cân đối', null, null, esc(v.candoi.kho) + ` – ${v.candoi.n} phiếu xuất bán trong ngày`)}
         ${row('Khối lượng thực tế', v.candoi.mtThucTe, v.candoi.bdThucTe, 'Tổng phiếu xuất bán (XB) trong ngày – Web App nhận trực tiếp candoiBDMTThucTe khớp 100%')}
         <tr><td>Độ ẩm cân đối (%)</td><td class="num">${f2(v.candoi.doAm)}</td><td></td><td class="muted" style="font-size:12.5px">= 100% − độ khô xuất bán (${f4(v.candoi.bdThucTe / v.candoi.mtThucTe)})</td></tr>
@@ -313,7 +313,7 @@ VIEWS['gui-bao-cao'] = {
         </tbody></table>${v.xbKhoKhac.length ? `<div class="msg warn">Ngày này còn xuất bán ở ${esc(v.xbKhoKhac.map(k => k === 'tienSa' ? 'Kho Tiên Sa' : 'Kho Dung Quất').join(', '))} – Web App mỗi lần chỉ cân đối 1 kho, kho còn lại nhập tay trên Web App.</div>` : ''}`
       : '<p class="muted">Không có phiếu xuất bán tại kho xuất hàng trong ngày – không gửi cân đối.</p>'}
       <h3 style="margin:16px 0 6px">Kiểm kê vét bãi</h3>
-      ${v.vetBai ? `<table class="tbl"><tbody>
+      ${v.vetBai ? `<table class="g compact"><tbody>
         ${row('Thời điểm vét bãi', null, null, esc(v.vetBai.ngay) + ' – biên bản kiểm kê lô ' + esc(v.vetBai.lo.join(', ')))}
         ${row('KL ước tính còn lại ở kho', v.vetBai.mt, v.vetBai.bd, 'Tồn thực tế theo biên bản (MT = BDMT ÷ độ khô kiểm kê) – Web App nhận cột MT')}
         ${row('Chênh lệch sau vét bãi', v.vetBai.clMt, v.vetBai.clBd, 'Thực tế − sổ sách lúc kiểm kê – Web App nhận cột MT')}
@@ -351,7 +351,7 @@ VIEWS['gui-bao-cao'] = {
         save(); render(); toast('Đã mở Web App và lưu số liệu lần gửi này – kiểm tra rồi bấm Lưu ở đó.');
       };
       if (cuoi) modal('Ngày này đã mở gửi', `<p>Ngày ${esc(ngay)} (${esc(cf.donVi)}) đã mở Web App <b>${lanTr.length} lần</b>, gần nhất lúc ${esc(cuoi.luc)}${cuoi.daLuu ? ' (đã xác nhận lưu trên Web App)' : ' (chưa xác nhận đã bấm Lưu)'}. Gửi lại sẽ thành bản <b>sửa</b> báo cáo ngày đó trên Web App (Web App tự chuyển sang "Cập nhật", chỉ giữ một dòng cho mỗi đơn vị + ngày).</p>
-        ${khac.length ? `<p><b>Số liệu khác lần trước:</b></p><table class="g compact"><tbody>${khac.map(d => `<tr><td>${esc(gbcNhan(d.k))}</td><td class="num">${gbcSoTxt(d.truoc)}</td><td class="num"><b>${gbcSoTxt(d.nay)}</b></td></tr>`).join('')}</tbody></table>` : '<p>Số liệu <b>giống hệt</b> lần trước – không cần gửi lại nếu lần trước đã bấm Lưu.</p>'}`, [{ label: 'Huỷ' }, { label: 'Vẫn mở', cls: 'pri', fn: go }]);
+        ${khac.length ? `<p><b>Số liệu khác lần trước:</b></p><table class="g compact"><tbody>${khac.map(d => `<tr><td>${esc(gbcNhan(d.k))}</td><td class="num">${gbcSoTxt(d.truoc)}</td><td class="num"><b>${gbcSoTxt(d.nay)}</b></td></tr>`).join('')}</tbody></table>` : '<p>Số liệu <b>giống hệt</b> lần trước – không cần gửi lại nếu lần trước đã bấm Lưu.</p>'}`, [{ label: 'Hủy' }, { label: 'Vẫn mở', cls: 'pri', fn: go }]);
       else go();
     };
   },

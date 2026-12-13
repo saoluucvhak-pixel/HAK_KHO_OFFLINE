@@ -80,7 +80,7 @@ function chotKho() {
     <label for="ck_ng">Chứng từ / biên bản nguồn chênh</label><div><input id="ck_ng" style="width:100%" placeholder="Số chứng từ hoặc biên bản đối chiếu của khoản chênh (nếu có) – dùng để chặn ghi lại chênh đã điều chỉnh bằng DCAM"></div>
     <label></label><div class="muted" style="font-size:12.5px"><label style="display:inline-flex;gap:6px;align-items:center"><input type="checkbox" id="ck_khac"> Đây là khoản chênh khác, không phải khoản đã điều chỉnh bằng DCAM</label> – chỉ cần khi hệ thống báo trùng. <input id="ck_khac_ld" placeholder="Lý do xác nhận (bắt buộc khi tick)" style="width:100%;margin-top:4px"></div>
     <div class="full" id="ck_kq"></div><div class="full" id="ck_err"></div></div>`,
-    [{ label: 'Huỷ' }, { label: 'Ghi phiếu chốt kho', cls: 'pri', fn: d => {
+    [{ label: 'Hủy' }, { label: 'Ghi phiếu chốt kho', cls: 'pri', fn: d => {
       const g = id => d.querySelector(id), kho = g('#ck_kho').value, dich = g('#ck_dich').value, ngay = g('#ck_ngay').value, dot = g('#ck_dot').value, tmt = E.toNum(g('#ck_mt').value), tbd = E.toNum(g('#ck_bd').value), gc = g('#ck_ld').value.trim();
       const err = []; if (!ngay) err.push('Chưa chọn ngày.'); if (!dot) err.push('Chưa có lô đang mở.'); if (tmt == null || tbd == null) err.push('Nhập số thực tế MT và BDMT (0 nếu kho trống).');
       else if (tmt < 0 || tbd < 0) err.push('Số thực tế MT và BDMT không được âm.');

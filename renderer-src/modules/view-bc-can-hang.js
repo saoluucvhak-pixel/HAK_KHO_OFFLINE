@@ -74,12 +74,12 @@ function bccGetFilteredRows() {
 
   // 8. Dải khối lượng
   if (BCC.minKg) {
-    const min = parseFloat(BCC.minKg);
-    if (!isNaN(min)) rows = rows.filter(t => (t.kl || 0) >= min);
+    const min = E.toNum(BCC.minKg, true);
+    if (min != null) rows = rows.filter(t => (t.kl || 0) >= min);
   }
   if (BCC.maxKg) {
-    const max = parseFloat(BCC.maxKg);
-    if (!isNaN(max)) rows = rows.filter(t => (t.kl || 0) <= max);
+    const max = E.toNum(BCC.maxKg, true);
+    if (max != null) rows = rows.filter(t => (t.kl || 0) <= max);
   }
 
   return rows;
@@ -596,8 +596,8 @@ VIEWS['bc-can-hang'] = {
           đến <input type="date" id="bcc_to" value="${BCC.to}" style="padding:4px 8px;border-radius:4px;border:1px solid var(--border,#cbd5e1)">
         </label>
 
-        <input type="number" id="bcc_minkg" placeholder="Min kg" value="${esc(BCC.minKg)}" style="width:90px" title="Khối lượng hàng tối thiểu (kg)">
-        <input type="number" id="bcc_maxkg" placeholder="Max kg" value="${esc(BCC.maxKg)}" style="width:90px" title="Khối lượng hàng tối đa (kg)">
+        <input inputmode="decimal" id="bcc_minkg" placeholder="Min kg" value="${esc(BCC.minKg)}" style="width:90px" title="Khối lượng hàng tối thiểu (kg)">
+        <input inputmode="decimal" id="bcc_maxkg" placeholder="Max kg" value="${esc(BCC.maxKg)}" style="width:90px" title="Khối lượng hàng tối đa (kg)">
 
         <button class="btn sm" id="bcc_btn_reset" title="Đặt lại tất cả các điều kiện lọc về mặc định">Đặt lại lọc</button>
       </div>

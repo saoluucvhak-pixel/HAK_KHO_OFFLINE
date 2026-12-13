@@ -92,7 +92,7 @@ VIEWS['tong-quan'] = {
       <div><small>Xuất trung chuyển trong kỳ (${kyTen})</small><strong>${f2(xtcK.mt)} MT</strong><em>BDMT ${f2(xtcK.bd)} · ${xtcK.n} phiếu</em></div>
       <div><small>Hao hụt bãi trong kỳ (${kyTen})</small><strong>${f2(haoBai.mt)} MT</strong><em>BDMT ${f2(haoBai.bd)} · ${haoBai.n} phiếu nhập SX</em></div>
       <div><small>Hao hụt vận chuyển trong kỳ (${kyTen})</small><strong>${f2(haoVC.mt)} MT</strong><em>BDMT ${f2(haoVC.bd)} · ${haoVC.n} phiếu HH</em></div>
-      <div><small>Lệch so với kiểm kê (BDMT)</small><strong class="${lech == null ? 'muted' : sgn(-Math.abs(lech))}" ${lech == null ? 'style="font-size:19px"' : ''}>${lech == null ? (TQ.lo ? 'Lô chưa kiểm kê' : 'Chưa kiểm kê') : f2(lech)}</strong><em>${kk ? `Kiểm kê ${kk.ngay}: ${f2(kk.total)}` : kkLo.length ? `Kiểm kê lô ${dVN(kkLo.map(r => r.kqNgay).sort().pop())} · các kho cộng lại` : TQ.lo ? 'Lô này chưa có kết quả kiểm kê (KQL)' : '<a href="#kiem-ke">Nhập biên bản kiểm kê</a>'}</em></div>
+      <div><small>Lệch so với kiểm kê (BDMT)</small><strong class="${lech == null ? 'muted' : sgn(-Math.abs(lech))}" ${lech == null ? 'style="font-size:19px"' : ''}>${lech == null ? (TQ.lo ? 'Lô chưa kiểm kê' : 'Chưa kiểm kê') : f2(lech)}</strong><em>${kk ? `Kiểm kê ${dVN(kk.ngay)}: ${f2(kk.total)}` : kkLo.length ? `Kiểm kê lô ${dVN(kkLo.map(r => r.kqNgay).sort().pop())} · các kho cộng lại` : TQ.lo ? 'Lô này chưa có kết quả kiểm kê (KQL)' : '<a href="#kiem-ke">Nhập biên bản kiểm kê</a>'}</em></div>
       <div><small>Hàng tồn lâu (trên ${cfg().tonLauNgay || 60} ngày)</small>${(() => { const lim = new Date(Date.now() - (cfg().tonLauNgay || 60) * 864e5).toISOString().slice(0, 10); let m = 0, b = 0; const ks = new Set(); for (const k of RS().kho.values()) for (const l of k.q) if (l.ngay < lim && (!TQ.lo || l.dot === TQ.lo)) { m += l.mt; b += l.bd; ks.add(k.kho); } return `<strong class="${b > 0.5 ? 'neg' : ''}">${f2(b)}</strong><em>BDMT · ${f2(m)} MT${ks.size ? ' · kho ' + [...ks].join(', ') : ''}</em>`; })()}</div>
       <div><small>Nghi vấn chưa xem xét</small><strong class="${cao ? 'neg' : ''}">${iss.length}</strong><em>${cao} mức cao · <a href="#nghi-van">xem danh sách</a></em></div>
     </div>
@@ -105,7 +105,7 @@ VIEWS['tong-quan'] = {
     <div class="grid2">
       <div class="panel"><header><h2>Tồn BDMT lũy kế theo kho</h2></header><div class="pad">${rb.map(s => spark(s)).join('')}</div></div>
       <div class="panel"><header><h2>Cần xem trước</h2><a class="btn sm" href="#nghi-van">Tất cả</a></header>
-        <table class="g compact"><tbody>${top.map(i => { const p = m.get(i.id); return `<tr class="${p ? 'click' : ''}" data-id="${i.id || ''}"><td><span class="lv ${i.level}">${LV[i.level]}</span></td><td>${p ? `${LOAI[p.loai]} · ${p.ngay}` : ''}</td><td class="wrap">${esc(i.msg)}</td></tr>`; }).join('') || '<tr><td class="empty">Không có nghi vấn.</td></tr>'}</tbody></table>
+        <table class="g compact"><tbody>${top.map(i => { const p = m.get(i.id); return `<tr class="${p ? 'click' : ''}" data-id="${i.id || ''}"><td><span class="lv ${i.level}">${LV[i.level]}</span></td><td>${p ? `${LOAI[p.loai]} · ${dVN(p.ngay)}` : ''}</td><td class="wrap">${esc(i.msg)}</td></tr>`; }).join('') || '<tr><td class="empty">Không có nghi vấn.</td></tr>'}</tbody></table>
       </div>
     </div>`;
   },

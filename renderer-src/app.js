@@ -60,9 +60,9 @@ const LV = { CAO: 'Cao', TRUNG_BINH: 'Trung bình', THAP: 'Thấp' };
 /*__MODULE:dcam-ui__*/
 VIEWS['nhat-ky'] = {
   html() {
-    return `<div class="panel"><header><h2>Nhật ký thao tác</h2><span class="hint">${S.log.length} dòng · không sửa, không xoá được</span></header>
+    return `<div class="panel"><header><h2>Nhật ký thao tác</h2><span class="hint">${S.log.length} dòng · không sửa, không xóa được</span></header>
     <div class="tw"><table class="g"><thead><tr><th>Thời điểm</th><th>Thao tác</th><th>Phiếu</th><th>Chi tiết</th></tr></thead><tbody>
-    ${(() => { const PM = new Map(S.phieu.map(x => [x.id, x])); return S.log.slice(0, 1000).map(l => { const p = l.id && PM.get(l.id); return `<tr class="${p ? 'click' : ''}" data-id="${p ? p.id : ''}"><td class="muted">${esc(l.at)}</td><td>${esc(l.action)}</td><td>${p ? `${LOAI[p.loai]} ${p.ngay}` : ''}</td><td class="wrap">${esc(l.detail)}</td></tr>`; }).join('') || '<tr><td colspan="4" class="empty">Chưa có thao tác nào.</td></tr>'; })()}
+    ${(() => { const PM = new Map(S.phieu.map(x => [x.id, x])); return S.log.slice(0, 1000).map(l => { const p = l.id && PM.get(l.id); return `<tr class="${p ? 'click' : ''}" data-id="${p ? p.id : ''}"><td class="muted">${esc(l.at)}</td><td>${esc(l.action)}</td><td>${p ? `${LOAI[p.loai]} ${dVN(p.ngay)}` : ''}</td><td class="wrap">${esc(l.detail)}</td></tr>`; }).join('') || '<tr><td colspan="4" class="empty">Chưa có thao tác nào.</td></tr>'; })()}
     </tbody></table></div></div>`;
   }, bind: bindRowOpen,
 };
@@ -355,7 +355,8 @@ async function confirmUnsavedBeforeSwitch(actionFn) {
   if (!d) {
     d = document.createElement('dialog');
     d.id = 'unsavedSwitchDlg';
-    d.innerHTML = `<div class="dlg-box" style="max-width:440px;padding:18px"><h3 style="margin:0 0 8px">Có thay đổi chưa lưu</h3><p style="margin:0 0 14px">Hồ sơ hiện tại đang có nội dung chưa lưu. Bạn muốn lưu trước khi chuyển công ty không?</p><div style="display:flex;gap:8px;justify-content:flex-end"><button id="btnSwitchSave" class="pri">Lưu</button><button id="btnSwitchDiscard">Bỏ thay đổi</button><button id="btnSwitchCancel">Hủy</button></div></div>`;
+    // cùng khung với các hộp thoại khác (header / body / footer, nút .btn, nút chính đứng cuối)
+    d.innerHTML = `<header>Có thay đổi chưa lưu</header><div class="body"><p>Hồ sơ hiện tại đang có nội dung chưa lưu. Bạn muốn lưu trước khi chuyển công ty không?</p></div><footer><button id="btnSwitchCancel" class="btn">Hủy</button><button id="btnSwitchDiscard" class="btn">Bỏ thay đổi</button><button id="btnSwitchSave" class="btn pri">Lưu</button></footer>`;
     document.body.appendChild(d);
   }
   return await new Promise(resolve => {
@@ -381,6 +382,8 @@ async function confirmUnsavedBeforeSwitch(actionFn) {
       cleanup();
       resolve({ ok: false, canceled: true });
     };
+    // Esc = Hủy (trước đây Esc đóng hộp thoại mà lời hứa không kết thúc → nút chuyển công ty đứng im)
+    d.oncancel = e => { e.preventDefault(); cleanup(); resolve({ ok: false, canceled: true }); };
     d.showModal();
   });
 }

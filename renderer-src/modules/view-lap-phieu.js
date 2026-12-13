@@ -77,7 +77,7 @@ function lapPhieu(kieu, pre) {
     ${K0.pair ? `<label for="lp_khon">Kho nhập</label><select id="lp_khon">${khoOptions(pre.khoN || c.khoTrungChuyen)}</select>` : ''}
     <label for="lp_gc">Ghi chú</label><input id="lp_gc">
     <div class="full" id="lp_cl"></div><div class="full" id="lp_err"></div></div>`,
-    [{ label: 'Huỷ' }, { label: 'Lưu & lập tiếp', fn: d => { const r = luu(d); if (r === false) return false; setTimeout(() => lapPhieu(kieu, Object.assign({}, LP_LAST[kieu], { khoaHT: pre.khoaHT })), 60); } }, { label: 'Lưu', cls: 'pri', fn: d => luu(d) }]);
+    [{ label: 'Hủy' }, { label: 'Lưu & lập tiếp', fn: d => { const r = luu(d); if (r === false) return false; setTimeout(() => lapPhieu(kieu, Object.assign({}, LP_LAST[kieu], { khoaHT: pre.khoaHT })), 60); } }, { label: 'Lưu', cls: 'pri', fn: d => luu(d) }]);
   const d = document.querySelector('dialog[open]'); d.style.width = 'min(920px,96vw)'; { const fm = d.querySelector('.body > .form'); if (fm) fm.classList.add('f2'); }
   if (pre.khoaHT) d.querySelector('#lp_ht').disabled = true;
   const g = id => d.querySelector(id), num = id => (g(id) ? E.toNum(g(id).value) : null);
@@ -149,7 +149,7 @@ function doiKho(ids) {
   modal(`Đổi kho ${ok.length} phiếu`, `<div class="form"><label for="dk_k">Kho mới</label><select id="dk_k">${khoOptions('')}</select><label for="dk_ld">Lý do</label><input id="dk_ld" placeholder="VD chuyển hàng trao đổi sang kho đối tác"></div>
     <p class="muted">Kho cũ: ${[...new Set(ok.map(p => p.kho))].join(', ')}. ${ps.length - ok.length ? `Bỏ qua ${ps.length - ok.length} phiếu bị khóa / phiếu cân đối.` : ''} Phiếu xuất tự tính (bình quân thời điểm) sẽ tính lại độ khô theo kho mới.</p>
     ${cd.length ? `<div class="msg warn">${cd.length} phiếu đã nằm trong phiếu cân đối – nên làm lại cân đối sau khi đổi kho.</div>` : ''}`,
-    [{ label: 'Huỷ' }, { label: 'Đổi kho', cls: 'pri', fn: d => {
+    [{ label: 'Hủy' }, { label: 'Đổi kho', cls: 'pri', fn: d => {
       const k = d.querySelector('#dk_k').value, ld = d.querySelector('#dk_ld').value.trim();
       if (!k) { toast('Chọn kho mới.'); return false; } if (!ld) { toast('Ghi lý do.'); return false; }
       snapshotUndo(); ok.forEach(p => { if (p.kho === k) return; const before = JSON.parse(JSON.stringify(p)); p.kho = k; bump(p); log('SUA', p.id, `Đổi kho ${before.kho} → ${k}: ${ld}`, { before }); });
@@ -166,7 +166,7 @@ async function xoaPhieu(ids) {
   const cap = ps.map(p => (p.pairId && R.get(p.pairId)) || pairOf(p)).filter(q => q && !q.deleted && !ps.includes(q) && !loDong(q.dot) && !daKhoa(q.ngay));
   const cd = ps.filter(p => p.canDoiId || (p.canDoiTcId && !String(p.canDoiTcId).startsWith('CDTCA-')) || (S.buTruMuon || []).some(b => b.phieuIds.includes(p.id)));
   const can = ps.filter(p => p.nguon === 'CAN');
-  const r = await confirmReason(`Xóa ${ps.length} phiếu`, `<p>Phiếu bị xóa không còn tính vào tồn, vẫn giữ trong lịch sử và khôi phục được (tích "Phiếu đã huỷ" ở lưới để xem).</p>
+  const r = await confirmReason(`Xóa ${ps.length} phiếu`, `<p>Phiếu bị xóa không còn tính vào tồn, vẫn giữ trong lịch sử và khôi phục được (tích "Phiếu đã hủy" ở lưới để xem).</p>
     ${cap.length ? `<label style="display:block;margin:6px 0"><input type="checkbox" id="xp_cap" checked> Xóa luôn ${cap.length} phiếu đi cặp (trung chuyển xuất ↔ nhập)</label>` : ''}
     ${cd.length ? `<div class="msg warn">${cd.length} phiếu đã nằm trong phiếu cân đối / bù trừ – sau khi xóa nên làm lại cân đối / bù trừ đó.</div>` : ''}
     ${can.length ? `<div class="msg warn">${can.length} phiếu tạo từ phiếu cân: phiếu cân vẫn còn. Nếu nhập sai phiếu cân, nên xóa ở mục Phiếu cân để phiếu kho tự tính lại.</div>` : ''}

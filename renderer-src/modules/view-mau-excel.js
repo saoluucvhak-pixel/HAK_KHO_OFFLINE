@@ -153,7 +153,7 @@ function mauExcelPanelHtml() {
       testHtml = `<div class="msg err"><b>Không đọc được:</b> ${esc(tr.error)}</div>`;
     } else {
       const diffStr = tr.declaredTotalKg != null
-        ? (tr.diffTotalKg === 0 ? '<b style="color:var(--ok,#16a34a)">Khớp hoàn toàn (0 kg)</b>' : `<b class="neg">${tr.diffTotalKg > 0 ? '+' : ''}${tr.diffTotalKg.toLocaleString()} kg</b>`)
+        ? (tr.diffTotalKg === 0 ? '<b style="color:var(--ok,#16a34a)">Khớp hoàn toàn (0 kg)</b>' : `<b class="neg">${tr.diffTotalKg > 0 ? '+' : ''}${E.fmt(tr.diffTotalKg, 0)} kg</b>`)
         : '<span class="muted">File không có dòng tổng công bố</span>';
 
       testHtml = `
@@ -164,12 +164,12 @@ function mauExcelPanelHtml() {
         </div>
         <div style="background:var(--bg-card,#f8fafc);padding:10px 14px;border:1px solid var(--border,#e2e8f0);border-radius:6px">
           <div class="muted" style="font-size:12px">Tổng khối lượng</div>
-          <div style="font-size:20px;font-weight:700">${(tr.totalKg / 1000).toFixed(2)} tấn</div>
-          <div class="muted" style="font-size:11px">${tr.totalKg.toLocaleString()} kg</div>
+          <div style="font-size:20px;font-weight:700">${f2(tr.totalKg / 1000)} tấn</div>
+          <div class="muted" style="font-size:11px">${E.fmt(tr.totalKg, 0)} kg</div>
         </div>
         <div style="background:var(--bg-card,#f8fafc);padding:10px 14px;border:1px solid var(--border,#e2e8f0);border-radius:6px">
           <div class="muted" style="font-size:12px">Tổng công bố trong file</div>
-          <div style="font-size:15px;font-weight:600">${tr.declaredTotalKg != null ? (tr.declaredTotalKg / 1000).toFixed(2) + ' tấn' : '—'}</div>
+          <div style="font-size:15px;font-weight:600">${tr.declaredTotalKg != null ? f2(tr.declaredTotalKg / 1000) + ' tấn' : '—'}</div>
           <div style="font-size:12px;margin-top:2px">Chênh lệch: ${diffStr}</div>
         </div>
         <div style="background:var(--bg-card,#f8fafc);padding:10px 14px;border:1px solid var(--border,#e2e8f0);border-radius:6px">
@@ -199,11 +199,11 @@ function mauExcelPanelHtml() {
           ${previewRows.map(r => `<tr>
             <td><b>${esc(r.soPhieu)}</b></td>
             <td>${esc(r.bienSo)}</td>
-            <td>${esc(r.ngay)}</td>
+            <td>${esc(dVN(r.ngay))}</td>
             <td>${esc(r.gio || '—')}</td>
-            <td class="num">${r.can1 != null ? r.can1.toLocaleString() : '—'}</td>
-            <td class="num">${r.can2 != null ? r.can2.toLocaleString() : '—'}</td>
-            <td class="num"><b>${r.kl != null ? r.kl.toLocaleString() : '—'}</b></td>
+            <td class="num">${r.can1 != null ? E.fmt(r.can1, 0) : '—'}</td>
+            <td class="num">${r.can2 != null ? E.fmt(r.can2, 0) : '—'}</td>
+            <td class="num"><b>${r.kl != null ? E.fmt(r.kl, 0) : '—'}</b></td>
             <td>${esc(r.kho || '—')}</td>
             <td>${esc(r.ghiChu || '—')}</td>
           </tr>`).join('')}
@@ -740,7 +740,7 @@ function mauExcelBind() {
       ME_STATE.testResult = res;
       render();
       if (res.ok) {
-        toast(`Đọc thử thành công ${res.rows.length} phiếu (${(res.totalKg / 1000).toFixed(2)} tấn).`);
+        toast(`Đọc thử thành công ${res.rows.length} phiếu (${f2(res.totalKg / 1000)} tấn).`);
       } else {
         toast('Đọc thử phát hiện lỗi: ' + res.error);
       }

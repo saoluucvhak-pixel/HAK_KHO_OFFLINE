@@ -23,7 +23,7 @@ async function handleKhoImport(file) {
   ${S.phieu.length && importMode === 'main' ? '<p class="muted">Dữ liệu chính hiện tại sẽ được chốt lại trước khi thay, để có thể đối chiếu hoặc quay lại.</p>' : ''}
   ${importMode === 'main' && chanThayDuLieu() ? `<div class="msg warn">${esc(chanThayDuLieu())} Chỉ lưu được để đối chiếu.</div>` : ''}
   ${importMode === 'main' && !chanThayDuLieu() && lienKetSeGo() ? `<div class="msg warn">${esc(lienKetSeGo())}</div>` : ''}`;
-  const btns = [{ label: 'Huỷ' }, { label: 'Chỉ lưu để đối chiếu', fn: d => { addSnapshot(d.querySelector('#i_name').value.trim() || defName, file.name, parsed); log('NHAP_DOI_CHIEU', null, `${file.name}: ${parsed.phieu.length} phiếu`); save(); location.hash = 'doi-chieu'; render(); toast('Đã lưu bản để đối chiếu.'); } }];
+  const btns = [{ label: 'Hủy' }, { label: 'Chỉ lưu để đối chiếu', fn: d => { addSnapshot(d.querySelector('#i_name').value.trim() || defName, file.name, parsed); log('NHAP_DOI_CHIEU', null, `${file.name}: ${parsed.phieu.length} phiếu`); save(); location.hash = 'doi-chieu'; render(); toast('Đã lưu bản để đối chiếu.'); } }];
   btns.push({ label: 'Dùng làm dữ liệu chính', cls: 'pri', fn: d => {
     const chan = chanThayDuLieu(); if (chan) { toast(chan + ' Chỉ lưu được để đối chiếu.'); return false; }
     snapshotUndo();

@@ -68,7 +68,7 @@ VIEWS['can-doi'] = {
       modal('Ghi phiếu cân đối trao đổi', `<p>Chênh ${f2(ch)} BDMT (${ch > 0 ? 'HAK nhận nhiều hơn giao → ghi <b>xuất bù</b>' : 'HAK giao nhiều hơn nhận → ghi <b>nhập bù</b>'}) ${f2(Math.abs(ch) / dk)} MT, độ khô ${f4(dk)}.</p>
         <div class="form"><label for="tg_ngay">Ngày ghi</label><input type="date" id="tg_ngay" value="${last}"><label for="tg_kho">Kho ghi</label><select id="tg_kho">${khoOptions(khoDf)}</select>
         <label for="tg_dot">Lô</label><select id="tg_dot">${(S.danhMuc.lo || []).filter(l => l.trangThai !== 'DONG').map(l => `<option ${l.ma === (ps[ps.length - 1] || {}).dot ? 'selected' : ''}>${esc(l.ma)}</option>`).join('')}</select></div>`,
-        [{ label: 'Huỷ' }, { label: 'Ghi phiếu', cls: 'pri', fn: d => {
+        [{ label: 'Hủy' }, { label: 'Ghi phiếu', cls: 'pri', fn: d => {
           const ngay = d.querySelector('#tg_ngay').value, kho = d.querySelector('#tg_kho').value, dot = d.querySelector('#tg_dot').value;
           if (!ngay || !kho || !dot) { toast('Thiếu ngày / kho / lô.'); return false; } if (chanKhoa(ngay, 'lập phiếu cân đối')) return false;
           snapshotUndo();
@@ -105,7 +105,7 @@ VIEWS['can-doi'] = {
         <div class="msg warn">Sẽ ghi: <b>xuất ${esc(from)}</b> → <b>nhập ${esc(to)}</b>, hình thức CDXB. ${sn.length + sx.length} phiếu được đánh dấu đã cân đối.</div>
         ${Math.abs((sM(sn) - sM(sx)) - (pos ? 1 : -1) * Math.abs(remain / dk)) >= 0.005 ? `<div class="msg ok">MT nhập − xuất = ${f2(sM(sn) - sM(sx))}; sau khi chuyển phần BDMT còn <b>${f2((sM(sn) - sM(sx)) - (pos ? 1 : -1) * Math.abs(remain / dk))} MT</b> (chênh cân – giám định) → ghi thêm <b>phiếu cân bằng MT</b> tại kho ${esc(CD.kho)} (BDMT 0) để kho về 0 cả MT.</div>` : ''}
         <div class="form"><label for="cg_ngay">Ngày ghi phiếu</label><input type="date" id="cg_ngay" value="${last}"><label for="cg_dot">Lô</label><select id="cg_dot">${loMoList(dotDf).map(d => `<option ${d === dotDf ? 'selected' : ''}>${esc(d)}</option>`).join('')}</select></div>`,
-        [{ label: 'Huỷ' }, { label: 'Ghi phiếu cân đối', cls: 'pri', fn: d => {
+        [{ label: 'Hủy' }, { label: 'Ghi phiếu cân đối', cls: 'pri', fn: d => {
           const ngay = d.querySelector('#cg_ngay').value || last, dot = d.querySelector('#cg_dot').value; if (loDong(dot)) { toast('Lô đã đóng.'); return false; } if (chanKhoa(ngay, 'lập phiếu cân đối')) return false;
           const ids = [...sn, ...sx].map(p => p.id); if (S.phieu.some(q => !q.deleted && ids.includes(q.id) && q.canDoiId)) { toast('Có phiếu đã nằm trong phiếu cân đối khác – đóng hộp thoại và chọn lại.'); return false; }
           snapshotUndo();

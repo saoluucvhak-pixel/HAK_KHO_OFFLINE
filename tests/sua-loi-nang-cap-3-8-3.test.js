@@ -159,3 +159,47 @@ test('[3.8.3] Sao lưu phản chiếu: tệp không đổi thì không đọc / 
   r = SL.mirrorWithManifest(src, dst, man, { kiemDayDu: true });
   assert.equal(r.verified, 2); assert.deepEqual(r.bad, []);
 });
+
+// ===== Giai đoạn 4: đồng bộ giao diện =====
+test('[3.8.3] Hộp thoại: nhấn Esc = bấm Hủy (confirmReason trả null, không treo); bấm nút xong thì không gọi Hủy lần nữa', async () => {
+  // DOM giả tối thiểu cho modal()
+  const mk = () => { const el = { children: [], dataset: {}, style: {}, appendChild(c) { this.children.push(c); }, set innerHTML(v) { this._h = v; this.children = []; }, get innerHTML() { return this._h; } }; return el; };
+  const ft = mk(), d = mk();
+  d.querySelector = s => (s === 'footer' ? ft : s === '#reason' ? { value: d._reason || '' } : s === '#rerr' ? { innerHTML: '' } : null);
+  d.showModal = () => { d.open = true; }; d.close = () => { if (!d.open) return; d.open = false; setTimeout(() => d.onclose && d.onclose(), 0); };
+  Object.defineProperty(ft, 'children', { get() { return this._c || []; }, set(v) { this._c = v; } });
+  ft.appendChild = function (c) { (this._c = this._c || []).push(c); };
+  Object.defineProperty(d, 'innerHTML', { set(v) { this._h = v; ft._c = []; }, get() { return this._h; } });   // mỗi hộp thoại mới: chân hộp thoại mới
+  const document = { createElement: () => ({ dataset: {} }) };
+  const env = { $: s => (s === '#dlg' ? d : null), document, esc: x => x };
+  const code = cut('function modal(', 'let resolvedCache');
+  const { modal, confirmReason } = new Function(...Object.keys(env), code + 'return { modal, confirmReason };')(...Object.values(env));
+  // Esc: trình duyệt đóng hộp thoại (không qua nút)
+  const p = confirmReason('Xóa phiếu', 'Lý do:');
+  d.close();
+  assert.equal(await p, null);
+  // bấm Xác nhận: trả lý do, sự kiện close sau đó không gọi Hủy
+  let huy = 0;
+  const p2 = new Promise(res => modal('X', '', [{ label: 'Hủy', fn: () => { huy++; res('huy'); } }, { label: 'Xác nhận', cls: 'pri', fn: () => res('ok') }]));
+  await ft.children[1].onclick();
+  await new Promise(r => setTimeout(r, 5));
+  assert.equal(await p2, 'ok'); assert.equal(huy, 0);
+  // hộp thoại chuyển công ty khi còn thay đổi chưa lưu: cùng khung, Esc = Hủy
+  const sw = cut('async function confirmUnsavedBeforeSwitch(', 'function switchCompanySafe(');
+  assert.ok(!sw.includes('dlg-box') && sw.includes('<footer><button id="btnSwitchCancel" class="btn">Hủy</button>'));
+  assert.ok(sw.includes("d.oncancel = e => { e.preventDefault(); cleanup(); resolve({ ok: false, canceled: true }); };"));
+});
+
+test('[3.8.3] Ngày hiện cho người dùng theo dd/mm/yyyy; ô số kiểu Việt; không còn lớp CSS không tồn tại; nhãn thống nhất "Hủy", "Xóa"', () => {
+  const dVN = new Function(cut('const dVN =', '\n') + '\nreturn dVN;')();
+  assert.equal(dVN('2026-12-13'), '13/12/2026'); assert.equal(dVN('13/12/2026'), '13/12/2026'); assert.equal(dVN(null), '');
+  assert.ok(!/<td>\$\{(k|l|x\.p)\.ngay\}<\/td>/.test(SRC), 'bảng không hiện ngày ISO');
+  assert.ok(!SRC.includes('type="number" step='), 'ô số không dùng type=number (Chromium từ chối dấu phẩy)');
+  assert.ok(!SRC.includes('class="tbl"') && !SRC.includes('dlg-box'));
+  const shell = fs.readFileSync(path.join(ROOT, 'renderer-src/shell.html'), 'utf8');
+  assert.ok(shell.includes('.btn.xs{') && shell.includes('.font-semibold{'));
+  const ui = ['renderer-src/app.js', ...fs.readdirSync(path.join(ROOT, 'renderer-src/modules')).filter(f => f !== 'webapp-source.js').map(f => 'renderer-src/modules/' + f)]
+    .map(f => fs.readFileSync(path.join(ROOT, f), 'utf8')).join('\n');
+  assert.ok(!/Huỷ|huỷ|Xoá|xoá/.test(ui), 'nhãn dùng "Hủy", "Xóa"');
+  assert.ok(!/toFixed\(2\)\} tấn|\.toLocaleString\(\)/.test(fs.readFileSync(path.join(ROOT, 'renderer-src/modules/view-mau-excel.js'), 'utf8')), 'Mẫu Excel định dạng số qua E.fmt');
+});

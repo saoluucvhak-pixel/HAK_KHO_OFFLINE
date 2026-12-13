@@ -105,7 +105,7 @@ function fChipsHtml() {
   if (PF.kho) c.push(['kho', `Kho: ${PF.kho}`]);
   if (PF.ht) c.push(['ht', `Hình thức: ${PF.ht} ${htTen(PF.ht)}`.trim()]);
   if (PF.lv) c.push(['lv', PF.lv === 'any' ? 'Có nghi vấn' : 'Nghi vấn cao']);
-  if (PF.del) c.push(['del', 'Có phiếu đã huỷ']);
+  if (PF.del) c.push(['del', 'Có phiếu đã hủy']);
   if (PF.kieu) c.push(['kieu', `Kiểu: ${PF.kieu}`]);
   if (!c.length) return '<span class="muted" style="font-size:12.5px">Đang xem toàn bộ phiếu (không có điều kiện lọc)</span>';
   return c.map(([k, t]) => `<span class="fchip">${esc(t)}<button data-chip="${k}" aria-label="Bỏ điều kiện ${esc(t)}" title="Bỏ điều kiện">✕</button></span>`).join('') + `<button class="btn sm danger fclear" id="fclr" title="Xóa toàn bộ điều kiện lọc">✕ Xóa bộ lọc <span class="badge" style="background:var(--neg);color:var(--on-pri,#fff);border-radius:10px;padding:1px 6px;font-size:11px;margin-left:4px">${c.length}</span></button>`;
@@ -234,7 +234,7 @@ function sfBind(id) {
   const sv = root.querySelector(`button[data-sfsave="${id}"]`);
   if (sv) sv.onclick = () => {
     if (!sfChips(id).length) return toast('Chưa có điều kiện lọc nào để lưu.');
-    modal('Lưu bộ lọc', `<label class="full">Tên bộ lọc <input id="sfpname" placeholder="VD: Tháng này – TS" maxlength="60" style="width:100%"></label>`, [{ label: 'Huỷ' }, { label: 'Lưu', cls: 'pri', fn: d => {
+    modal('Lưu bộ lọc', `<label class="full">Tên bộ lọc <input id="sfpname" placeholder="VD: Tháng này – TS" maxlength="60" style="width:100%"></label>`, [{ label: 'Hủy' }, { label: 'Lưu', cls: 'pri', fn: d => {
       const name = d.querySelector('#sfpname').value.trim(); if (!name) { toast('Nhập tên bộ lọc.'); return false; }
       const r = SF_PRESET.save(id, name, sfToState(id)); if (!r.ok) { toast(r.msg || 'Không lưu được bộ lọc.'); return false; }
       SF_CUR[id] = name; toast(`Đã lưu bộ lọc "${name}".`); render(); return true; } }]);
@@ -284,7 +284,7 @@ VIEWS['phieu'] = {
           ${sel('fdot', L.dot, PF.dot, 'Mọi lô')}${sel('fkho', L.kho, PF.kho, 'Mọi kho')}${sel('fht', L.hinhThuc, PF.ht, 'Mọi hình thức')}
           <select id="flv" aria-label="Nghi vấn"><option value="">Mọi dòng</option><option value="any" ${PF.lv === 'any' ? 'selected' : ''}>Có nghi vấn</option><option value="CAO" ${PF.lv === 'CAO' ? 'selected' : ''}>Nghi vấn cao</option></select>
           <label>Nhóm theo <select id="fgr">${Object.entries(GROUPS).map(([k, t]) => `<option value="${k}" ${PF.group === k ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
-          <label><input type="checkbox" id="fdel" ${PF.del ? 'checked' : ''}> Phiếu đã huỷ</label>
+          <label><input type="checkbox" id="fdel" ${PF.del ? 'checked' : ''}> Phiếu đã hủy</label>
           <span style="flex:1"></span>
           <span class="muted" id="gsel">${rows.length} dòng${nSel ? ` · <b>${nSel} đang chọn</b>` : ''}</span>
           <div style="position:relative"><button class="btn" id="bCols">Cột ▾</button><div id="colPop" class="pop" hidden>${all.map(c => `<label><input type="checkbox" data-col="${c.k}" ${hid.includes(c.k) ? '' : 'checked'}> ${c.t}</label>`).join('')}</div></div>
@@ -380,7 +380,7 @@ VIEWS['phieu'] = {
     $('#fpre').onchange = e => { const r = e.target.value ? SF_PRESET.get('phieu', e.target.value) : null; if (r) { sfToPf(r.state); PF.preset = e.target.value; } else PF.preset = ''; re(); };
     $('#fsave').onclick = () => {
       if (!(PF.q || PF.from || PF.to || PF.dot || PF.kho || PF.ht || PF.lv || PF.del || PF.kieu || PF.loai !== 'ALL')) return toast('Chưa có điều kiện lọc nào để lưu.');
-      modal('Lưu bộ lọc', `<label class="full">Tên bộ lọc <input id="fpname" placeholder="VD: Lô 3.2025 – TS" maxlength="60" style="width:100%"></label>`, [{ label: 'Huỷ' }, { label: 'Lưu', cls: 'pri', fn: d => {
+      modal('Lưu bộ lọc', `<label class="full">Tên bộ lọc <input id="fpname" placeholder="VD: Lô 3.2025 – TS" maxlength="60" style="width:100%"></label>`, [{ label: 'Hủy' }, { label: 'Lưu', cls: 'pri', fn: d => {
         const name = d.querySelector('#fpname').value.trim(); if (!name) { toast('Nhập tên bộ lọc.'); return false; }
         const r = SF_PRESET.save('phieu', name, pfToSf());
         if (!r.ok) { toast(r.msg || 'Không lưu được bộ lọc.'); return false; }
@@ -433,7 +433,7 @@ function bulkDoKho(rows) {
   modal('Gán độ khô', `<p>Gán cho <b>${target.length}</b> phiếu ${LOAI[PF.loai].toLowerCase()} đang lọc chưa có độ khô (từ ${d1} đến ${d2}). Phiếu đã có độ khô giữ nguyên.${nKhoa ? ` Bỏ qua ${nKhoa} phiếu thuộc kỳ đã khóa sổ / lô đã đóng.` : ''}</p>
     <div class="form"><label for="bdk">Độ khô</label><input type="text" inputmode="decimal" autocomplete="off" step="0.0001" id="bdk" placeholder="VD 0,4773">
     <label for="bgc">Căn cứ</label><input id="bgc" placeholder="VD kết quả phân tích mẫu tháng 10"></div><div id="berr"></div>`,
-    [{ label: 'Huỷ' }, { label: 'Gán độ khô', cls: 'pri', fn: d => {
+    [{ label: 'Hủy' }, { label: 'Gán độ khô', cls: 'pri', fn: d => {
       const v = E.toNum(d.querySelector('#bdk').value);
       if (v == null || v <= 0 || v >= 1) { d.querySelector('#berr').innerHTML = '<div class="msg err">Độ khô phải trong khoảng 0–1.</div>'; return false; }
       snapshotUndo(); const cc = d.querySelector('#bgc').value.trim(); let nPair = 0;
@@ -682,7 +682,7 @@ function editPhieu(id, loaiNew, tpl, preset) {
     <label for="e_dk">Độ khô áp dụng</label><input type="text" inputmode="decimal" autocomplete="off" step="0.0001" id="e_dk" value="${p.mauDN == null && p.mauDH == null ? vnIn(p.doKho) : ''}" data-raw="${p.mauDN == null && p.mauDH == null ? (p.doKho ?? '') : ''}" data-goc="${p.mauDN == null && p.mauDH == null ? vnIn(p.doKho) : ''}" placeholder="để trống: theo mẫu hoặc bình quân tháng">`
     : `<label for="e_mt">Số lượng MT</label><input type="text" inputmode="decimal" autocomplete="off" step="0.01" id="e_mt" value="${vnIn(p.mt, 4)}" data-raw="${p.mt ?? ''}" data-goc="${vnIn(p.mt, 4)}" ${p.nguon === 'CAN' && !p.slTay ? 'readonly title="Tính từ phiếu cân"' : ''}>${p.nguon === 'CAN' ? `<label class="full" style="grid-column:2;font-size:12.5px"><input type="checkbox" id="e_sltay" ${p.slTay ? 'checked' : ''}> Sửa tay số lượng (không lấy theo phiếu cân)</label>` : ''}
     ${p.loai === 'XK' ? `<label for="e_dkt">Cách tính độ khô</label><select id="e_dkt"><option value="BQ_TT" ${isAutoDk(dkt) ? 'selected' : ''}>Tự tính: bình quân thời điểm của kho</option><option value="TAY" ${!isAutoDk(dkt) ? 'selected' : ''}>Nhập tay</option></select>`
-      : partnerSrc || dkt === 'THEO_XUAT' ? `<label for="e_dkt">Cách tính độ khô</label><select id="e_dkt"><option value="THEO_XUAT" ${dkt === 'THEO_XUAT' ? 'selected' : ''}>Theo độ khô phiếu xuất đối ứng${partnerSrc ? ` (${esc(partnerSrc.kho)} ${partnerSrc.ngay})` : ''}</option><option value="TAY" ${dkt !== 'THEO_XUAT' ? 'selected' : ''}>Nhập tay</option></select>` : ''}
+      : partnerSrc || dkt === 'THEO_XUAT' ? `<label for="e_dkt">Cách tính độ khô</label><select id="e_dkt"><option value="THEO_XUAT" ${dkt === 'THEO_XUAT' ? 'selected' : ''}>Theo độ khô phiếu xuất đối ứng${partnerSrc ? ` (${esc(partnerSrc.kho)} ${dVN(partnerSrc.ngay)})` : ''}</option><option value="TAY" ${dkt !== 'THEO_XUAT' ? 'selected' : ''}>Nhập tay</option></select>` : ''}
     <label for="e_dk">Độ khô</label><input type="text" inputmode="decimal" autocomplete="off" step="0.0001" id="e_dk" value="${(isAutoDk(dkt) || dkt === 'THEO_XUAT') && resolved ? vnIn(resolved.doKho) : vnIn(p.doKho)}" data-raw="${(isAutoDk(dkt) || dkt === 'THEO_XUAT') && resolved ? (resolved.doKho ?? '') : (p.doKho ?? '')}" data-goc="${(isAutoDk(dkt) || dkt === 'THEO_XUAT') && resolved ? vnIn(resolved.doKho) : vnIn(p.doKho)}" placeholder="VD 0,4773">
     <label for="e_bd">BDMT</label><div style="display:flex;gap:10px;align-items:center"><input type="text" inputmode="decimal" autocomplete="off" step="0.000001" id="e_bd" value="${vnIn(p.bdmt, 4)}" data-raw="${p.bdmt ?? ''}" data-goc="${vnIn(p.bdmt, 4)}" ${p.bdmtTay ? '' : 'readonly'} style="flex:1"><label><input type="checkbox" id="e_tay" ${p.bdmtTay ? 'checked' : ''}> Nhập tay</label></div>`}
     ${p.loai !== 'SX' ? `<label for="e_dt" class="dtf">Đối tác</label><select id="e_dt" class="dtf"><option value="">— Không —</option>${(S.danhMuc.doiTac || []).filter(d => d.active || d.ma === p.doiTac).map(d => `<option value="${esc(d.ma)}" ${d.ma === (p.doiTac || (dtOfHt(p.hinhThuc) || {}).ma) ? 'selected' : ''}>${esc(d.ma)} — ${esc(d.ten)}</option>`).join('')}</select>
@@ -733,7 +733,7 @@ function editPhieu(id, loaiNew, tpl, preset) {
         : ['CDXB', 'CDTC', 'DGL', 'CDTD'].includes(old.nguon)
         ? { label: 'Xóa phiếu cân đối', cls: 'danger', fn: async () => { const ok = await xoaCanDoi(old); return ok ? undefined : false; } }
         : { label: 'Xóa phiếu', cls: 'danger', fn: async () => { const ok = await xoaPhieu([old.id]); return ok ? undefined : false; }, _dao: async () => { if (dcamChanDao(old)) return false; const r = await confirmReason('Hủy phiếu đã ghi sổ', 'Phiếu đã ghi sổ không bị xóa: phần mềm lập <b>phiếu đảo</b> (số âm, cùng lô) ghi sổ ngay; phiếu gốc giữ nguyên và gắn nhãn đã hủy. Phiếu đi cặp (trung chuyển) cũng được đảo. Lý do hủy:'); if (!r) return false; snapshotUndo(); const n = taoPhieuDao(old, r); save(); render(); toast(`Đã hủy bằng ${n} phiếu đảo.`); } })
-      : { label: 'Xóa phiếu', cls: 'danger', fn: async () => { const r = await confirmReason('Xóa phiếu nháp', 'Phiếu được xóa, vẫn giữ trong lịch sử và khôi phục được. Lý do xóa:'); if (!r) return false; snapshotUndo(); const before = JSON.parse(JSON.stringify(old)); old.deleted = true; old.deletedReason = r; bump(old); log('HUY', old.id, r, { before }); save(); render(); toast('Đã huỷ phiếu.'); } });
+      : { label: 'Xóa phiếu', cls: 'danger', fn: async () => { const r = await confirmReason('Xóa phiếu nháp', 'Phiếu được xóa, vẫn giữ trong lịch sử và khôi phục được. Lý do xóa:'); if (!r) return false; snapshotUndo(); const before = JSON.parse(JSON.stringify(old)); old.deleted = true; old.deletedReason = r; bump(old); log('HUY', old.id, r, { before }); save(); render(); toast('Đã hủy phiếu.'); } });
   let trungOk = null, ackLocked = false, xvOk = false, luiOk = null, tlOk = null; // cảnh báo sửa phiếu đã cân đối / bù trừ: bấm Lưu lần 2 để xác nhận
   if (old) btns.push({ label: 'In phiếu', fn: () => { inPhieu([old.id], false); return false; } }, { label: 'Lưu PDF', fn: () => { inPhieu([old.id], true); return false; } });
   if (old && canNhanBan(old)) btns.push({ label: 'Nhân bản', fn: () => { setTimeout(() => editPhieu(null, old.loai, old), 0); } });
@@ -814,7 +814,7 @@ function editPhieu(id, loaiNew, tpl, preset) {
       if (old.loai === 'XK' && before.mt !== old.mt) { const pn = S.phieu.find(x => x.pairId === old.id && !x.deleted && x.nguon !== 'CAN'); if (pn) { const b2 = JSON.parse(JSON.stringify(pn)); pn.mt = old.mt; if (pn.doKhoTheo === 'TAY' && pn.doKho != null) pn.bdmt = pn.mt * pn.doKho; bump(pn); log('SUA', pn.id, `MT theo phiếu xuất đối ứng: ${b2.mt} → ${pn.mt}`, { before: b2 }); } }
     } else {
       const tk = q.chungThuToken; delete q.chungThuToken; if (tk) delete q.chungThuTen;   // file chứng thư đính kèm sau khi phiếu đã có mã
-      q.createdAt = nowStr(); q.createdBy = curUser(); q.version = 1; S.phieu.push(q); log('THEM', q.id, `${LOAI[q.loai]} ${q.ngay} ${q.kho} ${q.hinhThuc}`);
+      q.createdAt = nowStr(); q.createdBy = curUser(); q.version = 1; S.phieu.push(q); log('THEM', q.id, `${LOAI[q.loai]} ${dVN(q.ngay)} ${q.kho} ${q.hinhThuc}`);
       if (tk) window.native.ctAttach({ phieuId: q.id, token: tk }).then(f => { if (f) { q.chungThuFile = f.file; q.chungThuTen = f.name; bump(q); log('DINH_KEM_CT', q.id, f.name); save(); render(); } }).catch(err => toast('Không đính kèm được file chứng thư: ' + (err.message || err)));
     }
     save(); render(); toast(old ? 'Đã lưu thay đổi.' : 'Đã thêm phiếu.');
@@ -922,7 +922,7 @@ function fifoHtml(m) {
   const pm = new Map(S.phieu.map(p => [p.id, p]));
   return `<details open style="margin-top:12px"><summary>Lô nhập được xuất theo FIFO (${m.lots.length} lô${m.thieu > 0.005 ? `, vượt tồn ${f2(m.thieu)} MT` : ''})</summary>
   <table class="g"><thead><tr><th>Ngày nhập</th><th>Hình thức</th><th>Đợt</th><th class="num">MT lấy</th><th class="num">Độ khô</th><th class="num">BDMT</th></tr></thead><tbody>
-  ${m.lots.map(l => { const s = pm.get(l.id) || {}; return `<tr><td>${l.ngay}</td><td>${esc(l.hinhThuc)}</td><td>${esc(s.dot || '')}</td><td class="num">${f2(l.mt)}</td><td class="num">${f4(l.dk)}</td><td class="num">${f2(l.mt * l.dk)}</td></tr>`; }).join('')}
+  ${m.lots.map(l => { const s = pm.get(l.id) || {}; return `<tr><td>${dVN(l.ngay)}</td><td>${esc(l.hinhThuc)}</td><td>${esc(s.dot || '')}</td><td class="num">${f2(l.mt)}</td><td class="num">${f4(l.dk)}</td><td class="num">${f2(l.mt * l.dk)}</td></tr>`; }).join('')}
   ${m.thieu > 0.005 ? `<tr><td colspan="3" class="muted">Phần vượt tồn (tạm theo lô gần nhất)</td><td class="num">${f2(m.thieu)}</td><td class="num">${f4(m.fallback)}</td><td class="num">${f2(m.thieu * (m.fallback || 0))}</td></tr>` : ''}</tbody></table></details>`;
 }
 // Xóa phiếu (xóa mềm: giữ lịch sử, khôi phục được); hỏi xóa luôn phiếu đi cặp

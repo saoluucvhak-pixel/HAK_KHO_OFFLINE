@@ -59,7 +59,7 @@ VIEWS['so-muon'] = {
         <span>Số dư cuối kỳ</span><b class="num">${f2(r.cuoi)} BDMT</b><span>Kết luận</span><b>${esc(ketLuan(r.cuoi))}</b></div>
         <div class="form" style="margin-top:12px"><label for="bt_dt">Số đối tác xác nhận (BDMT)</label><input type="text" inputmode="decimal" id="bt_dt" placeholder="để trống nếu chưa đối chiếu"><label for="bt_gc">Ghi chú / số biên bản</label><input id="bt_gc"></div>
         <p class="muted">Phiếu bù trừ không làm thay đổi tồn kho; các phiếu trong kỳ được đánh dấu đã bù trừ, số dư cuối kỳ là số dư đầu kỳ lần sau.</p>`,
-        [{ label: 'Huỷ' }, { label: 'Lập phiếu bù trừ', cls: 'pri', fn: d => {
+        [{ label: 'Hủy' }, { label: 'Lập phiếu bù trừ', cls: 'pri', fn: d => {
           if (chanKhoa(den, 'lập phiếu bù trừ')) return false;
           snapshotUndo(); S.buTruMuon = S.buTruMuon || [];
           const bt = { id: uid('BT'), ht, doiTac: dt ? dt.ma : '', tu: r.moi.length ? r.moi[0].ngay : den, den, dauKy: r.dau, nhMT: r.nhMT, nhBD: r.nhBD, trMT: r.trMT, trBD: r.trBD, cuoiKy: r.cuoi, soDoiTac: E.toNum(d.querySelector('#bt_dt').value), ghiChu: d.querySelector('#bt_gc').value.trim(), phieuIds: r.moi.map(p => p.id), nguoi: curUser(), luc: nowStr() };

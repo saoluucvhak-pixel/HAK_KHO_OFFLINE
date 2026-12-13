@@ -45,7 +45,7 @@ VIEWS['tablet'] = {
     $('#tb_kk').onclick = () => {
       const bd = E.toNum($('#tb_bd').value); if (bd == null) return toast('Nhập tồn thực tế BDMT.');
       snapshotUndo(); const k = { id: uid('KK'), ngay: todayISO(), kho: TB.kho, bdmt: bd, mt: (() => { const d = E.toNum($('#tb_dk').value); return d ? bd / d : null; })(), nguoi: curUser(), ghiChu: $('#tb_gc').value.trim() };
-      S.kiemKe.push(k); log('KIEM_KE', k.id, `${k.ngay} ${k.kho} ${f2(bd)} BDMT (tại bãi)`); save(); render(); toast('Đã lưu biên bản kiểm kê.');
+      S.kiemKe.push(k); log('KIEM_KE', k.id, `${dVN(k.ngay)} ${k.kho} ${f2(bd)} BDMT (tại bãi)`); save(); render(); toast('Đã lưu biên bản kiểm kê.');
     };
   },
 };

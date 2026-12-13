@@ -16,7 +16,7 @@ function xuatPhieuMuon() {
     <label for="pm_tu">Từ ngày</label><input type="date" id="pm_tu" value="${d0}"><label for="pm_den">Đến ngày</label><input type="date" id="pm_den" value="${todayISO()}"></div>
     <div id="pm_xem" style="margin-top:10px"></div>
     <p class="muted">File gồm mọi phiếu mượn / trả của đối tác trong kỳ, BDMT theo độ khô giao dịch (đúng số trên sổ mượn). Gửi file cho đối tác; đối tác vào Sổ mượn → <b>Nhập phiếu mượn của đối tác</b>. Gửi lại file cùng kỳ thì phiếu đã nhập được cập nhật, không nhập trùng.</p>`,
-    [{ label: 'Huỷ' }, { label: 'Xuất file', cls: 'pri', fn: async d => {
+    [{ label: 'Hủy' }, { label: 'Xuất file', cls: 'pri', fn: async d => {
       const ht = d.querySelector('#pm_ht').value, tu = d.querySelector('#pm_tu').value, den = d.querySelector('#pm_den').value, dt = dtOfHt(ht), ps = pmPhieuXuat(ht, tu, den);
       if (!ps.length) { toast('Không có phiếu trong kỳ.'); return false; }
       const c = company(), data = JSON.stringify({ app: 'kho-dam-keo-hak', type: 'phieu-muon', version: 1, exportedAt: new Date().toISOString(), tu: { tat: c.tat || 'HAK', ten: c.ten || '' }, doiTac: dt ? { ma: dt.ma, ten: dt.ten } : { ma: ht }, hinhThuc: ht, kyTu: tu, kyDen: den, phieu: ps,
@@ -70,7 +70,7 @@ function nhapPhieuMuonFile(j, fname) {
     ${khoNguon.map((kn, i) => `<label for="pn_kn${i}">Kho nhập khi <b>${esc(j.tu.tat)}</b> trả tại ${esc(kn)}</label>${kOpt(goiYNhan(kn), 'pn_kn' + i)}`).join('')}
     <label></label><label><input type="checkbox" id="pn_bo"> Bỏ các phiếu mượn tự lập của đơn vị với đối tác này trong kỳ (thay bằng phiếu của <b>${esc(j.tu.tat)}</b>)</label></div>
     <div id="pn_xem" style="margin-top:10px"></div>`,
-    [{ label: 'Huỷ' }, { label: 'Nhập phiếu', cls: 'pri', fn: d => {
+    [{ label: 'Hủy' }, { label: 'Nhập phiếu', cls: 'pri', fn: d => {
       const o = doc(d), k = pmKeHoach(j, o); if (!k.them.length && !k.sua.length && !k.xoa.length && !k.bo.length) { toast('Không có thay đổi.'); return; }
       snapshotUndo();
       k.bo.forEach(p => { p.deleted = true; p.deletedReason = `Thay bằng phiếu mượn của ${j.tu.tat} (file ${fname})`; bump(p); });

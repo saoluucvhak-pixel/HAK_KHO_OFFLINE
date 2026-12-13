@@ -21,7 +21,7 @@ VIEWS['kiem-ke'] = {
         <label for="k_gc">Diễn giải</label><textarea id="k_gc" rows="2"></textarea>
         <div class="full"><button class="btn pri" id="k_save">Lưu biên bản</button></div></div></div></div></div>
       <div class="panel"><header><h2>Các lần kiểm kê</h2></header><table class="g"><thead><tr><th>Ngày</th><th>Kho</th><th class="num">BDMT</th><th class="num">MT</th><th>Người kiểm kê</th><th>Diễn giải</th><th></th></tr></thead><tbody>
-      ${S.kiemKe.slice().sort((a, b) => b.ngay.localeCompare(a.ngay)).map(k => `<tr><td>${k.ngay}</td><td>${esc(k.kho)}</td><td class="num">${f2(k.bdmt)}</td><td class="num">${f2(k.mt)}</td><td>${esc(k.nguoi)}</td><td class="wrap">${esc(k.ghiChu)}</td><td><button class="btn sm danger" data-kk="${k.id}">Xoá</button></td></tr>`).join('') || '<tr><td colspan="7" class="empty">Chưa có biên bản nào.</td></tr>'}
+      ${S.kiemKe.slice().sort((a, b) => b.ngay.localeCompare(a.ngay)).map(k => `<tr><td>${dVN(k.ngay)}</td><td>${esc(k.kho)}</td><td class="num">${f2(k.bdmt)}</td><td class="num">${f2(k.mt)}</td><td>${esc(k.nguoi)}</td><td class="wrap">${esc(k.ghiChu)}</td><td><button class="btn sm danger" data-kk="${k.id}">Xóa</button></td></tr>`).join('') || '<tr><td colspan="7" class="empty">Chưa có biên bản nào.</td></tr>'}
       </tbody></table></div>`;
   },
   bind() {
@@ -29,10 +29,10 @@ VIEWS['kiem-ke'] = {
       const bd = E.toNum($('#k_bd').value); if (bd == null) return toast('Chưa nhập tồn thực tế BDMT.');
       snapshotUndo();
       const k = { id: uid('KK'), ngay: $('#k_ngay').value, kho: $('#k_kho').value, bdmt: bd, mt: E.toNum($('#k_mt').value), nguoi: $('#k_ng').value.trim(), ghiChu: $('#k_gc').value.trim() };
-      S.kiemKe.push(k); log('KIEM_KE', k.id, `${k.ngay} ${k.kho} ${f2(k.bdmt)} BDMT`); save(); render(); toast('Đã lưu biên bản kiểm kê.');
+      S.kiemKe.push(k); log('KIEM_KE', k.id, `${dVN(k.ngay)} ${k.kho} ${f2(k.bdmt)} BDMT`); save(); render(); toast('Đã lưu biên bản kiểm kê.');
     };
     document.querySelectorAll('[data-kk]').forEach(b => b.onclick = async () => {
-      const r = await confirmReason('Xoá biên bản kiểm kê', 'Lý do xoá:'); if (!r) return;
+      const r = await confirmReason('Xóa biên bản kiểm kê', 'Lý do xóa:'); if (!r) return;
       snapshotUndo(); const i = S.kiemKe.findIndex(k => k.id === b.dataset.kk); const k = S.kiemKe.splice(i, 1)[0];
       log('KIEM_KE_XOA', k.id, `${JSON.stringify(k)} — ${r}`); save(); render();
     });

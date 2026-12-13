@@ -44,7 +44,7 @@ VIEWS['cai-dat'] = {
       <div class="full"><button class="btn pri" id="c_save">Lưu quy tắc</button></div></div></div></div>
 `, pSaoLuu = `      <div class="panel"><header><h2>Sao lưu đầy đủ</h2></header><div class="pad">
         ${NATIVE ? `<p>Dữ liệu lưu trong file SQLite trên máy, tự sao lưu mỗi ngày (giữ 60 bản), giữ riêng bản chốt từng năm và phản chiếu chứng thư PDF, tệp lưu trữ lô / năm sang thư mục <b>backups</b>. Để có một bản mang đi được, dùng <b>gói đầy đủ (.zip)</b>: trạng thái + chứng thư + tệp lưu trữ + mã kiểm SHA-256.</p>`
-        : `<p>Dữ liệu nằm trong trình duyệt của máy này. Nên sao lưu ra file sau mỗi lần cập nhật để chuyển máy hoặc phòng khi xoá lịch sử trình duyệt.</p>`}
+        : `<p>Dữ liệu nằm trong trình duyệt của máy này. Nên sao lưu ra file sau mỗi lần cập nhật để chuyển máy hoặc phòng khi xóa lịch sử trình duyệt.</p>`}
         <p>${NATIVE ? `<button class="btn pri" id="c_full">Sao lưu đầy đủ (.zip)</button> ` : ''}<button class="btn ${NATIVE ? '' : 'pri'}" id="c_bk">Sao lưu ra file (.json)</button>${NATIVE ? ` <label class="muted" style="font-size:12.5px;white-space:nowrap"><input type="checkbox" id="c_bk_lt"> kèm tệp lưu trữ lô / năm</label>` : ''}</p>
       </div></div>
       <div class="panel"><header><h2>Khôi phục</h2></header><div class="pad">
@@ -53,7 +53,7 @@ VIEWS['cai-dat'] = {
         <details><summary>Chuyển số liệu từ file kho Excel cũ (dùng một lần khi bắt đầu)</summary>
         <p class="muted">Đọc file theo dõi kho cũ (sheet NL_NHAPTT, NL_NHAPSX, NL_XUATKHO, Nhaplieu_tieuhao) để lấy số liệu từ đầu năm làm nền. Sau đó chỉ nhập phiếu cân và nhập thủ công.</p>
         <button class="btn" id="c_kho">Chọn file kho cũ</button></details>
-        <details><summary>Xoá toàn bộ dữ liệu trên máy này</summary><p class="muted">Nên sao lưu trước.</p><button class="btn danger" id="c_reset">Xoá toàn bộ</button></details>
+        <details><summary>Xóa toàn bộ dữ liệu trên máy này</summary><p class="muted">Nên sao lưu trước.</p><button class="btn danger" id="c_reset">Xóa toàn bộ</button></details>
       </div></div>
       <div class="panel"><header><h2>Trao đổi dữ liệu (JSON) với máy khác / Web App</h2></header><div class="pad">
         <p class="muted" style="font-size:12.5px">Chỉ chuyển số liệu phiếu qua lại với máy khác hoặc Web App; <b>không phải</b> bản sao lưu đầy đủ để khôi phục.</p>
@@ -128,7 +128,7 @@ VIEWS['cai-dat'] = {
     $('#c_fifo').onclick = () => convertFifo();
     if (NATIVE) loadNativePanel();
     $('#c_reset').onclick = async () => {
-      const r = await confirmReason('Xoá toàn bộ dữ liệu', 'Thao tác không hoàn tác được. Gõ lý do để xác nhận:'); if (!r) return;
+      const r = await confirmReason('Xóa toàn bộ dữ liệu', 'Thao tác không hoàn tác được. Gõ lý do để xác nhận:'); if (!r) return;
       S = { phieu: [], tieuHao: [], kiemKe: [], snapshots: [], log: [], reviewed: {}, cfg: {}, source: null, theme: S.theme, canXe: [], canMap: {} };
       log('XOA_TOAN_BO', null, r); save(); render();
     };

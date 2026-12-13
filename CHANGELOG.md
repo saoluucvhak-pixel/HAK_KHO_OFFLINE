@@ -23,6 +23,25 @@
 - **Số kiểm kê:** chốt kho không nhận MT / BDMT âm hoặc BDMT > MT; đóng lô không nhận tồn thực tế âm.
 - Kiểm thử: `tests/an-toan-du-lieu-3-8-3.test.js` (13 ca); `tests/db.test.js` cập nhật ca xoay vòng sao lưu theo nhóm mới.
 
+### Sửa tiếp lỗi nhập liệu, phân quyền, giấy phép
+- **Đọc chứng thư:** số mơ hồ ("826,470", "53,399 %") đọc theo kiểu số của cả chứng thư (tiếng Việt: dấu phẩy là thập phân); phần trăm luôn < 100. Trước đây độ ẩm 53,399 % bị đọc thành 53399 và bỏ, khối lượng 826,470 tấn thành 826 nghìn tấn.
+- **Điều chỉnh âm kho:** ô kg "5.000" là 5000 kg (trước đây 5 kg); số điền sẵn dùng dấu phẩy; mã phiếu DCAM lấy ngày theo giờ máy (trước đây 00:00–07:00 mang ngày hôm trước).
+- **Ngày tương lai:** lập phiếu / sửa phiếu với ngày sau hôm nay (thường do gõ nhầm năm) hiện cảnh báo, bấm Lưu lần nữa mới ghi.
+- **Chứng thư đính kèm:** chỉ nhận, khôi phục và mở tệp PDF thật (đuôi `.pdf`, nội dung bắt đầu `%PDF-`); khôi phục từ gói không ghi đè tệp đang có.
+- **Nhập file kho cũ "Dùng làm dữ liệu chính":** chặn khi đã khóa sổ hoặc có lô đóng; báo trước và gỡ bù trừ mượn / đánh dấu khớp cân đối trỏ tới phiếu cũ.
+- **Thư mục dữ liệu:** đổi thư mục kiểm tra với danh sách công ty TRƯỚC khi chép (trước đây bị từ chối sau khi đã chép và ghi cài đặt dở dang); "Dùng thư mục mặc định" báo rõ khi hồ sơ công ty có thư mục riêng (trước đây khởi động lại mà không có tác dụng).
+- **Tài khoản gắn với dữ liệu kho:** kho lưu bản sao cấu hình tài khoản (chỉ salt + mã băm scrypt). Xóa hoặc sửa `tai_khoan.json` sang chế độ không đăng nhập không còn mở lại màn thiết lập để tự tạo quản trị: phần mềm khôi phục danh sách tài khoản từ kho, người dùng đăng nhập lại.
+- **Giấy phép theo hồ sơ công ty:** cổng giấy phép lúc khởi động dùng thư mục giấy phép của hồ sơ (giống màn chọn công ty). Hồ sơ chưa có thì chép giấy phép cũ ở `userData/license` sang nếu đúng công ty.
+- **Sao lưu phản chiếu chứng thư / lưu trữ:** tệp không đổi (kích thước, mốc sửa) thì không đọc và băm lại; mỗi ngày vẫn băm kiểm toàn bộ một lần. Lần sao lưu đầu ngày không còn treo khi có nhiều PDF.
+
+### Giai đoạn 4 – đồng bộ giao diện (phần đầu)
+- **Hộp thoại:** nhấn Esc tương đương bấm Hủy. Trước đây Esc ở hộp thoại hỏi lý do (`confirmReason`) và hộp "Có thay đổi chưa lưu" làm nút gọi đứng im. Hộp "Có thay đổi chưa lưu" dùng cùng khung, kiểu nút với các hộp thoại khác.
+- **Ngày:** nhật ký, nghi vấn, tổng quan, kiểm kê, hao hụt, danh mục, phiếu cân, đối chiếu hiện ngày dd/mm/yyyy thay cho yyyy-mm-dd.
+- **Ô số:** bỏ `type="number"` ở Thử tính đối chiếu và lọc khối lượng Báo cáo cân hàng (Chromium từ chối dấu phẩy), đọc số kiểu Việt; Mẫu Excel định dạng số qua `E.fmt`.
+- **CSS:** bảng gửi báo cáo dùng `table.g compact` (trước đây lớp `.tbl` không tồn tại); thêm `.btn.xs`, `.font-semibold`.
+- **Nhãn:** thống nhất "Hủy", "Xóa" (trước đây lẫn "Huỷ", "Xoá"); có kiểm thử chặn viết lại kiểu cũ.
+- Kiểm thử: `tests/sua-loi-nang-cap-3-8-3.test.js` (13 ca).
+
 ## 3.8.2 (Giao diện đồng bộ và cảnh báo độ khô xuất nhập tay)
 - **Nghi vấn mới `DK_XUAT_TAY_LECH`:** phiếu xuất (trung chuyển, mượn…) NHẬP TAY độ khô lệch bình quân tồn kho quá 3 điểm (cấu hình `dkXuatTayLech`) bị cảnh báo mức CAO kèm số BDMT rút thiếu / dư. Nguyên nhân: BDMT rút khỏi kho sai làm độ khô / độ ẩm phần tồn còn lại và số gửi Web App bị lệch.
 - **Giao diện đồng bộ:** các màn Mẫu Excel, Báo cáo cân hàng, Tất cả phiếu, Nhập phiếu cân, Tổng quan, Thống kê độ khô dùng màu theo bảng màu (đúng chế độ tối / Kính); tài khoản hiện "1 người sử dụng" thay cho "None"; bỏ nút "Xóa bộ lọc" trùng và nhãn lọc kỹ thuật; số thập phân trong Cài đặt và tỷ trọng % dùng dấu phẩy.

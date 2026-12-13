@@ -2,8 +2,8 @@
 // ---------- Trao đổi dữ liệu JSON ----------
 function exportExchange() {
   modal('Xuất dữ liệu trao đổi (JSON)', `<div class="form"><label for="ex_tu">Từ ngày</label><input type="date" id="ex_tu"><label for="ex_den">Đến ngày</label><input type="date" id="ex_den">
-    <label for="ex_kho">Kho</label><select id="ex_kho">${khoOptions('', { blank: 'Mọi kho' })}</select></div><p class="muted">Gồm phiếu kho (kể cả phiếu đã huỷ để bên nhận cập nhật), phiếu cân, tỷ lệ tiêu hao, danh mục. Bên nhận dùng "Nhập dữ liệu trao đổi" để gộp, không ghi đè dữ liệu khác.</p>`,
-    [{ label: 'Huỷ' }, { label: 'Xuất file', cls: 'pri', fn: async d => {
+    <label for="ex_kho">Kho</label><select id="ex_kho">${khoOptions('', { blank: 'Mọi kho' })}</select></div><p class="muted">Gồm phiếu kho (kể cả phiếu đã hủy để bên nhận cập nhật), phiếu cân, tỷ lệ tiêu hao, danh mục. Bên nhận dùng "Nhập dữ liệu trao đổi" để gộp, không ghi đè dữ liệu khác.</p>`,
+    [{ label: 'Hủy' }, { label: 'Xuất file', cls: 'pri', fn: async d => {
       const tu = d.querySelector('#ex_tu').value, den = d.querySelector('#ex_den').value, k = d.querySelector('#ex_kho').value;
       const inR = x => (!tu || x >= tu) && (!den || x <= den);
       const phieu = S.phieu.filter(p => inR(p.ngay) && (!k || p.kho === k));
@@ -41,8 +41,8 @@ async function importExchange(file) {
     <table class="g"><tbody><tr><td>Phiếu kho mới</td><td class="num"><b>${add.length}</b></td></tr><tr><td>Phiếu kho có phiên bản mới hơn (cập nhật)</td><td class="num"><b>${upd.length}</b></td></tr><tr><td>Phiếu giống hệt (bỏ qua)</td><td class="num">${same.length}</td></tr><tr><td>Phiếu cũ hơn bản đang có (bỏ qua)</td><td class="num">${older.length}</td></tr>
     ${boKhoa ? `<tr><td>Phiếu thuộc kỳ đã khóa sổ (đến ${dVN(khoaDen())}) – bỏ qua</td><td class="num">${boKhoa}</td></tr>` : ''}${trung.length ? `<tr><td>Phiếu <b>trùng nội dung</b> với phiếu đang có (cùng ngày, kho, hình thức, lô, số lượng nhưng khác mã) – mặc định bỏ qua<br><label><input type="checkbox" id="ix_trung"> Vẫn nhập các phiếu này</label></td><td class="num"><b>${trung.length}</b></td></tr>` : ''}
     <tr><td>Phiếu cân mới</td><td class="num"><b>${canAdd.length}</b></td></tr><tr><td>Danh mục kho / hình thức mới</td><td class="num">${khoAdd.length} / ${htAdd.length}</td></tr><tr><td>Tỷ lệ tiêu hao mới</td><td class="num">${thAdd.length}</td></tr></tbody></table>
-    <p class="muted">Dữ liệu hiện có không bị xoá; trước khi nhập app tự chốt một bản để đối chiếu hoặc quay lại.</p>`,
-    [{ label: 'Huỷ' }, { label: 'Nhập dữ liệu', cls: 'pri', fn: () => {
+    <p class="muted">Dữ liệu hiện có không bị xóa; trước khi nhập app tự chốt một bản để đối chiếu hoặc quay lại.</p>`,
+    [{ label: 'Hủy' }, { label: 'Nhập dữ liệu', cls: 'pri', fn: () => {
       snapshotUndo(); addSnapshot('Trước khi nhập ' + file.name, 'Tự động');
       const lay = trung.length && document.querySelector('#ix_trung') && document.querySelector('#ix_trung').checked;
       add.filter(p => lay || !trung.includes(p)).forEach(p => S.phieu.push(p));

@@ -58,12 +58,12 @@ function lkThuModal() {
   modal('Chạy thử xuất – nhập (không ghi sổ)', `<div class="form">
     <label for="th_ht">Hình thức</label><select id="th_ht">${hs.map(h => `<option>${esc(h)}</option>`).join('')}</select>
     <label for="th_ng">Ngày</label><input type="date" id="th_ng" value="${todayISO()}">
-    <label for="th_kx">Kho xuất</label><select id="th_kx">${ko(khos[0] && khos[0].ma)}</select><label for="th_mx">MT xuất</label><input type="number" step="0.01" id="th_mx"><label for="th_dx">Độ khô xuất</label><input type="number" step="0.0001" id="th_dx" placeholder="VD 0,5000">
-    <label for="th_kn">Kho nhập</label><select id="th_kn">${ko(khos[1] && khos[1].ma)}</select><label for="th_mn">MT nhập</label><input type="number" step="0.01" id="th_mn"><label for="th_dn">Độ khô nhập</label><input type="number" step="0.0001" id="th_dn" placeholder="trống = lấy theo độ khô xuất"></div>
+    <label for="th_kx">Kho xuất</label><select id="th_kx">${ko(khos[0] && khos[0].ma)}</select><label for="th_mx">MT xuất</label><input inputmode="decimal" id="th_mx"><label for="th_dx">Độ khô xuất</label><input inputmode="decimal" id="th_dx" placeholder="VD 0,5000">
+    <label for="th_kn">Kho nhập</label><select id="th_kn">${ko(khos[1] && khos[1].ma)}</select><label for="th_mn">MT nhập</label><input inputmode="decimal" id="th_mn"><label for="th_dn">Độ khô nhập</label><input inputmode="decimal" id="th_dn" placeholder="trống = lấy theo độ khô xuất"></div>
     <div id="th_kq" style="margin-top:10px"></div><p class="muted">Dựng hai phiếu tạm rồi tính bằng đúng bộ máy của phần mềm (ghép cặp, độ khô, chênh lệch). Không lưu gì vào sổ.</p>`,
     [{ label: 'Đóng' }]);
   const run = () => {
-    const d = $('#dlg'), v = id => d.querySelector(id).value, nm = id => parseFloat(v(id).replace(',', '.'));
+    const d = $('#dlg'), v = id => d.querySelector(id).value, nm = id => { const x = E.toNum(v(id)); return x == null ? NaN : x; };   // ô số kiểu Việt (0,5000 / 1.234,5)
     const mx = nm('#th_mx'), dx = nm('#th_dx'), mn = nm('#th_mn'), dn = nm('#th_dn');
     if (!(mx > 0) || !(dx > 0)) { d.querySelector('#th_kq').innerHTML = '<div class="msg">Nhập MT xuất và độ khô xuất để chạy thử.</div>'; return; }
     const r = chayThuCap({ ht: v('#th_ht'), ngay: v('#th_ng'), khoX: v('#th_kx'), khoN: v('#th_kn'), mtX: mx, dkX: dx, mtN: mn > 0 ? mn : mx, dkN: dn > 0 ? dn : 0 });
@@ -105,7 +105,7 @@ function lkTaoDoiUngModal(id) {
     </div>
     <div id="tdu_err"></div>
     <p class="muted">${isX ? 'Nếu để trống độ khô: phiếu nhập tự lấy theo độ khô phiếu xuất. Nếu nhập độ khô thực tế khác độ khô xuất hoặc MT khác MT xuất: phần mềm tự tính chênh lệch.' : 'Trường hợp nhập phiếu nhập trước: tạo bổ sung phiếu xuất đối ứng ở kho đi và tự động ghép cặp với phiếu nhập này.'}</p>`,
-    [{ label: 'Huỷ' }, { label: `Tạo phiếu ${isX ? 'nhập' : 'xuất'} & Ghép cặp`, cls: 'pri', fn: dd => {
+    [{ label: 'Hủy' }, { label: `Tạo phiếu ${isX ? 'nhập' : 'xuất'} & Ghép cặp`, cls: 'pri', fn: dd => {
       const khoDoi = dd.querySelector('#tdu_kho').value.trim().toUpperCase();
       const ngay = dd.querySelector('#tdu_ngay').value, dot = dd.querySelector('#tdu_dot').value;
       const mt = E.toNum(dd.querySelector('#tdu_mt').value), dk = E.toNum(dd.querySelector('#tdu_dk').value);
@@ -171,7 +171,7 @@ function lkGoiYGhepModal() {
       <td class="num ${c.chenh != null && Math.abs(c.chenh) > 0.005 ? 'neg' : ''}">${c.chenh == null ? '—' : f2(c.chenh)}</td>
     </tr>`).join('')}
     </tbody></table></div>`,
-    [{ label: 'Huỷ' }, { label: 'Ghép & Xử lý các cặp đã chọn', cls: 'pri', fn: dd => {
+    [{ label: 'Hủy' }, { label: 'Ghép & Xử lý các cặp đã chọn', cls: 'pri', fn: dd => {
       const idxs = [...dd.querySelectorAll('.gg_chk:checked')].map(el => +el.dataset.idx);
       if (!idxs.length) { toast('Chưa chọn cặp nào.'); return false; }
       const dongBoDot = dd.querySelector('#gg_dot').checked, mode = dd.querySelector('#gg_mode').value;
@@ -291,7 +291,7 @@ function lkXuLyHangLoatModal() {
       <td><span class="lv ${lkXau(r.status) === 'err' ? 'CAO' : 'TRUNG_BINH'}">${LK_ST[r.status]}</span></td>
     </tr>`).join('')}
     </tbody></table></div>`,
-    [{ label: 'Huỷ' }, { label: 'Áp dụng cho các cặp đã chọn', cls: 'pri', fn: dd => {
+    [{ label: 'Hủy' }, { label: 'Áp dụng cho các cặp đã chọn', cls: 'pri', fn: dd => {
       const idxs = [...dd.querySelectorAll('.xlh_chk:checked')].map(el => +el.dataset.idx);
       if (!idxs.length) { toast('Chưa chọn cặp nào.'); return false; }
       const act = dd.querySelector('#xlh_act').value, dongBoDot = dd.querySelector('#xlh_dot').checked;
@@ -388,7 +388,7 @@ VIEWS['doi-chieu-lk'] = {
 
 // ---------- Đối chiếu phiên bản ----------
 const DC = { a: '', b: 'CUR', res: null };
-const TYPE = { XOA: 'Bị xoá', THEM: 'Thêm mới', SUA_SO: 'Sửa số', SUA: 'Sửa thông tin', TACH: 'Tách dòng', TACH_SUA: 'Tách dòng + sửa', GOP: 'Gộp dòng', GOP_SUA: 'Gộp dòng + sửa' };
+const TYPE = { XOA: 'Bị xóa', THEM: 'Thêm mới', SUA_SO: 'Sửa số', SUA: 'Sửa thông tin', TACH: 'Tách dòng', TACH_SUA: 'Tách dòng + sửa', GOP: 'Gộp dòng', GOP_SUA: 'Gộp dòng + sửa' };
 function versionData(k) { if (k === 'CUR') return { ten: 'Dữ liệu hiện tại', phieu: S.phieu, tieuHao: S.tieuHao }; return S.snapshots.find(s => s.id === k); }
 VIEWS['doi-chieu'] = {
   html() {
@@ -400,7 +400,7 @@ VIEWS['doi-chieu'] = {
     if (r) {
       const A = versionData(DC.a), B = versionData(DC.b);
       const line = (t, a, b) => `<tr><td>${t}</td><td class="num">${f2(a)}</td><td class="num">${f2(b)}</td><td class="num ${sgn(b - a)}">${f2(b - a)}</td></tr>`;
-      const lr = p => `${LOAI[p.loai]} ${p.ngay} · ${esc(p.kho)} · ${esc(p.hinhThuc)} · đợt ${esc(p.dot)} · ${f2(p.loai === 'SX' ? p.klGo : p.mt)}${p.loai !== 'SX' ? ` MT / ${f2(E.effBdmt(p))} BDMT` : ' tấn gỗ'}${p.src ? ` <span class="muted">(dòng ${p.src.row})</span>` : ''}`;
+      const lr = p => `${LOAI[p.loai]} ${dVN(p.ngay)} · ${esc(p.kho)} · ${esc(p.hinhThuc)} · đợt ${esc(p.dot)} · ${f2(p.loai === 'SX' ? p.klGo : p.mt)}${p.loai !== 'SX' ? ` MT / ${f2(E.effBdmt(p))} BDMT` : ' tấn gỗ'}${p.src ? ` <span class="muted">(dòng ${p.src.row})</span>` : ''}`;
       out = `<div class="panel"><header><h2>Tổng hợp</h2><span class="hint">${r.same} phiếu giống hệt · ${r.changes.length} thay đổi</span><button class="btn sm" id="dcX">Xuất Excel</button></header>
       <div class="grid2"><table class="g"><thead><tr><th></th><th class="num">${esc(A.ten)}</th><th class="num">${esc(B.ten)}</th><th class="num">Chênh lệch</th></tr></thead><tbody>
       ${line('Tổng nhập MT', r.tA.tnMT, r.tB.tnMT)}${line('Tổng nhập BDMT', r.tA.tnBD, r.tB.tnBD)}${line('Tổng xuất MT', r.tA.xMT, r.tB.xMT)}${line('Tổng xuất BDMT', r.tA.xBD, r.tB.xBD)}${line('Tồn MT', r.tA.clMT, r.tB.clMT)}${line('Tồn BDMT', r.tA.clBD, r.tB.clBD)}</tbody></table>
@@ -416,7 +416,7 @@ VIEWS['doi-chieu'] = {
     return `<div class="panel"><header><h2>Chọn hai bản để so sánh</h2><span class="hint">Chốt số liệu tại các thời điểm cần so (VD cuối tuần, trước khi sửa lớn), rồi so hai bản bất kỳ.</span></header>
     <div class="bar-f"><label>Bản trước ${`<select id="dA">${o(DC.a)}</select>`}</label><label>Bản sau <select id="dB">${o(DC.b)}</select></label>
     <button class="btn pri" id="dRun" ${opts.length < 2 ? 'disabled' : ''}>So sánh</button><span style="flex:1"></span><button class="btn" id="dSnap" ${S.phieu.length ? '' : 'disabled'}>Chốt dữ liệu hiện tại</button></div>
-    ${S.snapshots.length ? `<table class="g"><thead><tr><th>Bản chốt</th><th>Thời điểm</th><th>Nguồn</th><th class="num">Số phiếu</th><th class="num">Tồn BDMT</th><th></th></tr></thead><tbody>${S.snapshots.map(s => `<tr><td>${esc(s.ten)}</td><td>${esc(s.createdAt)}</td><td class="muted">${esc(s.source || '')}</td><td class="num">${s.phieu.filter(p => !p.deleted).length}</td><td class="num">${f2(E.sumRows(E.thNxt(E.resolve(s.phieu, s.tieuHao, cfg()).list, s.tieuHao)).clBD)}</td><td><button class="btn sm" data-use="${s.id}">Dùng làm dữ liệu chính</button> <button class="btn sm danger" data-rms="${s.id}">Xoá</button></td></tr>`).join('')}</tbody></table>` : '<div class="empty">Chưa có bản chốt nào. Bấm "Chốt dữ liệu hiện tại" để tạo.</div>'}
+    ${S.snapshots.length ? `<table class="g"><thead><tr><th>Bản chốt</th><th>Thời điểm</th><th>Nguồn</th><th class="num">Số phiếu</th><th class="num">Tồn BDMT</th><th></th></tr></thead><tbody>${S.snapshots.map(s => `<tr><td>${esc(s.ten)}</td><td>${esc(s.createdAt)}</td><td class="muted">${esc(s.source || '')}</td><td class="num">${s.phieu.filter(p => !p.deleted).length}</td><td class="num">${f2(E.sumRows(E.thNxt(E.resolve(s.phieu, s.tieuHao, cfg()).list, s.tieuHao)).clBD)}</td><td><button class="btn sm" data-use="${s.id}">Dùng làm dữ liệu chính</button> <button class="btn sm danger" data-rms="${s.id}">Xóa</button></td></tr>`).join('')}</tbody></table>` : '<div class="empty">Chưa có bản chốt nào. Bấm "Chốt dữ liệu hiện tại" để tạo.</div>'}
     </div>${out}`;
   },
   bind() {
@@ -428,7 +428,7 @@ VIEWS['doi-chieu'] = {
       DC.res = E.diff(A, B, cfg()); log('DOI_CHIEU', null, `${A.ten} ↔ ${B.ten}: ${DC.res.changes.length} thay đổi`); save(); render();
     };
     $('#dSnap').onclick = () => {
-      modal('Chốt dữ liệu hiện tại', `<div class="form"><label for="sn">Tên bản chốt</label><input id="sn" value="Chốt ${todayISO()}"></div>`, [{ label: 'Huỷ' }, { label: 'Chốt', cls: 'pri', fn: d => { addSnapshot(d.querySelector('#sn').value.trim() || 'Bản chốt', 'Chốt thủ công'); save(); render(); toast('Đã chốt dữ liệu.'); } }]);
+      modal('Chốt dữ liệu hiện tại', `<div class="form"><label for="sn">Tên bản chốt</label><input id="sn" value="Chốt ${todayISO()}"></div>`, [{ label: 'Hủy' }, { label: 'Chốt', cls: 'pri', fn: d => { addSnapshot(d.querySelector('#sn').value.trim() || 'Bản chốt', 'Chốt thủ công'); save(); render(); toast('Đã chốt dữ liệu.'); } }]);
     };
     document.querySelectorAll('[data-use]').forEach(b => b.onclick = async () => {
       const s = S.snapshots.find(x => x.id === b.dataset.use);
@@ -438,7 +438,7 @@ VIEWS['doi-chieu'] = {
       log('THAY_DU_LIEU', null, `Dùng "${s.ten}" làm dữ liệu chính — ${r}`); save(); render();
     });
     document.querySelectorAll('[data-rms]').forEach(b => b.onclick = async () => {
-      const r = await confirmReason('Xoá bản chốt', 'Lý do xoá:'); if (!r) return;
+      const r = await confirmReason('Xóa bản chốt', 'Lý do xóa:'); if (!r) return;
       const i = S.snapshots.findIndex(x => x.id === b.dataset.rms); const s = S.snapshots.splice(i, 1)[0];
       if (DC.a === s.id) DC.a = ''; if (DC.b === s.id) DC.b = 'CUR'; DC.res = null;
       log('XOA_BAN_CHOT', null, `${s.ten} — ${r}`); save(); render();

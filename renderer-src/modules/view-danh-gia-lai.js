@@ -49,10 +49,10 @@ VIEWS['danh-gia'] = {
   },
   bind() {
     const kb = $('#ks_khoa'); if (kb) kb.onclick = () => { const den = kb.dataset.den;
-      modal('Khóa sổ', `<p>Khóa sổ đến hết ngày <b>${dVN(den)}</b>. Sau khi khóa, mọi phiếu ngày ≤ ${dVN(den)} chỉ xem được.</p><p class="muted">Nên làm sau khi đã cân đối kho định kỳ, bù trừ mượn và in báo cáo tháng.</p>`, [{ label: 'Huỷ' }, { label: 'Khóa sổ', cls: 'pri', fn: () => {
+      modal('Khóa sổ', `<p>Khóa sổ đến hết ngày <b>${dVN(den)}</b>. Sau khi khóa, mọi phiếu ngày ≤ ${dVN(den)} chỉ xem được.</p><p class="muted">Nên làm sau khi đã cân đối kho định kỳ, bù trừ mượn và in báo cáo tháng.</p>`, [{ label: 'Hủy' }, { label: 'Khóa sổ', cls: 'pri', fn: () => {
         snapshotUndo(); const ks = S.khoaSo || { den: '', lichSu: [] }; ks.lichSu = ks.lichSu || []; ks.lichSu.push({ loai: 'KHOA', tu: ks.den || '', den, nguoi: curUser(), luc: nowStr() }); const nCD = ksCoDinh(den); ks.den = den; ks.coDinh = true; S.khoaSo = ks;
         log('KHOA_SO', null, `Khóa sổ đến ${den}${nCD ? `; cố định độ khô ${nCD} phiếu tự tính` : ''}`); save(); render(); toast(`Đã khóa sổ đến ${dVN(den)}${nCD ? ` – cố định độ khô ${nCD} phiếu tự tính` : ''}.`); } }]); };
-    const mb = $('#ks_mo'); if (mb) mb.onclick = () => modal('Mở khóa sổ', `<div class="form"><label for="ks_den">Khóa lại đến ngày</label><input type="date" id="ks_den" value=""><label></label><span class="muted">Để trống = mở toàn bộ. Chỉ chọn được ngày trước ngày khóa hiện tại (${dVN(khoaDen())}).</span><label for="ks_ld">Lý do mở khóa</label><input id="ks_ld" placeholder="Bắt buộc"></div>`, [{ label: 'Huỷ' }, { label: 'Mở khóa', cls: 'danger', fn: d => {
+    const mb = $('#ks_mo'); if (mb) mb.onclick = () => modal('Mở khóa sổ', `<div class="form"><label for="ks_den">Khóa lại đến ngày</label><input type="date" id="ks_den" value=""><label></label><span class="muted">Để trống = mở toàn bộ. Chỉ chọn được ngày trước ngày khóa hiện tại (${dVN(khoaDen())}).</span><label for="ks_ld">Lý do mở khóa</label><input id="ks_ld" placeholder="Bắt buộc"></div>`, [{ label: 'Hủy' }, { label: 'Mở khóa', cls: 'danger', fn: d => {
       const den = d.querySelector('#ks_den').value, ld = d.querySelector('#ks_ld').value.trim();
       if (!ld) { toast('Phải ghi lý do mở khóa.'); return false; } if (den && den >= khoaDen()) { toast('Ngày khóa mới phải trước ngày khóa hiện tại.'); return false; }
       { const lt = (S.luuTru || []).slice().sort((a, b) => b.ngayDong.localeCompare(a.ngayDong))[0]; // kỳ của lô đã lưu trữ phải luôn khóa: phiếu đã tách ra tệp, tổng theo tháng đã chốt
@@ -81,8 +81,8 @@ VIEWS['danh-gia'] = {
         const off = r.kho !== c.khoNhaMay;
         modal(`Đánh giá lại kho ${r.kho} – tháng ${ym.slice(5)}/${ym.slice(0, 4)}`, `<div class="kv"><span>Tồn BDMT (giữ nguyên)</span><b class="num">${f2(r.bd)}</b><span>Tồn sổ MT</span><b class="num">${f2(x.base)}</b><span>Độ khô giám định</span><b class="num">${f4(x.v)}</b><span>MT đánh giá</span><b class="num">${f2(x.mtDg)}</b><span>Chênh lệch MT</span><b class="num ${sgn(x.cl)}">${f2(x.cl)}</b></div>
           <div class="msg warn">Ghi ngày ${dVN(den)}: ${x.cl < 0 ? 'xuất' : 'nhập'} kho ${esc(r.kho)} ${f2(Math.abs(x.cl))} MT, BDMT 0${off ? `; kho nhà máy ${esc(c.khoNhaMay)} ${x.cl < 0 ? 'nhập' : 'xuất'} ${f2(Math.abs(x.cl))} MT, BDMT 0` : ''}.</div>
-          <div class="form"><label for="dg_gc">Căn cứ giám định</label><input id="dg_gc" placeholder="Số chứng thư / biên bản"></div>${r.done ? '<p class="muted">Phiếu DGL cũ của tháng này được huỷ (giữ trong lịch sử) và thay bằng phiếu mới.</p>' : ''}`,
-          [{ label: 'Huỷ' }, { label: 'Ghi phiếu DGL', cls: 'pri', fn: d => {
+          <div class="form"><label for="dg_gc">Căn cứ giám định</label><input id="dg_gc" placeholder="Số chứng thư / biên bản"></div>${r.done ? '<p class="muted">Phiếu DGL cũ của tháng này được hủy (giữ trong lịch sử) và thay bằng phiếu mới.</p>' : ''}`,
+          [{ label: 'Hủy' }, { label: 'Ghi phiếu DGL', cls: 'pri', fn: d => {
             if (chanKhoa(den, 'ghi phiếu cân đối kho định kỳ')) return false;
             const phieuCu = S.phieu.filter(p => !p.deleted && p.nguon === 'DGL' && p.dglKho === r.kho && p.dglThang === ym);
             const dot = (S.phieu.filter(p => E.isActive(p) && p.nguon !== 'DGL' && p.kho === r.kho && p.ngay <= den).sort((a, b) => b.ngay.localeCompare(a.ngay))[0] || {}).dot || lists().dot.slice(-1)[0] || '';

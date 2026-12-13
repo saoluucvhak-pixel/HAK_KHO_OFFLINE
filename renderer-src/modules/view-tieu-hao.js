@@ -42,7 +42,7 @@ function editTieuHao(i) {
     <label for="th_lo">Lô</label><select id="th_lo">${(S.danhMuc.lo || []).map(l => `<option ${l.ma === t0.dot ? 'selected' : ''}>${esc(l.ma)}</option>`).join('')}</select>
     <label for="th_tl">Tỷ lệ (%)</label><input type="text" inputmode="decimal" id="th_tl" value="${vnIn(t0.tyLe * 100)}">
     <div class="full" id="th_msg"></div></div>`,
-    [{ label: 'Huỷ' }, { label: 'Lưu', cls: 'pri', fn: d => {
+    [{ label: 'Hủy' }, { label: 'Lưu', cls: 'pri', fn: d => {
       const ym = d.querySelector('#th_m').value, dot = d.querySelector('#th_lo').value, v = E.toNum(d.querySelector('#th_tl').value), box = d.querySelector('#th_msg');
       const thang = ym ? E.kyOf(ym + '-01') : '';
       const err = !thang ? 'Chưa chọn tháng.' : !dot ? 'Chưa chọn lô.' : v == null || v < 0 || v >= 100 ? 'Tỷ lệ phải từ 0 đến dưới 100%.' : S.tieuHao.some((x, j) => j !== i && x.thang === thang && x.dot === dot) ? 'Tháng – lô này đã có tỷ lệ.' : null;

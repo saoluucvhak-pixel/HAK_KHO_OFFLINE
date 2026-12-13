@@ -101,7 +101,7 @@ async function xuatManHinh(kieu) {
     if (r === 'so-nhat-ky' && NKK.lim < 1e8) { const l0 = NKK.lim; NKK.lim = 1e9; render(); m = CUR_REPORT ? CUR_REPORT() : domBaoCao(); NKK.lim = l0; render(); }
     else m = CUR_REPORT ? CUR_REPORT() : domBaoCao();
   } catch (e) { console.error(e); }
-  if (!m || !m.rows || !m.rows.length) { if (kieu === 'xlsx' && S.phieu.length) return modal('Xuất Excel', '<p>Màn hình này không có bảng để xuất theo bộ lọc. Xuất <b>toàn bộ dữ liệu</b> (nhiều sheet) thay thế?</p>', [{ label: 'Huỷ' }, { label: 'Xuất toàn bộ', cls: 'pri', fn: () => exportExcel('all') }]); return toast('Màn hình này không có bảng để xuất.'); }
+  if (!m || !m.rows || !m.rows.length) { if (kieu === 'xlsx' && S.phieu.length) return modal('Xuất Excel', '<p>Màn hình này không có bảng để xuất theo bộ lọc. Xuất <b>toàn bộ dữ liệu</b> (nhiều sheet) thay thế?</p>', [{ label: 'Hủy' }, { label: 'Xuất toàn bộ', cls: 'pri', fn: () => exportExcel('all') }]); return toast('Màn hình này không có bảng để xuất.'); }
   if (kieu === 'xlsx') return reportExcel(m);
   const html = reportHtml(m);
   if (NATIVE) { const p = await window.native.savePdf({ html, landscape: m.landscape !== false, defaultName: (m.title || 'Bao_cao').replace(/[^\w\sÀ-ỹ-]/g, '').trim().replace(/\s+/g, '_') + '_' + todayISO() + '.pdf' }); if (p) toastAction('Đã lưu PDF', 'Mở thư mục', () => window.native.reveal(p)); }

@@ -21,7 +21,7 @@ function khacCongTyGiayPhep(state) {
 }
 let licInfo = null; // {enforced, company, expiresAt, installMode} từ giấy phép; null khi chạy từ mã nguồn
 function company() { return Object.assign({ tat: 'HAK', mau1: 'ĐN', mau2: 'ĐH', ten: 'CÔNG TY TNHH HOÀNG ANH KHÔI', diaChi: 'Thửa đất số 1182, tờ bản đồ số 38, Thôn Thạch Nham Tây, Xã Bà Nà, TP. Đà Nẵng', mst: '0401447476', noiLap: 'Đà Nẵng', nguoiLap: '', keToan: '', giamDoc: 'Võ Văn Phụng' }, S.company || {}); }
-const dVN = iso => (iso ? iso.slice(8, 10) + '/' + iso.slice(5, 7) + '/' + iso.slice(0, 4) : '');
+const dVN = iso => (!iso ? '' : /^\d{4}-\d{2}-\d{2}/.test(String(iso)) ? iso.slice(8, 10) + '/' + iso.slice(5, 7) + '/' + iso.slice(0, 4) : String(iso));   // chỉ đổi ngày ISO, chuỗi khác giữ nguyên
 function srcTxt(p) { return p.nguon === 'CAN' ? `Cân ${(p.canIds || []).length} xe` : p.nguon === 'CDXB' ? 'CDXB' : p.src && p.src.row ? `File cũ d.${p.src.row}` : 'Thủ công'; }
 function movesOf(list, thm) {
   return list.filter(E.isActive).map(p => { const c = E.calc(p, thm); return { p, nMT: c.nMT + c.sMT, nBD: c.nBD + c.sBD, xMT: c.xMT, xBD: c.xBD }; });
