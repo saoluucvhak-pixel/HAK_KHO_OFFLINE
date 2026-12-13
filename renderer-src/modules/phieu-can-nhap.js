@@ -446,12 +446,12 @@ VIEWS['phieu-can'] = {
       <span style="flex:1"></span><span class="muted">${rows.length} phiếu · ${E.fmt(tong / 1000, 2)} tấn</span>
       <button class="btn sm" id="cSuf" ${CF.sel.size ? '' : 'disabled'} title="Thêm hậu tố phía sau số phiếu của các phiếu cân đã tích chọn">Thêm hậu tố cho ${CF.sel.size || ''} phiếu đã chọn</button><button class="btn sm danger" id="cDel" ${CF.sel.size ? '' : 'disabled'}>Xóa ${CF.sel.size || ''} phiếu cân đã chọn</button><button class="btn sm" id="cDelLan">Xóa theo lần nhập…</button></div>
     ${batchBar}
-    <div class="tw"><table class="g"><thead><tr><th><input type="checkbox" id="cAll" title="Chọn tất cả ${rows.length.toLocaleString('vi-VN')} phiếu đang lọc (kể cả phiếu chưa hiện)" ${rows.length && CF.sel.size === rows.length ? 'checked' : ''}></th><th></th><th>Trạm</th><th>Số phiếu</th><th>Ngày ghi sổ</th><th>Ngày cân 1</th><th>Ngày cân 2</th><th>Giờ cân</th><th>Biển số</th><th class="num">Cân lần 1</th><th class="num">Cân lần 2</th><th class="num">KL hàng (kg)</th><th>Kiểu cân</th><th>Loại hàng</th><th>Ghi vào kho</th></tr></thead><tbody>
+    <div class="tw"><table class="g"><thead><tr><th><input type="checkbox" id="cAll" title="Chọn tất cả ${E.fmt(rows.length, 0)} phiếu đang lọc (kể cả phiếu chưa hiện)" ${rows.length && CF.sel.size === rows.length ? 'checked' : ''}></th><th></th><th>Trạm</th><th>Số phiếu</th><th>Ngày ghi sổ</th><th>Ngày cân 1</th><th>Ngày cân 2</th><th>Giờ cân</th><th>Biển số</th><th class="num">Cân lần 1</th><th class="num">Cân lần 2</th><th class="num">KL hàng (kg)</th><th>Kiểu cân</th><th>Loại hàng</th><th>Ghi vào kho</th></tr></thead><tbody>
     ${shown.map(t => { const is = cim.get(t.id); const ps = (t.phieuIds || []).map(id => pm.get(id)).filter(Boolean);
       return `<tr class="${CF.sel.has(t.id) ? 'sel' : ''}"><td><input type="checkbox" class="cchk" data-cid="${t.id}" ${CF.sel.has(t.id) ? 'checked' : ''}></td><td>${is ? `<span class="dot ${is[0].level}" title="${esc(is.map(i => i.msg).join('\n'))}"></span>` : ''}</td><td>${esc(t.tram)}</td><td>${esc(t.soPhieu)}${t.soPhieuGoc ? ` <span class="muted" title="Số phiếu gốc">(gốc ${esc(t.soPhieuGoc)})</span>` : ''} <a href="#" class="muted" data-dsp="${t.id}" title="Đổi số phiếu cân (VD thêm hậu tố khi trùng số)">Đổi số</a></td><td>${dVN(t.ngay)}</td><td>${dVN(t.ngay1 || '')}</td><td>${t.ngay2 || ''}</td><td>${esc(t.gio1)}${t.gio2 ? '–' + esc(t.gio2) : ''}</td><td title="${esc(t.khachHang)}">${esc(t.bienSo)}</td>
       <td class="num">${E.fmt(t.can1, 0)}</td><td class="num">${E.fmt(t.can2, 0)}</td><td class="num">${E.fmt(t.kl, 0)}</td><td>${esc(t.kieuCan)}</td><td>${esc(t.loaiHang)}</td>
       <td>${t.boQua ? '<span class="muted">Không ghi</span>' : ps.map(p => `<a href="#phieu" data-open="${p.id}" class="${p.deleted ? 'muted' : ''}">${p.loai === 'XK' ? 'Xuất' : 'Nhập'} ${esc(p.kho)}${p.deleted ? ' (đã hủy)' : ''}</a>`).join(' → ')}</td></tr>`; }).join('') || '<tr><td colspan="12" class="empty">Chưa có phiếu cân nào. Bấm "Nhập phiếu cân" và chọn file báo cáo xe đã cân.</td></tr>'}
-    </tbody></table>${rows.length > shown.length ? `<div class="pad muted">Đang hiện ${shown.length.toLocaleString('vi-VN')} / ${rows.length.toLocaleString('vi-VN')} phiếu mới nhất. <button class="btn sm" id="cmore">Hiện thêm 500</button> hoặc dùng bộ lọc để thu hẹp.</div>` : ''}</div></div>`;
+    </tbody></table>${rows.length > shown.length ? `<div class="pad muted">Đang hiện ${E.fmt(shown.length, 0)} / ${E.fmt(rows.length, 0)} phiếu mới nhất. <button class="btn sm" id="cmore">Hiện thêm 500</button> hoặc dùng bộ lọc để thu hẹp.</div>` : ''}</div></div>`;
   },
   bind() {
     sfBind('phieu-can');
@@ -753,8 +753,8 @@ async function handleCanImport(files, opts = {}) {
   // Cảnh báo lượt cân gần trùng (cùng biển số, lệch ≤ 20 kg, cách nhau ≤ 30 phút) trước khi xem trước; không tự xóa lượt nào.
   const nghiTrung = E.canNearDuplicates(all, S.canXe);
   if (nghiTrung.length) {
-    const chiTiet = nghiTrung.slice(0, 10).map(x => x.now.bienSo + ': ' + x.old.soPhieu + ' ↔ ' + x.now.soPhieu + ' · ' + E.fmt(x.old.kl, 0) + ' / ' + E.fmt(x.now.kl, 0) + ' kg · ' + E.fmt(x.minutes, 1) + ' phút').join('\n');
-    if (!confirm(nghiTrung.length + ' lượt cân nghi trùng: cùng biển số, lệch không quá 20 kg và cách nhau không quá 30 phút.\n' + chiTiet + '\nTiếp tục xem trước để kiểm tra?')) return;
+    const chiTiet = nghiTrung.slice(0, 10).map(x => `<li>${esc(x.now.bienSo)}: ${esc(x.old.soPhieu)} ↔ ${esc(x.now.soPhieu)} · ${E.fmt(x.old.kl, 0)} / ${E.fmt(x.now.kl, 0)} kg · ${E.fmt(x.minutes, 1)} phút</li>`).join('');
+    if (!(await xacNhan('Lượt cân nghi trùng', `<p><b>${nghiTrung.length}</b> lượt cân nghi trùng: cùng biển số, lệch không quá 20 kg và cách nhau không quá 30 phút.</p><ul>${chiTiet}</ul>${nghiTrung.length > 10 ? `<p class="muted">… và ${nghiTrung.length - 10} lượt khác.</p>` : ''}<p>Tiếp tục xem trước để kiểm tra? Chưa có phiếu nào được ghi.</p>`, 'Xem trước'))) return;
   }
   const L = lists(), khos = [...new Set([...L.kho, 'HAKDN', 'TS'])];
   const groups = new Map();
@@ -1075,7 +1075,7 @@ async function loadNativePanel() {
   const el = $('#n_info'); if (!el) return;
   el.innerHTML = `<span>File dữ liệu</span><span>${esc(info.file)}</span><span>Phiên bản</span><span>${esc(info.version)}${info.portable ? ' · bản portable' : ''}</span>`;
   const list = await window.native.listBackups();
-  const kb = b => E.fmt(b.size / 1024, 0) + ' KB', lbl = b => `${new Date(b.mtime).toLocaleString('vi-VN')} · ${b.name} · ${kb(b)}`;
+  const kb = b => E.fmt(b.size / 1024, 0) + ' KB', lbl = b => `${dtVN(b.mtime)} · ${b.name} · ${kb(b)}`;
   const sorted = list.slice().sort((x, y) => y.mtime - x.mtime), an = sorted.filter(b => /^kho-truoc-/.test(b.name)), nam = sorted.filter(b => /^kho-nam-/.test(b.name)), ngay = sorted.filter(b => !/^kho-truoc-|^kho-nam-/.test(b.name));
   const grp = (t, a) => (a.length ? `<optgroup label="${t} (${a.length})">${a.map(b => `<option value="${esc(b.name)}">${esc(lbl(b))}</option>`).join('')}</optgroup>` : '');
   $('#n_sel').innerHTML = sorted.length ? grp('Tự động theo ngày', ngay) + grp('Bản chốt cuối năm (không tự xóa)', nam) + grp('Sao lưu an toàn trước thao tác lớn / khôi phục / nâng cấp', an) : '<option value="">Chưa có bản sao lưu nào</option>';
@@ -1093,11 +1093,11 @@ async function loadNativePanel() {
     if (!r) return;
     if (r.same) { toast('Thư mục này đang được dùng.'); return; }
     const msg = r.hasDb ? `Thư mục đã có dữ liệu (kho.sqlite) và sẽ được dùng làm dữ liệu chính:\n${r.path}\n\nDữ liệu hiện tại sẽ KHÔNG bị ghi đè. Phần mềm sẽ tự khởi động lại ngay sau đó. Tiếp tục?` : `Chép dữ liệu hiện tại sang thư mục mới:\n${r.path}\n\nPhần mềm sẽ tự khởi động lại ngay sau đó. Tiếp tục?`;
-    if (!confirm(msg)) return;
+    if (!(await xacNhan('Đổi thư mục dữ liệu', `<p>${esc(msg).replace(/\n/g, '<br>')}</p>`, 'Đổi thư mục'))) return;
     try { await window.native.dirApply(r.path); } catch (err) { toast(err.message || String(err)); return; }
     restartNote();
   };
-  if ($('#d_reset')) $('#d_reset').onclick = async () => { if (!confirm('Quay về thư mục dữ liệu mặc định? Dữ liệu ở thư mục đang chọn vẫn được giữ nguyên.')) return; await saveNow(); try { await window.native.dirReset(); } catch (err) { toastLong(String(err.message || err).replace(/^Error invoking remote method '[^']+': (Error: )?/, ''), 'warn'); return; } restartNote(); };
+  if ($('#d_reset')) $('#d_reset').onclick = async () => { if (!(await xacNhan('Về thư mục mặc định', '<p>Quay về thư mục dữ liệu mặc định? Dữ liệu ở thư mục đang chọn vẫn được giữ nguyên.</p>', 'Về mặc định'))) return; await saveNow(); try { await window.native.dirReset(); } catch (err) { toastLong(String(err.message || err).replace(/^Error invoking remote method '[^']+': (Error: )?/, ''), 'warn'); return; } restartNote(); };
   $('#n_bk').onclick = async () => { await saveNow(); try { const n = await window.native.backupNow(); toast('Đã sao lưu: ' + n); } catch (e) { toastLong('Sao lưu thất bại: ' + (e.message || e), 'warn'); } loadNativePanel(); };
   $('#n_rb').onclick = async () => {
     const ten = $('#n_sel').value; if (!ten) return;

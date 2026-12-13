@@ -137,7 +137,7 @@ function gbcVenhHtml(v, cf) {
   const cx = cf && cf.webChinhXac !== undefined ? cf.webChinhXac : ((S.company && S.company.dongBo && S.company.dongBo.webChinhXac !== undefined) ? S.company.dongBo.webChinhXac : true);
   if (!c || !c.venh || cx) return '';
   const kg = Math.round(c.venh.venh * 1000); if (Math.abs(kg) < 5) return '';
-  return `<div class="msg warn"><b>Độ vênh khi gửi (${esc(c.kho)}):</b> Web App cũ làm tròn độ ẩm cân đối (${f4(c.doAmGui)}% → ${f2(c.doAm)}%) rồi tự tính lại BDMT thực tế = <b>${f2(c.venh.bdWeb)}</b> thay vì <b>${f2(c.bdThucTe)}</b> của phần mềm → <b>${kg > 0 ? '+' : '−'}${Math.abs(kg).toLocaleString('vi-VN')} kg khô</b>. Với Web App đã nâng cấp nhận trực tiếp candoiBDMTThucTe, số liệu sẽ khớp 100% từng kg khô; hãy bật "Web App đã vá làm tròn" ở Cài đặt gửi báo cáo để tắt cảnh báo này.</div>`;
+  return `<div class="msg warn"><b>Độ vênh khi gửi (${esc(c.kho)}):</b> Web App cũ làm tròn độ ẩm cân đối (${f4(c.doAmGui)}% → ${f2(c.doAm)}%) rồi tự tính lại BDMT thực tế = <b>${f2(c.venh.bdWeb)}</b> thay vì <b>${f2(c.bdThucTe)}</b> của phần mềm → <b>${kg > 0 ? '+' : '−'}${E.fmt(Math.abs(kg), 0)} kg khô</b>. Với Web App đã nâng cấp nhận trực tiếp candoiBDMTThucTe, số liệu sẽ khớp 100% từng kg khô; hãy bật "Web App đã vá làm tròn" ở Cài đặt gửi báo cáo để tắt cảnh báo này.</div>`;
 }
 function gbcCaiDatHtml() {
   const cf = gbcCfg();
@@ -146,7 +146,7 @@ function gbcCaiDatHtml() {
         <label for="gb_url">Địa chỉ Web App</label><input id="gb_url" value="${esc(cf.url)}" placeholder="https://script.google.com/macros/s/…/exec">
         <div class="full muted">Lấy trong Apps Script: Triển khai → Quản lý triển khai → sao chép URL ứng dụng web (kết thúc bằng /exec).</div>
         <label for="gb_dv">Đơn vị báo cáo</label><select id="gb_dv">${GBC_DONVI.map(d => `<option ${d === cf.donVi ? 'selected' : ''}>${esc(d)}</option>`).join('')}</select>
-        ${(S.danhMuc.kho || []).map(k => `<label>Kho ${esc(k.ma)}</label><select data-gbk="${esc(k.ma)}">${GBC_COT.map(([c, t]) => `<option value="${c}" ${cf.map[k.ma] === c ? 'selected' : ''}>${t}</option>`).join('')}</select>`).join('')}
+        ${(S.danhMuc.kho || []).map(k => `<label>Kho ${esc(k.ma)}</label><select data-gbk="${esc(k.ma)}" aria-label="Cột Web App cho kho ${esc(k.ma)}">${GBC_COT.map(([c, t]) => `<option value="${c}" ${cf.map[k.ma] === c ? 'selected' : ''}>${t}</option>`).join('')}</select>`).join('')}
         <label for="gb_cx">Web App đã vá làm tròn</label><div><label><input type="checkbox" id="gb_cx" ${cf.webChinhXac ? 'checked' : ''}> Web App nhận trực tiếp BDMT thực tế và độ ẩm đủ độ chính xác (mặc định bật khớp 100%; tắt nếu Web App chưa nâng cấp để theo dõi cảnh báo vênh)</label></div>
         <div class="full"><button class="btn sm" id="gb_luu">Lưu cài đặt</button></div>
       </div></details></div>
@@ -333,7 +333,7 @@ VIEWS['gui-bao-cao'] = {
     $('#gb_ngay').onchange = e => { GBC.ngay = e.target.value; render(); };
     document.querySelectorAll('[data-gbxem]').forEach(bt => bt.onclick = () => { const r = gbcLichSu().find(x => x.id === bt.dataset.gbxem); if (r) gbcXemLan(r); });
     document.querySelectorAll('[data-gbluu]').forEach(bt => bt.onclick = () => {
-      const ds = gbcLichSu().map(x => (x.id === bt.dataset.gbluu ? Object.assign({}, x, { daLuu: new Date().toLocaleString('vi-VN') }) : x));
+      const ds = gbcLichSu().map(x => (x.id === bt.dataset.gbluu ? Object.assign({}, x, { daLuu: nowStr() }) : x));
       S.company = Object.assign({}, S.company, { dongBo: Object.assign({}, S.company.dongBo, { lichSuGui: ds }) });
       log('GUI_BAO_CAO', null, 'Xác nhận đã lưu trên Web App: ' + (ds.find(x => x.id === bt.dataset.gbluu) || {}).ngay); save(); render();
     });
@@ -343,7 +343,7 @@ VIEWS['gui-bao-cao'] = {
       const lanTr = gbcLanTruoc(ngay, cf.donVi), cuoi = lanTr[lanTr.length - 1], khac = cuoi ? gbcKhac(cuoi.thamSo, thamSo) : null;
       const go = () => {
         window.open(gbcLink(cf, ngay, v), '_blank');
-        const luc = new Date().toLocaleString('vi-VN'), r = { id: 'G' + Date.now().toString(36), ngay, donVi: cf.donVi, luc, lan: lanTr.length + 1, phienBan: appInfo && appInfo.version || '', thamSo };
+        const luc = nowStr(), r = { id: 'G' + Date.now().toString(36), ngay, donVi: cf.donVi, luc, lan: lanTr.length + 1, phienBan: appInfo && appInfo.version || '', thamSo };
         let ds = gbcLichSu().concat([r]); if (ds.length > 600) ds = ds.slice(ds.length - 600);
         const daGui = Object.assign({}, (S.company.dongBo || {}).daGui); daGui[ngay] = luc;
         S.company = Object.assign({}, S.company, { dongBo: Object.assign({}, S.company.dongBo, { lichSuGui: ds, daGui }) });

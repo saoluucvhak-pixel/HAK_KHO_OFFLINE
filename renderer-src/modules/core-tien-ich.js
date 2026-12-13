@@ -48,6 +48,15 @@ function modal(title, body, buttons) {
   const first = d.querySelector('input,select,textarea'); if (first) first.focus();
   return d;
 }
+// Dòng "chưa có dữ liệu" dùng chung cho bảng trống; cols = 0 → trải hết bảng (colspan lớn).
+function emptyRow(cols, text) { return `<tr><td colspan="${cols || 99}" class="empty">${esc(text || 'Chưa có dữ liệu.')}</td></tr>`; }
+// Hộp xác nhận cùng kiểu giao diện (thay hộp xác nhận mặc định của trình duyệt): Hủy / Esc → false, nút chính → true.
+function xacNhan(title, noiDung, nhanOk, kieuOk) {
+  return new Promise(res => {
+    let da = false; const xong = v => { if (!da) { da = true; res(v); } };
+    modal(title, noiDung, [{ label: 'Hủy', fn: () => xong(false) }, { label: nhanOk || 'Tiếp tục', cls: kieuOk || 'pri', fn: () => xong(true) }]);
+  });
+}
 function confirmReason(title, text) {
   return new Promise(res => {
     modal(title, `<p>${text}</p><textarea id="reason" rows="3" style="width:100%" placeholder="Bắt buộc nhập lý do"></textarea><div id="rerr"></div>`, [

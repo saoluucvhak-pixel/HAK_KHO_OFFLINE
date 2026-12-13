@@ -10,7 +10,7 @@ VIEWS['kiem-ke'] = {
     });
     return `<div class="grid2"><div class="panel"><header><h2>Tồn sổ so với kiểm kê gần nhất</h2><span class="hint">${kk ? 'Ngày ' + kk.ngay : 'Chưa có biên bản'}</span></header>
       <table class="g"><thead><tr><th>Kho</th><th class="num">Tồn sổ BDMT</th><th class="num">Thực tế BDMT</th><th class="num">Chênh lệch</th></tr></thead><tbody>
-      ${rows.map(r => `<tr><td>${esc(r.kho)}</td><td class="num">${f2(r.so)}</td><td class="num">${r.tt == null ? '—' : f2(r.tt)}</td><td class="num ${r.tt == null ? '' : sgn(-Math.abs(r.so - r.tt))}">${r.tt == null ? '—' : f2(r.so - r.tt)}</td></tr>`).join('')}
+      ${rows.map(r => `<tr><td>${esc(r.kho)}</td><td class="num">${f2(r.so)}</td><td class="num">${r.tt == null ? '—' : f2(r.tt)}</td><td class="num ${r.tt == null ? '' : sgn(-Math.abs(r.so - r.tt))}">${r.tt == null ? '—' : f2(r.so - r.tt)}</td></tr>`).join('') || emptyRow(4, 'Chưa có kho để so sánh.')}
       </tbody></table><div class="pad muted">Tồn sổ tính đến hết dữ liệu hiện có, gồm mọi đợt. Nếu biên bản kiểm kê chỉ có số tổng, chọn kho "TẤT CẢ".</div></div>
       <div class="panel"><header><h2>Nhập biên bản kiểm kê</h2></header><div class="pad"><div class="form">
         <label for="k_ngay">Ngày kiểm kê</label><input type="date" id="k_ngay" value="${todayISO()}">

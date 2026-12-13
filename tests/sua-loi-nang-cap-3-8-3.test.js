@@ -203,3 +203,56 @@ test('[3.8.3] Ngày hiện cho người dùng theo dd/mm/yyyy; ô số kiểu Vi
   assert.ok(!/Huỷ|huỷ|Xoá|xoá/.test(ui), 'nhãn dùng "Hủy", "Xóa"');
   assert.ok(!/toFixed\(2\)\} tấn|\.toLocaleString\(\)/.test(fs.readFileSync(path.join(ROOT, 'renderer-src/modules/view-mau-excel.js'), 'utf8')), 'Mẫu Excel định dạng số qua E.fmt');
 });
+
+// ===== #33 mốc giờ, #35 số lẻ, #38–#40 giao diện (lượt sau) =====
+test('[3.8.3] Mốc giờ lưu và hiện dạng ngày trước giờ (dd/mm/yyyy HH:mm:ss), không còn toLocaleString ra "giờ trước ngày"', () => {
+  const code = cut('const hai = n =>', 'const uid = ');
+  const { dtVN, nowStr } = new Function(code + '\nreturn { dtVN, nowStr };')();
+  assert.equal(dtVN(new Date(2026, 11, 3, 9, 5, 3)), '03/12/2026 09:05:03');
+  assert.equal(dtVN(new Date(2026, 11, 3, 9, 5, 3), false), '03/12/2026 09:05');
+  assert.equal(dtVN('không phải ngày'), 'không phải ngày');
+  assert.match(nowStr(), /^\d{2}\/\d{2}\/\d{4} \d{2}:\d{2}:\d{2}$/);
+  const mods = fs.readdirSync(path.join(ROOT, 'renderer-src/modules')).filter(f => f.endsWith('.js') && f !== 'webapp-source.js');
+  for (const f of mods) {
+    const s = fs.readFileSync(path.join(ROOT, 'renderer-src/modules', f), 'utf8');
+    assert.ok(!/\.toLocaleString\(|toLocaleDateString\(/.test(s), f + ' còn toLocaleString / toLocaleDateString');
+    assert.ok(!/(^|[^.\w])confirm\(/.test(s), f + ' còn confirm() của trình duyệt');
+  }
+});
+
+test('[3.8.3] Cân đối kho định kỳ: chứng từ lùi ngày nhận đúng với mốc giờ kiểu cũ "HH:MM:SS d/m/yyyy" (trước đây so chuỗi theo giờ)', () => {
+  const code = cut('function dglBaoCao(', "VIEWS['danh-gia'] = {");
+  const endOfMonth = ym => { const [y, m] = ym.split('-').map(Number); return new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10); };
+  const mk = S => new Function('S', 'E', 'RP', 'endOfMonth', code + '\nreturn dglBaoCao;')(S, E, () => S.phieu, endOfMonth);
+  const P = o => Object.assign({ dot: 'L1', ky: '102026', trangThai: 'THUC_TE', deleted: false, nguon: '', version: 1, kho: 'HAKDN' }, o);
+  const nk = P({ id: 'n1', ngay: '2026-10-05', loai: 'TT', hinhThuc: 'NK', mt: 100, doKho: 0.5, doKhoTheo: 'TAY', createdAt: '08:00:00 5/10/2026' });
+  // DGL ghi lúc 17:00 ngày 31/10; phiếu lùi ngày lập lúc 09:00 ngày 2/11 (giờ nhỏ hơn nhưng ngày sau) → phải nhận là lùi ngày
+  const dgl = P({ id: 'g1', ngay: '2026-10-31', loai: 'TT', hinhThuc: 'DGL', nguon: 'DGL', dglRole: 'MAIN', dglKho: 'HAKDN', dglThang: '2026-10', dglDk: 0.4, mt: 25, bdmt: 0, bdmtTay: true, doKhoTheo: 'TAY', createdAt: '17:00:00 31/10/2026',
+    dglGhi: { luc: '17:00:00 31/10/2026', mtTruoc: 100, bdTruoc: 50, mtDg: 125, mtSau: 125, bdSau: 50 } });
+  const lui = P({ id: 'n2', ngay: '2026-10-20', loai: 'TT', hinhThuc: 'NK', mt: 10, bdmt: 10, bdmtTay: true, doKhoTheo: 'TAY', soCT: 'N2', createdAt: '09:00:00 2/11/2026' });
+  const r = mk({ phieu: [nk, dgl, lui], tieuHao: [] })('2026-10')[0];
+  assert.equal(r.lui.length, 1, 'nhận ra chứng từ lùi ngày'); assert.ok(r.canDanhGiaLai);
+  // phiếu lập TRƯỚC lúc ghi DGL (cùng ngày, giờ sớm hơn) không bị tính là lùi ngày; định dạng mới dd/mm/yyyy cũng so đúng
+  const truoc = P({ id: 'n3', ngay: '2026-10-20', loai: 'TT', hinhThuc: 'NK', mt: 10, bdmt: 10, bdmtTay: true, doKhoTheo: 'TAY', createdAt: '31/10/2026 08:00:00' });
+  const r2 = mk({ phieu: [nk, Object.assign({}, dgl, { dglGhi: Object.assign({}, dgl.dglGhi, { mtSau: 135, bdSau: 60 }) }), truoc], tieuHao: [] })('2026-10')[0];
+  assert.equal(r2.lui.length, 0);
+});
+
+test('[3.8.3] Hộp xác nhận cùng kiểu; bảng danh mục trống có dòng "Chưa có…"; thẻ số liệu và thang cỡ chữ dùng chung', () => {
+  const code = cut('function emptyRow(', 'function confirmReason(');
+  const esc = s => String(s).replace(/</g, '&lt;');
+  let nut = null;
+  const modal = (t, b, btns) => { nut = btns; };
+  const { emptyRow, xacNhan } = new Function('esc', 'modal', code + '\nreturn { emptyRow, xacNhan };')(esc, modal);
+  assert.match(emptyRow(5, 'Chưa có kho nào.'), /colspan="5" class="empty">Chưa có kho nào\./);
+  const p = xacNhan('T', 'B', 'Đổi'); assert.deepEqual(nut.map(b => b.label), ['Hủy', 'Đổi']);
+  nut[1].fn(); return p.then(v => {
+    assert.equal(v, true);
+    const dm = fs.readFileSync(path.join(ROOT, 'renderer-src/modules/danh-muc.js'), 'utf8');
+    assert.equal((dm.match(/emptyRow\(/g) || []).length, 5);
+    const shell = fs.readFileSync(path.join(ROOT, 'renderer-src/shell.html'), 'utf8');
+    assert.ok(/--fs-xl:/.test(shell) && /\.kpi \.kpi-v\{/.test(shell));
+    for (const f of ['view-bc-can-hang.js', 'view-mau-excel.js']) assert.ok(fs.readFileSync(path.join(ROOT, 'renderer-src/modules', f), 'utf8').includes('class="kpis"'), f);
+    assert.ok(!fs.existsSync(path.join(ROOT, '.github/workflows/publish-installer.yml')), 'gỡ workflow phát hành 3.1.49 cũ');
+  });
+});

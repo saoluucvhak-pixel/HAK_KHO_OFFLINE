@@ -37,7 +37,7 @@ function exportExcel(what) {
 
     const kpiAoa = [
       ['GÓI BÁO CÁO QUẢN TRỊ KHO & CHUỖI CUNG ỨNG DĂM GỖ (EXECUTIVE SUMMARY PACK)'],
-      ['Ngày xuất báo cáo:', todayISO(), 'Thời gian:', new Date().toLocaleTimeString('vi-VN')],
+      ['Ngày xuất báo cáo:', dVN(todayISO()), 'Thời gian:', new Date().toLocaleTimeString('vi-VN')],
       ['Đơn vị lập biểu:', (typeof company === 'function' && company().ten) || 'CÔNG TY TNHH HOÀNG ANH KHÔI'],
       [],
       ['I. CÁC CHỈ SỐ KPI CHÍNH (KEY PERFORMANCE INDICATORS)'],
@@ -193,7 +193,7 @@ async function kiemTraFile(file) {
   const tt = r.v.tomTat, cur = HakSaoLuu.tomTat(S), okAll = r.v.ok && (!r.goi || r.goi.ok);
   const toanVen = r.goi ? (r.goi.ok ? `Đã kiểm SHA-256 từng tệp trong gói: <b>khớp hết</b>.` : 'Gói có tệp sai hoặc thiếu (xem bên dưới).') : 'Cấu trúc JSON hợp lệ (không có mã băm nội dung để đối chiếu).';
   modal('Kiểm tra bản sao lưu (không ghi đè)', `<div class="msg ${okAll ? 'ok' : 'err'}">${okAll ? 'Bản sao lưu đọc được và toàn vẹn.' : 'Bản sao lưu CÓ VẤN ĐỀ, không nên dùng để khôi phục.'}</div>
-    <p>Tệp <b>${esc(file.name)}</b>${r.j.savedAt ? ` · tạo lúc ${esc(new Date(r.j.savedAt).toLocaleString('vi-VN'))}` : ''}${r.goi && r.goi.manifest.appVersion ? ` · app ${esc(r.goi.manifest.appVersion)}` : ''}. ${toanVen}</p>
+    <p>Tệp <b>${esc(file.name)}</b>${r.j.savedAt ? ` · tạo lúc ${esc(dtVN(r.j.savedAt))}` : ''}${r.goi && r.goi.manifest.appVersion ? ` · app ${esc(r.goi.manifest.appVersion)}` : ''}. ${toanVen}</p>
     ${tt ? bangSoSanh(cur, tt, 'Trong bản sao lưu') : ''}
     <p class="muted">Kèm ${r.nCT} file chứng thư PDF, ${r.nLT} tệp lưu trữ lô / năm.</p>${dsLoi(r.v.errors.concat(r.goi ? r.goi.problems : []), 'err')}${dsLoi(r.v.warnings)}
     <p class="muted">Chỉ mở trong bộ nhớ để xem; dữ liệu đang dùng không bị thay đổi.</p>`);
@@ -202,7 +202,7 @@ async function kiemTraBanTuDong(ten) {
   if (!ten) return;
   let r; try { r = await window.native.inspectBackup(ten); } catch (e) { toastLong('Không kiểm tra được: ' + loiIpc(e), 'warn'); return; }
   if (!r.ok) { modal('Kiểm tra bản sao lưu (không ghi đè)', `<div class="msg err">Bản <b>${esc(ten)}</b> KHÔNG đọc được: ${esc(r.reason || '')}</div><p class="muted">Dữ liệu hiện tại không bị thay đổi.</p>`); return; }
-  modal('Kiểm tra bản sao lưu (không ghi đè)', `<div class="msg ok">Bản đọc được; kiểm tra toàn vẹn của SQLite (integrity_check) đạt.</div><p><b>${esc(ten)}</b> · ${E.fmt(r.size / 1024, 0)} KB${r.savedAt ? ` · ghi lúc ${esc(new Date(r.savedAt).toLocaleString('vi-VN'))}` : ''}</p>${bangSoSanh(HakSaoLuu.tomTat(S), r, 'Trong bản sao lưu')}<p class="muted">Chỉ mở trong bộ nhớ để xem; dữ liệu đang dùng không bị thay đổi.</p>`);
+  modal('Kiểm tra bản sao lưu (không ghi đè)', `<div class="msg ok">Bản đọc được; kiểm tra toàn vẹn của SQLite (integrity_check) đạt.</div><p><b>${esc(ten)}</b> · ${E.fmt(r.size / 1024, 0)} KB${r.savedAt ? ` · ghi lúc ${esc(dtVN(r.savedAt))}` : ''}</p>${bangSoSanh(HakSaoLuu.tomTat(S), r, 'Trong bản sao lưu')}<p class="muted">Chỉ mở trong bộ nhớ để xem; dữ liệu đang dùng không bị thay đổi.</p>`);
 }
 
 async function restore(file) {
@@ -217,7 +217,7 @@ async function restore(file) {
   if (khac) { modal('Không khôi phục – dữ liệu của công ty khác', `<div class="msg err">${esc(khac)}</div>`); return; }
   const j = r.j, cur = HakSaoLuu.tomTat(S), nw = r.v.tomTat;
   const cu = cur.ngayCuoi && nw.ngayCuoi && nw.ngayCuoi < cur.ngayCuoi, it = nw.phieu < cur.phieu;
-  modal('Khôi phục dữ liệu', `<p>File <b>${esc(file.name)}</b> sao lưu lúc ${esc(j.savedAt ? new Date(j.savedAt).toLocaleString('vi-VN') : 'không rõ')}${r.nCT ? `, kèm ${r.nCT} file chứng thư PDF` : ''}${r.nLT ? `, ${r.nLT} tệp lưu trữ` : ''}.</p>
+  modal('Khôi phục dữ liệu', `<p>File <b>${esc(file.name)}</b> sao lưu lúc ${esc(j.savedAt ? dtVN(j.savedAt) : 'không rõ')}${r.nCT ? `, kèm ${r.nCT} file chứng thư PDF` : ''}${r.nLT ? `, ${r.nLT} tệp lưu trữ` : ''}.</p>
     ${bangSoSanh(cur, nw, 'Sau khi khôi phục')}
     ${cu || it ? `<div class="msg warn">Chú ý: file này ${cu ? 'cũ hơn dữ liệu hiện tại (ngày phiếu cuối sớm hơn)' : ''}${cu && it ? ' và ' : ''}${it ? 'có ít phiếu hơn dữ liệu hiện tại' : ''}.</div>` : ''}
     ${dsLoi(r.v.warnings)}

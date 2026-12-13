@@ -531,9 +531,9 @@ function ctThemDTChoNay(box, ten, onAdded) {
   const ten0 = String(ten || '').replace(/\s+/g, ' ').trim();
   box.hidden = false;
   box.innerHTML = `<div class="form" style="margin-top:6px;padding:8px;border:1px solid var(--line,#d0d5dd);border-radius:8px;grid-template-columns:auto 1fr">
-    <label>Mã</label><input class="ctdt_ma" value="${esc(ctMaDT(ten0))}" style="max-width:140px">
-    <label>Tên</label><input class="ctdt_ten" value="${esc(ten0)}">
-    <label>Loại</label><select class="ctdt_lo">${Object.entries(DT_LOAI).map(([k, t]) => `<option value="${k}" ${k === 'KHACH' ? 'selected' : ''}>${t}</option>`).join('')}</select>
+    <label>Mã</label><input class="ctdt_ma" aria-label="Mã đối tác" value="${esc(ctMaDT(ten0))}" style="max-width:140px">
+    <label>Tên</label><input class="ctdt_ten" aria-label="Tên đối tác" value="${esc(ten0)}">
+    <label>Loại</label><select class="ctdt_lo" aria-label="Loại đối tác">${Object.entries(DT_LOAI).map(([k, t]) => `<option value="${k}" ${k === 'KHACH' ? 'selected' : ''}>${t}</option>`).join('')}</select>
     <div class="full ctdt_err"></div>
     <div class="full"><button type="button" class="btn sm pri ctdt_ok">Lưu đối tác</button> <button type="button" class="btn sm ctdt_huy">Bỏ qua</button></div></div>`;
   box.querySelector('.ctdt_huy').onclick = () => { box.hidden = true; box.innerHTML = ''; };

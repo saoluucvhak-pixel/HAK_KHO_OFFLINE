@@ -73,7 +73,7 @@ VIEWS['cai-dat'] = {
         <button class="btn pri" id="account_change">${access.mode === 'account' ? 'Chuyển sang 1 người sử dụng…' : 'Sử dụng tài khoản đăng nhập…'}</button></div></div>` : ''
 , pDonVi = (() => {
   const lic = licInfo && licInfo.enforced && licInfo.company, ro = k => lic && CO_LICENSED.includes(k);
-  const hanDung = licInfo && licInfo.expiresAt ? new Date(licInfo.expiresAt * 1000).toLocaleDateString('vi-VN') : '';
+  const hanDung = licInfo && licInfo.expiresAt ? dtVN(licInfo.expiresAt * 1000).slice(0, 10) : '';
   const conNgay = licInfo && licInfo.expiresAt ? Math.ceil((licInfo.expiresAt * 1000 - Date.now()) / 86400000) : null;
   return `<div class="panel"><header><h2>Thông tin đơn vị trên báo cáo</h2></header><div class="pad">
         ${lic ? `<div class="msg ok" role="note">Thông tin công ty lấy từ <b>giấy phép HAK</b>${hanDung ? ` (hạn đến ${esc(hanDung)}${conNgay != null && conNgay <= 7 ? ` — <b>còn ${Math.max(conNgay, 0)} ngày, hãy xin HAK cấp lại sớm</b>` : ''})` : ''} và gắn với dữ liệu trên máy theo mã số thuế <b>${esc(lic.MST)}</b>. Các trường <b>tên, mã số thuế, địa chỉ</b> lấy theo giấy phép: muốn đổi, nhờ HAK sửa trong công cụ cấp phép rồi cấp lại mã phản hồi và file, sau đó bấm <b>Cập nhật giấy phép</b>. Các trường còn lại sửa và lưu tay được.${licInfo.installMode ? ` Chế độ cài: ${licInfo.installMode === 'new' ? 'cài mới' : 'cập nhật'}.` : ''}</div>` : ''}

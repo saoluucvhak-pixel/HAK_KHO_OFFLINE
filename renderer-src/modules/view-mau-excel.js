@@ -157,25 +157,11 @@ function mauExcelPanelHtml() {
         : '<span class="muted">File không có dòng tổng công bố</span>';
 
       testHtml = `
-      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin-bottom:12px">
-        <div style="background:var(--bg-card,#f8fafc);padding:10px 14px;border:1px solid var(--border,#e2e8f0);border-radius:6px">
-          <div class="muted" style="font-size:12px">Số phiếu hợp lệ</div>
-          <div style="font-size:20px;font-weight:700">${tr.rows.length}</div>
-        </div>
-        <div style="background:var(--bg-card,#f8fafc);padding:10px 14px;border:1px solid var(--border,#e2e8f0);border-radius:6px">
-          <div class="muted" style="font-size:12px">Tổng khối lượng</div>
-          <div style="font-size:20px;font-weight:700">${f2(tr.totalKg / 1000)} tấn</div>
-          <div class="muted" style="font-size:11px">${E.fmt(tr.totalKg, 0)} kg</div>
-        </div>
-        <div style="background:var(--bg-card,#f8fafc);padding:10px 14px;border:1px solid var(--border,#e2e8f0);border-radius:6px">
-          <div class="muted" style="font-size:12px">Tổng công bố trong file</div>
-          <div style="font-size:15px;font-weight:600">${tr.declaredTotalKg != null ? f2(tr.declaredTotalKg / 1000) + ' tấn' : '—'}</div>
-          <div style="font-size:12px;margin-top:2px">Chênh lệch: ${diffStr}</div>
-        </div>
-        <div style="background:var(--bg-card,#f8fafc);padding:10px 14px;border:1px solid var(--border,#e2e8f0);border-radius:6px">
-          <div class="muted" style="font-size:12px">Cảnh báo / Dòng bỏ qua</div>
-          <div style="font-size:20px;font-weight:700;color:${tr.warnings.length ? 'var(--warn)' : 'inherit'}">${tr.warnings.length}</div>
-        </div>
+      <div class="kpis">
+        <div class="kpi"><div class="kpi-t">Số phiếu hợp lệ</div><div class="kpi-v">${tr.rows.length}</div></div>
+        <div class="kpi"><div class="kpi-t">Tổng khối lượng</div><div class="kpi-v">${f2(tr.totalKg / 1000)} tấn</div><div class="kpi-s">${E.fmt(tr.totalKg, 0)} kg</div></div>
+        <div class="kpi"><div class="kpi-t">Tổng công bố trong file</div><div class="kpi-v nho">${tr.declaredTotalKg != null ? f2(tr.declaredTotalKg / 1000) + ' tấn' : '—'}</div><div class="kpi-s">Chênh lệch: ${diffStr}</div></div>
+        <div class="kpi${tr.warnings.length ? ' warn' : ''}"><div class="kpi-t">Cảnh báo / Dòng bỏ qua</div><div class="kpi-v"${tr.warnings.length ? ' style="color:var(--warn)"' : ''}>${tr.warnings.length}</div></div>
       </div>`;
 
       if (tr.warnings.length) {

@@ -8,6 +8,7 @@
 <script>(function(){try{var k=localStorage.getItem("hak.kho.skin");if(k==="classic")k="ngoc";if(/^(suong|luc|dem|luxe|ngoc|emerald|sapphire|ruby|champagne|neutral)$/.test(k)){document.documentElement.dataset.skin=k;if(k==="dem")document.documentElement.dataset.theme="dark"}var a=localStorage.getItem("hak.kho.anh");if(a==="keo"||a==="thung")document.documentElement.dataset.anh=a}catch(e){}})()</script>
 <style>
 :root{
+  --fs-xs:11.5px; --fs-sm:12px; --fs-md:13px; --fs-lg:15px; --fs-xl:20px; --fs-2xl:22px; /* thang cỡ chữ dùng chung */
   --bg:#F3F5F8; --panel:#FFFFFF; --ink:#18212F; --ink2:#5E6B7D; --ink3:#8C97A7; --line:#DDE2E9; --line2:#EBEEF3; --line3:#CCD3DD;
   --pri:#1F5BB5; --pri-h:#184C99; --pri-bg:#EAF1FC; --pri-ink:#174A93;
   --head:#F7F9FB; --hover:#F2F6FD; --preview:#E4E8EE;
@@ -79,6 +80,13 @@ main{overflow:auto;padding:20px 24px 60px}
 .spin{display:inline-block;animation:spin 1s linear infinite}
 
 /* Panels */
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-bottom:14px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 14px;box-shadow:var(--shadow)}
+.kpi.pri{border-left:4px solid var(--pri)}.kpi.pos{border-left:4px solid var(--pos)}.kpi.warn{border-left:4px solid var(--warn)}
+.kpi .kpi-t{font-size:var(--fs-sm);font-weight:600;color:var(--ink2);margin-bottom:4px}
+.kpi .kpi-v{font-size:var(--fs-xl);font-weight:700;color:var(--ink)}.kpi .kpi-v small{font-size:var(--fs-md);font-weight:400}
+.kpi .kpi-v.nho{font-size:var(--fs-lg);font-weight:600}
+.kpi .kpi-s{font-size:var(--fs-xs);color:var(--ink2);margin-top:2px}
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:8px;margin-bottom:16px;box-shadow:var(--shadow);overflow:hidden}
 .panel > header{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 16px;border-bottom:1px solid var(--line2)}
 .panel > header h2{margin:0;font:600 14.5px var(--f-body);flex:1 1 auto;letter-spacing:-.1px}
@@ -3677,7 +3685,10 @@ const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&a
 const f2 = x => E.fmt(x, 2), f4 = x => E.fmt(x, 4), f6 = x => E.fmt(x, 6);
 const sgn = x => (x < -0.005 ? 'neg' : '');
 const todayISO = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
-const nowStr = () => new Date().toLocaleString('vi-VN');
+const hai = n => String(n).padStart(2, '0');
+// Mốc thời gian hiển thị: ngày trước giờ (dd/mm/yyyy HH:mm:ss), thay cho toLocaleString('vi-VN') ra "09:05:03 13/12/2026"
+const dtVN = (v, giay) => { const d = v instanceof Date ? v : new Date(v); if (isNaN(d)) return String(v == null ? '' : v); return `${hai(d.getDate())}/${hai(d.getMonth() + 1)}/${d.getFullYear()} ${hai(d.getHours())}:${hai(d.getMinutes())}${giay === false ? '' : ':' + hai(d.getSeconds())}`; };
+const nowStr = () => dtVN(new Date());
 const uid = p => `${p}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
 const kyTxt = k => (k ? String(k).slice(0, -4) + '/' + String(k).slice(-4) : '—');
 const LOAI = { TT: 'Nhập TT', SX: 'Nhập SX', XK: 'Xuất kho' };
@@ -4156,6 +4167,15 @@ function modal(title, body, buttons) {
   d.showModal();
   const first = d.querySelector('input,select,textarea'); if (first) first.focus();
   return d;
+}
+// Dòng "chưa có dữ liệu" dùng chung cho bảng trống; cols = 0 → trải hết bảng (colspan lớn).
+function emptyRow(cols, text) { return `<tr><td colspan="${cols || 99}" class="empty">${esc(text || 'Chưa có dữ liệu.')}</td></tr>`; }
+// Hộp xác nhận cùng kiểu giao diện (thay hộp xác nhận mặc định của trình duyệt): Hủy / Esc → false, nút chính → true.
+function xacNhan(title, noiDung, nhanOk, kieuOk) {
+  return new Promise(res => {
+    let da = false; const xong = v => { if (!da) { da = true; res(v); } };
+    modal(title, noiDung, [{ label: 'Hủy', fn: () => xong(false) }, { label: nhanOk || 'Tiếp tục', cls: kieuOk || 'pri', fn: () => xong(true) }]);
+  });
 }
 function confirmReason(title, text) {
   return new Promise(res => {
@@ -5253,9 +5273,9 @@ function ctThemDTChoNay(box, ten, onAdded) {
   const ten0 = String(ten || '').replace(/\s+/g, ' ').trim();
   box.hidden = false;
   box.innerHTML = `<div class="form" style="margin-top:6px;padding:8px;border:1px solid var(--line,#d0d5dd);border-radius:8px;grid-template-columns:auto 1fr">
-    <label>Mã</label><input class="ctdt_ma" value="${esc(ctMaDT(ten0))}" style="max-width:140px">
-    <label>Tên</label><input class="ctdt_ten" value="${esc(ten0)}">
-    <label>Loại</label><select class="ctdt_lo">${Object.entries(DT_LOAI).map(([k, t]) => `<option value="${k}" ${k === 'KHACH' ? 'selected' : ''}>${t}</option>`).join('')}</select>
+    <label>Mã</label><input class="ctdt_ma" aria-label="Mã đối tác" value="${esc(ctMaDT(ten0))}" style="max-width:140px">
+    <label>Tên</label><input class="ctdt_ten" aria-label="Tên đối tác" value="${esc(ten0)}">
+    <label>Loại</label><select class="ctdt_lo" aria-label="Loại đối tác">${Object.entries(DT_LOAI).map(([k, t]) => `<option value="${k}" ${k === 'KHACH' ? 'selected' : ''}>${t}</option>`).join('')}</select>
     <div class="full ctdt_err"></div>
     <div class="full"><button type="button" class="btn sm pri ctdt_ok">Lưu đối tác</button> <button type="button" class="btn sm ctdt_huy">Bỏ qua</button></div></div>`;
   box.querySelector('.ctdt_huy').onclick = () => { box.hidden = true; box.innerHTML = ''; };
@@ -6798,7 +6818,7 @@ VIEWS['kiem-ke'] = {
     });
     return `<div class="grid2"><div class="panel"><header><h2>Tồn sổ so với kiểm kê gần nhất</h2><span class="hint">${kk ? 'Ngày ' + kk.ngay : 'Chưa có biên bản'}</span></header>
       <table class="g"><thead><tr><th>Kho</th><th class="num">Tồn sổ BDMT</th><th class="num">Thực tế BDMT</th><th class="num">Chênh lệch</th></tr></thead><tbody>
-      ${rows.map(r => `<tr><td>${esc(r.kho)}</td><td class="num">${f2(r.so)}</td><td class="num">${r.tt == null ? '—' : f2(r.tt)}</td><td class="num ${r.tt == null ? '' : sgn(-Math.abs(r.so - r.tt))}">${r.tt == null ? '—' : f2(r.so - r.tt)}</td></tr>`).join('')}
+      ${rows.map(r => `<tr><td>${esc(r.kho)}</td><td class="num">${f2(r.so)}</td><td class="num">${r.tt == null ? '—' : f2(r.tt)}</td><td class="num ${r.tt == null ? '' : sgn(-Math.abs(r.so - r.tt))}">${r.tt == null ? '—' : f2(r.so - r.tt)}</td></tr>`).join('') || emptyRow(4, 'Chưa có kho để so sánh.')}
       </tbody></table><div class="pad muted">Tồn sổ tính đến hết dữ liệu hiện có, gồm mọi đợt. Nếu biên bản kiểm kê chỉ có số tổng, chọn kho "TẤT CẢ".</div></div>
       <div class="panel"><header><h2>Nhập biên bản kiểm kê</h2></header><div class="pad"><div class="form">
         <label for="k_ngay">Ngày kiểm kê</label><input type="date" id="k_ngay" value="${todayISO()}">
@@ -6850,7 +6870,7 @@ VIEWS['nghi-van'] = {
       <td><span class="lv ${i.level}">${LV[i.level]}</span></td><td>${RULES[i.rule] || i.rule}</td><td>${p ? `<b>${LOAI[p.loai]}</b> ${dVN(p.ngay)}<br><span class="muted">${esc(p.kho)} · ${esc(p.hinhThuc)} · đợt ${esc(p.dot)}${p.src ? ' · dòng ' + p.src.row : ''}</span>` : ''}</td>
       <td class="num">${p ? f2(p.loai === 'SX' ? p.klGo : p.mt) : ''}</td><td class="num">${p && p.loai !== 'SX' ? f2(E.effBdmt(p)) : ''}</td>
       <td class="wrap">${esc(i.msg)}${i.rule === 'KHO_AM' ? '<br>' + dcamNutLap(i.kho) : ''}</td><td>${rv ? `<span class="muted" title="${esc(rv.note)}">Đã xem ${esc(rv.at)}</span> <button class="btn sm" data-unrv="${esc(revKey(i))}">Mở lại</button>` : `<button class="btn sm" data-rv="${esc(revKey(i))}">Đánh dấu đã xem</button>`}</td></tr>`; }).join('') || '<tr><td colspan="7" class="empty">Không còn nghi vấn nào.</td></tr>'}
-    ${list.length > NV.lim ? `<tr><td colspan="7" class="empty">Đang hiện ${NV.lim.toLocaleString('vi-VN')} / ${list.length.toLocaleString('vi-VN')} dòng. <button class="btn sm" id="nmore">Hiện thêm 500</button> hoặc lọc theo mức / loại lỗi để thu hẹp.</td></tr>` : ''}</tbody></table></div></div>`;
+    ${list.length > NV.lim ? `<tr><td colspan="7" class="empty">Đang hiện ${E.fmt(NV.lim, 0)} / ${E.fmt(list.length, 0)} dòng. <button class="btn sm" id="nmore">Hiện thêm 500</button> hoặc lọc theo mức / loại lỗi để thu hẹp.</td></tr>` : ''}</tbody></table></div></div>`;
   },
   bind() {
     sfBind('nghi-van');
@@ -7675,25 +7695,11 @@ function mauExcelPanelHtml() {
         : '<span class="muted">File không có dòng tổng công bố</span>';
 
       testHtml = `
-      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin-bottom:12px">
-        <div style="background:var(--bg-card,#f8fafc);padding:10px 14px;border:1px solid var(--border,#e2e8f0);border-radius:6px">
-          <div class="muted" style="font-size:12px">Số phiếu hợp lệ</div>
-          <div style="font-size:20px;font-weight:700">${tr.rows.length}</div>
-        </div>
-        <div style="background:var(--bg-card,#f8fafc);padding:10px 14px;border:1px solid var(--border,#e2e8f0);border-radius:6px">
-          <div class="muted" style="font-size:12px">Tổng khối lượng</div>
-          <div style="font-size:20px;font-weight:700">${f2(tr.totalKg / 1000)} tấn</div>
-          <div class="muted" style="font-size:11px">${E.fmt(tr.totalKg, 0)} kg</div>
-        </div>
-        <div style="background:var(--bg-card,#f8fafc);padding:10px 14px;border:1px solid var(--border,#e2e8f0);border-radius:6px">
-          <div class="muted" style="font-size:12px">Tổng công bố trong file</div>
-          <div style="font-size:15px;font-weight:600">${tr.declaredTotalKg != null ? f2(tr.declaredTotalKg / 1000) + ' tấn' : '—'}</div>
-          <div style="font-size:12px;margin-top:2px">Chênh lệch: ${diffStr}</div>
-        </div>
-        <div style="background:var(--bg-card,#f8fafc);padding:10px 14px;border:1px solid var(--border,#e2e8f0);border-radius:6px">
-          <div class="muted" style="font-size:12px">Cảnh báo / Dòng bỏ qua</div>
-          <div style="font-size:20px;font-weight:700;color:${tr.warnings.length ? 'var(--warn)' : 'inherit'}">${tr.warnings.length}</div>
-        </div>
+      <div class="kpis">
+        <div class="kpi"><div class="kpi-t">Số phiếu hợp lệ</div><div class="kpi-v">${tr.rows.length}</div></div>
+        <div class="kpi"><div class="kpi-t">Tổng khối lượng</div><div class="kpi-v">${f2(tr.totalKg / 1000)} tấn</div><div class="kpi-s">${E.fmt(tr.totalKg, 0)} kg</div></div>
+        <div class="kpi"><div class="kpi-t">Tổng công bố trong file</div><div class="kpi-v nho">${tr.declaredTotalKg != null ? f2(tr.declaredTotalKg / 1000) + ' tấn' : '—'}</div><div class="kpi-s">Chênh lệch: ${diffStr}</div></div>
+        <div class="kpi${tr.warnings.length ? ' warn' : ''}"><div class="kpi-t">Cảnh báo / Dòng bỏ qua</div><div class="kpi-v"${tr.warnings.length ? ' style="color:var(--warn)"' : ''}>${tr.warnings.length}</div></div>
       </div>`;
 
       if (tr.warnings.length) {
@@ -8520,7 +8526,7 @@ VIEWS['cai-dat'] = {
         <button class="btn pri" id="account_change">${access.mode === 'account' ? 'Chuyển sang 1 người sử dụng…' : 'Sử dụng tài khoản đăng nhập…'}</button></div></div>` : ''
 , pDonVi = (() => {
   const lic = licInfo && licInfo.enforced && licInfo.company, ro = k => lic && CO_LICENSED.includes(k);
-  const hanDung = licInfo && licInfo.expiresAt ? new Date(licInfo.expiresAt * 1000).toLocaleDateString('vi-VN') : '';
+  const hanDung = licInfo && licInfo.expiresAt ? dtVN(licInfo.expiresAt * 1000).slice(0, 10) : '';
   const conNgay = licInfo && licInfo.expiresAt ? Math.ceil((licInfo.expiresAt * 1000 - Date.now()) / 86400000) : null;
   return `<div class="panel"><header><h2>Thông tin đơn vị trên báo cáo</h2></header><div class="pad">
         ${lic ? `<div class="msg ok" role="note">Thông tin công ty lấy từ <b>giấy phép HAK</b>${hanDung ? ` (hạn đến ${esc(hanDung)}${conNgay != null && conNgay <= 7 ? ` — <b>còn ${Math.max(conNgay, 0)} ngày, hãy xin HAK cấp lại sớm</b>` : ''})` : ''} và gắn với dữ liệu trên máy theo mã số thuế <b>${esc(lic.MST)}</b>. Các trường <b>tên, mã số thuế, địa chỉ</b> lấy theo giấy phép: muốn đổi, nhờ HAK sửa trong công cụ cấp phép rồi cấp lại mã phản hồi và file, sau đó bấm <b>Cập nhật giấy phép</b>. Các trường còn lại sửa và lưu tay được.${licInfo.installMode ? ` Chế độ cài: ${licInfo.installMode === 'new' ? 'cài mới' : 'cập nhật'}.` : ''}</div>` : ''}
@@ -8791,7 +8797,7 @@ VIEWS['pivot'] = {
       <label>Mẫu <select id="pv_pre"><optgroup label="Mẫu có sẵn">${Object.entries(PV_PRESET).map(([k, v]) => `<option value="p:${k}" ${PV.preset === 'p:' + k || PV.preset === k ? 'selected' : ''}>${esc(v.ten)}</option>`).join('')}</optgroup>${views.length ? `<optgroup label="Mẫu đã lưu">${views.map((v, i) => `<option value="u:${i}" ${PV.preset === 'u:' + i ? 'selected' : ''}>${esc(v.ten)}</option>`).join('')}</optgroup>` : ''}</select></label>
       <button class="btn sm" id="pv_save">Lưu mẫu…</button>${String(PV.preset).startsWith('u:') ? '<button class="btn sm danger" id="pv_del">Xóa mẫu</button>' : ''}
       <span style="flex:1"></span><button class="btn sm" id="pv_xls">Xuất Excel</button><button class="btn sm" id="pv_print">In / PDF</button></div>
-      <div class="bar-f"><label>Hàng</label><select class="pvr" data-i="0">${dimOpts(PV.rows[0])}</select>→<select class="pvr" data-i="1">${dimOpts(PV.rows[1], '—')}</select>→<select class="pvr" data-i="2">${dimOpts(PV.rows[2], '—')}</select>
+      <div class="bar-f"><label>Hàng</label><select class="pvr" data-i="0" aria-label="Nhóm hàng cấp 1">${dimOpts(PV.rows[0])}</select>→<select class="pvr" data-i="1">${dimOpts(PV.rows[1], '—')}</select>→<select class="pvr" data-i="2">${dimOpts(PV.rows[2], '—')}</select>
         <label style="margin-left:10px">Cột</label><select id="pv_col">${dimOpts(PV.col, 'Không chia cột')}</select>
         <div style="position:relative;display:inline-block"><button class="btn sm" id="pv_mb">Chỉ tiêu (${mea.length}) ▾</button><div class="pop" id="pv_mp" hidden>${Object.entries(PV_MEA).map(([k, [t]]) => `<label><input type="checkbox" class="pvme" value="${k}" ${mea.includes(k) ? 'checked' : ''}> ${t}</label>`).join('')}</div></div></div>
       <div class="bar-f"><label>Từ <input type="date" id="pv_from" value="${PV.from}"></label><label>đến <input type="date" id="pv_to" value="${PV.to}"></label>
@@ -9219,7 +9225,7 @@ function reportHtml(m) {
   ${m.note ? `<div class="note">Ghi chú: ${esc(m.note)}</div>` : ''}
   <div class="date">${esc(cty.noiLap || '')}, ngày ${String(now.getDate()).padStart(2, '0')} tháng ${String(now.getMonth() + 1).padStart(2, '0')} năm ${now.getFullYear()}</div>
   <div class="sign">${m.signers.map(([t, n]) => `<div><b>${esc(t)}</b><br><i>(Ký, ghi rõ họ tên)</i><div class="name">${esc(n || '')}</div></div>`).join('')}</div>
-  <div class="foot">Lập từ phần mềm Kho dăm keo HAK lúc ${now.toLocaleString('vi-VN')}</div>
+  <div class="foot">Lập từ phần mềm Kho dăm keo HAK lúc ${dtVN(now)}</div>
   </body></html>`;
 }
 async function reportExcel(m) {
@@ -9462,7 +9468,7 @@ function gbcVenhHtml(v, cf) {
   const cx = cf && cf.webChinhXac !== undefined ? cf.webChinhXac : ((S.company && S.company.dongBo && S.company.dongBo.webChinhXac !== undefined) ? S.company.dongBo.webChinhXac : true);
   if (!c || !c.venh || cx) return '';
   const kg = Math.round(c.venh.venh * 1000); if (Math.abs(kg) < 5) return '';
-  return `<div class="msg warn"><b>Độ vênh khi gửi (${esc(c.kho)}):</b> Web App cũ làm tròn độ ẩm cân đối (${f4(c.doAmGui)}% → ${f2(c.doAm)}%) rồi tự tính lại BDMT thực tế = <b>${f2(c.venh.bdWeb)}</b> thay vì <b>${f2(c.bdThucTe)}</b> của phần mềm → <b>${kg > 0 ? '+' : '−'}${Math.abs(kg).toLocaleString('vi-VN')} kg khô</b>. Với Web App đã nâng cấp nhận trực tiếp candoiBDMTThucTe, số liệu sẽ khớp 100% từng kg khô; hãy bật "Web App đã vá làm tròn" ở Cài đặt gửi báo cáo để tắt cảnh báo này.</div>`;
+  return `<div class="msg warn"><b>Độ vênh khi gửi (${esc(c.kho)}):</b> Web App cũ làm tròn độ ẩm cân đối (${f4(c.doAmGui)}% → ${f2(c.doAm)}%) rồi tự tính lại BDMT thực tế = <b>${f2(c.venh.bdWeb)}</b> thay vì <b>${f2(c.bdThucTe)}</b> của phần mềm → <b>${kg > 0 ? '+' : '−'}${E.fmt(Math.abs(kg), 0)} kg khô</b>. Với Web App đã nâng cấp nhận trực tiếp candoiBDMTThucTe, số liệu sẽ khớp 100% từng kg khô; hãy bật "Web App đã vá làm tròn" ở Cài đặt gửi báo cáo để tắt cảnh báo này.</div>`;
 }
 function gbcCaiDatHtml() {
   const cf = gbcCfg();
@@ -9471,7 +9477,7 @@ function gbcCaiDatHtml() {
         <label for="gb_url">Địa chỉ Web App</label><input id="gb_url" value="${esc(cf.url)}" placeholder="https://script.google.com/macros/s/…/exec">
         <div class="full muted">Lấy trong Apps Script: Triển khai → Quản lý triển khai → sao chép URL ứng dụng web (kết thúc bằng /exec).</div>
         <label for="gb_dv">Đơn vị báo cáo</label><select id="gb_dv">${GBC_DONVI.map(d => `<option ${d === cf.donVi ? 'selected' : ''}>${esc(d)}</option>`).join('')}</select>
-        ${(S.danhMuc.kho || []).map(k => `<label>Kho ${esc(k.ma)}</label><select data-gbk="${esc(k.ma)}">${GBC_COT.map(([c, t]) => `<option value="${c}" ${cf.map[k.ma] === c ? 'selected' : ''}>${t}</option>`).join('')}</select>`).join('')}
+        ${(S.danhMuc.kho || []).map(k => `<label>Kho ${esc(k.ma)}</label><select data-gbk="${esc(k.ma)}" aria-label="Cột Web App cho kho ${esc(k.ma)}">${GBC_COT.map(([c, t]) => `<option value="${c}" ${cf.map[k.ma] === c ? 'selected' : ''}>${t}</option>`).join('')}</select>`).join('')}
         <label for="gb_cx">Web App đã vá làm tròn</label><div><label><input type="checkbox" id="gb_cx" ${cf.webChinhXac ? 'checked' : ''}> Web App nhận trực tiếp BDMT thực tế và độ ẩm đủ độ chính xác (mặc định bật khớp 100%; tắt nếu Web App chưa nâng cấp để theo dõi cảnh báo vênh)</label></div>
         <div class="full"><button class="btn sm" id="gb_luu">Lưu cài đặt</button></div>
       </div></details></div>
@@ -9658,7 +9664,7 @@ VIEWS['gui-bao-cao'] = {
     $('#gb_ngay').onchange = e => { GBC.ngay = e.target.value; render(); };
     document.querySelectorAll('[data-gbxem]').forEach(bt => bt.onclick = () => { const r = gbcLichSu().find(x => x.id === bt.dataset.gbxem); if (r) gbcXemLan(r); });
     document.querySelectorAll('[data-gbluu]').forEach(bt => bt.onclick = () => {
-      const ds = gbcLichSu().map(x => (x.id === bt.dataset.gbluu ? Object.assign({}, x, { daLuu: new Date().toLocaleString('vi-VN') }) : x));
+      const ds = gbcLichSu().map(x => (x.id === bt.dataset.gbluu ? Object.assign({}, x, { daLuu: nowStr() }) : x));
       S.company = Object.assign({}, S.company, { dongBo: Object.assign({}, S.company.dongBo, { lichSuGui: ds }) });
       log('GUI_BAO_CAO', null, 'Xác nhận đã lưu trên Web App: ' + (ds.find(x => x.id === bt.dataset.gbluu) || {}).ngay); save(); render();
     });
@@ -9668,7 +9674,7 @@ VIEWS['gui-bao-cao'] = {
       const lanTr = gbcLanTruoc(ngay, cf.donVi), cuoi = lanTr[lanTr.length - 1], khac = cuoi ? gbcKhac(cuoi.thamSo, thamSo) : null;
       const go = () => {
         window.open(gbcLink(cf, ngay, v), '_blank');
-        const luc = new Date().toLocaleString('vi-VN'), r = { id: 'G' + Date.now().toString(36), ngay, donVi: cf.donVi, luc, lan: lanTr.length + 1, phienBan: appInfo && appInfo.version || '', thamSo };
+        const luc = nowStr(), r = { id: 'G' + Date.now().toString(36), ngay, donVi: cf.donVi, luc, lan: lanTr.length + 1, phienBan: appInfo && appInfo.version || '', thamSo };
         let ds = gbcLichSu().concat([r]); if (ds.length > 600) ds = ds.slice(ds.length - 600);
         const daGui = Object.assign({}, (S.company.dongBo || {}).daGui); daGui[ngay] = luc;
         S.company = Object.assign({}, S.company, { dongBo: Object.assign({}, S.company.dongBo, { lichSuGui: ds, daGui }) });
@@ -9867,23 +9873,23 @@ VIEWS['danh-muc'] = {
     const dm = S.danhMuc, cnt = (f, v) => S.phieu.filter(p => !p.deleted && p[f] === v).length;
     return `<div class="panel"><header><h2>Danh mục kho</h2><span class="hint">Mỗi kho chọn một cách tính độ khô: bình quân thời điểm hoặc thực tế</span><button class="btn pri sm" id="dk_add">Thêm kho</button></header>
     <table class="g"><thead><tr><th>Mã kho</th><th>Tên kho</th><th>Vai trò</th><th>Tính độ khô</th><th>Ghi chú</th><th class="num">Số phiếu</th><th>Trạng thái</th><th></th></tr></thead><tbody>
-    ${dm.kho.map((k, i) => `<tr style="${k.active ? '' : 'opacity:.55'}"><td><b>${esc(k.ma)}</b></td><td>${esc(k.ten)}</td><td>${k.vaiTro === 'KHAC' ? '<span class="muted">Kho khác</span>' : `<span class="lv THAP">${KHO_VAITRO[k.vaiTro]}</span>`}</td><td><b>${DK_TEN[k.dkMethod || 'BQ_TT']}</b></td><td class="muted">${esc(k.ghiChu || '')}</td><td class="num">${cnt('kho', k.ma)}</td><td>${k.active ? 'Đang dùng' : '<span class="muted">Ngưng dùng</span>'}</td><td><button class="btn sm" data-ek="${i}">Sửa</button></td></tr>`).join('')}
+    ${dm.kho.map((k, i) => `<tr style="${k.active ? '' : 'opacity:.55'}"><td><b>${esc(k.ma)}</b></td><td>${esc(k.ten)}</td><td>${k.vaiTro === 'KHAC' ? '<span class="muted">Kho khác</span>' : `<span class="lv THAP">${KHO_VAITRO[k.vaiTro]}</span>`}</td><td><b>${DK_TEN[k.dkMethod || 'BQ_TT']}</b></td><td class="muted">${esc(k.ghiChu || '')}</td><td class="num">${cnt('kho', k.ma)}</td><td>${k.active ? 'Đang dùng' : '<span class="muted">Ngưng dùng</span>'}</td><td><button class="btn sm" data-ek="${i}">Sửa</button></td></tr>`).join('') || emptyRow(8, 'Chưa có kho nào. Bấm Thêm kho.')}
     </tbody></table></div>
     <div class="panel"><header><h2>Danh mục trạm cân</h2><span class="hint">Trạm cân + số phiếu dùng để chống nhập trùng; kho gắn với trạm được gợi ý khi nhập phiếu cân</span><button class="btn pri sm" id="tc_add">Thêm trạm cân</button></header>
     <table class="g"><thead><tr><th>Mã trạm</th><th>Tên</th><th>Kho gắn</th><th class="num">Số phiếu cân</th><th>Ghi chú</th><th>Trạng thái</th><th></th></tr></thead><tbody>
-    ${(dm.tramCan || []).map((t, i) => `<tr style="${t.active ? '' : 'opacity:.55'}"><td><b>${esc(t.ma)}</b></td><td>${esc(t.ten)}</td><td>${esc(t.kho || '—')}</td><td class="num">${S.canXe.filter(x => x.tram === t.ma).length}</td><td class="muted">${esc(t.ghiChu || '')}</td><td>${t.active ? 'Đang dùng' : '<span class="muted">Ngưng dùng</span>'}</td><td><button class="btn sm" data-etc="${i}">Sửa</button></td></tr>`).join('')}
+    ${(dm.tramCan || []).map((t, i) => `<tr style="${t.active ? '' : 'opacity:.55'}"><td><b>${esc(t.ma)}</b></td><td>${esc(t.ten)}</td><td>${esc(t.kho || '—')}</td><td class="num">${S.canXe.filter(x => x.tram === t.ma).length}</td><td class="muted">${esc(t.ghiChu || '')}</td><td>${t.active ? 'Đang dùng' : '<span class="muted">Ngưng dùng</span>'}</td><td><button class="btn sm" data-etc="${i}">Sửa</button></td></tr>`).join('') || emptyRow(7, 'Chưa có trạm cân nào.')}
     </tbody></table></div>
     <div class="panel"><header><h2>Danh mục đối tác</h2><span class="hint">Nhà máy mượn / trả, đối tác trao đổi, khách mua</span><button class="btn pri sm" id="dt_add">Thêm đối tác</button></header>
     <table class="g"><thead><tr><th>Mã</th><th>Tên</th><th>Loại</th><th>Hình thức mượn</th><th>Ghi chú</th><th>Trạng thái</th><th></th></tr></thead><tbody>
-    ${(dm.doiTac || []).map((d, i) => `<tr style="${d.active ? '' : 'opacity:.55'}"><td><b>${esc(d.ma)}</b></td><td>${esc(d.ten)}</td><td>${DT_LOAI[d.loai] || d.loai}</td><td>${esc(d.htMuon || '')}</td><td class="muted">${esc(d.ghiChu || '')}</td><td>${d.active ? 'Đang dùng' : '<span class="muted">Ngưng dùng</span>'}${khoCuaDT(d.ma) ? `<br><span class="tag">kho ${esc(khoCuaDT(d.ma).ma)}</span>` : ''}</td><td style="white-space:nowrap"><button class="btn sm" data-edt="${i}">Sửa</button></td></tr>`).join('')}
+    ${(dm.doiTac || []).map((d, i) => `<tr style="${d.active ? '' : 'opacity:.55'}"><td><b>${esc(d.ma)}</b></td><td>${esc(d.ten)}</td><td>${DT_LOAI[d.loai] || d.loai}</td><td>${esc(d.htMuon || '')}</td><td class="muted">${esc(d.ghiChu || '')}</td><td>${d.active ? 'Đang dùng' : '<span class="muted">Ngưng dùng</span>'}${khoCuaDT(d.ma) ? `<br><span class="tag">kho ${esc(khoCuaDT(d.ma).ma)}</span>` : ''}</td><td style="white-space:nowrap"><button class="btn sm" data-edt="${i}">Sửa</button></td></tr>`).join('') || emptyRow(7, 'Chưa có đối tác nào.')}
     </tbody></table></div>
     <div class="panel"><header><h2>Danh mục lô (đợt vét bãi)</h2><span class="hint">Lô đóng bằng kiểm kê ở mục Kiểm kê & đóng lô; phiếu của lô đã đóng chỉ xem</span><button class="btn pri sm" id="dl_add">Thêm lô</button></header>
     <table class="g"><thead><tr><th>Mã lô</th><th>Tên</th><th>Ngày mở</th><th>Ngày đóng</th><th>Trạng thái</th><th class="num">Số phiếu</th><th></th></tr></thead><tbody>
-    ${(dm.lo || []).map((l, i) => `<tr><td><b>${esc(l.ma)}</b></td><td>${esc(l.ten || '')}</td><td>${dVN(l.ngayMo)}</td><td>${dVN(l.ngayDong)}</td><td>${l.trangThai === 'DONG' ? '<span class="muted">Đã đóng</span>' : l.trangThai === 'KIEM_KE' ? '<span class="lv TRUNG_BINH">Chờ duyệt đóng</span>' : 'Đang mở'}</td><td class="num">${S.phieu.filter(p => !p.deleted && p.dot === l.ma).length}</td><td style="white-space:nowrap"><button class="btn sm" data-elo="${i}">Sửa</button></td></tr>`).join('')}
+    ${(dm.lo || []).map((l, i) => `<tr><td><b>${esc(l.ma)}</b></td><td>${esc(l.ten || '')}</td><td>${dVN(l.ngayMo)}</td><td>${dVN(l.ngayDong)}</td><td>${l.trangThai === 'DONG' ? '<span class="muted">Đã đóng</span>' : l.trangThai === 'KIEM_KE' ? '<span class="lv TRUNG_BINH">Chờ duyệt đóng</span>' : 'Đang mở'}</td><td class="num">${S.phieu.filter(p => !p.deleted && p.dot === l.ma).length}</td><td style="white-space:nowrap"><button class="btn sm" data-elo="${i}">Sửa</button></td></tr>`).join('') || emptyRow(7, 'Chưa có lô nào.')}
     </tbody></table></div>
     <div class="panel"><header><h2>Danh mục hình thức nhập / xuất</h2><span class="hint">Chiều và nhóm quyết định hình thức nào hiện khi lập phiếu nhập, phiếu xuất, nhập sản xuất</span><button class="btn sm" id="dh_bulk">Đổi hình thức hàng loạt…</button><button class="btn pri sm" id="dh_add">Thêm hình thức</button></header>
     <table class="g"><thead><tr><th>Mã</th><th>Tên / ý nghĩa</th><th>Dùng cho</th><th>Nhóm</th><th>Cần phiếu đối ứng</th><th class="num">Số phiếu</th><th>Trạng thái</th><th></th></tr></thead><tbody>
-    ${dm.hinhThuc.map((h, i) => `<tr><td><b>${esc(h.ma)}</b></td><td>${esc(h.ten)}</td><td>${HT_HUONG[h.huong]}</td><td>${HT_NHOM[h.nhom] || h.nhom}</td><td>${h.doiUng ? 'Có' : ''}</td><td class="num">${cnt('hinhThuc', h.ma)}</td><td>${h.active ? 'Đang dùng' : '<span class="muted">Ngưng dùng</span>'}</td><td><button class="btn sm" data-eh="${i}">Sửa</button></td></tr>`).join('')}
+    ${dm.hinhThuc.map((h, i) => `<tr><td><b>${esc(h.ma)}</b></td><td>${esc(h.ten)}</td><td>${HT_HUONG[h.huong]}</td><td>${HT_NHOM[h.nhom] || h.nhom}</td><td>${h.doiUng ? 'Có' : ''}</td><td class="num">${cnt('hinhThuc', h.ma)}</td><td>${h.active ? 'Đang dùng' : '<span class="muted">Ngưng dùng</span>'}</td><td><button class="btn sm" data-eh="${i}">Sửa</button></td></tr>`).join('') || emptyRow(8, 'Chưa có hình thức nào.')}
     </tbody></table>
     <div class="pad muted" style="font-size:12.5px">Nhóm <b>Trung chuyển nội bộ</b> và <b>Trung chuyển xuất bán</b> được xử lý xuất kho đi trước, nhập kho đến sau trong cùng ngày; độ khô phiếu nhập lấy theo phiếu xuất. Nhóm <b>Trung chuyển xuất bán</b> được đưa vào cân đối xuất bán.</div></div>`;
   },
@@ -10100,8 +10106,8 @@ function bulkHT(preset) {
   const lo = (id, cur) => `<select id="${id}"><option value="TT" ${cur === 'TT' ? 'selected' : ''}>Phiếu nhập</option><option value="XK" ${cur === 'XK' ? 'selected' : ''}>Phiếu xuất</option><option value="SX" ${cur === 'SX' ? 'selected' : ''}>Nhập sản xuất</option></select>`;
   const d = modal('Đổi hình thức hàng loạt', `<div class="form">
     <label>Phiếu cần đổi</label><div style="display:flex;gap:6px;flex-wrap:wrap">${lo('b_loai', v.loai)}<select id="b_kho">${khoOptions(v.kho, { blank: 'Mọi kho' })}</select></div>
-    <label>Hình thức</label><div style="display:flex;gap:6px;align-items:center"><select id="b_from">${htOptions(v.from, '', {})}</select> → <select id="b_to">${htOptions(v.to, '', {})}</select></div>
-    <label>Khoảng ngày</label><div style="display:flex;gap:6px"><input type="date" id="b_tu" value="${v.tu}"><input type="date" id="b_den" value="${v.den}"></div>
+    <label for="b_from">Hình thức</label><div style="display:flex;gap:6px;align-items:center"><select id="b_from">${htOptions(v.from, '', {})}</select> → <select id="b_to">${htOptions(v.to, '', {})}</select></div>
+    <label for="b_tu">Khoảng ngày</label><div style="display:flex;gap:6px"><input type="date" id="b_tu" value="${v.tu}"><input type="date" id="b_den" value="${v.den}"></div>
     <label>Phiếu đối ứng</label><label><input type="checkbox" id="b_pair" ${v.loai2 ? 'checked' : ''}> Đổi luôn phiếu đối ứng ở kho kia</label>
     <label></label><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap" id="b_pw"><select id="b_kho2">${khoOptions(v.kho2, { blank: 'Mọi kho' })}</select><select id="b_from2">${htOptions(v.from2, '', {})}</select> → <select id="b_to2">${htOptions(v.to2, '', {})}</select></div>
     <div class="full" id="b_prev"></div></div>`,
@@ -10153,14 +10159,21 @@ function dglRows(ym) {
 // Nguồn chung của màn Cân đối kho định kỳ và báo cáo (xem trước / Excel / PDF). Đơn vị tấn; chứng từ lùi ngày = phát sinh sau thời điểm ghi DGL nhưng ngày ≤ ngày đánh giá.
 function dglBaoCao(ym, khoLoc) {
   const den = endOfMonth(ym), list = RP(), sg = p => (p.loai === 'XK' ? -1 : 1);
+  // createdAt / luc lưu dạng chữ: "HH:MM:SS d/m/yyyy" (bản cũ), "dd/mm/yyyy HH:mm:ss" hoặc ISO; so chuỗi trực tiếp sai thứ tự (so giờ trước ngày)
+  const mocTG = s => { const x = String(s || '').trim(); let m;
+    if ((m = /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{1,2}):(\d{2})(?::(\d{2}))?)?/.exec(x))) return +new Date(+m[1], m[2] - 1, +m[3], +(m[4] || 0), +(m[5] || 0), +(m[6] || 0));
+    if ((m = /^(\d{1,2}):(\d{2})(?::(\d{2}))?,?\s+(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(x))) return +new Date(+m[6], m[5] - 1, +m[4], +m[1], +m[2], +(m[3] || 0));
+    if ((m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:,?\s+(\d{1,2}):(\d{2})(?::(\d{2}))?)?$/.exec(x))) return +new Date(+m[3], m[2] - 1, +m[1], +(m[4] || 0), +(m[5] || 0), +(m[6] || 0));
+    return NaN; };
+  const sauMoc = (a, ghi) => { const x = mocTG(a), y = mocTG(ghi); return isNaN(x) || isNaN(y) ? String(a) > String(ghi) : x > y; };
   return S.phieu.filter(p => !p.deleted && p.nguon === 'DGL' && p.dglRole === 'MAIN' && p.dglThang === ym && (!khoLoc || (p.dglKho || p.kho) === khoLoc)).map(d => {
     const kho = d.dglKho || d.kho, now = E.tonKho(list, S.tieuHao, kho, den), ghi = d.createdAt || '';
     let g = d.dglGhi && d.dglGhi.mtSau != null ? d.dglGhi : null, suy = false;
     if (!g) { // phiếu DGL lập trước bản 3.1.77 chưa lưu số lúc ghi: dựng lại từ các phiếu đã có đến thời điểm ghi
-      const l0 = list.filter(p => p.id === d.id || p.id === d.pairId || !p.createdAt || !ghi || p.createdAt <= ghi), t0 = E.tonKho(l0, S.tieuHao, kho, den);
+      const l0 = list.filter(p => p.id === d.id || p.id === d.pairId || !p.createdAt || !ghi || !sauMoc(p.createdAt, ghi)), t0 = E.tonKho(l0, S.tieuHao, kho, den);
       g = { mtSau: t0.mt, bdSau: t0.bd, luc: ghi }; suy = true;
     }
-    const lui = ghi ? list.filter(p => E.isActive(p) && p.kho === kho && p.ngay <= den && p.nguon !== 'DGL' && p.createdAt && p.createdAt > ghi).map(p => ({ id: p.id, soCT: p.soCT || '', ngay: p.ngay, mt: sg(p) * (p.mt || 0), bd: sg(p) * (E.effBdmt(p) || 0) })) : [];
+    const lui = ghi ? list.filter(p => E.isActive(p) && p.kho === kho && p.ngay <= den && p.nguon !== 'DGL' && p.createdAt && sauMoc(p.createdAt, ghi)).map(p => ({ id: p.id, soCT: p.soCT || '', ngay: p.ngay, mt: sg(p) * (p.mt || 0), bd: sg(p) * (E.effBdmt(p) || 0) })) : [];
     const dMT = now.mt - g.mtSau, dBD = now.bd - g.bdSau, tinhLai = d.dglDk > 0 ? now.bd / d.dglDk : null;
     return { d, kho, dot: d.dot || '', dk: d.dglDk, mtGhi: sg(d) * (d.mt || 0), mtSau: g.mtSau, bdSau: g.bdSau, mtNow: now.mt, bdNow: now.bd, dMT, dBD, lui, suy, luc: g.luc || ghi,
       canDanhGiaLai: Math.abs(dMT) >= 0.005 || Math.abs(dBD) >= 0.005, tinhLai, chenhTinhLai: tinhLai == null ? null : tinhLai - now.mt };
@@ -10286,7 +10299,7 @@ async function importExchange(file) {
   const khoAdd = ((j.danhMuc || {}).kho || []).filter(k => !trungMa(S.danhMuc.kho, k.ma, -1));
   const htAdd = ((j.danhMuc || {}).hinhThuc || []).filter(h => !trungMa(S.danhMuc.hinhThuc, h.ma, -1));
   const thAdd = (j.tieuHao || []).filter(t => !S.tieuHao.some(x => x.thang === t.thang && x.dot === t.dot));
-  modal('Nhập dữ liệu trao đổi', `<p>File xuất lúc ${esc(new Date(j.exportedAt).toLocaleString('vi-VN'))}${j.filter && (j.filter.tu || j.filter.den || j.filter.kho) ? ` · lọc ${esc([j.filter.kho, j.filter.tu, j.filter.den].filter(Boolean).join(' · '))}` : ''}.</p>
+  modal('Nhập dữ liệu trao đổi', `<p>File xuất lúc ${esc(dtVN(j.exportedAt))}${j.filter && (j.filter.tu || j.filter.den || j.filter.kho) ? ` · lọc ${esc([j.filter.kho, j.filter.tu, j.filter.den].filter(Boolean).join(' · '))}` : ''}.</p>
     <table class="g"><tbody><tr><td>Phiếu kho mới</td><td class="num"><b>${add.length}</b></td></tr><tr><td>Phiếu kho có phiên bản mới hơn (cập nhật)</td><td class="num"><b>${upd.length}</b></td></tr><tr><td>Phiếu giống hệt (bỏ qua)</td><td class="num">${same.length}</td></tr><tr><td>Phiếu cũ hơn bản đang có (bỏ qua)</td><td class="num">${older.length}</td></tr>
     ${boKhoa ? `<tr><td>Phiếu thuộc kỳ đã khóa sổ (đến ${dVN(khoaDen())}) – bỏ qua</td><td class="num">${boKhoa}</td></tr>` : ''}${trung.length ? `<tr><td>Phiếu <b>trùng nội dung</b> với phiếu đang có (cùng ngày, kho, hình thức, lô, số lượng nhưng khác mã) – mặc định bỏ qua<br><label><input type="checkbox" id="ix_trung"> Vẫn nhập các phiếu này</label></td><td class="num"><b>${trung.length}</b></td></tr>` : ''}
     <tr><td>Phiếu cân mới</td><td class="num"><b>${canAdd.length}</b></td></tr><tr><td>Danh mục kho / hình thức mới</td><td class="num">${khoAdd.length} / ${htAdd.length}</td></tr><tr><td>Tỷ lệ tiêu hao mới</td><td class="num">${thAdd.length}</td></tr></tbody></table>
@@ -11299,12 +11312,12 @@ VIEWS['phieu-can'] = {
       <span style="flex:1"></span><span class="muted">${rows.length} phiếu · ${E.fmt(tong / 1000, 2)} tấn</span>
       <button class="btn sm" id="cSuf" ${CF.sel.size ? '' : 'disabled'} title="Thêm hậu tố phía sau số phiếu của các phiếu cân đã tích chọn">Thêm hậu tố cho ${CF.sel.size || ''} phiếu đã chọn</button><button class="btn sm danger" id="cDel" ${CF.sel.size ? '' : 'disabled'}>Xóa ${CF.sel.size || ''} phiếu cân đã chọn</button><button class="btn sm" id="cDelLan">Xóa theo lần nhập…</button></div>
     ${batchBar}
-    <div class="tw"><table class="g"><thead><tr><th><input type="checkbox" id="cAll" title="Chọn tất cả ${rows.length.toLocaleString('vi-VN')} phiếu đang lọc (kể cả phiếu chưa hiện)" ${rows.length && CF.sel.size === rows.length ? 'checked' : ''}></th><th></th><th>Trạm</th><th>Số phiếu</th><th>Ngày ghi sổ</th><th>Ngày cân 1</th><th>Ngày cân 2</th><th>Giờ cân</th><th>Biển số</th><th class="num">Cân lần 1</th><th class="num">Cân lần 2</th><th class="num">KL hàng (kg)</th><th>Kiểu cân</th><th>Loại hàng</th><th>Ghi vào kho</th></tr></thead><tbody>
+    <div class="tw"><table class="g"><thead><tr><th><input type="checkbox" id="cAll" title="Chọn tất cả ${E.fmt(rows.length, 0)} phiếu đang lọc (kể cả phiếu chưa hiện)" ${rows.length && CF.sel.size === rows.length ? 'checked' : ''}></th><th></th><th>Trạm</th><th>Số phiếu</th><th>Ngày ghi sổ</th><th>Ngày cân 1</th><th>Ngày cân 2</th><th>Giờ cân</th><th>Biển số</th><th class="num">Cân lần 1</th><th class="num">Cân lần 2</th><th class="num">KL hàng (kg)</th><th>Kiểu cân</th><th>Loại hàng</th><th>Ghi vào kho</th></tr></thead><tbody>
     ${shown.map(t => { const is = cim.get(t.id); const ps = (t.phieuIds || []).map(id => pm.get(id)).filter(Boolean);
       return `<tr class="${CF.sel.has(t.id) ? 'sel' : ''}"><td><input type="checkbox" class="cchk" data-cid="${t.id}" ${CF.sel.has(t.id) ? 'checked' : ''}></td><td>${is ? `<span class="dot ${is[0].level}" title="${esc(is.map(i => i.msg).join('\n'))}"></span>` : ''}</td><td>${esc(t.tram)}</td><td>${esc(t.soPhieu)}${t.soPhieuGoc ? ` <span class="muted" title="Số phiếu gốc">(gốc ${esc(t.soPhieuGoc)})</span>` : ''} <a href="#" class="muted" data-dsp="${t.id}" title="Đổi số phiếu cân (VD thêm hậu tố khi trùng số)">Đổi số</a></td><td>${dVN(t.ngay)}</td><td>${dVN(t.ngay1 || '')}</td><td>${t.ngay2 || ''}</td><td>${esc(t.gio1)}${t.gio2 ? '–' + esc(t.gio2) : ''}</td><td title="${esc(t.khachHang)}">${esc(t.bienSo)}</td>
       <td class="num">${E.fmt(t.can1, 0)}</td><td class="num">${E.fmt(t.can2, 0)}</td><td class="num">${E.fmt(t.kl, 0)}</td><td>${esc(t.kieuCan)}</td><td>${esc(t.loaiHang)}</td>
       <td>${t.boQua ? '<span class="muted">Không ghi</span>' : ps.map(p => `<a href="#phieu" data-open="${p.id}" class="${p.deleted ? 'muted' : ''}">${p.loai === 'XK' ? 'Xuất' : 'Nhập'} ${esc(p.kho)}${p.deleted ? ' (đã hủy)' : ''}</a>`).join(' → ')}</td></tr>`; }).join('') || '<tr><td colspan="12" class="empty">Chưa có phiếu cân nào. Bấm "Nhập phiếu cân" và chọn file báo cáo xe đã cân.</td></tr>'}
-    </tbody></table>${rows.length > shown.length ? `<div class="pad muted">Đang hiện ${shown.length.toLocaleString('vi-VN')} / ${rows.length.toLocaleString('vi-VN')} phiếu mới nhất. <button class="btn sm" id="cmore">Hiện thêm 500</button> hoặc dùng bộ lọc để thu hẹp.</div>` : ''}</div></div>`;
+    </tbody></table>${rows.length > shown.length ? `<div class="pad muted">Đang hiện ${E.fmt(shown.length, 0)} / ${E.fmt(rows.length, 0)} phiếu mới nhất. <button class="btn sm" id="cmore">Hiện thêm 500</button> hoặc dùng bộ lọc để thu hẹp.</div>` : ''}</div></div>`;
   },
   bind() {
     sfBind('phieu-can');
@@ -11606,8 +11619,8 @@ async function handleCanImport(files, opts = {}) {
   // Cảnh báo lượt cân gần trùng (cùng biển số, lệch ≤ 20 kg, cách nhau ≤ 30 phút) trước khi xem trước; không tự xóa lượt nào.
   const nghiTrung = E.canNearDuplicates(all, S.canXe);
   if (nghiTrung.length) {
-    const chiTiet = nghiTrung.slice(0, 10).map(x => x.now.bienSo + ': ' + x.old.soPhieu + ' ↔ ' + x.now.soPhieu + ' · ' + E.fmt(x.old.kl, 0) + ' / ' + E.fmt(x.now.kl, 0) + ' kg · ' + E.fmt(x.minutes, 1) + ' phút').join('\n');
-    if (!confirm(nghiTrung.length + ' lượt cân nghi trùng: cùng biển số, lệch không quá 20 kg và cách nhau không quá 30 phút.\n' + chiTiet + '\nTiếp tục xem trước để kiểm tra?')) return;
+    const chiTiet = nghiTrung.slice(0, 10).map(x => `<li>${esc(x.now.bienSo)}: ${esc(x.old.soPhieu)} ↔ ${esc(x.now.soPhieu)} · ${E.fmt(x.old.kl, 0)} / ${E.fmt(x.now.kl, 0)} kg · ${E.fmt(x.minutes, 1)} phút</li>`).join('');
+    if (!(await xacNhan('Lượt cân nghi trùng', `<p><b>${nghiTrung.length}</b> lượt cân nghi trùng: cùng biển số, lệch không quá 20 kg và cách nhau không quá 30 phút.</p><ul>${chiTiet}</ul>${nghiTrung.length > 10 ? `<p class="muted">… và ${nghiTrung.length - 10} lượt khác.</p>` : ''}<p>Tiếp tục xem trước để kiểm tra? Chưa có phiếu nào được ghi.</p>`, 'Xem trước'))) return;
   }
   const L = lists(), khos = [...new Set([...L.kho, 'HAKDN', 'TS'])];
   const groups = new Map();
@@ -11928,7 +11941,7 @@ async function loadNativePanel() {
   const el = $('#n_info'); if (!el) return;
   el.innerHTML = `<span>File dữ liệu</span><span>${esc(info.file)}</span><span>Phiên bản</span><span>${esc(info.version)}${info.portable ? ' · bản portable' : ''}</span>`;
   const list = await window.native.listBackups();
-  const kb = b => E.fmt(b.size / 1024, 0) + ' KB', lbl = b => `${new Date(b.mtime).toLocaleString('vi-VN')} · ${b.name} · ${kb(b)}`;
+  const kb = b => E.fmt(b.size / 1024, 0) + ' KB', lbl = b => `${dtVN(b.mtime)} · ${b.name} · ${kb(b)}`;
   const sorted = list.slice().sort((x, y) => y.mtime - x.mtime), an = sorted.filter(b => /^kho-truoc-/.test(b.name)), nam = sorted.filter(b => /^kho-nam-/.test(b.name)), ngay = sorted.filter(b => !/^kho-truoc-|^kho-nam-/.test(b.name));
   const grp = (t, a) => (a.length ? `<optgroup label="${t} (${a.length})">${a.map(b => `<option value="${esc(b.name)}">${esc(lbl(b))}</option>`).join('')}</optgroup>` : '');
   $('#n_sel').innerHTML = sorted.length ? grp('Tự động theo ngày', ngay) + grp('Bản chốt cuối năm (không tự xóa)', nam) + grp('Sao lưu an toàn trước thao tác lớn / khôi phục / nâng cấp', an) : '<option value="">Chưa có bản sao lưu nào</option>';
@@ -11946,11 +11959,11 @@ async function loadNativePanel() {
     if (!r) return;
     if (r.same) { toast('Thư mục này đang được dùng.'); return; }
     const msg = r.hasDb ? `Thư mục đã có dữ liệu (kho.sqlite) và sẽ được dùng làm dữ liệu chính:\n${r.path}\n\nDữ liệu hiện tại sẽ KHÔNG bị ghi đè. Phần mềm sẽ tự khởi động lại ngay sau đó. Tiếp tục?` : `Chép dữ liệu hiện tại sang thư mục mới:\n${r.path}\n\nPhần mềm sẽ tự khởi động lại ngay sau đó. Tiếp tục?`;
-    if (!confirm(msg)) return;
+    if (!(await xacNhan('Đổi thư mục dữ liệu', `<p>${esc(msg).replace(/\n/g, '<br>')}</p>`, 'Đổi thư mục'))) return;
     try { await window.native.dirApply(r.path); } catch (err) { toast(err.message || String(err)); return; }
     restartNote();
   };
-  if ($('#d_reset')) $('#d_reset').onclick = async () => { if (!confirm('Quay về thư mục dữ liệu mặc định? Dữ liệu ở thư mục đang chọn vẫn được giữ nguyên.')) return; await saveNow(); try { await window.native.dirReset(); } catch (err) { toastLong(String(err.message || err).replace(/^Error invoking remote method '[^']+': (Error: )?/, ''), 'warn'); return; } restartNote(); };
+  if ($('#d_reset')) $('#d_reset').onclick = async () => { if (!(await xacNhan('Về thư mục mặc định', '<p>Quay về thư mục dữ liệu mặc định? Dữ liệu ở thư mục đang chọn vẫn được giữ nguyên.</p>', 'Về mặc định'))) return; await saveNow(); try { await window.native.dirReset(); } catch (err) { toastLong(String(err.message || err).replace(/^Error invoking remote method '[^']+': (Error: )?/, ''), 'warn'); return; } restartNote(); };
   $('#n_bk').onclick = async () => { await saveNow(); try { const n = await window.native.backupNow(); toast('Đã sao lưu: ' + n); } catch (e) { toastLong('Sao lưu thất bại: ' + (e.message || e), 'warn'); } loadNativePanel(); };
   $('#n_rb').onclick = async () => {
     const ten = $('#n_sel').value; if (!ten) return;
@@ -12148,7 +12161,7 @@ async function bccExportExcel() {
   ws1.addRow([cty.diaChi + ' · MST: ' + cty.mst]);
   ws1.addRow([`BẢNG TỔNG HỢP CÂN HÀNG (${BCC_GROUP_LABELS[BCC.groupBy] || 'TỔNG HỢP'}). Đơn vị tính: kg & tấn`]);
   const timeDesc = ((BCC.from && BCC.to) ? `Từ ngày ${dVN(BCC.from)} đến ngày ${dVN(BCC.to)}` : (BCC.from ? `Từ ngày ${dVN(BCC.from)}` : (BCC.to ? `Đến ngày ${dVN(BCC.to)}` : 'Toàn bộ thời gian'))) + ' · Lọc theo ngày cân lần 1 (thiếu thì dùng ngày cân lần 2, rồi ngày ghi sổ)';
-  ws1.addRow([timeDesc + ` · Tổng cộng: ${agg.grandXe.toLocaleString('vi-VN')} lượt cân · ${agg.grandTan.toLocaleString('vi-VN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} tấn`]);
+  ws1.addRow([timeDesc + ` · Tổng cộng: ${E.fmt(agg.grandXe, 0)} lượt cân · ${E.fmt(agg.grandTan, 2)} tấn`]);
   ws1.addRow([]);
 
   ws1.getRow(1).font = { name: 'Arial', size: 11, bold: true };
@@ -12226,7 +12239,7 @@ async function bccExportExcel() {
   ws2.addRow([cty.ten.toUpperCase()]);
   ws2.addRow([cty.diaChi + ' · MST: ' + cty.mst]);
   ws2.addRow(['BẢNG KÊ CHI TIẾT CÁC LƯỢT XE CÂN HÀNG']);
-  ws2.addRow([timeDesc + ` · Tổng số: ${rows.length.toLocaleString('vi-VN')} phiếu cân`]);
+  ws2.addRow([timeDesc + ` · Tổng số: ${E.fmt(rows.length, 0)} phiếu cân`]);
   ws2.addRow([]);
 
   ws2.getRow(1).font = { name: 'Arial', size: 11, bold: true };
@@ -12339,27 +12352,11 @@ VIEWS['bc-can-hang'] = {
 
     // KPI Cards
     const kpiHtml = `
-    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin-bottom:16px">
-      <div style="background:var(--bg-card,#fff);border:1px solid var(--border,#cbd5e1);border-radius:8px;padding:12px 16px;box-shadow:0 1px 2px rgba(0,0,0,0.03)">
-        <div class="muted" style="font-size:12px;font-weight:600;text-transform:uppercase;margin-bottom:4px">Tổng lượt cân</div>
-        <div style="font-size:22px;font-weight:700;color:var(--text,#0f172a)">${agg.grandXe.toLocaleString('vi-VN')} <span style="font-size:13px;font-weight:normal;color:var(--muted,#64748b)">lượt</span></div>
-        <div class="muted" style="font-size:11.5px;margin-top:2px">Biển số riêng: <b>${agg.uniqueXe}</b> xe</div>
-      </div>
-      <div style="background:var(--bg-card,#fff);border:1px solid var(--border,#cbd5e1);border-radius:8px;padding:12px 16px;box-shadow:0 1px 2px rgba(0,0,0,0.03);border-left:4px solid var(--pri)">
-        <div class="muted" style="font-size:12px;font-weight:600;text-transform:uppercase;margin-bottom:4px">Tổng KL hàng</div>
-        <div style="font-size:22px;font-weight:700;color:var(--info)">${agg.grandTan.toLocaleString('vi-VN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} <span style="font-size:13px;font-weight:normal">tấn</span></div>
-        <div class="muted" style="font-size:11.5px;margin-top:2px">Bằng: <b>${agg.grandKg.toLocaleString('vi-VN')}</b> kg</div>
-      </div>
-      <div style="background:var(--bg-card,#fff);border:1px solid var(--border,#cbd5e1);border-radius:8px;padding:12px 16px;box-shadow:0 1px 2px rgba(0,0,0,0.03);border-left:4px solid var(--pos)">
-        <div class="muted" style="font-size:12px;font-weight:600;text-transform:uppercase;margin-bottom:4px">Bình quân / lượt xe</div>
-        <div style="font-size:22px;font-weight:700;color:var(--pos)">${agg.avgTan.toLocaleString('vi-VN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} <span style="font-size:13px;font-weight:normal">tấn/xe</span></div>
-        <div class="muted" style="font-size:11.5px;margin-top:2px">Bình quân: <b>${agg.avgKg.toLocaleString('vi-VN')}</b> kg</div>
-      </div>
-      <div style="background:var(--bg-card,#fff);border:1px solid var(--border,#cbd5e1);border-radius:8px;padding:12px 16px;box-shadow:0 1px 2px rgba(0,0,0,0.03)">
-        <div class="muted" style="font-size:12px;font-weight:600;text-transform:uppercase;margin-bottom:4px">Tổng Cân 1 (Xe + Hàng)</div>
-        <div style="font-size:20px;font-weight:700;color:var(--text,#334155)">${(agg.grandCan1 / 1000).toLocaleString('vi-VN', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} <span style="font-size:12.5px;font-weight:normal">tấn</span></div>
-        <div class="muted" style="font-size:11.5px;margin-top:2px">Cân 2 (Tự trọng): <b>${(agg.grandCan2 / 1000).toLocaleString('vi-VN', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}</b> tấn</div>
-      </div>
+    <div class="kpis">
+      <div class="kpi"><div class="kpi-t">Tổng lượt cân</div><div class="kpi-v">${E.fmt(agg.grandXe, 0)} <small>lượt</small></div><div class="kpi-s">Biển số riêng: <b>${E.fmt(agg.uniqueXe, 0)}</b> xe</div></div>
+      <div class="kpi pri"><div class="kpi-t">Tổng KL hàng</div><div class="kpi-v" style="color:var(--info)">${E.fmt(agg.grandTan, 2)} <small>tấn</small></div><div class="kpi-s">Bằng: <b>${E.fmt(agg.grandKg, 0)}</b> kg</div></div>
+      <div class="kpi pos"><div class="kpi-t">Bình quân / lượt xe</div><div class="kpi-v" style="color:var(--pos)">${E.fmt(agg.avgTan, 2)} <small>tấn/xe</small></div><div class="kpi-s">Bình quân: <b>${E.fmt(agg.avgKg, 0)}</b> kg</div></div>
+      <div class="kpi"><div class="kpi-t">Tổng Cân 1 (Xe + Hàng)</div><div class="kpi-v">${E.fmt(agg.grandCan1 / 1000, 2)} <small>tấn</small></div><div class="kpi-s">Cân 2 (Tự trọng): <b>${E.fmt(agg.grandCan2 / 1000, 2)}</b> tấn</div></div>
     </div>`;
 
     // Thanh điều hướng chế độ xem (Tổng hợp gom nhóm vs Chi tiết từng xe)
@@ -12397,19 +12394,19 @@ VIEWS['bc-can-hang'] = {
         return `<tr>
           <td style="text-align:center">${idx + 1}</td>
           <td><b>${esc(item.key)}</b></td>
-          <td class="num">${item.n.toLocaleString('vi-VN')}</td>
-          <td class="num">${item.soXe.toLocaleString('vi-VN')}</td>
-          <td class="num font-semibold">${item.kg.toLocaleString('vi-VN')}</td>
-          <td class="num font-semibold" style="color:var(--info)">${item.tan.toLocaleString('vi-VN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+          <td class="num">${E.fmt(item.n, 0)}</td>
+          <td class="num">${E.fmt(item.soXe, 0)}</td>
+          <td class="num font-semibold">${E.fmt(item.kg, 0)}</td>
+          <td class="num font-semibold" style="color:var(--info)">${E.fmt(item.tan, 2)}</td>
           <td class="num" style="min-width:140px">
             <div style="display:flex;align-items:center;justify-content:flex-end;gap:8px">
               <div style="flex:1;height:8px;background:var(--line);border-radius:4px;overflow:hidden;max-width:80px">
                 <div style="width:${item.pct.toFixed(1)}%;height:100%;background:var(--pri);border-radius:4px"></div>
               </div>
-              <span style="font-weight:600;font-size:12px;min-width:40px">${item.pct.toLocaleString('vi-VN', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%</span>
+              <span style="font-weight:600;font-size:12px;min-width:40px">${E.fmt(item.pct, 1)}%</span>
             </div>
           </td>
-          <td class="num">${item.avgTan.toLocaleString('vi-VN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+          <td class="num">${E.fmt(item.avgTan, 2)}</td>
         </tr>`;
       }).join('');
 
@@ -12434,12 +12431,12 @@ VIEWS['bc-can-hang'] = {
           <tfoot>
             <tr style="font-weight:bold;background:var(--bg-subtle,#f1f5f9)">
               <td colspan="2" style="text-align:center">TỔNG CỘNG</td>
-              <td class="num">${agg.grandXe.toLocaleString('vi-VN')}</td>
-              <td class="num">${agg.uniqueXe.toLocaleString('vi-VN')}</td>
-              <td class="num font-semibold">${agg.grandKg.toLocaleString('vi-VN')}</td>
-              <td class="num font-semibold" style="color:var(--info)">${agg.grandTan.toLocaleString('vi-VN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+              <td class="num">${E.fmt(agg.grandXe, 0)}</td>
+              <td class="num">${E.fmt(agg.uniqueXe, 0)}</td>
+              <td class="num font-semibold">${E.fmt(agg.grandKg, 0)}</td>
+              <td class="num font-semibold" style="color:var(--info)">${E.fmt(agg.grandTan, 2)}</td>
               <td class="num" style="text-align:center">100,0%</td>
-              <td class="num">${agg.avgTan.toLocaleString('vi-VN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+              <td class="num">${E.fmt(agg.avgTan, 2)}</td>
             </tr>
           </tfoot>
         </table>
@@ -12458,10 +12455,10 @@ VIEWS['bc-can-hang'] = {
           <td style="text-align:center">${t.ngay2 || '—'}</td>
           <td style="text-align:center">${esc(gioStr)}</td>
           <td><b>${esc(t.bienSo || '—')}</b></td>
-          <td class="num">${t.can1 ? t.can1.toLocaleString('vi-VN') : '—'}</td>
-          <td class="num">${t.can2 ? t.can2.toLocaleString('vi-VN') : '—'}</td>
-          <td class="num font-semibold">${t.kl ? t.kl.toLocaleString('vi-VN') : '—'}</td>
-          <td class="num font-semibold" style="color:var(--info)">${t.kl ? (t.kl / 1000).toLocaleString('vi-VN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '—'}</td>
+          <td class="num">${t.can1 ? E.fmt(t.can1, 0) : '—'}</td>
+          <td class="num">${t.can2 ? E.fmt(t.can2, 0) : '—'}</td>
+          <td class="num font-semibold">${t.kl ? E.fmt(t.kl, 0) : '—'}</td>
+          <td class="num font-semibold" style="color:var(--info)">${t.kl ? E.fmt(t.kl / 1000, 2) : '—'}</td>
           <td>${esc(t.kieuCan || t.nhom || '—')}</td>
           <td>${esc(t.loaiHang || '—')}</td>
           <td>${esc(t.khachHang || '—')}</td>
@@ -12499,11 +12496,11 @@ VIEWS['bc-can-hang'] = {
           </tbody>
           <tfoot>
             <tr style="font-weight:bold;background:var(--bg-subtle,#f1f5f9)">
-              <td colspan="8" style="text-align:center">TỔNG CỘNG (${rows.length.toLocaleString('vi-VN')} PHIẾU)</td>
-              <td class="num">${agg.grandCan1 ? agg.grandCan1.toLocaleString('vi-VN') : '—'}</td>
-              <td class="num">${agg.grandCan2 ? agg.grandCan2.toLocaleString('vi-VN') : '—'}</td>
-              <td class="num font-semibold">${agg.grandKg.toLocaleString('vi-VN')}</td>
-              <td class="num font-semibold" style="color:var(--info)">${agg.grandTan.toLocaleString('vi-VN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+              <td colspan="8" style="text-align:center">TỔNG CỘNG (${E.fmt(rows.length, 0)} PHIẾU)</td>
+              <td class="num">${agg.grandCan1 ? E.fmt(agg.grandCan1, 0) : '—'}</td>
+              <td class="num">${agg.grandCan2 ? E.fmt(agg.grandCan2, 0) : '—'}</td>
+              <td class="num font-semibold">${E.fmt(agg.grandKg, 0)}</td>
+              <td class="num font-semibold" style="color:var(--info)">${E.fmt(agg.grandTan, 2)}</td>
               <td colspan="5"></td>
             </tr>
           </tfoot>
@@ -12779,7 +12776,7 @@ function exportExcel(what) {
 
     const kpiAoa = [
       ['GÓI BÁO CÁO QUẢN TRỊ KHO & CHUỖI CUNG ỨNG DĂM GỖ (EXECUTIVE SUMMARY PACK)'],
-      ['Ngày xuất báo cáo:', todayISO(), 'Thời gian:', new Date().toLocaleTimeString('vi-VN')],
+      ['Ngày xuất báo cáo:', dVN(todayISO()), 'Thời gian:', new Date().toLocaleTimeString('vi-VN')],
       ['Đơn vị lập biểu:', (typeof company === 'function' && company().ten) || 'CÔNG TY TNHH HOÀNG ANH KHÔI'],
       [],
       ['I. CÁC CHỈ SỐ KPI CHÍNH (KEY PERFORMANCE INDICATORS)'],
@@ -12935,7 +12932,7 @@ async function kiemTraFile(file) {
   const tt = r.v.tomTat, cur = HakSaoLuu.tomTat(S), okAll = r.v.ok && (!r.goi || r.goi.ok);
   const toanVen = r.goi ? (r.goi.ok ? `Đã kiểm SHA-256 từng tệp trong gói: <b>khớp hết</b>.` : 'Gói có tệp sai hoặc thiếu (xem bên dưới).') : 'Cấu trúc JSON hợp lệ (không có mã băm nội dung để đối chiếu).';
   modal('Kiểm tra bản sao lưu (không ghi đè)', `<div class="msg ${okAll ? 'ok' : 'err'}">${okAll ? 'Bản sao lưu đọc được và toàn vẹn.' : 'Bản sao lưu CÓ VẤN ĐỀ, không nên dùng để khôi phục.'}</div>
-    <p>Tệp <b>${esc(file.name)}</b>${r.j.savedAt ? ` · tạo lúc ${esc(new Date(r.j.savedAt).toLocaleString('vi-VN'))}` : ''}${r.goi && r.goi.manifest.appVersion ? ` · app ${esc(r.goi.manifest.appVersion)}` : ''}. ${toanVen}</p>
+    <p>Tệp <b>${esc(file.name)}</b>${r.j.savedAt ? ` · tạo lúc ${esc(dtVN(r.j.savedAt))}` : ''}${r.goi && r.goi.manifest.appVersion ? ` · app ${esc(r.goi.manifest.appVersion)}` : ''}. ${toanVen}</p>
     ${tt ? bangSoSanh(cur, tt, 'Trong bản sao lưu') : ''}
     <p class="muted">Kèm ${r.nCT} file chứng thư PDF, ${r.nLT} tệp lưu trữ lô / năm.</p>${dsLoi(r.v.errors.concat(r.goi ? r.goi.problems : []), 'err')}${dsLoi(r.v.warnings)}
     <p class="muted">Chỉ mở trong bộ nhớ để xem; dữ liệu đang dùng không bị thay đổi.</p>`);
@@ -12944,7 +12941,7 @@ async function kiemTraBanTuDong(ten) {
   if (!ten) return;
   let r; try { r = await window.native.inspectBackup(ten); } catch (e) { toastLong('Không kiểm tra được: ' + loiIpc(e), 'warn'); return; }
   if (!r.ok) { modal('Kiểm tra bản sao lưu (không ghi đè)', `<div class="msg err">Bản <b>${esc(ten)}</b> KHÔNG đọc được: ${esc(r.reason || '')}</div><p class="muted">Dữ liệu hiện tại không bị thay đổi.</p>`); return; }
-  modal('Kiểm tra bản sao lưu (không ghi đè)', `<div class="msg ok">Bản đọc được; kiểm tra toàn vẹn của SQLite (integrity_check) đạt.</div><p><b>${esc(ten)}</b> · ${E.fmt(r.size / 1024, 0)} KB${r.savedAt ? ` · ghi lúc ${esc(new Date(r.savedAt).toLocaleString('vi-VN'))}` : ''}</p>${bangSoSanh(HakSaoLuu.tomTat(S), r, 'Trong bản sao lưu')}<p class="muted">Chỉ mở trong bộ nhớ để xem; dữ liệu đang dùng không bị thay đổi.</p>`);
+  modal('Kiểm tra bản sao lưu (không ghi đè)', `<div class="msg ok">Bản đọc được; kiểm tra toàn vẹn của SQLite (integrity_check) đạt.</div><p><b>${esc(ten)}</b> · ${E.fmt(r.size / 1024, 0)} KB${r.savedAt ? ` · ghi lúc ${esc(dtVN(r.savedAt))}` : ''}</p>${bangSoSanh(HakSaoLuu.tomTat(S), r, 'Trong bản sao lưu')}<p class="muted">Chỉ mở trong bộ nhớ để xem; dữ liệu đang dùng không bị thay đổi.</p>`);
 }
 
 async function restore(file) {
@@ -12959,7 +12956,7 @@ async function restore(file) {
   if (khac) { modal('Không khôi phục – dữ liệu của công ty khác', `<div class="msg err">${esc(khac)}</div>`); return; }
   const j = r.j, cur = HakSaoLuu.tomTat(S), nw = r.v.tomTat;
   const cu = cur.ngayCuoi && nw.ngayCuoi && nw.ngayCuoi < cur.ngayCuoi, it = nw.phieu < cur.phieu;
-  modal('Khôi phục dữ liệu', `<p>File <b>${esc(file.name)}</b> sao lưu lúc ${esc(j.savedAt ? new Date(j.savedAt).toLocaleString('vi-VN') : 'không rõ')}${r.nCT ? `, kèm ${r.nCT} file chứng thư PDF` : ''}${r.nLT ? `, ${r.nLT} tệp lưu trữ` : ''}.</p>
+  modal('Khôi phục dữ liệu', `<p>File <b>${esc(file.name)}</b> sao lưu lúc ${esc(j.savedAt ? dtVN(j.savedAt) : 'không rõ')}${r.nCT ? `, kèm ${r.nCT} file chứng thư PDF` : ''}${r.nLT ? `, ${r.nLT} tệp lưu trữ` : ''}.</p>
     ${bangSoSanh(cur, nw, 'Sau khi khôi phục')}
     ${cu || it ? `<div class="msg warn">Chú ý: file này ${cu ? 'cũ hơn dữ liệu hiện tại (ngày phiếu cuối sớm hơn)' : ''}${cu && it ? ' và ' : ''}${it ? 'có ít phiếu hơn dữ liệu hiện tại' : ''}.</div>` : ''}
     ${dsLoi(r.v.warnings)}

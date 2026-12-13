@@ -10,7 +10,10 @@ const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&a
 const f2 = x => E.fmt(x, 2), f4 = x => E.fmt(x, 4), f6 = x => E.fmt(x, 6);
 const sgn = x => (x < -0.005 ? 'neg' : '');
 const todayISO = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
-const nowStr = () => new Date().toLocaleString('vi-VN');
+const hai = n => String(n).padStart(2, '0');
+// Mốc thời gian hiển thị: ngày trước giờ (dd/mm/yyyy HH:mm:ss), thay cho toLocaleString('vi-VN') ra "09:05:03 13/12/2026"
+const dtVN = (v, giay) => { const d = v instanceof Date ? v : new Date(v); if (isNaN(d)) return String(v == null ? '' : v); return `${hai(d.getDate())}/${hai(d.getMonth() + 1)}/${d.getFullYear()} ${hai(d.getHours())}:${hai(d.getMinutes())}${giay === false ? '' : ':' + hai(d.getSeconds())}`; };
+const nowStr = () => dtVN(new Date());
 const uid = p => `${p}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
 const kyTxt = k => (k ? String(k).slice(0, -4) + '/' + String(k).slice(-4) : '—');
 const LOAI = { TT: 'Nhập TT', SX: 'Nhập SX', XK: 'Xuất kho' };

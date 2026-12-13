@@ -42,6 +42,15 @@
 - **Nhãn:** thống nhất "Hủy", "Xóa" (trước đây lẫn "Huỷ", "Xoá"); có kiểm thử chặn viết lại kiểu cũ.
 - Kiểm thử: `tests/sua-loi-nang-cap-3-8-3.test.js` (13 ca).
 
+### Giai đoạn 4 – đồng bộ giao diện (phần tiếp)
+- Mốc giờ lưu và hiện dạng ngày trước giờ `dd/mm/yyyy HH:mm:ss` (trước đây "09:05:03 3/12/2026"); giờ xuất / sao lưu / khôi phục / hạn giấy phép hiện cùng kiểu.
+- Sửa lỗi: Cân đối kho định kỳ so mốc giờ dạng chữ nên có thể bỏ sót hoặc nhận nhầm chứng từ lùi ngày (so giờ trước ngày); nay so theo thời điểm thật, đọc được cả kiểu cũ và mới.
+- Số trong Báo cáo cân hàng và đếm dòng dùng chung định dạng Việt (`E.fmt`); tổng Cân 1 / Cân 2 hiện 2 số lẻ tấn như các số tấn khác. Giữ có chủ ý 6 số lẻ độ khô ở hộp chứng thư và 3 số lẻ kg ở điều chỉnh âm.
+- Ba hộp `confirm()` của trình duyệt (lượt cân nghi trùng, đổi / đặt lại thư mục dữ liệu) thay bằng hộp xác nhận cùng kiểu, có nút Hủy và Esc.
+- 5 bảng danh mục trống có dòng "Chưa có…"; thêm nhãn cho ô nhập không có nhãn đọc được.
+- Thang cỡ chữ `--fs-*` và thẻ số liệu `.kpi` dùng chung; Báo cáo cân hàng và Mẫu Excel dùng thẻ chung thay cho style viết thẳng.
+- Gỡ workflow `publish-installer.yml` (phát hành bản 3.1.49 cũ, có quyền ghi Release).
+
 ### Giai đoạn 3 – thư viện (phần đầu)
 - Electron 45.0.0 → 45.7.0 (bản vá bảo mật mới nhất cùng dòng 45, không đổi API).
 - exceljs 3.4.0 → 4.4.0 (thư viện xuất Excel định dạng, nhúng lại vào `src/renderer/index.html`). Các kiểm thử xuất Excel, mẫu Excel và số liệu vàng đều đạt.

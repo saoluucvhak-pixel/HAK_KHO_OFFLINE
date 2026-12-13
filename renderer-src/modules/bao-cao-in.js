@@ -371,7 +371,7 @@ function reportHtml(m) {
   ${m.note ? `<div class="note">Ghi chú: ${esc(m.note)}</div>` : ''}
   <div class="date">${esc(cty.noiLap || '')}, ngày ${String(now.getDate()).padStart(2, '0')} tháng ${String(now.getMonth() + 1).padStart(2, '0')} năm ${now.getFullYear()}</div>
   <div class="sign">${m.signers.map(([t, n]) => `<div><b>${esc(t)}</b><br><i>(Ký, ghi rõ họ tên)</i><div class="name">${esc(n || '')}</div></div>`).join('')}</div>
-  <div class="foot">Lập từ phần mềm Kho dăm keo HAK lúc ${now.toLocaleString('vi-VN')}</div>
+  <div class="foot">Lập từ phần mềm Kho dăm keo HAK lúc ${dtVN(now)}</div>
   </body></html>`;
 }
 async function reportExcel(m) {

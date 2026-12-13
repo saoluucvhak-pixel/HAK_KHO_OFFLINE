@@ -15,14 +15,21 @@ function dglRows(ym) {
 // Nguồn chung của màn Cân đối kho định kỳ và báo cáo (xem trước / Excel / PDF). Đơn vị tấn; chứng từ lùi ngày = phát sinh sau thời điểm ghi DGL nhưng ngày ≤ ngày đánh giá.
 function dglBaoCao(ym, khoLoc) {
   const den = endOfMonth(ym), list = RP(), sg = p => (p.loai === 'XK' ? -1 : 1);
+  // createdAt / luc lưu dạng chữ: "HH:MM:SS d/m/yyyy" (bản cũ), "dd/mm/yyyy HH:mm:ss" hoặc ISO; so chuỗi trực tiếp sai thứ tự (so giờ trước ngày)
+  const mocTG = s => { const x = String(s || '').trim(); let m;
+    if ((m = /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{1,2}):(\d{2})(?::(\d{2}))?)?/.exec(x))) return +new Date(+m[1], m[2] - 1, +m[3], +(m[4] || 0), +(m[5] || 0), +(m[6] || 0));
+    if ((m = /^(\d{1,2}):(\d{2})(?::(\d{2}))?,?\s+(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(x))) return +new Date(+m[6], m[5] - 1, +m[4], +m[1], +m[2], +(m[3] || 0));
+    if ((m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:,?\s+(\d{1,2}):(\d{2})(?::(\d{2}))?)?$/.exec(x))) return +new Date(+m[3], m[2] - 1, +m[1], +(m[4] || 0), +(m[5] || 0), +(m[6] || 0));
+    return NaN; };
+  const sauMoc = (a, ghi) => { const x = mocTG(a), y = mocTG(ghi); return isNaN(x) || isNaN(y) ? String(a) > String(ghi) : x > y; };
   return S.phieu.filter(p => !p.deleted && p.nguon === 'DGL' && p.dglRole === 'MAIN' && p.dglThang === ym && (!khoLoc || (p.dglKho || p.kho) === khoLoc)).map(d => {
     const kho = d.dglKho || d.kho, now = E.tonKho(list, S.tieuHao, kho, den), ghi = d.createdAt || '';
     let g = d.dglGhi && d.dglGhi.mtSau != null ? d.dglGhi : null, suy = false;
     if (!g) { // phiếu DGL lập trước bản 3.1.77 chưa lưu số lúc ghi: dựng lại từ các phiếu đã có đến thời điểm ghi
-      const l0 = list.filter(p => p.id === d.id || p.id === d.pairId || !p.createdAt || !ghi || p.createdAt <= ghi), t0 = E.tonKho(l0, S.tieuHao, kho, den);
+      const l0 = list.filter(p => p.id === d.id || p.id === d.pairId || !p.createdAt || !ghi || !sauMoc(p.createdAt, ghi)), t0 = E.tonKho(l0, S.tieuHao, kho, den);
       g = { mtSau: t0.mt, bdSau: t0.bd, luc: ghi }; suy = true;
     }
-    const lui = ghi ? list.filter(p => E.isActive(p) && p.kho === kho && p.ngay <= den && p.nguon !== 'DGL' && p.createdAt && p.createdAt > ghi).map(p => ({ id: p.id, soCT: p.soCT || '', ngay: p.ngay, mt: sg(p) * (p.mt || 0), bd: sg(p) * (E.effBdmt(p) || 0) })) : [];
+    const lui = ghi ? list.filter(p => E.isActive(p) && p.kho === kho && p.ngay <= den && p.nguon !== 'DGL' && p.createdAt && sauMoc(p.createdAt, ghi)).map(p => ({ id: p.id, soCT: p.soCT || '', ngay: p.ngay, mt: sg(p) * (p.mt || 0), bd: sg(p) * (E.effBdmt(p) || 0) })) : [];
     const dMT = now.mt - g.mtSau, dBD = now.bd - g.bdSau, tinhLai = d.dglDk > 0 ? now.bd / d.dglDk : null;
     return { d, kho, dot: d.dot || '', dk: d.dglDk, mtGhi: sg(d) * (d.mt || 0), mtSau: g.mtSau, bdSau: g.bdSau, mtNow: now.mt, bdNow: now.bd, dMT, dBD, lui, suy, luc: g.luc || ghi,
       canDanhGiaLai: Math.abs(dMT) >= 0.005 || Math.abs(dBD) >= 0.005, tinhLai, chenhTinhLai: tinhLai == null ? null : tinhLai - now.mt };
