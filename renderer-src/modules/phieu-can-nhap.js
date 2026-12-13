@@ -818,8 +818,8 @@ async function handleCanImport(files, opts = {}) {
       const nhom = tr.dataset.nhom;
       if (m.loai) {
         if (!m.hinhThuc || !m.kho || !m.dot) err.push(`"${nhom}": cần hình thức, kho và đợt.`);
+        else { const lt = loTuNhap(m.dot, { choMoi: true }); if (lt.loi) err.push(`"${nhom}": ${lt.loi}`); else m.dot = lt.ma; }
         if (m.loai === 'CHUYEN' && (!m.khoDen || m.khoDen === m.kho)) err.push(`"${nhom}": trung chuyển cần kho đến khác kho đi.`);
-        if (loDong(m.dot)) err.push(`"${nhom}": lô ${m.dot} đã đóng.`);
         if (m.doKho != null && (m.doKho <= 0 || m.doKho >= 1)) err.push(`"${nhom}": độ khô phải trong khoảng 0–1.`);
       }
       map[nhom] = m;
@@ -1036,15 +1036,17 @@ function convertFifo() {
   // Chỉ áp cho PHIẾU XUẤT nghiệp vụ ở kho tự tính (FIFO / bình quân). Không đụng: phiếu điều chỉnh, phiếu cân đối, phiếu hệ thống,
   // phiếu nhập (độ khô ghi sổ / thực tế / "lấy theo độ khô xuất" là lựa chọn của người nhập), phiếu nhập tay BDMT.
   const heThong = p => p.chenhCua || p.tuDong || p.canBang || ['CDXB', 'CDTC', 'CDTD', 'DGL', 'KQL', 'TON_DAU', 'CHUYEN_LO', 'DAO', 'CL', 'DCAM'].includes(p.nguon) || ['CL', 'CDXB', 'CDTC', 'DGL', 'KQL', 'TON_DAU', 'CHUYEN_LO', 'DCAM'].includes(p.hinhThuc);
+  let nKhoa = 0;
   for (const p of S.phieu) {
     if (p.deleted || heThong(p) || p.loai !== 'XK' || p.bdmtTay) continue;
+    if (daKhoa(p.ngay) || loDong(p.dot)) { nKhoa++; continue; }   // kỳ đã khóa sổ / lô đã đóng: không đổi cách tính hàng loạt (đổi độ khô số đã khóa)
     if (p.dkTheoCT || (nhomHT(p.hinhThuc) === 'XUAT_BAN' && p.dkThucTe != null && !p.dkTraTheoXuat)) continue; // xuất bán ghi sổ theo độ khô chứng thư: đã đúng, không phải "chưa theo cách tính của kho"
     const m = khoMethod(p.kho), cur = p.doKhoTheo || 'TAY';
     if (isAutoDk(m) && cur !== m) plan.push({ p, to: m });
   }
-  if (!plan.length) return toast('Các phiếu đã đúng cách tính độ khô của từng kho.');
+  if (!plan.length) return toast(nKhoa ? `Các phiếu của kỳ đang mở đã đúng cách tính; ${nKhoa} phiếu thuộc kỳ đã khóa sổ / lô đã đóng được giữ nguyên.` : 'Các phiếu đã đúng cách tính độ khô của từng kho.');
   const ht = [...new Set(plan.map(x => x.p.hinhThuc))].sort();
-  modal('Áp dụng cách tính độ khô theo kho', `<p>${plan.length} phiếu xuất chưa theo cách tính của kho (phiếu nhập, phiếu điều chỉnh, phiếu cân đối không bị thay đổi). Chọn hình thức cần áp dụng (phiếu XB mặc định không chọn). Sau khi áp dụng, phiếu điều chỉnh và cân đối tàu tự tính lại.</p>
+  modal('Áp dụng cách tính độ khô theo kho', `<p>${plan.length} phiếu xuất chưa theo cách tính của kho (phiếu nhập, phiếu điều chỉnh, phiếu cân đối không bị thay đổi${nKhoa ? `; ${nKhoa} phiếu thuộc kỳ đã khóa sổ / lô đã đóng được giữ nguyên` : ''}). Chọn hình thức cần áp dụng (phiếu XB mặc định không chọn). Sau khi áp dụng, phiếu điều chỉnh và cân đối tàu tự tính lại.</p>
     <div class="kv">${ht.map(h => `<label><input type="checkbox" class="fh" value="${esc(h)}" ${h === 'XB' || h === 'CDXB' ? '' : 'checked'}> ${esc(h)}</label><span class="muted">${plan.filter(x => x.p.hinhThuc === h).map(x => `${x.p.kho} → ${isAutoDk(x.to) ? DK_TEN[x.to] : x.to === 'THEO_XUAT' ? 'theo xuất' : 'thực tế'}`).filter((v, i, a) => a.indexOf(v) === i).join(', ')} · ${plan.filter(x => x.p.hinhThuc === h).length} phiếu</span>`).join('')}</div>
     <div class="form" style="margin-top:10px"><label for="ff">Chỉ phiếu từ ngày</label><input type="date" id="ff"></div><div id="fprev"></div>`,
     [{ label: 'Huỷ' }, { label: 'Xem trước', fn: d => { prev(d); return false; } }, { label: 'Áp dụng', cls: 'pri', fn: d => {

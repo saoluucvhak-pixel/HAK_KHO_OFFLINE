@@ -95,8 +95,11 @@ VIEWS['dong-lo'] = {
       if (go.dataset.busy) return;
       go.dataset.busy = '1';
       try {
-        const lo = loOf(DL.lo), ngay = $('#dl_ngay').value, loSau = $('#dl_sau').value.trim();
-        if (!ngay || !loSau) return toast('Nhập ngày kiểm kê và lô kế tiếp.');
+        const lo = loOf(DL.lo), ngay = $('#dl_ngay').value, loSauGo = $('#dl_sau').value.trim();
+        if (!ngay || !loSauGo) return toast('Nhập ngày kiểm kê và lô kế tiếp.');
+        // Lô kế tiếp: khớp mã danh mục không phân biệt hoa/thường; lô đã đóng / đang chờ duyệt đóng thì chặn (chuyển tồn vào đó làm sai tồn đầu). Mã mới: tạo lô mới như trước.
+        const ltSau = loTuNhap(loSauGo, { chanKiemKe: true, choMoi: true }); if (ltSau.loi) return toast('Lô kế tiếp: ' + ltSau.loi);
+        const loSau = ltSau.ma;
         if (loSau === lo.ma) return toast('Lô kế tiếp phải khác lô đang đóng.');
         if (S.phieu.some(p => !p.deleted && p.dot === lo.ma && p.trangThai === 'CHO_DUYET')) return toast('Còn phiếu của lô đang chờ duyệt.');
         const rows = [], err = [], goiY = [], tlGo = tonLoDen(lo, ngay);
@@ -104,6 +107,7 @@ VIEWS['dong-lo'] = {
           const kho = tr.dataset.k, bd = E.toNum(tr.querySelector('.dl_bd').value), dk = E.toNum(tr.querySelector('.dl_dk').value), gt = tr.querySelector('.dl_gt').value.trim();
           const sk = tlGo.m.get(kho) || { mt: 0, bd: 0 }, sbd = sk.bd, smt = sk.mt, gtDcam = dlGhiChuDcam(tlGo, kho); // tính lại ngay khi bấm, không tin số hiển thị cũ
           if (bd == null) { if (Math.abs(sbd) > 0.005) err.push(`Kho ${kho}: chưa nhập tồn thực tế.`); return; }
+          if (bd < 0) err.push(`Kho ${kho}: tồn thực tế BDMT không được âm.`);
           if (bd > 0.005 && (dk == null || dk <= 0 || dk >= 1)) err.push(`Kho ${kho}: cần độ khô thực tế (0–1).`);
           if (Math.abs(bd - sbd) >= 0.005 && !gt) err.push(`Kho ${kho}: có chênh lệch, cần giải trình.`);
           let khacDcam = null;

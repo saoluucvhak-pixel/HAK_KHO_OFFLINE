@@ -48,9 +48,12 @@ test('Sao lưu: tự kiểm tra đọc được, ghi nhận lastBackup; lỗi sa
 test('Quay vòng sao lưu: giữ 60 bản theo ngày, KHÔNG xóa bản "kho-truoc-*" (trước nâng cấp / khôi phục)', async () => {
   const { dir, st } = await mk(); st.save(ST(2));
   const keep = 'kho-truoc-v2-1.sqlite'; fs.copyFileSync(dir + '/kho.sqlite', dir + '/backups/' + keep);
-  for (let i = 0; i < 70; i++) { const f = `${dir}/backups/kho-2026-01-${String(i % 28 + 1).padStart(2, '0')}-${String(i).padStart(6, '0')}.sqlite`; fs.copyFileSync(dir + '/kho.sqlite', f); fs.utimesSync(f, new Date(2026, 0, 1, 0, i), new Date(2026, 0, 1, 0, i)); }
+  // 3.8.3: bản theo ngày (kho-YYYY-MM-DD.sqlite) và bản thủ công (kho-YYYY-MM-DD-giờ.sqlite) xoay vòng ở hai nhóm riêng
+  for (let i = 0; i < 70; i++) { const d = new Date(2026, 0, 1 + i), f = `${dir}/backups/kho-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}.sqlite`; fs.copyFileSync(dir + '/kho.sqlite', f); fs.utimesSync(f, d, d); }
+  for (let i = 0; i < 40; i++) { const f = `${dir}/backups/kho-2026-01-${String(i % 28 + 1).padStart(2, '0')}-${String(i).padStart(6, '0')}.sqlite`; fs.copyFileSync(dir + '/kho.sqlite', f); fs.utimesSync(f, new Date(2027, 0, 1, 0, i), new Date(2027, 0, 1, 0, i)); }
   st.rotateBackups(); const names = st.listBackups().map(b => b.name);
-  assert.equal(names.filter(n => /^kho-\d{4}-/.test(n)).length, 60); assert.ok(names.includes(keep));
+  assert.equal(names.filter(n => /^kho-\d{4}-\d{2}-\d{2}\.sqlite$/.test(n)).length, 60); assert.ok(names.includes(keep));
+  assert.equal(names.filter(n => /^kho-\d{4}-\d{2}-\d{2}-\d+/.test(n)).length, 30);
 });
 test('Khôi phục: bản sao lưu hỏng bị từ chối, dữ liệu hiện tại giữ nguyên; khôi phục tốt thì có bản "kho-truoc-khoi-phuc"', async () => {
   const { dir, st } = await mk(); st.save(ST(10)); const good = st.dailyBackup(true);

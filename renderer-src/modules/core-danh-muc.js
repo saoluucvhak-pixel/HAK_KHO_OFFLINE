@@ -66,6 +66,18 @@ const maKey = s => String(s == null ? '' : s).normalize('NFC').trim().toUpperCas
 const trungMa = (ds, ma, boQua) => (ds || []).some((x, j) => j !== boQua && maKey(x.ma) === maKey(ma));
 const loOf = ma => (S.danhMuc && S.danhMuc.lo || []).find(l => l.ma === ma);
 const loDong = ma => { const l = loOf(ma); return !!l && l.trangThai === 'DONG'; };
+// Lô gõ tay (ô có gợi ý nhưng cho gõ tự do): khớp mã danh mục không phân biệt hoa/thường, khoảng trắng.
+// Trước đây gõ "l01" khi danh mục có "L01" (đã đóng) thì loDong("l01") = false → phiếu vào lô "l01" mới, tự sinh trong danh mục.
+// Trả { ma } (mã đúng trong danh mục), { ma, moi: true } (lô mới, chỉ khi o.choMoi) hoặc { loi }.
+function loTuNhap(s, o = {}) {
+  const k = maKey(s); if (!k) return { loi: 'Chưa nhập lô.' };
+  const l = (S.danhMuc && S.danhMuc.lo || []).find(x => maKey(x.ma) === k);
+  if (!l && o.choMoi) return { ma: String(s).normalize('NFC').trim(), moi: true };
+  if (!l) return { loi: `Lô ${String(s).trim()} chưa có trong danh mục Lô – kiểm tra lại mã hoặc thêm lô ở Danh mục trước.` };
+  if (l.trangThai === 'DONG' && !o.choDong) return { loi: `Lô ${l.ma} đã đóng.` };
+  if (l.trangThai === 'KIEM_KE' && o.chanKiemKe) return { loi: `Lô ${l.ma} đang chờ duyệt đóng.` };
+  return { ma: l.ma };
+}
 const loChoices = () => [...new Set([...(S.danhMuc.lo || []).map(l => l.ma), ...S.phieu.filter(p => !p.deleted).map(p => p.dot).filter(Boolean)])];
 const loMoList = cur => (S.danhMuc.lo || []).filter(l => l.trangThai !== 'DONG' || l.ma === cur).map(l => l.ma);
 const DT_LOAI = { MUON: 'Mượn / trả, trao đổi', KHACH: 'Khách mua (XB)', NCC: 'Nhà cung cấp', KHAC: 'Khác' };

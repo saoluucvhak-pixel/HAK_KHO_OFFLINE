@@ -12,6 +12,17 @@
 - **An toàn hiển thị:** hộp thoại "không xóa được phiếu cân" thoát ký tự HTML của số phiếu / lô lấy từ tệp nhập.
 - Kiểm thử: `tests/ra-soat-3-8-3.test.js` (14 ca).
 
+### Giai đoạn 1 – an toàn dữ liệu
+- **Khóa thư mục dữ liệu khi dùng ổ mạng:** `kho.lock` ghi tên máy. Máy B không còn coi khóa của máy A là khóa cũ (trước đây PID của máy khác luôn "không tồn tại" nên máy B chiếm khóa, hai máy ghi đè `kho.sqlite` của nhau); phần mềm báo máy đang mở và chỉ mở tiếp khi người dùng xác nhận máy kia đã tắt.
+- **Không tạo kho trống khi mất dữ liệu:** hồ sơ đã từng mở được dữ liệu (mốc `daCoDuLieuLuc` trong danh sách công ty) mà thư mục dữ liệu không còn (ổ ngoài chưa cắm, thư mục bị đổi tên) → hỏi "Thử lại / Thoát" (cắm lại ổ rồi thử lại), không tạo lại thư mục; còn thư mục nhưng mất `kho.sqlite` và không có bản sao lưu → hỏi "Thoát / Tạo kho trống mới", kho mới nhận mã định danh mới.
+- **Ghi tệp bền:** `src/ghi-an-toan.js` – ghi tệp tạm, `fsync`, đổi tên có thử lại khi Windows báo EPERM/EBUSY/EACCES (diệt virus, OneDrive giữ tệp), `fsync` thư mục. Dùng cho `kho.sqlite`, khôi phục, gói sao lưu, tệp lưu trữ lô, danh sách công ty, tài khoản, cài đặt.
+- **Xoay vòng sao lưu theo nhóm:** theo ngày (60), thủ công / trước tách lô (30), trước nâng cấp (10), trước khôi phục (20), trước xóa / nhập hàng loạt (30). Trước đây bản thủ công chung nhóm 60 với bản theo ngày nên lưu trữ cả năm hoặc bấm "Sao lưu ngay" nhiều lần xóa sạch lịch sử theo ngày. "Sao lưu ngay" cần quyền ghi (không chặn khi giấy phép hết hạn).
+- **Đổi mã kho:** cập nhật trạm cân trỏ sang kho mới, kho chốt / kho đích của phiếu chốt kho, kiểm kê, `khoNhaMay` / `khoTrungChuyen` / `chotKhoTruoc`; không còn đổi mã trạm trên phiếu cân (khóa chống trùng "trạm|số phiếu", đổi làm lần nhập lại cùng tệp bị nhận thành phiếu mới). Không đổi được mã kho / hình thức khi có phiếu thuộc kỳ đã khóa sổ hoặc lô đã đóng.
+- **Thao tác hàng loạt:** "Gán độ khô" và "Áp dụng cách tính độ khô theo kho" bỏ qua phiếu kỳ đã khóa / lô đã đóng; gán độ khô không sửa ngầm phiếu đi cặp đã khóa.
+- **Lô gõ tay** (bảng ghi phiếu cân vào kho, lô kế tiếp khi đóng lô): khớp danh mục không phân biệt hoa/thường – gõ "l05" khi "L05" đã đóng bị chặn thay vì tạo lô "l05" mới; lô kế tiếp không được là lô đã đóng / đang chờ duyệt đóng.
+- **Số kiểm kê:** chốt kho không nhận MT / BDMT âm hoặc BDMT > MT; đóng lô không nhận tồn thực tế âm.
+- Kiểm thử: `tests/an-toan-du-lieu-3-8-3.test.js` (13 ca); `tests/db.test.js` cập nhật ca xoay vòng sao lưu theo nhóm mới.
+
 ## 3.8.2 (Giao diện đồng bộ và cảnh báo độ khô xuất nhập tay)
 - **Nghi vấn mới `DK_XUAT_TAY_LECH`:** phiếu xuất (trung chuyển, mượn…) NHẬP TAY độ khô lệch bình quân tồn kho quá 3 điểm (cấu hình `dkXuatTayLech`) bị cảnh báo mức CAO kèm số BDMT rút thiếu / dư. Nguyên nhân: BDMT rút khỏi kho sai làm độ khô / độ ẩm phần tồn còn lại và số gửi Web App bị lệch.
 - **Giao diện đồng bộ:** các màn Mẫu Excel, Báo cáo cân hàng, Tất cả phiếu, Nhập phiếu cân, Tổng quan, Thống kê độ khô dùng màu theo bảng màu (đúng chế độ tối / Kính); tài khoản hiện "1 người sử dụng" thay cho "None"; bỏ nút "Xóa bộ lọc" trùng và nhãn lọc kỹ thuật; số thập phân trong Cài đặt và tỷ trọng % dùng dấu phẩy.

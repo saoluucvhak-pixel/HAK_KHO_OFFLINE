@@ -296,7 +296,8 @@ ipcMain.handle('state:delta', (e, dl) => {
   taskRegistry.assertContext(gen);
   return store.applyDelta(dl);
 });
-ipcMain.handle('backup:now', e => { chk(e); return store.dailyBackup(true); });
+// Sao lưu thủ công tạo tệp và xoay vòng (xóa bản cũ) nên tài khoản chỉ xem không được gọi; KHÔNG chặn khi giấy phép hết hạn (vẫn phải sao lưu được dữ liệu).
+ipcMain.handle('backup:now', e => { chk(e); if (!account.canWrite()) throw new Error('Tài khoản chỉ xem (VIEW) không tạo được bản sao lưu.'); return store.dailyBackup(true); });
 ipcMain.handle('backup:list', e => { chk(e); return store.listBackups(); });
 ipcMain.handle('backup:restore', (e, name, opts) => { chkAdmin(e); if (typeof name !== 'string' || !name || name.length > 200) throw new Error('Yêu cầu không hợp lệ'); return store.restoreBackup(name, isObj(opts) ? opts : {}); });
 // Bản an toàn trước khi khôi phục từ file JSON / gói: bắt buộc thành công, nếu không thì giao diện dừng lại
@@ -632,19 +633,63 @@ app.whenReady().then(async () => {
     return;
   }
   const targetDir = dataDir();
+  // Hồ sơ đã từng mở được dữ liệu (registry có daCoDuLieuLuc) mà thư mục dữ liệu không còn (bị đổi tên / di chuyển / ổ ngoài chưa cắm):
+  // không tạo lại thư mục và kho trống. Trước đây acquireDataLock tạo lại thư mục, preflight coi là "cài mới" và phần mềm mở kho
+  // trống mang đúng databaseId cũ → người dùng nhập tiếp, sinh hai bản dữ liệu song song.
+  // (databaseId được cấp ngay lúc đăng ký hồ sơ nên KHÔNG dùng làm dấu hiệu "đã có dữ liệu".)
+  const hoSoDaCoDuLieu = !!activeCompany.daCoDuLieuLuc;
+  while (hoSoDaCoDuLieu && !fs.existsSync(targetDir)) {
+    const chon = dialog.showMessageBoxSync({
+      type: 'warning', title: APP_NAME, message: 'Không tìm thấy thư mục dữ liệu',
+      detail: `${targetDir}\n\nNếu là ổ đĩa rời / ổ mạng, hãy cắm lại hoặc kết nối lại rồi chọn "Thử lại". Nếu thư mục đã bị đổi tên / di chuyển, hãy đưa về đúng chỗ. Phần mềm không tự tạo kho trống để tránh tách thành hai bản dữ liệu.`,
+      buttons: ['Thử lại', 'Thoát'], defaultId: 0, cancelId: 1, noLink: true,
+    });
+    if (chon !== 0) { app.quit(); return; }
+  }
   try {
     dataLock = acquireDataLock(targetDir, { companyId: activeCompany.companyId, databaseId: activeCompany.databaseId });
   } catch (lockErr) {
-    dialog.showErrorBox(APP_NAME, lockErr.message);
-    app.quit();
-    return;
+    // Khóa của máy khác: chỉ mở tiếp khi người dùng xác nhận máy kia đã tắt phần mềm (VD máy đó bị mất điện, khóa còn sót).
+    let taken = false;
+    if (lockErr.code === 'DATA_DIR_LOCKED_OTHER_HOST' && lockErr.holder) {
+      const choice = dialog.showMessageBoxSync({
+        type: 'warning', title: APP_NAME, message: lockErr.message,
+        detail: `Chỉ chọn "Máy kia đã tắt – mở tiếp" khi chắc chắn phần mềm trên máy "${lockErr.holder.host}" đã đóng (máy bị tắt đột ngột nên khóa còn sót). Nếu máy kia vẫn đang mở, dữ liệu nhập trên một trong hai máy sẽ bị mất.`,
+        buttons: ['Thoát', 'Máy kia đã tắt – mở tiếp'], defaultId: 0, cancelId: 0, noLink: true,
+      });
+      if (choice === 1) {
+        try { dataLock = acquireDataLock(targetDir, { companyId: activeCompany.companyId, databaseId: activeCompany.databaseId, takeoverHost: lockErr.holder.host }); taken = true; } catch (e2) { lockErr = e2; }
+      }
+      if (!taken && choice !== 1) { app.quit(); return; }
+    }
+    if (!taken) {
+      dialog.showErrorBox(APP_NAME, lockErr.message);
+      app.quit();
+      return;
+    }
   }
   const pre = await preflightDatabase({
     dataDir: targetDir,
     expectedDatabaseId: activeCompany.databaseId,
     expectedMst: activeCompany.mst || null,
-    isNewSetup: !fs.existsSync(path.join(targetDir, 'kho.sqlite')),
+    isNewSetup: !hoSoDaCoDuLieu,
   });
+  // Thư mục còn nhưng mất tệp kho.sqlite: có bản sao lưu thì openWithRecovery hỏi khôi phục như cũ; KHÔNG có bản sao lưu thì
+  // chỉ tạo kho trống khi người dùng xác nhận, và kho mới nhận databaseId MỚI (không đóng dấu mã của kho đã mất).
+  let khoMoiThayKhoMat = false;
+  if (!pre.ok && pre.code === 'MISSING_DB_FILE') {
+    let coSaoLuu = false;
+    try { coSaoLuu = fs.readdirSync(path.join(targetDir, 'backups')).some(n => n.endsWith('.sqlite')); } catch (_) { /* không có thư mục sao lưu */ }
+    if (!coSaoLuu) {
+      const choice = dialog.showMessageBoxSync({
+        type: 'warning', title: APP_NAME, message: pre.message,
+        detail: `Thư mục ${targetDir} không có tệp dữ liệu và không có bản sao lưu. Nếu dữ liệu đã được chuyển sang thư mục khác, hãy thoát và chọn lại thư mục (hoặc khôi phục từ tệp sao lưu). Chỉ tạo kho trống khi chắc chắn muốn bắt đầu lại từ đầu.`,
+        buttons: ['Thoát', 'Tạo kho trống mới'], defaultId: 0, cancelId: 0, noLink: true,
+      });
+      if (choice !== 1) { try { dataLock && dataLock.release(); } catch (_) {} app.quit(); return; }
+      khoMoiThayKhoMat = true;
+    }
+  }
   if (!pre.ok && pre.code === 'DATABASE_ID_MISMATCH') {
     const choice = dialog.showMessageBoxSync({
       type: 'warning',
@@ -676,7 +721,25 @@ app.whenReady().then(async () => {
   });
   if (!r) { try { dataLock && dataLock.release(); } catch (_) {} app.quit(); return; }
   store = r.store; tamThoiDir = !!r.tamThoi;
-  const dbId = store.ensureDatabaseId(activeCompany.databaseId);
+  // openWithRecovery có thể chuyển sang thư mục khác (thư mục mặc định / tạm). Khóa phải nằm trên thư mục THỰC SỰ đang mở,
+  // nếu không thư mục đó không được bảo vệ khỏi tiến trình / máy thứ hai.
+  if (store.dir && path.resolve(store.dir) !== path.resolve(targetDir)) {
+    try {
+      const lock2 = acquireDataLock(store.dir, { companyId: activeCompany.companyId, databaseId: activeCompany.databaseId });
+      try { dataLock && dataLock.release(); } catch (_) {}
+      dataLock = lock2;
+    } catch (lockErr2) {
+      dialog.showErrorBox(APP_NAME, lockErr2.message);
+      try { store.close && store.close(); } catch (_) {}
+      try { dataLock && dataLock.release(); } catch (_) {}
+      app.quit();
+      return;
+    }
+  }
+  const dbId = store.ensureDatabaseId(khoMoiThayKhoMat ? null : activeCompany.databaseId);
+  if (!activeCompany.daCoDuLieuLuc || khoMoiThayKhoMat) {
+    try { activeCompany = registry.updateCompany(activeCompany.companyId, { daCoDuLieuLuc: new Date().toISOString() }); } catch (e) { ghiLoi(e); }
+  }
   if (activeCompany.databaseId !== dbId) {
     activeCompany = registry.updateCompany(activeCompany.companyId, { databaseId: dbId });
   }

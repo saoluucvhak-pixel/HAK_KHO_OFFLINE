@@ -33,7 +33,8 @@ const safeRel = r => {
   return parts.join('/');
 };
 // Ghi nguyên tử: .tmp rồi đổi tên, mất điện giữa chừng không để lại tệp dở dang mang tên thật
-function writeAtomic(f, data) { fs.mkdirSync(path.dirname(f), { recursive: true }); const t = f + '.tmp'; fs.writeFileSync(t, data); fs.renameSync(t, f); }
+const { ghiNguyenTu } = require('./ghi-an-toan');
+function writeAtomic(f, data) { ghiNguyenTu(f, data); }
 // Tệp đã được người dùng chủ động chuyển đi (gộp năm → da_gop; khôi phục lô về dữ liệu đang dùng → da_khoi_phuc) thì KHÔNG chép lại, tránh phiếu trùng.
 // Nguồn thông tin: thư mục đích, danh sách tệp của bản phản chiếu / gói / JSON (relLists) và mục daChuyen trong manifest. So khớp tên chính xác: "<tên>-<mốc thời gian>.<đuôi>" (lô A không khớp lô A-1).
 function daChuyenFn(dstDir, relLists, manDa) {

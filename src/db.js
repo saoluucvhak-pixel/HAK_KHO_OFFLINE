@@ -4,10 +4,21 @@ const fs = require('fs');
 const path = require('path');
 const initSqlJs = require('sql.js');
 const SL = require('./saoluu');
+const { ghiNguyenTu, doiTenBen } = require('./ghi-an-toan');
 
 const SCHEMA_VERSION = 2;
-const BACKUP_DAILY_KEEP = 60;   // bản sao lưu theo ngày / thủ công
-const BACKUP_SAFETY_KEEP = 30;  // bản "kho-truoc-*": trước nâng cấp, trước khôi phục, trước xóa / nhập hàng loạt
+const BACKUP_DAILY_KEEP = 60;   // bản sao lưu tự động theo ngày (kho-YYYY-MM-DD.sqlite): 60 ngày gần nhất
+const BACKUP_MANUAL_KEEP = 30;  // bản bấm "Sao lưu ngay" / trước khi tách lô (kho-YYYY-MM-DD-giờ.sqlite): nhóm RIÊNG, không đẩy bản theo ngày ra
+const BACKUP_SAFETY_KEEP = 30;  // bản "kho-truoc-*": trước xóa / nhập hàng loạt, ghi toàn bộ
+const BACKUP_UPGRADE_KEEP = 10; // bản "kho-truoc-app-*", "kho-truoc-v*": trước khi nâng cấp phần mềm / lược đồ
+const BACKUP_RESTORE_KEEP = 20; // bản "kho-truoc-khoi-phuc*": dữ liệu ngay trước mỗi lần khôi phục
+// Nhóm xoay vòng của một tệp sao lưu (null = không bao giờ tự xóa, VD bản chốt năm kho-nam-YYYY).
+const nhomSaoLuu = n => /^kho-\d{4}-\d{2}-\d{2}\.sqlite$/.test(n) ? 'ngay'
+  : /^kho-\d{4}-\d{2}-\d{2}-\d+/.test(n) ? 'thuCong'
+  : /^kho-truoc-(app-|v\d)/.test(n) ? 'nangCap'
+  : n.startsWith('kho-truoc-khoi-phuc') ? 'khoiPhuc'
+  : n.startsWith('kho-truoc-') ? 'anToan' : null;
+const GIU_SAO_LUU = { ngay: BACKUP_DAILY_KEEP, thuCong: BACKUP_MANUAL_KEEP, anToan: BACKUP_SAFETY_KEEP, nangCap: BACKUP_UPGRADE_KEEP, khoiPhuc: BACKUP_RESTORE_KEEP };
 const BULK_DEL = 20;            // xóa từ ngần này dòng trở lên trong một lần ghi → sao lưu trước
 const BULK_UP = 300;            // thêm / sửa từ ngần này dòng trở lên trong một lần ghi → sao lưu trước
 const localDay = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -425,9 +436,7 @@ class Store {
     // Chỉ dùng khi kiểm thử lỗi ghi tệp: nếu đặt biến môi trường KHO_FAULT_FLUSH = đường dẫn một tệp cờ đang tồn tại thì lần ghi kế tiếp báo lỗi một lần (xóa tệp cờ). Không đặt biến thì không có tác dụng.
     const cờ = process.env.KHO_FAULT_FLUSH; if (cờ && fs.existsSync(cờ)) { try { fs.unlinkSync(cờ); } catch (x) { /* bỏ qua */ } throw new Error('Lỗi ghi tệp (giả lập KHO_FAULT_FLUSH)'); }
     const data = Buffer.from(this.db.export());
-    const tmp = this.file + '.tmp';
-    fs.writeFileSync(tmp, data);
-    fs.renameSync(tmp, this.file);   // ghi nguyên tử, mất điện giữa chừng không hỏng file
+    ghiNguyenTu(this.file, data, { mkdir: false });   // ghi nguyên tử + fsync + thử lại khi Windows giữ tệp tạm thời
   }
   // Sao lưu theo ngày (hoặc thủ công khi force). Tự kiểm tra bản vừa tạo mở được. Lỗi không làm hỏng thao tác ghi dữ liệu:
   // lưu vào backupError, báo qua onBackupError; riêng force (người dùng bấm) thì ném lỗi để giao diện hiện thông báo.
@@ -485,8 +494,9 @@ class Store {
   }
   rotateBackups() {
     const all = this.listBackups(), rm = b => { try { fs.unlinkSync(path.join(this.backupDir, b.name)); } catch (e) { /* bỏ qua */ } };
-    all.filter(b => /^kho-\d{4}-\d{2}-\d{2}/.test(b.name)).slice(BACKUP_DAILY_KEEP).forEach(rm);
-    all.filter(b => b.name.startsWith('kho-truoc-')).slice(BACKUP_SAFETY_KEEP).forEach(rm);
+    // Mỗi nhóm xoay vòng riêng. Trước đây bản thủ công chung nhóm với bản theo ngày (60) nên lưu trữ cả năm (mỗi lô một bản)
+    // hoặc bấm "Sao lưu ngay" nhiều lần xóa sạch lịch sử theo ngày; bản trước nâng cấp / trước khôi phục bị bản trước-xóa đẩy ra.
+    for (const [nhom, giu] of Object.entries(GIU_SAO_LUU)) all.filter(b => nhomSaoLuu(b.name) === nhom).slice(giu).forEach(rm);
   }
   listBackups() {
     if (!fs.existsSync(this.backupDir)) return [];
@@ -527,9 +537,7 @@ class Store {
     const old = this.db;
     try {
       this.db = new this.SQL.Database(buf);
-      const tmp = this.file + '.tmp';
-      fs.writeFileSync(tmp, buf);
-      fs.renameSync(tmp, this.file);
+      ghiNguyenTu(this.file, buf, { mkdir: false });
       this.migrate(); this.flush();
     } catch (e) {
       this.db = old; try { this.flush(); } catch (x) { /* bỏ qua */ }   // trả lại dữ liệu đang dùng
@@ -583,7 +591,7 @@ const Archive = {
     const s = await openArchive(dir, tmp); s.save(st, { noBackup: true, replaceLog: true });
     const a = tongTep(st), b = tongTep((await openArchive(dir, tmp)).load());
     if (JSON.stringify(a) !== JSON.stringify(b)) { fs.unlinkSync(path.join(dir, tmp)); throw new Error(`Ghi tệp lưu trữ không khớp (${JSON.stringify(a)} ≠ ${JSON.stringify(b)})`); }
-    fs.renameSync(path.join(dir, tmp), f);
+    doiTenBen(path.join(dir, tmp), f);
     return { file: name, size: fs.statSync(f).size, check: b };
   },
   async read(dir, name) { name = safeArchive(name); if (!fs.existsSync(path.join(dir, name))) throw new Error('Không tìm thấy tệp ' + name); const st = (await openArchive(dir, name)).load(); delete st._meta; return st; },
@@ -673,4 +681,4 @@ const Archive = {
     return Archive.write(dir, name, st, true);
   },
 };
-module.exports = { Store, SCHEMA_VERSION, Archive };
+module.exports = { Store, SCHEMA_VERSION, Archive, nhomSaoLuu, GIU_SAO_LUU };

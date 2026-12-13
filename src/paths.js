@@ -16,9 +16,8 @@ function readSettings(userDataDir) {
 
 function writeSettings(userDataDir, obj) {
   fs.mkdirSync(userDataDir, { recursive: true });
-  const f = path.join(userDataDir, SETTINGS_FILE), tmp = f + '.tmp';
-  fs.writeFileSync(tmp, JSON.stringify(obj, null, 2), 'utf8');
-  fs.renameSync(tmp, f);
+  const f = path.join(userDataDir, SETTINGS_FILE);
+  require('./ghi-an-toan').ghiNguyenTu(f, JSON.stringify(obj, null, 2), { mkdir: false });
 }
 
 // Ưu tiên: thư mục người dùng chọn > bản portable (cạnh file exe) > thư mục mặc định của Electron.

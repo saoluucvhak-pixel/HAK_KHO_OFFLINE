@@ -141,8 +141,7 @@ function openAccount(profileDir) {
     fs.mkdirSync(profileDir, { recursive: true });
     const temporary = file + '.tmp';
     try {
-      fs.writeFileSync(temporary, JSON.stringify(next), { encoding: 'utf8', mode: 0o600 });
-      fs.renameSync(temporary, file);
+      require('./ghi-an-toan').ghiNguyenTu(file, JSON.stringify(next), { tmp: temporary, mode: 0o600, mkdir: false });
     } catch (error) {
       fs.rmSync(temporary, { force: true });
       throw new Error('Không lưu được cấu hình tài khoản.', { cause: error });

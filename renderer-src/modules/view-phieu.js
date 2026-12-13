@@ -424,10 +424,13 @@ function filteredPhieu(ibp) {
 }
 function bulkDoKho(rows) {
   const raw = new Map(S.phieu.map(p => [p.id, p]));
-  const target = rows.map(p => raw.get(p.id)).filter(p => p && !p.deleted && p.doKho == null && !p.bdmtTay && !isAutoDk(p.doKhoTheo) && p.doKhoTheo !== 'THEO_XUAT');
+  const canGan = rows.map(p => raw.get(p.id)).filter(p => p && !p.deleted && p.doKho == null && !p.bdmtTay && !isAutoDk(p.doKhoTheo) && p.doKhoTheo !== 'THEO_XUAT');
+  // Kỳ đã khóa sổ / lô đã đóng: không gán hàng loạt (sửa từng phiếu sau khi mở khóa, có ghi lý do)
+  const target = canGan.filter(p => !daKhoa(p.ngay) && !loDong(p.dot)), nKhoa = canGan.length - target.length;
+  if (!target.length && nKhoa) return toast(`${nKhoa} phiếu chưa có độ khô thuộc kỳ đã khóa sổ / lô đã đóng – không gán hàng loạt được.`);
   if (!target.length) return toast('Không có phiếu nào cần gán: các phiếu đang lọc đã có độ khô hoặc đang tự tính (bình quân thời điểm / theo phiếu xuất).');
   const d1 = target.map(p => p.ngay).sort()[0], d2 = target.map(p => p.ngay).sort().pop();
-  modal('Gán độ khô', `<p>Gán cho <b>${target.length}</b> phiếu ${LOAI[PF.loai].toLowerCase()} đang lọc chưa có độ khô (từ ${d1} đến ${d2}). Phiếu đã có độ khô giữ nguyên.</p>
+  modal('Gán độ khô', `<p>Gán cho <b>${target.length}</b> phiếu ${LOAI[PF.loai].toLowerCase()} đang lọc chưa có độ khô (từ ${d1} đến ${d2}). Phiếu đã có độ khô giữ nguyên.${nKhoa ? ` Bỏ qua ${nKhoa} phiếu thuộc kỳ đã khóa sổ / lô đã đóng.` : ''}</p>
     <div class="form"><label for="bdk">Độ khô</label><input type="text" inputmode="decimal" autocomplete="off" step="0.0001" id="bdk" placeholder="VD 0,4773">
     <label for="bgc">Căn cứ</label><input id="bgc" placeholder="VD kết quả phân tích mẫu tháng 10"></div><div id="berr"></div>`,
     [{ label: 'Huỷ' }, { label: 'Gán độ khô', cls: 'pri', fn: d => {
@@ -906,6 +909,7 @@ function pairOf(p) {
 }
 function syncPairDoKho(p, oldDk) {
   const q = pairOf(p); if (!q || q.bdmtTay) return null;
+  if (daKhoa(q.ngay) || loDong(q.dot)) return null;   // phiếu đi cặp ở kỳ đã khóa / lô đã đóng: không sửa ngầm
   if (q.doKho == null || q.doKho === oldDk) {
     const before = JSON.parse(JSON.stringify(q)); q.doKho = p.doKho;
     if (q.loai !== 'SX' && q.mt != null) q.bdmt = q.doKho != null ? q.mt * q.doKho : null;

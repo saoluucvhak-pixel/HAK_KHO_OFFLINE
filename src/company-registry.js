@@ -17,13 +17,7 @@ function sha256(str) {
 function writeAtomic(file, content) {
   fs.mkdirSync(path.dirname(file), { recursive: true });
   const tmp = file + '.tmp-' + process.pid + '-' + Date.now();
-  try {
-    fs.writeFileSync(tmp, content, { encoding: 'utf8', mode: 0o600 });
-    fs.renameSync(tmp, file);
-  } catch (e) {
-    try { fs.rmSync(tmp, { force: true }); } catch (_) {}
-    throw e;
-  }
+  require('./ghi-an-toan').ghiNguyenTu(file, content, { tmp, mode: 0o600, mkdir: false });
 }
 
 function normalizeAbsPath(p) {
@@ -293,6 +287,8 @@ class CompanyRegistry {
     }
     if (patch.tenCty !== undefined) c.tenCty = String(patch.tenCty || '').trim();
     if (patch.databaseId !== undefined) c.databaseId = patch.databaseId;
+    // Mốc lần đầu mở được dữ liệu của hồ sơ: từ đó trở đi mất thư mục / tệp dữ liệu là SỰ CỐ (không phải cài mới) → không tự tạo kho trống.
+    if (patch.daCoDuLieuLuc !== undefined) c.daCoDuLieuLuc = patch.daCoDuLieuLuc ? String(patch.daCoDuLieuLuc) : undefined;
     if (patch.dataDir !== undefined) {
       if (!isSafePathCandidate(patch.dataDir)) throw new Error('Đường dẫn thư mục dữ liệu không hợp lệ.');
       const normData = normalizeAbsPath(patch.dataDir);

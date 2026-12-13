@@ -4,7 +4,7 @@ Ngày rà soát: 13/12/2026. Phạm vi: mã nguồn nhánh `main` (commit `77d4d
 
 Mức độ: **Cao** = có thể làm sai số liệu kho hoặc mất dữ liệu; **Trung bình** = sai trong tình huống cụ thể / lỗ hổng quyền; **Thấp** = hiển thị, tiện dụng.
 
-Cột "Trạng thái": **Đã sửa** = sửa trong nhánh `claude/kho-ra-soat-sua-loi-3.8.3` kèm kiểm thử `tests/ra-soat-3-8-3.test.js`; **Đề xuất** = chưa sửa, nằm trong phương án nâng cấp bên dưới.
+Cột "Trạng thái": **Đã sửa** = sửa trong nhánh `claude/kho-ra-soat-sua-loi-3.8.3` kèm kiểm thử `tests/ra-soat-3-8-3.test.js`; **Đã sửa (GĐ1)** = sửa ở giai đoạn 1 cùng nhánh, kiểm thử `tests/an-toan-du-lieu-3-8-3.test.js`; **Đề xuất** = chưa sửa, nằm trong phương án nâng cấp bên dưới.
 
 ## 0. Tình trạng CI và kiểm thử
 
@@ -19,15 +19,15 @@ Cột "Trạng thái": **Đã sửa** = sửa trong nhánh `claude/kho-ra-soat-s
 | 2 | Cao | `engine.js` `parseCanWithTemplate` | Ô ngày đọc theo **chữ hiển thị**: định dạng ngắn của Excel (m/d/yy) → bỏ dòng "Không đọc được ngày cân"; định dạng m/d/yyyy h:mm → đảo ngày/tháng (01/10 thành 10/01) không cảnh báo. | Đã sửa |
 | 3 | Cao | `engine.js` `applyCanImport`; `phieu-can-nhap.js` (cảnh báo bị tắt bằng `&& false`) | Hai xe khác nhau **cùng số phiếu trong một tệp**, hoặc nhiều dòng trống số phiếu: dòng sau bị bỏ qua lặng lẽ, phiếu kho thiếu hàng (VD 4 xe chỉ ghi 2), thủ kho chỉ thấy "x phiếu trùng được bỏ qua". | Đã sửa (liệt kê riêng các dòng chưa ghi; mẫu có cột Số phiếu thì báo "Thiếu số phiếu") |
 | 4 | Cao | `view-lap-phieu.js` `xoaCanDoi`, `suaCanDoi` | Phiếu cân đối (DGL / CDXB) **ngày thuộc kỳ đã khóa sổ** vẫn xóa / mở lại được (chỉ kiểm tra lô đã đóng); "Sửa" xóa phiếu và mở lại các phiếu đã cân đối ngay, không hỏi. | Đã sửa |
-| 5 | Cao | `danh-muc.js` đổi mã kho (renameCode) | Đổi mã kho đổi luôn `canXe.tram` (mã trạm cân) nhưng không đổi danh mục trạm, `ckKho` / `ckDich`: nhập lại tệp trạm cân bị ghi trùng; lần lưu sau chốt kho chuyển phiếu về mã kho cũ. Không chặn kỳ đã khóa. | Đề xuất (giai đoạn 1) |
+| 5 | Cao | `danh-muc.js` đổi mã kho (renameCode) | Đổi mã kho đổi luôn `canXe.tram` (mã trạm cân) nhưng không đổi danh mục trạm, `ckKho` / `ckDich`: nhập lại tệp trạm cân bị ghi trùng; lần lưu sau chốt kho chuyển phiếu về mã kho cũ. Không chặn kỳ đã khóa. | Đã sửa (GĐ1): đổi mã kho cập nhật trạm cân, chốt kho, kiểm kê, cấu hình; giữ mã trạm trên phiếu cân; chặn khi có phiếu kỳ khóa / lô đóng |
 | 6 | Trung bình | `view-phieu.js` (form sửa phiếu) | Độ khô thực tế / chứng thư (`dkThucTe`) không kiểm tra 0–1; gõ "47,73" làm BDMT xuất bán / trả mượn lớn ~100 lần. Form lập mới có kiểm tra. | Đã sửa |
 | 7 | Trung bình | `engine.js` `toISO` | Nhận ngày không có thật: "31/02/2026" → "2026-02-31", "10/13/2026" → "2026-13-10" (kỳ "132026"). | Đã sửa |
 | 8 | Trung bình | `engine.js` `serialToISO` (mọi đường nhập Excel) | Tệp lưu theo hệ ngày 1904 (Excel Mac) lệch toàn bộ 4 năm 1 ngày. | Đã sửa |
 | 9 | Trung bình | `engine.js` `dongChayHangHoa` | Báo cáo dòng chảy: regex `/XB/` khớp nhầm phiếu cân đối **CDXB** → cộng vào "xuất tàu"; hao hụt VC tính MT = BDMT ÷ 0,5 (giả định độ khô 50%). | Đã sửa. Còn lại: "Tiêu hao bãi" BDMT vẫn = MT × 0,5 – cần chủ sở hữu quyết định cách tính |
-| 10 | Trung bình | `phieu-can-nhap.js` (ô lô khi nhập), `dong-lo.js` (lô sau khi đóng lô) | Mã lô gõ tự do: "l05" khi "L05" đã đóng, hoặc gõ nhầm "L5", tạo lô ảo đang mở; đóng lô có thể chuyển tồn sang lô đã đóng. | Đề xuất (giai đoạn 1: đổi thành ô chọn lô đang mở) |
-| 11 | Trung bình | `phieu-can-nhap.js` `convertFifo`, `view-phieu.js` `bulkDoKho` | Thao tác hàng loạt (chuyển FIFO, gán độ khô) không lọc phiếu thuộc kỳ khóa / lô đóng. | Đề xuất (giai đoạn 1) |
+| 10 | Trung bình | `phieu-can-nhap.js` (ô lô khi nhập), `dong-lo.js` (lô sau khi đóng lô) | Mã lô gõ tự do: "l05" khi "L05" đã đóng, hoặc gõ nhầm "L5", tạo lô ảo đang mở; đóng lô có thể chuyển tồn sang lô đã đóng. | Đã sửa (GĐ1): khớp danh mục không phân biệt hoa/thường, chặn lô đã đóng / chờ duyệt; mã mới vẫn tạo lô mới như trước |
+| 11 | Trung bình | `phieu-can-nhap.js` `convertFifo`, `view-phieu.js` `bulkDoKho` | Thao tác hàng loạt (chuyển FIFO, gán độ khô) không lọc phiếu thuộc kỳ khóa / lô đóng. | Đã sửa (GĐ1): bỏ qua phiếu kỳ khóa / lô đóng, không sửa ngầm phiếu đi cặp đã khóa |
 | 12 | Trung bình | `import-kho-cu.js` "Dùng làm dữ liệu chính" | Thay toàn bộ phiếu, không chặn khóa sổ, để lại liên kết hỏng (phiếu cân, kiểm kê, bù trừ mượn). | Đề xuất |
-| 13 | Trung bình | `chot-kho.js`, `dong-lo.js` (kiểm kê) | MT / BDMT thực tế nhận số âm, BDMT > MT. | Đề xuất (giai đoạn 1) |
+| 13 | Trung bình | `chot-kho.js`, `dong-lo.js` (kiểm kê) | MT / BDMT thực tế nhận số âm, BDMT > MT. | Đã sửa (GĐ1): chặn số âm, BDMT > MT |
 | 14 | Trung bình | `engine.js` `parseChungThu` | Đọc chứng thư: "Độ ẩm: 53,399 %" thành 53399 (bị bỏ); "Khối lượng ướt: 826,470 tấn" thành 826.470 tấn và có thể được "Điền vào phiếu". | Đề xuất |
 | 15 | Thấp | `chot-kho.js` / `core-state.js` / `src/db.js` | Danh sách kho đã chốt (`chotDa`) không được lưu → sau khi mở lại luôn cảnh báo "chưa chốt kho trước". | Đã sửa |
 | 16 | Thấp | `engine.js` `parseDT` | Giờ 23:59:30–59 làm tròn thành "24:00", kiểm tra xe trùng gần nửa đêm bỏ qua dòng đó. | Đã sửa |
@@ -38,10 +38,10 @@ Cột "Trạng thái": **Đã sửa** = sửa trong nhánh `claude/kho-ra-soat-s
 
 | # | Mức | Vị trí | Lỗi | Trạng thái |
 |---|---|---|---|---|
-| 19 | Cao | `src/process-lock.js`, `src/main.js`, `src/startup.js` | Khóa thư mục dữ liệu chỉ dựa vào PID, không ghi tên máy: thư mục trên ổ mạng (Z:\) thì máy B coi khóa của máy A là "chết" và chiếm → hai máy cùng ghi, máy ghi sau đè mất dữ liệu máy kia. Khi khởi động chuyển sang thư mục mặc định thì thư mục đó không được khóa. | Đề xuất (giai đoạn 1) |
-| 20 | Cao | `src/db.js` (xoay vòng 60 bản sao lưu), `luu-tru.js` | Lưu trữ cả năm (≥60 lô) mỗi lô tạo 1 bản sao lưu cưỡng bức → đẩy hết 60 ngày sao lưu, chỉ còn bản của 1 phút; 30 lô còn đẩy mất bản "trước nâng cấp / trước khôi phục". Người dùng chỉ xem cũng bấm Ctrl+B làm trôi lịch sử. | Đề xuất (giai đoạn 1) |
-| 21 | Trung bình | `src/main.js`, `src/preflight.js`, `src/db.js` | Thư mục dữ liệu bị đổi tên / di chuyển → phần mềm mở kho **trống** và gắn đúng mã databaseId cũ, người dùng nhập tiếp tạo hai bản dữ liệu song song. | Đề xuất (giai đoạn 1) |
-| 22 | Trung bình | `src/db.js`, `src/saoluu.js` (ghi nguyên tử) | Ghi tệp tạm rồi đổi tên nhưng không `fsync`, không thử lại khi Windows báo EPERM/EBUSY (phần mềm diệt virus, chỉ mục): mất điện có thể làm hỏng `kho.sqlite`; lỗi khóa tệp làm lần lưu thất bại. | Đề xuất |
+| 19 | Cao | `src/process-lock.js`, `src/main.js`, `src/startup.js` | Khóa thư mục dữ liệu chỉ dựa vào PID, không ghi tên máy: thư mục trên ổ mạng (Z:\) thì máy B coi khóa của máy A là "chết" và chiếm → hai máy cùng ghi, máy ghi sau đè mất dữ liệu máy kia. Khi khởi động chuyển sang thư mục mặc định thì thư mục đó không được khóa. | Đã sửa (GĐ1): khóa ghi tên máy; máy khác giữ khóa thì hỏi xác nhận máy kia đã tắt |
+| 20 | Cao | `src/db.js` (xoay vòng 60 bản sao lưu), `luu-tru.js` | Lưu trữ cả năm (≥60 lô) mỗi lô tạo 1 bản sao lưu cưỡng bức → đẩy hết 60 ngày sao lưu, chỉ còn bản của 1 phút; 30 lô còn đẩy mất bản "trước nâng cấp / trước khôi phục". Người dùng chỉ xem cũng bấm Ctrl+B làm trôi lịch sử. | Đã sửa (GĐ1): 5 nhóm xoay vòng riêng; "Sao lưu ngay" cần quyền ghi. Giữ sao lưu mỗi lô khi lưu trữ cả năm (dữ liệu đổi sau mỗi lô) |
+| 21 | Trung bình | `src/main.js`, `src/preflight.js`, `src/db.js` | Thư mục dữ liệu bị đổi tên / di chuyển → phần mềm mở kho **trống** và gắn đúng mã databaseId cũ, người dùng nhập tiếp tạo hai bản dữ liệu song song. | Đã sửa (GĐ1): mất thư mục → hỏi Thử lại / Thoát, không tạo lại thư mục; mất tệp không có bản sao lưu → hỏi, kho mới nhận mã mới |
+| 22 | Trung bình | `src/db.js`, `src/saoluu.js` (ghi nguyên tử) | Ghi tệp tạm rồi đổi tên nhưng không `fsync`, không thử lại khi Windows báo EPERM/EBUSY (phần mềm diệt virus, chỉ mục): mất điện có thể làm hỏng `kho.sqlite`; lỗi khóa tệp làm lần lưu thất bại. | Đã sửa (GĐ1): `src/ghi-an-toan.js` |
 | 23 | Trung bình | `src/account.js`, `main.js` | Xóa / sửa `tai_khoan.json` là vào lại chế độ thiết lập → nhân viên quyền xem / nhập có thể tự tạo quản trị. | Đề xuất |
 | 24 | Trung bình | `main.js` `ct:restore`, `ct:open` | Khôi phục chứng thư đính kèm nhận mọi loại tệp, ghi đè tệp cũ; nút "Mở" chạy tệp bằng Windows (tệp `.exe`/`.lnk` trong gói sao lưu lạ). | Đề xuất (chỉ nhận `.pdf` có chữ ký `%PDF-`) |
 | 25 | Trung bình | `src/license/index.js` vs `launcher.js` | Kiểm tra giấy phép lúc khởi động dùng `userData/license`, Launcher dùng thư mục hồ sơ công ty → công ty thêm sau luôn báo thiếu giấy phép; kích hoạt công ty B ghi đè giấy phép công ty A. | Đề xuất |
@@ -72,7 +72,7 @@ PR #51 đã sửa màu theo theme ở 6 màn, nhãn "None", nút trùng, dấu p
 
 **Giai đoạn 0 – đã làm trong nhánh này (bản vá 3.8.3, chờ duyệt):** các mục "Đã sửa" ở trên, 14 ca kiểm thử mới.
 
-**Giai đoạn 1 – an toàn dữ liệu (nên làm trước khi dùng nhiều máy / ổ mạng):**
+**Giai đoạn 1 – an toàn dữ liệu: ĐÃ LÀM trong nhánh này (13 ca kiểm thử mới, chờ duyệt cùng PR #53):**
 1. Khóa thư mục dữ liệu ghi tên máy + mã khởi động; tên máy khác thì không coi là khóa chết; từ chối hoặc cảnh báo rõ thư mục mạng (#19).
 2. Tách hai nhóm sao lưu: một bản mỗi ngày cho N ngày gần nhất và nhóm sao lưu thủ công / cưỡng bức riêng; không xoay vòng bản "trước nâng cấp / trước khôi phục"; lưu trữ hàng loạt chỉ sao lưu một lần; Ctrl+B cần quyền ghi (#20).
 3. Hồ sơ đã có databaseId mà thiếu tệp → không tạo kho trống, hỏi khôi phục (#21).

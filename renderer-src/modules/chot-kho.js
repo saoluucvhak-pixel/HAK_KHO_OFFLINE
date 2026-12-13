@@ -82,7 +82,9 @@ function chotKho() {
     <div class="full" id="ck_kq"></div><div class="full" id="ck_err"></div></div>`,
     [{ label: 'Huỷ' }, { label: 'Ghi phiếu chốt kho', cls: 'pri', fn: d => {
       const g = id => d.querySelector(id), kho = g('#ck_kho').value, dich = g('#ck_dich').value, ngay = g('#ck_ngay').value, dot = g('#ck_dot').value, tmt = E.toNum(g('#ck_mt').value), tbd = E.toNum(g('#ck_bd').value), gc = g('#ck_ld').value.trim();
-      const err = []; if (!ngay) err.push('Chưa chọn ngày.'); if (!dot) err.push('Chưa có lô đang mở.'); if (tmt == null || tbd == null) err.push('Nhập số thực tế MT và BDMT (0 nếu kho trống).'); if (daKhoa(ngay)) err.push(`Đã khóa sổ đến ${dVN(khoaDen())}.`);
+      const err = []; if (!ngay) err.push('Chưa chọn ngày.'); if (!dot) err.push('Chưa có lô đang mở.'); if (tmt == null || tbd == null) err.push('Nhập số thực tế MT và BDMT (0 nếu kho trống).');
+      else if (tmt < 0 || tbd < 0) err.push('Số thực tế MT và BDMT không được âm.');
+      else if (tbd > tmt + 0.005) err.push('BDMT thực tế không thể lớn hơn MT thực tế (độ khô > 100%).'); if (daKhoa(ngay)) err.push(`Đã khóa sổ đến ${dVN(khoaDen())}.`);
       let dcamGoiY = null, dcamKhac = null; // chênh đã xử lý bằng DCAM nhận diện theo liên kết chứng từ; cùng số kg chỉ là gợi ý
       { const so0 = tonKhoNgay(kho, ngay), t = tbd == null ? null : E.dcamDoiChieuChenh(RP(), kho, dot, tbd - so0.bd, ngay, g('#ck_ng').value);
         if (t && t.chan) { const ld = g('#ck_khac_ld').value.trim(); if (!g('#ck_khac').checked) err.push(t.chan); else if (ld.length < 5) err.push('Đã tick "chênh khác DCAM": ghi lý do xác nhận (ít nhất 5 ký tự).'); else dcamKhac = { ma: t.ma, ld }; }

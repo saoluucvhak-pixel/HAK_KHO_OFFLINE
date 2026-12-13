@@ -1,7 +1,12 @@
 'use strict';
 // Khóa liên tiến trình trên thư mục dữ liệu (kho.lock) để chặn hai tiến trình cùng mở/ghi vào một DB.
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
+
+// Tên máy ghi trong khóa: PID chỉ có nghĩa trên CÙNG một máy. Thư mục dữ liệu nằm trên ổ mạng thì máy B không thể kiểm tra PID của
+// máy A (process.kill báo "không tồn tại") nên trước đây máy B coi khóa của máy A là khóa cũ, chiếm khóa, rồi hai máy cùng ghi đè kho.sqlite.
+const hostName = () => { try { return String(os.hostname() || '').trim().toLowerCase(); } catch (_) { return ''; } };
 
 function isPidAlive(pid) {
   if (!Number.isInteger(pid) || pid <= 0) return false;
@@ -33,6 +38,7 @@ function acquireDataLock(dataDir, meta = {}) {
   const lockFile = path.join(dataDir, 'kho.lock');
   const payload = {
     pid: process.pid,
+    host: hostName(),
     startedAt: new Date().toISOString(),
     appId: meta.appId || 'vn.hak.khodamkeo',
     companyId: meta.companyId || null,
@@ -69,7 +75,16 @@ function acquireDataLock(dataDir, meta = {}) {
         err.code = 'DATA_DIR_LOCKED';
         throw err;
       }
-      if (existing && existing.pid && existing.pid !== process.pid && isPidAlive(existing.pid)) {
+      // Khóa do MÁY KHÁC giữ: không bao giờ tự coi là khóa cũ. Chỉ thu hồi khi người dùng xác nhận máy kia đã tắt
+      // (meta.takeoverHost = đúng tên máy trong khóa).
+      const otherHost = existing && existing.host && hostName() && String(existing.host).toLowerCase() !== hostName();
+      if (otherHost && String(meta.takeoverHost || '').toLowerCase() !== String(existing.host).toLowerCase()) {
+        const err = new Error(`Thư mục dữ liệu đang được mở trên máy "${existing.host}" (từ ${existing.startedAt || 'không rõ thời điểm'}). Hai máy cùng mở một thư mục dữ liệu sẽ ghi đè mất dữ liệu của nhau.`);
+        err.code = 'DATA_DIR_LOCKED_OTHER_HOST';
+        err.holder = existing;
+        throw err;
+      }
+      if (!otherHost && existing && existing.pid && existing.pid !== process.pid && isPidAlive(existing.pid)) {
         const err = new Error(`Thư mục dữ liệu đang được tiến trình khác sử dụng (PID ${existing.pid}). Hãy đóng cửa sổ kia trước khi mở lại.`);
         err.code = 'DATA_DIR_LOCKED';
         err.holder = existing;
@@ -87,4 +102,4 @@ function acquireDataLock(dataDir, meta = {}) {
   throw err;
 }
 
-module.exports = { acquireDataLock, isPidAlive };
+module.exports = { acquireDataLock, isPidAlive, hostName };
