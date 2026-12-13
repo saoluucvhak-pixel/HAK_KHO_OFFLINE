@@ -68,7 +68,7 @@ test('[3.8.3] Ghi tệp: lỗi không phải khóa tạm thời thì báo ngay, 
 });
 
 test('[3.8.3] Các chỗ ghi tệp quan trọng dùng ghi bền chung (kho.sqlite, gói sao lưu, danh sách công ty, tài khoản, cài đặt)', () => {
-  const doc = f => fs.readFileSync(path.join(ROOT, 'src', f), 'utf8');
+  const doc = f => fs.readFileSync(path.join(ROOT, 'src', f), 'utf8').replace(/\r\n/g, '\n');
   assert.match(doc('db.js'), /flush\(\) \{[\s\S]{0,600}ghiNguyenTu\(this\.file, data/);
   assert.doesNotMatch(doc('db.js'), /const tmp = this\.file \+ '\.tmp';/);
   assert.match(doc('saoluu.js'), /function writeAtomic\(f, data\) \{ ghiNguyenTu\(f, data\); \}/);
@@ -113,14 +113,14 @@ test('[3.8.3] Sao lưu: bản thủ công / trước khi tách lô không đẩy
 });
 
 test('[3.8.3] "Sao lưu ngay" cần quyền ghi (tài khoản chỉ xem không tạo bản sao / xoay vòng xóa bản cũ) nhưng không chặn khi giấy phép hết hạn', () => {
-  const m = fs.readFileSync(path.join(ROOT, 'src/main.js'), 'utf8').match(/ipcMain\.handle\('backup:now'[^\n]*/)[0];
+  const m = fs.readFileSync(path.join(ROOT, 'src/main.js'), 'utf8').replace(/\r\n/g, '\n').match(/ipcMain\.handle\('backup:now'[^\n]*/)[0];
   assert.match(m, /account\.canWrite\(\)/);
   assert.doesNotMatch(m, /chkWrite/);
 });
 
 // ===== Khởi động: không tạo kho trống khi mất thư mục / tệp dữ liệu =====
 test('[3.8.3] Khởi động: hồ sơ đã có dữ liệu mà mất thư mục → hỏi Thử lại / Thoát TRƯỚC khi khóa (khóa tạo lại thư mục); mất tệp mà không có bản sao lưu → hỏi, kho mới nhận mã mới', () => {
-  const src = fs.readFileSync(path.join(ROOT, 'src/main.js'), 'utf8');
+  const src = fs.readFileSync(path.join(ROOT, 'src/main.js'), 'utf8').replace(/\r\n/g, '\n');
   const iGuard = src.indexOf('while (hoSoDaCoDuLieu && !fs.existsSync(targetDir))'), iLock = src.indexOf('dataLock = acquireDataLock(');
   assert.ok(iGuard > 0 && iLock > iGuard, 'kiểm tra thư mục phải đứng trước acquireDataLock');
   assert.match(src, /isNewSetup: !hoSoDaCoDuLieu/);
@@ -144,7 +144,7 @@ test('[3.8.3] Danh sách công ty lưu bền mốc "đã có dữ liệu" của 
 });
 
 // ===== Giao diện: chặn sửa ngầm kỳ đã khóa / lô đã đóng =====
-const SRC = require('../scripts/build-renderer.js').assembleApp(path.join(ROOT, 'renderer-src'));
+const SRC = require('../scripts/build-renderer.js').assembleApp(path.join(ROOT, 'renderer-src')).replace(/\r\n/g, '\n'); // Windows checkout CRLF
 const cut = (a, b) => { const i = SRC.indexOf(a), j = SRC.indexOf(b, i + 1); assert.ok(i > 0 && j > i, 'không tìm thấy ' + a); return SRC.slice(i, j); };
 const maKeyCode = cut('const maKey =', 'const trungMa');
 

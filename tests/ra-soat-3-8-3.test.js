@@ -129,7 +129,7 @@ test('[3.8.3] Dòng chảy hàng hóa: phiếu cân đối CDXB không tính là
 });
 
 // ===== Giao diện (mã ghép từ renderer-src, chạy hàm thật với dữ liệu giả) =====
-const SRC = require('../scripts/build-renderer.js').assembleApp(path.join(__dirname, '../renderer-src'));
+const SRC = require('../scripts/build-renderer.js').assembleApp(path.join(__dirname, '../renderer-src')).replace(/\r\n/g, '\n'); // Windows checkout CRLF
 const cut = (a, b) => { const i = SRC.indexOf(a), j = SRC.indexOf(b, i + 1); assert.ok(i > 0 && j > i, 'không tìm thấy ' + a); return SRC.slice(i, j); };
 
 test('[3.8.3] Phiếu cân đối thuộc kỳ đã khóa sổ: không xóa / không mở lại để sửa được (trước đây chỉ chặn lô đã đóng)', async () => {
