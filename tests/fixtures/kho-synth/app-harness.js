@@ -33,7 +33,7 @@ function lapPhieuEnv(S, hooks = {}) {
 function baoCaoEnv(S, ExcelJS) {
   const RPlist = () => E.resolve(S.phieu, S.tieuHao, Object.assign({}, E.DEFAULT_CFG, S.cfg || {})).list;
   const saved = []; const win = { native: { saveFile: async o => { saved.push(o); return 'out.xlsx'; }, reveal() {} } };
-  const body = cut('const BC = {', 'function dglMoHinh(') + '\n' + cut('const RE_NGAY =', 'function canhLeBang(') + '\n' + cut('const canhLeAttr', '// Xuất nhanh Excel') + '\nreturn { BC, reportModel, reportHtml, reportExcel, canhLe };';
+  const body = cut('const hai = n =>', 'const nowStr =') + '\n' + cut('const BC = {', 'function dglMoHinh(') + '\n' + cut('const RE_NGAY =', 'function canhLeBang(') + '\n' + cut('const canhLeAttr', '// Xuất nhanh Excel') + '\nreturn { BC, reportModel, reportHtml, reportExcel, canhLe };';
   const names = ['S', 'E', 'RP', 'cfg', 'lists', 'htTen', 'esc', 'ExcelJS', 'NATIVE', 'window', 'toast', 'toastAction', 'todayISO', 'log', 'save', 'RS'];
   const lists = () => { const u = f => [...new Set(S.phieu.map(p => p[f]).filter(Boolean))].sort(); return { dot: u('dot'), kho: [...new Set([...(S.danhMuc ? S.danhMuc.kho.map(k => k.ma) : []), ...u('kho')])].sort(), hinhThuc: u('hinhThuc') }; };
   const o = new Function(...names, body)(S, E, RPlist, () => Object.assign({}, E.DEFAULT_CFG, S.cfg || {}), lists, ma => E.HINH_THUC[ma] || '', x => String(x == null ? '' : x).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])), ExcelJS, true, win, () => {}, () => {}, () => '2026-12-01', () => {}, () => {}, () => ({ list: RPlist() }));

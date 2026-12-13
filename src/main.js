@@ -14,6 +14,8 @@ const { TaskRegistry } = require('./task-registry');
 const SL = require('./saoluu');
 const License = require('./license');
 const Launcher = require('./license/launcher');
+const { apDungBaoVeCuaSo, webPrefsBaoVe } = require('./bao-ve-cua-so');
+apDungBaoVeCuaSo(app); // bản phát hành: tắt DevTools, cấm <webview>, chặn F12 / Ctrl+Shift+I…
 app.on('before-quit', () => {
   try { require('./ocr').shutdown(); } catch (e) { /* chưa dùng OCR */ }
   try { dataLock && dataLock.release(); dataLock = null; } catch (_) {}
@@ -83,7 +85,7 @@ function createWindow() {
     width: 1440, height: 900, minWidth: 1024, minHeight: 640, show: false,
     title: APP_NAME, backgroundColor: '#EEF1EE',
     icon: path.join(__dirname, '..', 'build', 'icon.png'),
-    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true, spellcheck: false },
+    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true, spellcheck: false, ...webPrefsBaoVe(app) },
   });
   win.webContents.on('did-start-navigation', ({ isMainFrame, isSameDocument }) => {
     if (isMainFrame && !isSameDocument) account.lock();
@@ -249,6 +251,22 @@ ipcMain.handle('license:renew', e => { chkAdmin(e); const f = renewFlagFile(); f
 // ---- Quên mật khẩu quản trị → khôi phục bằng cấp phép HAK (HAK4 → HAKA4 + .haksetup). Chỉ ở màn đăng nhập (chưa vào được app).
 let licSvc = null;
 const licenseDir = () => (activeCompany && !activeCompany.legacy ? path.join(currentProfileDir(), 'license') : path.join(app.getPath('userData'), 'license'));
+// Trước 3.8.3 cổng giấy phép lúc khởi động luôn đọc / ghi userData/license, còn Launcher dùng thư mục hồ sơ công ty → công ty thêm sau
+// báo thiếu giấy phép, kích hoạt công ty B ghi đè giấy phép công ty A. Nay cả hai dùng thư mục hồ sơ; hồ sơ chưa có giấy phép thì
+// chép bản cũ ở userData/license sang (giấy phép vẫn được kiểm chữ ký và đối chiếu mã số thuế của dữ liệu như thường, sai công ty thì mở màn kích hoạt).
+async function chuyenGiayPhepCu() {
+  const moi = licenseDir(), cu = path.join(app.getPath('userData'), 'license'), dich = path.join(moi, 'license.json');
+  let daChep = false;
+  try {
+    if (path.resolve(moi) === path.resolve(cu) || fs.existsSync(dich) || !fs.existsSync(path.join(cu, 'license.json'))) return;
+    fs.mkdirSync(moi, { recursive: true });
+    fs.copyFileSync(path.join(cu, 'license.json'), dich, fs.constants.COPYFILE_EXCL); daChep = true;
+    // giấy phép cũ là của công ty khác (đã kích hoạt cho hồ sơ khác): bỏ bản chép, hồ sơ này kích hoạt riêng
+    const v = await licenseService().check();
+    if (!v.ok && v.code === 'company-mismatch') fs.rmSync(dich, { force: true });
+  } catch (e) { ghiLoi(e); if (daChep) { try { fs.rmSync(dich, { force: true }); } catch (_) {} } }
+  finally { licSvc = null; }
+}
 const licenseService = () => licSvc || (licSvc = License.createService({ dir: licenseDir(), appRoot: app.getAppPath(), packaged: app.isPackaged, exeDir: path.dirname(process.execPath), reader: License.qaReader({ packaged: app.isPackaged }), dataCompany: () => store.getCompanyBinding() }));
 const resetGate = e => { checkSender(e); if (account.status().mode !== 'account' || account.canAccess()) throw new Error('Chỉ khôi phục được khi đang ở màn đăng nhập bằng tài khoản.'); };
 let lastResetNew = 0;
@@ -296,7 +314,8 @@ ipcMain.handle('state:delta', (e, dl) => {
   taskRegistry.assertContext(gen);
   return store.applyDelta(dl);
 });
-ipcMain.handle('backup:now', e => { chk(e); return store.dailyBackup(true); });
+// Sao lưu thủ công tạo tệp và xoay vòng (xóa bản cũ) nên tài khoản chỉ xem không được gọi; KHÔNG chặn khi giấy phép hết hạn (vẫn phải sao lưu được dữ liệu).
+ipcMain.handle('backup:now', e => { chk(e); if (!account.canWrite()) throw new Error('Tài khoản chỉ xem (VIEW) không tạo được bản sao lưu.'); return store.dailyBackup(true); });
 ipcMain.handle('backup:list', e => { chk(e); return store.listBackups(); });
 ipcMain.handle('backup:restore', (e, name, opts) => { chkAdmin(e); if (typeof name !== 'string' || !name || name.length > 200) throw new Error('Yêu cầu không hợp lệ'); return store.restoreBackup(name, isObj(opts) ? opts : {}); });
 // Bản an toàn trước khi khôi phục từ file JSON / gói: bắt buộc thành công, nếu không thì giao diện dừng lại
@@ -379,6 +398,8 @@ ipcMain.handle('dir:apply', async (e, target) => {
   if (typeof target !== 'string' || !path.isAbsolute(target)) throw new Error('Thư mục không hợp lệ');
   target = path.normalize(target);
   if (target === path.normalize(dataDir())) return { same: true };
+  // hồ sơ công ty từ chối thư mục (chồng lấn hồ sơ khác…) thì báo ngay, trước khi chép dữ liệu hay ghi cài đặt
+  if (activeCompany && registry) registry.kiemTraDataDir(activeCompany.companyId, target);
   fs.mkdirSync(target, { recursive: true });
   try { fs.accessSync(target, fs.constants.W_OK); } catch (err) { throw new Error('Không ghi được vào thư mục này. Chọn thư mục khác.'); }
   // Thư mục mới chưa có dữ liệu thì chép dữ liệu hiện tại (kèm chứng thư) sang; đã có thì chỉ trỏ tới, không ghi đè.
@@ -390,15 +411,20 @@ ipcMain.handle('dir:apply', async (e, target) => {
     fs.copyFileSync(path.join(cur, 'kho.sqlite'), path.join(target, 'kho.sqlite'));
     copied = true;
   }
-  const s = PATHS.readSettings(userDir()); s.duLieuDir = target; PATHS.writeSettings(userDir(), s);
   if (activeCompany && registry) activeCompany = registry.updateCompany(activeCompany.companyId, { dataDir: target });
+  const s = PATHS.readSettings(userDir()); s.duLieuDir = target; PATHS.writeSettings(userDir(), s);
   return { path: target, copied };
 });
-ipcMain.handle('dir:reset', e => { chkAdmin(e); const s = PATHS.readSettings(userDir()); delete s.duLieuDir; PATHS.writeSettings(userDir(), s); return { path: defaultDir() }; });
+ipcMain.handle('dir:reset', e => {
+  chkAdmin(e);
+  // hồ sơ công ty có thư mục riêng: phần mềm mở theo hồ sơ, xóa cài đặt chung không có tác dụng → báo rõ thay vì khởi động lại vô ích
+  if (activeCompany && activeCompany.dataDir) throw new Error(`Hồ sơ công ty "${activeCompany.tenCty || activeCompany.companyId}" dùng thư mục riêng (${activeCompany.dataDir}). Đổi thư mục bằng nút "Đổi thư mục…".`);
+  const s = PATHS.readSettings(userDir()); delete s.duLieuDir; PATHS.writeSettings(userDir(), s); return { path: defaultDir() }; });
 ipcMain.handle('dir:restart', e => { chk(e); app.relaunch(); app.exit(0); return true; });
 // file chứng thư vừa chọn để đọc: giữ đường dẫn trong tiến trình chính (giao diện chỉ nhận mã), để đính kèm sau khi đọc xong
 const ctPicked = new Map();
 function ctCopyIn(phieuId, src) {
+  if (!PATHS.laTepPdf(src)) throw new Error('File chọn không phải PDF hợp lệ (đuôi .pdf, nội dung PDF).');
   const dir = path.join(dataDir(), 'ChungThu'); fs.mkdirSync(dir, { recursive: true });
   const name = PATHS.safeName(phieuId.replace(/[^\w-]/g, '_') + '__' + path.basename(src));
   fs.copyFileSync(src, path.join(dir, name));
@@ -440,14 +466,24 @@ ipcMain.handle('ct:readText', async e => {
     return { name: path.basename(src), text, ocr, ocrInfo, token };
   });
 });
-ipcMain.handle('ct:open', (e, rel) => { chk(e); if (typeof rel !== 'string') return 'Yêu cầu không hợp lệ'; const f = PATHS.chungThuPath(dataDir(), rel); if (!f || !fs.existsSync(f)) return 'Không tìm thấy file chứng thư.'; return shell.openPath(f); });
+ipcMain.handle('ct:open', (e, rel) => { chk(e); if (typeof rel !== 'string') return 'Yêu cầu không hợp lệ'; const f = PATHS.chungThuPath(dataDir(), rel); if (!f || !fs.existsSync(f)) return 'Không tìm thấy file chứng thư.'; if (!PATHS.laTepPdf(f)) return 'File đính kèm không phải PDF hợp lệ, phần mềm không mở.'; return shell.openPath(f); });
 ipcMain.handle('ct:remove', (e, rel) => { chkWrite(e); if (typeof rel !== 'string') throw new Error('Yêu cầu không hợp lệ'); const f = PATHS.chungThuPath(dataDir(), rel); if (f && fs.existsSync(f)) fs.unlinkSync(f); return true; });
 // Sao lưu / khôi phục kèm file chứng thư (PDF) dạng base64, để chuyển sang máy mới cùng file JSON
 ipcMain.handle('ct:bundle', (e, rels) => { chk(e); if (!Array.isArray(rels)) throw new Error('Yêu cầu không hợp lệ'); const out = {}; for (const rel of rels.slice(0, 5000)) { if (typeof rel !== 'string') continue; const f = PATHS.chungThuPath(dataDir(), rel); if (f && fs.existsSync(f) && fs.statSync(f).size <= 20 * 1024 * 1024) out[rel] = fs.readFileSync(f).toString('base64'); } return out; });
-ipcMain.handle('ct:restore', (e, map) => { chkWrite(e); if (!isObj(map)) throw new Error('Yêu cầu không hợp lệ'); let n = 0; for (const [rel, b64] of Object.entries(map).slice(0, 5000)) { const f = PATHS.chungThuPath(dataDir(), rel); if (!f || typeof b64 !== 'string') continue; fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, Buffer.from(b64, 'base64')); n++; } return n; });
+// Khôi phục chứng thư từ gói: chỉ nhận PDF thật (đuôi .pdf, nội dung "%PDF-", ≤ 20 MB) và không ghi đè file đang có
+ipcMain.handle('ct:restore', (e, map) => {
+  chkWrite(e); if (!isObj(map)) throw new Error('Yêu cầu không hợp lệ'); let n = 0;
+  for (const [rel, b64] of Object.entries(map).slice(0, 5000)) {
+    const f = PATHS.chungThuPath(dataDir(), rel); if (!f || typeof b64 !== 'string' || !PATHS.duoiPdf(rel)) continue;
+    const buf = Buffer.from(b64, 'base64'); if (!PATHS.laNoiDungPdf(buf) || buf.length > 20 * 1024 * 1024) continue;
+    if (fs.existsSync(f)) continue;
+    fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, buf, { flag: 'wx' }); n++;
+  }
+  return n;
+});
 ipcMain.handle('file:reveal', (e, p) => { chk(e); if (typeof p !== 'string' || !path.isAbsolute(p) || !fs.existsSync(p)) return false; shell.showItemInFolder(p); return true; });
 function reportWindow(html) {
-  const w = new BrowserWindow({ show: false, width: 1123, height: 794, webPreferences: { sandbox: true, javascript: false } });
+  const w = new BrowserWindow({ show: false, width: 1123, height: 794, webPreferences: { sandbox: true, javascript: false, ...webPrefsBaoVe(app) } });
   return w.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent(html)).then(() => w);
 }
 ipcMain.handle('report:pdf', async (e, { html, landscape, defaultName }) => {
@@ -469,6 +505,20 @@ ipcMain.handle('report:print', async (e, { html, landscape }) => {
   return new Promise(res => w.webContents.print({ silent: false, printBackground: true, landscape: !!landscape }, ok => { w.destroy(); res(ok); }));
 });
 
+// Chế độ tài khoản gắn với dữ liệu kho: kho lưu bản sao cấu hình (salt + hash, không có mật khẩu). Trước đây xóa / sửa tai_khoan.json
+// là vào lại chế độ thiết lập → nhân viên quyền Xem / Nhập tự tạo được tài khoản quản trị.
+function ganTaiKhoanVoiKho() {
+  try {
+    let bs = null; try { bs = JSON.parse(store.getMeta('taiKhoanBanSao') || 'null'); } catch (_) { bs = null; }
+    const cur = account.banSao();
+    if (cur.mode === 'account') { if (JSON.stringify(bs) !== JSON.stringify(cur)) store.setMeta('taiKhoanBanSao', JSON.stringify(cur)); return; }
+    if (bs && bs.mode === 'account' && account.khoiPhucTuKho(bs)) {
+      dialog.showMessageBoxSync({ type: 'warning', title: APP_NAME, message: 'Dữ liệu kho này dùng tài khoản đăng nhập',
+        detail: 'Tệp cấu hình tài khoản trên máy bị thiếu hoặc đã bị đổi sang chế độ không đăng nhập. Phần mềm đã khôi phục danh sách tài khoản từ dữ liệu kho: đăng nhập bằng tài khoản và mật khẩu cũ. Quên mật khẩu thì dùng chức năng khôi phục mật khẩu có xác nhận của HAK.',
+        buttons: ['Đồng ý'], noLink: true });
+    }
+  } catch (e) { ghiLoi(e); }
+}
 function ghiLoi(err) {
   try {
     const f = path.join(dataDir(), 'loi.log');
@@ -523,31 +573,32 @@ function consumeFlag(file) {
 // ---- Mốc giờ lớn nhất đã thấy (chống lùi đồng hồ kéo dài giấy phép): file userData/license/clock.json + meta 'dongHoCuoi' trong dữ liệu.
 const clockFile = () => path.join(app.getPath('userData'), 'license', 'clock.json');
 function assessMainClock(record = null) {
-  let dbClock = null;
-  try { dbClock = store ? store.getMeta('dongHoCuoi') : null; } catch (_) {}
-  return License.assessClock({
+  let dbClock = null, dbSig = null;
+  try { dbClock = store ? store.getMeta('dongHoCuoi') : null; dbSig = store ? store.getMeta('dongHoCuoiSig') : null; } catch (_) {}
+  const r = License.assessClock({
     clockFilePath: clockFile(),
     dbClock,
+    dbSig,
     activatedAt: record && record.activatedAt,
     hasLicense: !!record,
     now: Math.floor(Date.now() / 1000),
   });
+  if (r.tampered && !assessMainClock.daGhiNhan) { // mốc giờ bị sửa tay: bỏ qua nguồn đó, ghi nhật ký một lần mỗi phiên
+    assessMainClock.daGhiNhan = true;
+    try { store && store.appendAudit({ at: new Date().toLocaleString('vi-VN'), action: 'CLOCK_TAMPERED', id: null, detail: `clock.json: ${r.fileStatus} · dongHoCuoi: ${r.dbStatus}` }); } catch (e) { ghiLoi(e); }
+  }
+  return r;
 }
 function readClock() {
-  let t = 0;
-  try { const v = Number(JSON.parse(fs.readFileSync(clockFile(), 'utf8')).t); if (Number.isFinite(v) && v > 0) t = v; } catch (e) { /* chưa có */ }
-  try { const v = Number(store && store.getMeta('dongHoCuoi')); if (Number.isFinite(v) && v > 0) t = Math.max(t, v); } catch (e) { /* chưa có */ }
-  return t;
+  // chỉ lấy nguồn có chữ ký đúng hoặc dạng cũ chưa ký (chưa chuyển đổi); nguồn sửa tay bị bỏ qua (cùng quy tắc với assessClock)
+  const r = assessMainClock(null);
+  return Math.max(0, r.ok ? r.t : 0);
 }
 function writeClock(t) {
   try {
-    const f = clockFile();
-    fs.mkdirSync(path.dirname(f), { recursive: true });
-    const tmp = f + '.tmp';
-    fs.writeFileSync(tmp, JSON.stringify({ t }), 'utf8');
-    fs.renameSync(tmp, f);
+    require('./license/clock-sign').ghiTep(clockFile(), t); // { v:1, t, seq, sig }; tệp cũ { t } được chuyển sang dạng ký ở lần ghi này
   } catch (e) { ghiLoi(e); }
-  try { if (store) store.setMeta('dongHoCuoi', String(t)); } catch (e) { ghiLoi(e); }
+  try { if (store) { store.setMeta('dongHoCuoi', String(t)); store.setMeta('dongHoCuoiSig', require('./license/clock-sign').kyDb(t)); } } catch (e) { ghiLoi(e); }
 }
 const expiryWarnedFile = () => path.join(app.getPath('userData'), 'license', 'expiry-warned.txt');
 const modeUsedFile = () => path.join(app.getPath('userData'), 'license', 'install-mode-used.txt');
@@ -625,26 +676,70 @@ app.whenReady().then(async () => {
     } else {
       activeCompany = registry.getActive();
     }
-    account = openAccount(currentProfileDir());
+    account = openAccount(currentProfileDir(), { onSave: bs => { if (store) store.setMeta('taiKhoanBanSao', JSON.stringify(bs)); } });
   } catch (error) {
     dialog.showErrorBox(APP_NAME, error.message);
     app.quit();
     return;
   }
   const targetDir = dataDir();
+  // Hồ sơ đã từng mở được dữ liệu (registry có daCoDuLieuLuc) mà thư mục dữ liệu không còn (bị đổi tên / di chuyển / ổ ngoài chưa cắm):
+  // không tạo lại thư mục và kho trống. Trước đây acquireDataLock tạo lại thư mục, preflight coi là "cài mới" và phần mềm mở kho
+  // trống mang đúng databaseId cũ → người dùng nhập tiếp, sinh hai bản dữ liệu song song.
+  // (databaseId được cấp ngay lúc đăng ký hồ sơ nên KHÔNG dùng làm dấu hiệu "đã có dữ liệu".)
+  const hoSoDaCoDuLieu = !!activeCompany.daCoDuLieuLuc;
+  while (hoSoDaCoDuLieu && !fs.existsSync(targetDir)) {
+    const chon = dialog.showMessageBoxSync({
+      type: 'warning', title: APP_NAME, message: 'Không tìm thấy thư mục dữ liệu',
+      detail: `${targetDir}\n\nNếu là ổ đĩa rời / ổ mạng, hãy cắm lại hoặc kết nối lại rồi chọn "Thử lại". Nếu thư mục đã bị đổi tên / di chuyển, hãy đưa về đúng chỗ. Phần mềm không tự tạo kho trống để tránh tách thành hai bản dữ liệu.`,
+      buttons: ['Thử lại', 'Thoát'], defaultId: 0, cancelId: 1, noLink: true,
+    });
+    if (chon !== 0) { app.quit(); return; }
+  }
   try {
     dataLock = acquireDataLock(targetDir, { companyId: activeCompany.companyId, databaseId: activeCompany.databaseId });
   } catch (lockErr) {
-    dialog.showErrorBox(APP_NAME, lockErr.message);
-    app.quit();
-    return;
+    // Khóa của máy khác: chỉ mở tiếp khi người dùng xác nhận máy kia đã tắt phần mềm (VD máy đó bị mất điện, khóa còn sót).
+    let taken = false;
+    if (lockErr.code === 'DATA_DIR_LOCKED_OTHER_HOST' && lockErr.holder) {
+      const choice = dialog.showMessageBoxSync({
+        type: 'warning', title: APP_NAME, message: lockErr.message,
+        detail: `Chỉ chọn "Máy kia đã tắt – mở tiếp" khi chắc chắn phần mềm trên máy "${lockErr.holder.host}" đã đóng (máy bị tắt đột ngột nên khóa còn sót). Nếu máy kia vẫn đang mở, dữ liệu nhập trên một trong hai máy sẽ bị mất.`,
+        buttons: ['Thoát', 'Máy kia đã tắt – mở tiếp'], defaultId: 0, cancelId: 0, noLink: true,
+      });
+      if (choice === 1) {
+        try { dataLock = acquireDataLock(targetDir, { companyId: activeCompany.companyId, databaseId: activeCompany.databaseId, takeoverHost: lockErr.holder.host }); taken = true; } catch (e2) { lockErr = e2; }
+      }
+      if (!taken && choice !== 1) { app.quit(); return; }
+    }
+    if (!taken) {
+      dialog.showErrorBox(APP_NAME, lockErr.message);
+      app.quit();
+      return;
+    }
   }
   const pre = await preflightDatabase({
     dataDir: targetDir,
     expectedDatabaseId: activeCompany.databaseId,
     expectedMst: activeCompany.mst || null,
-    isNewSetup: !fs.existsSync(path.join(targetDir, 'kho.sqlite')),
+    isNewSetup: !hoSoDaCoDuLieu,
   });
+  // Thư mục còn nhưng mất tệp kho.sqlite: có bản sao lưu thì openWithRecovery hỏi khôi phục như cũ; KHÔNG có bản sao lưu thì
+  // chỉ tạo kho trống khi người dùng xác nhận, và kho mới nhận databaseId MỚI (không đóng dấu mã của kho đã mất).
+  let khoMoiThayKhoMat = false;
+  if (!pre.ok && pre.code === 'MISSING_DB_FILE') {
+    let coSaoLuu = false;
+    try { coSaoLuu = fs.readdirSync(path.join(targetDir, 'backups')).some(n => n.endsWith('.sqlite')); } catch (_) { /* không có thư mục sao lưu */ }
+    if (!coSaoLuu) {
+      const choice = dialog.showMessageBoxSync({
+        type: 'warning', title: APP_NAME, message: pre.message,
+        detail: `Thư mục ${targetDir} không có tệp dữ liệu và không có bản sao lưu. Nếu dữ liệu đã được chuyển sang thư mục khác, hãy thoát và chọn lại thư mục (hoặc khôi phục từ tệp sao lưu). Chỉ tạo kho trống khi chắc chắn muốn bắt đầu lại từ đầu.`,
+        buttons: ['Thoát', 'Tạo kho trống mới'], defaultId: 0, cancelId: 0, noLink: true,
+      });
+      if (choice !== 1) { try { dataLock && dataLock.release(); } catch (_) {} app.quit(); return; }
+      khoMoiThayKhoMat = true;
+    }
+  }
   if (!pre.ok && pre.code === 'DATABASE_ID_MISMATCH') {
     const choice = dialog.showMessageBoxSync({
       type: 'warning',
@@ -676,15 +771,35 @@ app.whenReady().then(async () => {
   });
   if (!r) { try { dataLock && dataLock.release(); } catch (_) {} app.quit(); return; }
   store = r.store; tamThoiDir = !!r.tamThoi;
-  const dbId = store.ensureDatabaseId(activeCompany.databaseId);
+  // openWithRecovery có thể chuyển sang thư mục khác (thư mục mặc định / tạm). Khóa phải nằm trên thư mục THỰC SỰ đang mở,
+  // nếu không thư mục đó không được bảo vệ khỏi tiến trình / máy thứ hai.
+  if (store.dir && path.resolve(store.dir) !== path.resolve(targetDir)) {
+    try {
+      const lock2 = acquireDataLock(store.dir, { companyId: activeCompany.companyId, databaseId: activeCompany.databaseId });
+      try { dataLock && dataLock.release(); } catch (_) {}
+      dataLock = lock2;
+    } catch (lockErr2) {
+      dialog.showErrorBox(APP_NAME, lockErr2.message);
+      try { store.close && store.close(); } catch (_) {}
+      try { dataLock && dataLock.release(); } catch (_) {}
+      app.quit();
+      return;
+    }
+  }
+  const dbId = store.ensureDatabaseId(khoMoiThayKhoMat ? null : activeCompany.databaseId);
+  if (!activeCompany.daCoDuLieuLuc || khoMoiThayKhoMat) {
+    try { activeCompany = registry.updateCompany(activeCompany.companyId, { daCoDuLieuLuc: new Date().toISOString() }); } catch (e) { ghiLoi(e); }
+  }
   if (activeCompany.databaseId !== dbId) {
     activeCompany = registry.updateCompany(activeCompany.companyId, { databaseId: dbId });
   }
+  ganTaiKhoanVoiKho();
   // sao lưu lỗi (đĩa đầy, thư mục bị khóa…) phải báo cho người dùng, không im lặng
   store.onBackupError = onBackupError;
   // Cấp phép HAK: dữ liệu đã mở xong (kể cả bản sao lưu an toàn khi nâng cấp) nhưng cửa sổ chính CHƯA tạo, nên chưa có gì truy cập được
   // dữ liệu. Giấy phép không hợp lệ thì mở màn kích hoạt; đóng màn đó = thoát app. Chỉ khi hợp lệ mới vào màn hình chính.
-  const passed = await License.gate({ app, BrowserWindow, ipcMain, dialog, shell, dataCompany: () => store.getCompanyBinding(), renewFlag: renewFlagFile(), onCompanyMismatch: installMode() === 'new' ? separateForNewCompany : undefined,
+  await chuyenGiayPhepCu();
+  const passed = await License.gate({ app, BrowserWindow, ipcMain, dialog, shell, dir: licenseDir(), dataCompany: () => store.getCompanyBinding(), renewFlag: renewFlagFile(), onCompanyMismatch: installMode() === 'new' ? separateForNewCompany : undefined,
     highWater: readClock, clockState: assessMainClock, onActivated: () => writeClock(Math.floor(Date.now() / 1000)) }); // kích hoạt / cấp lại giấy phép mới: HAK đã xác nhận → đặt lại mốc giờ
   if (!passed) { app.quit(); return; }
   licenseInfo = passed.skipped ? null : { company: passed.company, expiresAt: passed.expiresAt, activatedAt: passed.activatedAt || Math.floor(Date.now() / 1000) };

@@ -8,6 +8,7 @@
 <script>(function(){try{var k=localStorage.getItem("hak.kho.skin");if(k==="classic")k="ngoc";if(/^(suong|luc|dem|luxe|ngoc|emerald|sapphire|ruby|champagne|neutral)$/.test(k)){document.documentElement.dataset.skin=k;if(k==="dem")document.documentElement.dataset.theme="dark"}var a=localStorage.getItem("hak.kho.anh");if(a==="keo"||a==="thung")document.documentElement.dataset.anh=a}catch(e){}})()</script>
 <style>
 :root{
+  --fs-xs:11.5px; --fs-sm:12px; --fs-md:13px; --fs-lg:15px; --fs-xl:20px; --fs-2xl:22px; /* thang cỡ chữ dùng chung */
   --bg:#F3F5F8; --panel:#FFFFFF; --ink:#18212F; --ink2:#5E6B7D; --ink3:#8C97A7; --line:#DDE2E9; --line2:#EBEEF3; --line3:#CCD3DD;
   --pri:#1F5BB5; --pri-h:#184C99; --pri-bg:#EAF1FC; --pri-ink:#174A93;
   --head:#F7F9FB; --hover:#F2F6FD; --preview:#E4E8EE;
@@ -69,6 +70,8 @@ main{overflow:auto;padding:20px 24px 60px}
 .btn.danger{color:var(--neg);border-color:var(--neg-bg);background:var(--panel)}
 .btn.danger:hover{background:var(--neg-bg)}
 .btn.sm{height:28px;padding:0 10px;font-size:12.5px}
+.btn.xs{height:24px;padding:0 8px;font-size:12px}
+.font-semibold{font-weight:600}
 .btn:disabled{opacity:.45;cursor:not-allowed}
 .btn[data-loading]::before{content:"";display:inline-block;width:12px;height:12px;margin-right:6px;vertical-align:-1px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:hak-spin .7s linear infinite}
 @keyframes hak-spin{to{transform:rotate(360deg)}}
@@ -77,6 +80,13 @@ main{overflow:auto;padding:20px 24px 60px}
 .spin{display:inline-block;animation:spin 1s linear infinite}
 
 /* Panels */
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-bottom:14px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 14px;box-shadow:var(--shadow)}
+.kpi.pri{border-left:4px solid var(--pri)}.kpi.pos{border-left:4px solid var(--pos)}.kpi.warn{border-left:4px solid var(--warn)}
+.kpi .kpi-t{font-size:var(--fs-sm);font-weight:600;color:var(--ink2);margin-bottom:4px}
+.kpi .kpi-v{font-size:var(--fs-xl);font-weight:700;color:var(--ink)}.kpi .kpi-v small{font-size:var(--fs-md);font-weight:400}
+.kpi .kpi-v.nho{font-size:var(--fs-lg);font-weight:600}
+.kpi .kpi-s{font-size:var(--fs-xs);color:var(--ink2);margin-top:2px}
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:8px;margin-bottom:16px;box-shadow:var(--shadow);overflow:hidden}
 .panel > header{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 16px;border-bottom:1px solid var(--line2)}
 .panel > header h2{margin:0;font:600 14.5px var(--f-body);flex:1 1 auto;letter-spacing:-.1px}

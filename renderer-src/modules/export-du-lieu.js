@@ -21,7 +21,7 @@ function exportExcel(what) {
   else if (what === 'diff' && DC.res) {
     const r = DC.res, A = versionData(DC.a), B = versionData(DC.b);
     add('Tong quan', [['Chỉ tiêu', A.ten, B.ten, 'Chênh lệch'], ...[['Tổng nhập MT', 'tnMT'], ['Tổng nhập BDMT', 'tnBD'], ['Tổng xuất MT', 'xMT'], ['Tổng xuất BDMT', 'xBD'], ['Tồn MT', 'clMT'], ['Tồn BDMT', 'clBD']].map(([t, k]) => [t, E.r6(r.tA[k]), E.r6(r.tB[k]), E.r6(r.tB[k] - r.tA[k])]), [], ['Khớp tổng ảnh hưởng', r.khop ? 'Có' : 'Không']], [28, 22, 22, 16]);
-    const lr = p => `${LOAI[p.loai]} ${p.ngay} ${p.kho} ${p.hinhThuc} đợt ${p.dot} ${E.r6(p.loai === 'SX' ? p.klGo : p.mt)}${p.src ? ` (dòng ${p.src.row})` : ''}`;
+    const lr = p => `${LOAI[p.loai]} ${dVN(p.ngay)} ${p.kho} ${p.hinhThuc} đợt ${p.dot} ${E.r6(p.loai === 'SX' ? p.klGo : p.mt)}${p.src ? ` (dòng ${p.src.row})` : ''}`;
     add('Chi tiet', [['Loại thay đổi', 'Bản trước', 'Bản sau', 'Diễn giải', 'Ả/h nhập MT', 'Ả/h nhập BDMT', 'Ả/h xuất MT', 'Ả/h xuất BDMT']].concat(r.changes.map(c => [TYPE[c.type], c.a.map(lr).join('\n'), c.b.map(lr).join('\n'), c.note, E.r6(c.imp.nMT), E.r6(c.imp.nBD), E.r6(c.imp.xMT), E.r6(c.imp.xBD)])), [18, 55, 55, 60, 12, 12, 12, 12]);
     fname = `Doi_chieu_${todayISO()}`;
   } else if (what === 'executive') {
@@ -37,7 +37,7 @@ function exportExcel(what) {
 
     const kpiAoa = [
       ['GÓI BÁO CÁO QUẢN TRỊ KHO & CHUỖI CUNG ỨNG DĂM GỖ (EXECUTIVE SUMMARY PACK)'],
-      ['Ngày xuất báo cáo:', todayISO(), 'Thời gian:', new Date().toLocaleTimeString('vi-VN')],
+      ['Ngày xuất báo cáo:', dVN(todayISO()), 'Thời gian:', new Date().toLocaleTimeString('vi-VN')],
       ['Đơn vị lập biểu:', (typeof company === 'function' && company().ten) || 'CÔNG TY TNHH HOÀNG ANH KHÔI'],
       [],
       ['I. CÁC CHỈ SỐ KPI CHÍNH (KEY PERFORMANCE INDICATORS)'],
@@ -49,7 +49,7 @@ function exportExcel(what) {
       ['Tổng xuất trung chuyển cảng', 'MT', E.r6(tc.mt), `${tc.n} phiếu - ${E.r6(tc.bd)} BDMT`],
       ['Tiêu hao bãi nguyên liệu', 'MT', E.r6(haoBai.mt), `${E.r6(haoBai.bd)} BDMT`],
       ['Hao hụt vận chuyển đường bộ', 'MT', E.r6(haoVC.mt), `${E.r6(haoVC.bd)} BDMT`],
-      ['Lệch kiểm kê bãi', 'BDMT', kk ? E.r6(g.clBD - kk.total) : 'Chưa kiểm kê', kk ? `Kiểm kê ngày ${kk.ngay}: ${E.r6(kk.total)}` : ''],
+      ['Lệch kiểm kê bãi', 'BDMT', kk ? E.r6(g.clBD - kk.total) : 'Chưa kiểm kê', kk ? `Kiểm kê ngày ${dVN(kk.ngay)}: ${E.r6(kk.total)}` : ''],
       ['Số lượng nghi vấn chưa giải quyết', 'Mục', iss.length, `${iss.filter(i => i.level === 'CAO').length} mức độ cao`],
     ];
     add('TongQuan_KPI', kpiAoa, [35, 12, 18, 35]);
@@ -106,7 +106,7 @@ function exportExcel(what) {
     if (S.canXe.length) add('Phieu can', [['Trạm cân', 'Số phiếu', 'Ngày ghi sổ', 'Ngày cân 1', 'Giờ cân 1', 'Ngày cân 2', 'Giờ cân 2', 'Biển số', 'Cân lần 1', 'Cân lần 2', 'KL hàng (kg)', 'Kiểu cân', 'Loại hàng', 'Khách hàng', 'Ghi vào', 'File nguồn', 'Số phiếu gốc']].concat(S.canXe.map(t => [t.tram, t.soPhieu, t.ngay, t.ngay1, t.gio1, t.ngay2, t.gio2, t.bienSo, t.can1, t.can2, t.kl, t.kieuCan, t.loaiHang, t.khachHang, t.boQua ? 'Bỏ qua' : canDest(t), t.src ? t.src.file : '', t.soPhieuGoc || ''])), [8, 9, 11, 11, 7, 11, 7, 11, 10, 10, 11, 14, 12, 16, 30, 30, 12]);
     add('Kiem ke', [['Ngày', 'Kho', 'BDMT', 'MT', 'Người kiểm kê', 'Diễn giải']].concat(S.kiemKe.map(k => [k.ngay, k.kho, k.bdmt, k.mt, k.nguoi, k.ghiChu])));
     const huy = S.phieu.filter(p => p.deleted);
-    if (huy.length) add('Phieu da huy', [['Loại', 'Ngày', 'Đợt', 'Hình thức', 'Kho', 'MT / KL gỗ', 'BDMT', 'Lý do huỷ', 'Dòng Excel gốc']].concat(huy.map(p => [LOAI[p.loai], p.ngay, p.dot, p.hinhThuc, p.kho, p.loai === 'SX' ? p.klGo : p.mt, p.bdmt, p.deletedReason, p.src ? p.src.row : ''])));
+    if (huy.length) add('Phieu da huy', [['Loại', 'Ngày', 'Đợt', 'Hình thức', 'Kho', 'MT / KL gỗ', 'BDMT', 'Lý do hủy', 'Dòng Excel gốc']].concat(huy.map(p => [LOAI[p.loai], p.ngay, p.dot, p.hinhThuc, p.kho, p.loai === 'SX' ? p.klGo : p.mt, p.bdmt, p.deletedReason, p.src ? p.src.row : ''])));
   }
   writeXlsx(wb, fname + '.xlsx').then(p => { if (p) { log('XUAT_EXCEL', null, p); save(); } });
 }
@@ -193,7 +193,7 @@ async function kiemTraFile(file) {
   const tt = r.v.tomTat, cur = HakSaoLuu.tomTat(S), okAll = r.v.ok && (!r.goi || r.goi.ok);
   const toanVen = r.goi ? (r.goi.ok ? `Đã kiểm SHA-256 từng tệp trong gói: <b>khớp hết</b>.` : 'Gói có tệp sai hoặc thiếu (xem bên dưới).') : 'Cấu trúc JSON hợp lệ (không có mã băm nội dung để đối chiếu).';
   modal('Kiểm tra bản sao lưu (không ghi đè)', `<div class="msg ${okAll ? 'ok' : 'err'}">${okAll ? 'Bản sao lưu đọc được và toàn vẹn.' : 'Bản sao lưu CÓ VẤN ĐỀ, không nên dùng để khôi phục.'}</div>
-    <p>Tệp <b>${esc(file.name)}</b>${r.j.savedAt ? ` · tạo lúc ${esc(new Date(r.j.savedAt).toLocaleString('vi-VN'))}` : ''}${r.goi && r.goi.manifest.appVersion ? ` · app ${esc(r.goi.manifest.appVersion)}` : ''}. ${toanVen}</p>
+    <p>Tệp <b>${esc(file.name)}</b>${r.j.savedAt ? ` · tạo lúc ${esc(dtVN(r.j.savedAt))}` : ''}${r.goi && r.goi.manifest.appVersion ? ` · app ${esc(r.goi.manifest.appVersion)}` : ''}. ${toanVen}</p>
     ${tt ? bangSoSanh(cur, tt, 'Trong bản sao lưu') : ''}
     <p class="muted">Kèm ${r.nCT} file chứng thư PDF, ${r.nLT} tệp lưu trữ lô / năm.</p>${dsLoi(r.v.errors.concat(r.goi ? r.goi.problems : []), 'err')}${dsLoi(r.v.warnings)}
     <p class="muted">Chỉ mở trong bộ nhớ để xem; dữ liệu đang dùng không bị thay đổi.</p>`);
@@ -202,7 +202,7 @@ async function kiemTraBanTuDong(ten) {
   if (!ten) return;
   let r; try { r = await window.native.inspectBackup(ten); } catch (e) { toastLong('Không kiểm tra được: ' + loiIpc(e), 'warn'); return; }
   if (!r.ok) { modal('Kiểm tra bản sao lưu (không ghi đè)', `<div class="msg err">Bản <b>${esc(ten)}</b> KHÔNG đọc được: ${esc(r.reason || '')}</div><p class="muted">Dữ liệu hiện tại không bị thay đổi.</p>`); return; }
-  modal('Kiểm tra bản sao lưu (không ghi đè)', `<div class="msg ok">Bản đọc được; kiểm tra toàn vẹn của SQLite (integrity_check) đạt.</div><p><b>${esc(ten)}</b> · ${E.fmt(r.size / 1024, 0)} KB${r.savedAt ? ` · ghi lúc ${esc(new Date(r.savedAt).toLocaleString('vi-VN'))}` : ''}</p>${bangSoSanh(HakSaoLuu.tomTat(S), r, 'Trong bản sao lưu')}<p class="muted">Chỉ mở trong bộ nhớ để xem; dữ liệu đang dùng không bị thay đổi.</p>`);
+  modal('Kiểm tra bản sao lưu (không ghi đè)', `<div class="msg ok">Bản đọc được; kiểm tra toàn vẹn của SQLite (integrity_check) đạt.</div><p><b>${esc(ten)}</b> · ${E.fmt(r.size / 1024, 0)} KB${r.savedAt ? ` · ghi lúc ${esc(dtVN(r.savedAt))}` : ''}</p>${bangSoSanh(HakSaoLuu.tomTat(S), r, 'Trong bản sao lưu')}<p class="muted">Chỉ mở trong bộ nhớ để xem; dữ liệu đang dùng không bị thay đổi.</p>`);
 }
 
 async function restore(file) {
@@ -217,11 +217,11 @@ async function restore(file) {
   if (khac) { modal('Không khôi phục – dữ liệu của công ty khác', `<div class="msg err">${esc(khac)}</div>`); return; }
   const j = r.j, cur = HakSaoLuu.tomTat(S), nw = r.v.tomTat;
   const cu = cur.ngayCuoi && nw.ngayCuoi && nw.ngayCuoi < cur.ngayCuoi, it = nw.phieu < cur.phieu;
-  modal('Khôi phục dữ liệu', `<p>File <b>${esc(file.name)}</b> sao lưu lúc ${esc(j.savedAt ? new Date(j.savedAt).toLocaleString('vi-VN') : 'không rõ')}${r.nCT ? `, kèm ${r.nCT} file chứng thư PDF` : ''}${r.nLT ? `, ${r.nLT} tệp lưu trữ` : ''}.</p>
+  modal('Khôi phục dữ liệu', `<p>File <b>${esc(file.name)}</b> sao lưu lúc ${esc(j.savedAt ? dtVN(j.savedAt) : 'không rõ')}${r.nCT ? `, kèm ${r.nCT} file chứng thư PDF` : ''}${r.nLT ? `, ${r.nLT} tệp lưu trữ` : ''}.</p>
     ${bangSoSanh(cur, nw, 'Sau khi khôi phục')}
     ${cu || it ? `<div class="msg warn">Chú ý: file này ${cu ? 'cũ hơn dữ liệu hiện tại (ngày phiếu cuối sớm hơn)' : ''}${cu && it ? ' và ' : ''}${it ? 'có ít phiếu hơn dữ liệu hiện tại' : ''}.</div>` : ''}
     ${dsLoi(r.v.warnings)}
-    <div class="msg warn">Toàn bộ dữ liệu phiếu hiện tại trên máy này sẽ bị thay thế. ${NATIVE ? 'Trước đó ứng dụng tự tạo bản an toàn <b>kho-truoc-khoi-phuc-…</b> trong thư mục sao lưu.' : ''} Tệp lưu trữ và chứng thư đang có không bị ghi đè.</div>`, [{ label: 'Huỷ' }, { label: 'Khôi phục', cls: 'pri', fn: async () => {
+    <div class="msg warn">Toàn bộ dữ liệu phiếu hiện tại trên máy này sẽ bị thay thế. ${NATIVE ? 'Trước đó ứng dụng tự tạo bản an toàn <b>kho-truoc-khoi-phuc-…</b> trong thư mục sao lưu.' : ''} Tệp lưu trữ và chứng thư đang có không bị ghi đè.</div>`, [{ label: 'Hủy' }, { label: 'Khôi phục', cls: 'pri', fn: async () => {
       let an = null;
       try {
         const sv = await saveNow();

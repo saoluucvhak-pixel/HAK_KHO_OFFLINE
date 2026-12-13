@@ -23,9 +23,21 @@ let formDirty = false;
 let discardingSwitch = false;
 const hasUnsavedChanges = () => dirty || formDirty;
 const setFormDirty = v => { formDirty = !!v; };
+// Đánh dấu "đang nhập dở" bằng ủy quyền sự kiện: gõ / chọn trong một hộp thoại đang mở (không tính ô tìm kiếm / lọc,
+// không tính hộp thoại hỏi lưu khi chuyển công ty). Đóng hết hộp thoại hoặc ghi dữ liệu (save) thì bỏ đánh dấu.
+function laOFormDirty(t) {
+  if (!t || !t.matches || !t.matches('input,select,textarea') || t.type === 'search' || t.matches('[data-no-dirty]')) return false;
+  const d = t.closest('dialog[open]'); return !!d && d.id !== 'unsavedSwitchDlg' && !d.matches('[data-no-dirty]');
+}
+if (typeof document !== 'undefined' && document.addEventListener) {
+  ['input', 'change'].forEach(ev => document.addEventListener(ev, e => { if (laOFormDirty(e.target)) setFormDirty(true); }, true));
+  document.addEventListener('close', e => {
+    if (e.target && e.target.tagName === 'DIALOG' && !document.querySelector('dialog[open]:not(#unsavedSwitchDlg)')) setFormDirty(false);
+  }, true);
+}
 // ---- Lưu theo thay đổi (v2): so từng dòng với lần lưu trước, chỉ gửi dòng thêm / sửa / xóa ----
 const DELTA_TABLES = { phieu: 'phieu', can_xe: 'canXe', kiem_ke: 'kiemKe', snapshot: 'snapshots' };
-const DELTA_META = ['cfg', 'canMap', 'reviewed', 'theme', 'source', 'company', 'danhMuc', 'users', 'currentUser', 'xacNhanMuon', 'canDoiKhop', 'pivotViews', 'buTruMuon', 'khoaSo', 'luuTru', 'luuTruChoDon', 'luuTruGopChoDon', 'canTemplates', 'canDefaultTemplate', 'canImportBatches'];
+const DELTA_META = ['cfg', 'canMap', 'reviewed', 'theme', 'source', 'company', 'danhMuc', 'users', 'currentUser', 'xacNhanMuon', 'canDoiKhop', 'pivotViews', 'buTruMuon', 'khoaSo', 'luuTru', 'luuTruChoDon', 'luuTruGopChoDon', 'canTemplates', 'canDefaultTemplate', 'canImportBatches', 'chotDa'];
 let savedSig = null, logSeq = 0, logSavedSeq = 0;
 function sigSnapshot() {
   const sig = { t: {}, m: {}, th: JSON.stringify(S.tieuHao || []) };
@@ -64,7 +76,7 @@ function saveNow() {
         const { dl, now, n, maxLog } = buildDelta();
         if (n) await window.native.saveDelta(dl);
         savedSig = now; logSavedSeq = maxLog; lastSavedAt = new Date();
-      } else if (NATIVE) { await window.native.saveState(S); savedSig = sigSnapshot(); logSavedSeq = logSeq; lastSavedAt = new Date(); }
+      } else if (NATIVE) { const snapSig = sigSnapshot(), snapLog = logSeq; await window.native.saveState(S); savedSig = snapSig; logSavedSeq = snapLog; lastSavedAt = new Date(); }   // chụp mốc TRƯỚC khi ghi: sửa trong lúc đang ghi vẫn được lần lưu sau nhận ra
       else { const ok = await DB.put('state', S); if (!ok) { dirty = true; toast('Không lưu được vào trình duyệt. Hãy dùng Cài đặt → Sao lưu ra file.'); res = { ok: false, error: 'Trình duyệt không cho lưu dữ liệu cục bộ' }; } }
     } catch (e) { dirty = true; toast('Lỗi khi lưu dữ liệu: ' + e.message); res = { ok: false, error: e.message }; }
     renderFoot();
@@ -100,6 +112,17 @@ function ksBoCoDinh(denMoi) { // mở khóa: phiếu sau ngày khóa mới trở
   return n;
 }
 const daKhoa = ngay => !!XEM_LT || (!!ngay && !!khoaDen() && ngay <= khoaDen());
+// Kiểm tra quyền ghi dùng chung cho mọi thao tác ghi: đang xem tệp lưu trữ, kỳ đã khóa sổ, lô đã đóng.
+// ds: một phiếu hoặc mảng phiếu / đối tượng có { ngay, dot }. Được ghi → true; không → báo một dòng và trả false.
+function assertWritable(ds, viec) {
+  viec = viec || 'ghi';
+  if (XEM_LT) { toast(`Đang xem tệp lưu trữ (chỉ xem) – không ${viec} được.`); return false; }
+  for (const p of [].concat(ds || []).filter(Boolean)) {
+    if (p.ngay && daKhoa(p.ngay)) { toast(`Đã khóa sổ đến ${dVN(khoaDen())} – không ${viec} được (phiếu ngày ${dVN(p.ngay)}).`); return false; }
+    if (p.dot && loDong(p.dot)) { toast(`Lô ${p.dot} đã đóng – không ${viec} được.`); return false; }
+  }
+  return true;
+}
 const chanKhoa = (ngay, viec) => { if (daKhoa(ngay)) { toast(`Đã khóa sổ đến ${dVN(khoaDen())} – không ${viec || 'ghi'} được phiếu ngày ${dVN(ngay)}.`); return true; } return false; };
 const PER_PHIEU_CAO = ['DO_KHO', 'THIEU_TIEU_HAO'];
 let autoBusy = false;
@@ -135,12 +158,13 @@ function kiemXuatVuot(q, old) { return _sync.kiemXuatVuot(q, old); }
 function syncChenhLech() { return _sync.syncChenhLech(); }
 function syncCanDoiXB() { return _sync.syncCanDoiXB(); }
 function syncDieuChinh() { const r = _sync.syncDieuChinh(); lastSyncRounds = _sync.lastSyncRounds(); return r; }
-function save() { dataVer++; resolvedCache = null; issuesCache = null; if (XEM_LT) return; syncDieuChinh(); capSoCT(); dirty = true; clearTimeout(saveTimer); saveTimer = setTimeout(saveNow, 300); }
+function save() { dataVer++; resolvedCache = null; issuesCache = null; if (XEM_LT) return; syncDieuChinh(); capSoCT(); dirty = true; formDirty = false; clearTimeout(saveTimer); saveTimer = setTimeout(saveNow, 300); }
 const UNDO_KEYS = ['phieu', 'tieuHao', 'kiemKe', 'canXe', 'danhMuc', 'buTruMuon', 'canDoiKhop', 'cfg', 'xacNhanMuon', 'khoaSo'];
 const UNDO_MAX = 30;
 function snapshotUndo() { const o = {}; UNDO_KEYS.forEach(k => (o[k] = S[k] === undefined ? null : S[k]));undo.push(JSON.stringify(o)); if (undo.length > UNDO_MAX) undo.shift(); }
 function doUndo() {
   if (dangGhiPhieuCan) return;
+  if (XEM_LT) return toast('Đang xem tệp lưu trữ (chỉ xem) – không hoàn tác được.');
   const u = undo.pop(); if (!u) return toast('Không còn thao tác để hoàn tác.');
   Object.assign(S, JSON.parse(u)); log('HOAN_TAC', null, 'Hoàn tác thao tác gần nhất'); save(); render(); toast('Đã hoàn tác.');
 }

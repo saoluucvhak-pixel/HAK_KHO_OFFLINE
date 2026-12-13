@@ -10,7 +10,10 @@ const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&a
 const f2 = x => E.fmt(x, 2), f4 = x => E.fmt(x, 4), f6 = x => E.fmt(x, 6);
 const sgn = x => (x < -0.005 ? 'neg' : '');
 const todayISO = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
-const nowStr = () => new Date().toLocaleString('vi-VN');
+const hai = n => String(n).padStart(2, '0');
+// Mốc thời gian hiển thị: ngày trước giờ (dd/mm/yyyy HH:mm:ss), thay cho toLocaleString('vi-VN') ra "09:05:03 13/12/2026"
+const dtVN = (v, giay) => { const d = v instanceof Date ? v : new Date(v); if (isNaN(d)) return String(v == null ? '' : v); return `${hai(d.getDate())}/${hai(d.getMonth() + 1)}/${d.getFullYear()} ${hai(d.getHours())}:${hai(d.getMinutes())}${giay === false ? '' : ':' + hai(d.getSeconds())}`; };
+const nowStr = () => dtVN(new Date());
 const uid = p => `${p}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
 const kyTxt = k => (k ? String(k).slice(0, -4) + '/' + String(k).slice(-4) : '—');
 const LOAI = { TT: 'Nhập TT', SX: 'Nhập SX', XK: 'Xuất kho' };
@@ -60,9 +63,9 @@ const LV = { CAO: 'Cao', TRUNG_BINH: 'Trung bình', THAP: 'Thấp' };
 /*__MODULE:dcam-ui__*/
 VIEWS['nhat-ky'] = {
   html() {
-    return `<div class="panel"><header><h2>Nhật ký thao tác</h2><span class="hint">${S.log.length} dòng · không sửa, không xoá được</span></header>
+    return `<div class="panel"><header><h2>Nhật ký thao tác</h2><span class="hint">${S.log.length} dòng · không sửa, không xóa được</span></header>
     <div class="tw"><table class="g"><thead><tr><th>Thời điểm</th><th>Thao tác</th><th>Phiếu</th><th>Chi tiết</th></tr></thead><tbody>
-    ${(() => { const PM = new Map(S.phieu.map(x => [x.id, x])); return S.log.slice(0, 1000).map(l => { const p = l.id && PM.get(l.id); return `<tr class="${p ? 'click' : ''}" data-id="${p ? p.id : ''}"><td class="muted">${esc(l.at)}</td><td>${esc(l.action)}</td><td>${p ? `${LOAI[p.loai]} ${p.ngay}` : ''}</td><td class="wrap">${esc(l.detail)}</td></tr>`; }).join('') || '<tr><td colspan="4" class="empty">Chưa có thao tác nào.</td></tr>'; })()}
+    ${(() => { const PM = new Map(S.phieu.map(x => [x.id, x])); return S.log.slice(0, 1000).map(l => { const p = l.id && PM.get(l.id); return `<tr class="${p ? 'click' : ''}" data-id="${p ? p.id : ''}"><td class="muted">${esc(l.at)}</td><td>${esc(l.action)}</td><td>${p ? `${LOAI[p.loai]} ${dVN(p.ngay)}` : ''}</td><td class="wrap">${esc(l.detail)}</td></tr>`; }).join('') || '<tr><td colspan="4" class="empty">Chưa có thao tác nào.</td></tr>'; })()}
     </tbody></table></div></div>`;
   }, bind: bindRowOpen,
 };
@@ -138,12 +141,17 @@ function nhanDonVi(root) {
   };
   walk(root || document.body);
 }
-let nhanBusy = false;
-new MutationObserver(ms => { if (nhanBusy) return; nhanBusy = true; try { ms.forEach(m => m.addedNodes.forEach(n => nhanDonVi(n))); } finally { nhanBusy = false; } }).observe(document.documentElement, { childList: true, subtree: true });
 // Căn lề mọi bảng dữ liệu theo nội dung cột (số phải, ngày giữa, chuỗi trái); gom theo khung hình để không chậm khi bảng dài.
 const bangCho = new Set(); let bangHen = 0;
 function hen(n) { const ts = n.matches && n.matches('table.g') ? [n] : n.closest ? [n.closest('table.g')].filter(Boolean) : []; if (n.querySelectorAll) ts.push(...n.querySelectorAll('table.g')); ts.forEach(t => bangCho.add(t)); if (bangCho.size && !bangHen) bangHen = requestAnimationFrame(() => { bangHen = 0; const l = [...bangCho]; bangCho.clear(); l.forEach(t => { try { canhLeBang(t); } catch (e) { /* bảng hỏng không được chặn giao diện */ } }); }); }
-new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(n => { if (n.nodeType === 1) hen(n); }))).observe(document.documentElement, { childList: true, subtree: true });
+// Một bộ theo dõi DOM duy nhất (trước đây 2 bộ cùng theo dõi cả trang): đổi nhãn đơn vị — chỉ khi đơn vị dùng nhãn khác mặc định,
+// tính một lần cho cả lô thay đổi — và hẹn căn lề bảng theo khung hình. Đổi nhãn chỉ sửa nội dung chữ / thuộc tính, không thêm nút,
+// nên không tự kích lại bộ theo dõi.
+const nhanMacDinh = () => { const c = company(); return (c.tat || 'HAK') === 'HAK' && (c.mau1 || 'ĐN') === 'ĐN' && (c.mau2 || 'ĐH') === 'ĐH'; };
+new MutationObserver(ms => {
+  const doiNhan = !nhanMacDinh();
+  for (const m of ms) for (const n of m.addedNodes) { if (doiNhan) nhanDonVi(n); if (n.nodeType === 1) hen(n); }
+}).observe(document.documentElement, { childList: true, subtree: true });
 function brand() { const c = company(), l = document.getElementById('brLogo'), t = document.getElementById('brTen'); if (l) l.textContent = (c.tat || 'HAK').slice(0, 5); if (t) t.textContent = c.tat && c.tat !== 'HAK' ? c.ten : 'Hoàng Anh Khôi'; }
 function applyTheme() { brand(); const sk = skinPref(); document.documentElement.dataset.theme = sk === 'dem' || S.theme === 'dark' ? 'dark' : 'light'; applySkin(sk); }
 // Bảng màu là tùy chọn của từng người dùng trên máy này (localStorage), không ghi vào dữ liệu nghiệp vụ.
@@ -186,10 +194,9 @@ function applySkin(v) {
 function chonSkin(v) {
   const truoc = skinPref(), k = SKINS.includes(v) ? v : 'suong';
   try { localStorage.setItem('hak.kho.skin', k); } catch (e) { /* không lưu được: vẫn đổi trong phiên này */ }
-  if (k === 'dem' && truoc !== 'dem') {
-    try { localStorage.setItem('hak.kho.themeTruocDem', S.theme === 'dark' ? 'dark' : 'light'); } catch (e) { /* bỏ qua */ }
-    if (S.theme !== 'dark') { S.theme = 'dark'; save(); }
-  } else if (truoc === 'dem' && k !== 'dem') {
+  // Kính Đêm chỉ là lựa chọn trên máy này (localStorage): applyTheme tự bật tối khi đang ở Kính Đêm, không ghi S.theme / không save().
+  // Nhánh dưới chỉ để trả lại chế độ cũ cho máy đã dùng bản trước (bản trước có ghi S.theme = 'dark' khi chọn Kính Đêm).
+  if (truoc === 'dem' && k !== 'dem') {
     let t = null; try { t = localStorage.getItem('hak.kho.themeTruocDem'); localStorage.removeItem('hak.kho.themeTruocDem'); } catch (e) { /* bỏ qua */ }
     if (t === 'light' && S.theme === 'dark') { S.theme = 'light'; save(); }
   }
@@ -214,7 +221,7 @@ async function init() {
       if ($('#dlg').open && cmd !== 'backup-now') return;
       if (cmd === 'import-can') openCanImportDialog();
       else if (cmd === 'export') S.phieu.length ? exportExcel('all') : toast('Chưa có số liệu để xuất.');
-      else if (cmd === 'backup-now') saveNow().then(() => window.native.backupNow()).then(n => toast('Đã sao lưu: ' + n)).catch(e => toastLong('Sao lưu thất bại: ' + (e.message || e), 'warn'));
+      else if (cmd === 'backup-now') saveNow().then(() => window.native.backupNow()).then(n => { lamMoiBackupMeta(); toast('Đã sao lưu: ' + n); }).catch(e => toastLong('Sao lưu thất bại: ' + (e.message || e), 'warn'));
       else if (cmd === 'backup-full') backupFull();
       else if (cmd === 'undo') doUndo();
       else if (cmd === 'backup-file' || cmd === 'restore-file' || cmd === 'restore-backup') {
@@ -355,7 +362,8 @@ async function confirmUnsavedBeforeSwitch(actionFn) {
   if (!d) {
     d = document.createElement('dialog');
     d.id = 'unsavedSwitchDlg';
-    d.innerHTML = `<div class="dlg-box" style="max-width:440px;padding:18px"><h3 style="margin:0 0 8px">Có thay đổi chưa lưu</h3><p style="margin:0 0 14px">Hồ sơ hiện tại đang có nội dung chưa lưu. Bạn muốn lưu trước khi chuyển công ty không?</p><div style="display:flex;gap:8px;justify-content:flex-end"><button id="btnSwitchSave" class="pri">Lưu</button><button id="btnSwitchDiscard">Bỏ thay đổi</button><button id="btnSwitchCancel">Hủy</button></div></div>`;
+    // cùng khung với các hộp thoại khác (header / body / footer, nút .btn, nút chính đứng cuối)
+    d.innerHTML = `<header>Có thay đổi chưa lưu</header><div class="body"><p>Hồ sơ hiện tại đang có nội dung chưa lưu. Bạn muốn lưu trước khi chuyển công ty không?</p></div><footer><button id="btnSwitchCancel" class="btn">Hủy</button><button id="btnSwitchDiscard" class="btn">Bỏ thay đổi</button><button id="btnSwitchSave" class="btn pri">Lưu</button></footer>`;
     document.body.appendChild(d);
   }
   return await new Promise(resolve => {
@@ -381,6 +389,8 @@ async function confirmUnsavedBeforeSwitch(actionFn) {
       cleanup();
       resolve({ ok: false, canceled: true });
     };
+    // Esc = Hủy (trước đây Esc đóng hộp thoại mà lời hứa không kết thúc → nút chuyển công ty đứng im)
+    d.oncancel = e => { e.preventDefault(); cleanup(); resolve({ ok: false, canceled: true }); };
     d.showModal();
   });
 }
@@ -390,8 +400,6 @@ function switchCompanySafe(companyId) {
 function openLauncherSafe() {
   return confirmUnsavedBeforeSwitch(() => window.native.companyOpenLauncher());
 }
-// nút trong bảng gọi bằng onclick nên phải là thuộc tính của window (app nằm trong IIFE)
-window.tinhLaiHHVC = tinhLaiHHVC;
 window.__app = { downloadPhieuCanTemplate, finalizeLo, syncHHPhieu, XB, NV, NKK, TL, TKD, NK, HH, vcNhacDinhKy, tinhLaiHHVC, vcDangCho, chotKhoCanhBao, cfg, setLK: o => Object.assign(LK, o), chayThuCap, lkCap, lkSoSanh, taoPhieuTuChungThu, pmPhieuXuat, pmKeHoach, nhapPhieuMuonFile, xuatPhieuMuon, ltKiemTra, thucHienLuuTru, khoiPhucLo, xemLuuTru, thoatXemLT, gopNam, smData, get XEM_LT() { return XEM_LT; }, doiSoatNhanh, syncChotKho, nhomChot, chotKho, tonKhoNgay, kiemTraBaoToan, syncDieuChinh, tinhLaiKetQuaLo, kiemTraChongLan, rounds: () => lastSyncRounds, get S() { return S; }, get dirty() { return dirty; }, set dirty(v) { dirty = !!v; }, setFormDirty, hasUnsavedChanges, switchCompanySafe, openLauncherSafe, render, save, saveNow, log, editPhieu, bulkHT, counterpartMap, handleKhoImport, handleCanImport, E };
 init();
 

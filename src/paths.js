@@ -16,9 +16,8 @@ function readSettings(userDataDir) {
 
 function writeSettings(userDataDir, obj) {
   fs.mkdirSync(userDataDir, { recursive: true });
-  const f = path.join(userDataDir, SETTINGS_FILE), tmp = f + '.tmp';
-  fs.writeFileSync(tmp, JSON.stringify(obj, null, 2), 'utf8');
-  fs.renameSync(tmp, f);
+  const f = path.join(userDataDir, SETTINGS_FILE);
+  require('./ghi-an-toan').ghiNguyenTu(f, JSON.stringify(obj, null, 2), { mkdir: false });
 }
 
 // Ưu tiên: thư mục người dùng chọn > bản portable (cạnh file exe) > thư mục mặc định của Electron.
@@ -55,4 +54,12 @@ function chungThuPath(dataDir, rel) {
   return full;
 }
 
-module.exports = { SETTINGS_FILE, readSettings, writeSettings, defaultDataDir, resolveDataDir, safeName, chungThuPath };
+// Chứng thư đính kèm chỉ là PDF: đuôi .pdf và nội dung bắt đầu bằng "%PDF-" (chặn tệp .exe/.lnk trong gói sao lưu lạ bị mở bằng Windows)
+function duoiPdf(rel) { return typeof rel === 'string' && /\.pdf$/i.test(rel); }
+function laNoiDungPdf(buf) { return Buffer.isBuffer(buf) && buf.length >= 5 && buf.subarray(0, 5).toString('latin1') === '%PDF-'; }
+function laTepPdf(f) {
+  if (!duoiPdf(f)) return false;
+  let fd = null;
+  try { fd = fs.openSync(f, 'r'); const b = Buffer.alloc(5); return fs.readSync(fd, b, 0, 5, 0) === 5 && laNoiDungPdf(b); } catch (e) { return false; } finally { if (fd != null) try { fs.closeSync(fd); } catch (e) { /* bỏ qua */ } }
+}
+module.exports = { SETTINGS_FILE, readSettings, writeSettings, defaultDataDir, resolveDataDir, safeName, chungThuPath, duoiPdf, laNoiDungPdf, laTepPdf };

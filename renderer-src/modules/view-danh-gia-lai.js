@@ -15,14 +15,21 @@ function dglRows(ym) {
 // Nguồn chung của màn Cân đối kho định kỳ và báo cáo (xem trước / Excel / PDF). Đơn vị tấn; chứng từ lùi ngày = phát sinh sau thời điểm ghi DGL nhưng ngày ≤ ngày đánh giá.
 function dglBaoCao(ym, khoLoc) {
   const den = endOfMonth(ym), list = RP(), sg = p => (p.loai === 'XK' ? -1 : 1);
+  // createdAt / luc lưu dạng chữ: "HH:MM:SS d/m/yyyy" (bản cũ), "dd/mm/yyyy HH:mm:ss" hoặc ISO; so chuỗi trực tiếp sai thứ tự (so giờ trước ngày)
+  const mocTG = s => { const x = String(s || '').trim(); let m;
+    if ((m = /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{1,2}):(\d{2})(?::(\d{2}))?)?/.exec(x))) return +new Date(+m[1], m[2] - 1, +m[3], +(m[4] || 0), +(m[5] || 0), +(m[6] || 0));
+    if ((m = /^(\d{1,2}):(\d{2})(?::(\d{2}))?,?\s+(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(x))) return +new Date(+m[6], m[5] - 1, +m[4], +m[1], +m[2], +(m[3] || 0));
+    if ((m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:,?\s+(\d{1,2}):(\d{2})(?::(\d{2}))?)?$/.exec(x))) return +new Date(+m[3], m[2] - 1, +m[1], +(m[4] || 0), +(m[5] || 0), +(m[6] || 0));
+    return NaN; };
+  const sauMoc = (a, ghi) => { const x = mocTG(a), y = mocTG(ghi); return isNaN(x) || isNaN(y) ? String(a) > String(ghi) : x > y; };
   return S.phieu.filter(p => !p.deleted && p.nguon === 'DGL' && p.dglRole === 'MAIN' && p.dglThang === ym && (!khoLoc || (p.dglKho || p.kho) === khoLoc)).map(d => {
     const kho = d.dglKho || d.kho, now = E.tonKho(list, S.tieuHao, kho, den), ghi = d.createdAt || '';
     let g = d.dglGhi && d.dglGhi.mtSau != null ? d.dglGhi : null, suy = false;
     if (!g) { // phiếu DGL lập trước bản 3.1.77 chưa lưu số lúc ghi: dựng lại từ các phiếu đã có đến thời điểm ghi
-      const l0 = list.filter(p => p.id === d.id || p.id === d.pairId || !p.createdAt || !ghi || p.createdAt <= ghi), t0 = E.tonKho(l0, S.tieuHao, kho, den);
+      const l0 = list.filter(p => p.id === d.id || p.id === d.pairId || !p.createdAt || !ghi || !sauMoc(p.createdAt, ghi)), t0 = E.tonKho(l0, S.tieuHao, kho, den);
       g = { mtSau: t0.mt, bdSau: t0.bd, luc: ghi }; suy = true;
     }
-    const lui = ghi ? list.filter(p => E.isActive(p) && p.kho === kho && p.ngay <= den && p.nguon !== 'DGL' && p.createdAt && p.createdAt > ghi).map(p => ({ id: p.id, soCT: p.soCT || '', ngay: p.ngay, mt: sg(p) * (p.mt || 0), bd: sg(p) * (E.effBdmt(p) || 0) })) : [];
+    const lui = ghi ? list.filter(p => E.isActive(p) && p.kho === kho && p.ngay <= den && p.nguon !== 'DGL' && p.createdAt && sauMoc(p.createdAt, ghi)).map(p => ({ id: p.id, soCT: p.soCT || '', ngay: p.ngay, mt: sg(p) * (p.mt || 0), bd: sg(p) * (E.effBdmt(p) || 0) })) : [];
     const dMT = now.mt - g.mtSau, dBD = now.bd - g.bdSau, tinhLai = d.dglDk > 0 ? now.bd / d.dglDk : null;
     return { d, kho, dot: d.dot || '', dk: d.dglDk, mtGhi: sg(d) * (d.mt || 0), mtSau: g.mtSau, bdSau: g.bdSau, mtNow: now.mt, bdNow: now.bd, dMT, dBD, lui, suy, luc: g.luc || ghi,
       canDanhGiaLai: Math.abs(dMT) >= 0.005 || Math.abs(dBD) >= 0.005, tinhLai, chenhTinhLai: tinhLai == null ? null : tinhLai - now.mt };
@@ -49,10 +56,10 @@ VIEWS['danh-gia'] = {
   },
   bind() {
     const kb = $('#ks_khoa'); if (kb) kb.onclick = () => { const den = kb.dataset.den;
-      modal('Khóa sổ', `<p>Khóa sổ đến hết ngày <b>${dVN(den)}</b>. Sau khi khóa, mọi phiếu ngày ≤ ${dVN(den)} chỉ xem được.</p><p class="muted">Nên làm sau khi đã cân đối kho định kỳ, bù trừ mượn và in báo cáo tháng.</p>`, [{ label: 'Huỷ' }, { label: 'Khóa sổ', cls: 'pri', fn: () => {
+      modal('Khóa sổ', `<p>Khóa sổ đến hết ngày <b>${dVN(den)}</b>. Sau khi khóa, mọi phiếu ngày ≤ ${dVN(den)} chỉ xem được.</p><p class="muted">Nên làm sau khi đã cân đối kho định kỳ, bù trừ mượn và in báo cáo tháng.</p>`, [{ label: 'Hủy' }, { label: 'Khóa sổ', cls: 'pri', fn: () => {
         snapshotUndo(); const ks = S.khoaSo || { den: '', lichSu: [] }; ks.lichSu = ks.lichSu || []; ks.lichSu.push({ loai: 'KHOA', tu: ks.den || '', den, nguoi: curUser(), luc: nowStr() }); const nCD = ksCoDinh(den); ks.den = den; ks.coDinh = true; S.khoaSo = ks;
         log('KHOA_SO', null, `Khóa sổ đến ${den}${nCD ? `; cố định độ khô ${nCD} phiếu tự tính` : ''}`); save(); render(); toast(`Đã khóa sổ đến ${dVN(den)}${nCD ? ` – cố định độ khô ${nCD} phiếu tự tính` : ''}.`); } }]); };
-    const mb = $('#ks_mo'); if (mb) mb.onclick = () => modal('Mở khóa sổ', `<div class="form"><label for="ks_den">Khóa lại đến ngày</label><input type="date" id="ks_den" value=""><label></label><span class="muted">Để trống = mở toàn bộ. Chỉ chọn được ngày trước ngày khóa hiện tại (${dVN(khoaDen())}).</span><label for="ks_ld">Lý do mở khóa</label><input id="ks_ld" placeholder="Bắt buộc"></div>`, [{ label: 'Huỷ' }, { label: 'Mở khóa', cls: 'danger', fn: d => {
+    const mb = $('#ks_mo'); if (mb) mb.onclick = () => modal('Mở khóa sổ', `<div class="form"><label for="ks_den">Khóa lại đến ngày</label><input type="date" id="ks_den" value=""><label></label><span class="muted">Để trống = mở toàn bộ. Chỉ chọn được ngày trước ngày khóa hiện tại (${dVN(khoaDen())}).</span><label for="ks_ld">Lý do mở khóa</label><input id="ks_ld" placeholder="Bắt buộc"></div>`, [{ label: 'Hủy' }, { label: 'Mở khóa', cls: 'danger', fn: d => {
       const den = d.querySelector('#ks_den').value, ld = d.querySelector('#ks_ld').value.trim();
       if (!ld) { toast('Phải ghi lý do mở khóa.'); return false; } if (den && den >= khoaDen()) { toast('Ngày khóa mới phải trước ngày khóa hiện tại.'); return false; }
       { const lt = (S.luuTru || []).slice().sort((a, b) => b.ngayDong.localeCompare(a.ngayDong))[0]; // kỳ của lô đã lưu trữ phải luôn khóa: phiếu đã tách ra tệp, tổng theo tháng đã chốt
@@ -81,8 +88,8 @@ VIEWS['danh-gia'] = {
         const off = r.kho !== c.khoNhaMay;
         modal(`Đánh giá lại kho ${r.kho} – tháng ${ym.slice(5)}/${ym.slice(0, 4)}`, `<div class="kv"><span>Tồn BDMT (giữ nguyên)</span><b class="num">${f2(r.bd)}</b><span>Tồn sổ MT</span><b class="num">${f2(x.base)}</b><span>Độ khô giám định</span><b class="num">${f4(x.v)}</b><span>MT đánh giá</span><b class="num">${f2(x.mtDg)}</b><span>Chênh lệch MT</span><b class="num ${sgn(x.cl)}">${f2(x.cl)}</b></div>
           <div class="msg warn">Ghi ngày ${dVN(den)}: ${x.cl < 0 ? 'xuất' : 'nhập'} kho ${esc(r.kho)} ${f2(Math.abs(x.cl))} MT, BDMT 0${off ? `; kho nhà máy ${esc(c.khoNhaMay)} ${x.cl < 0 ? 'nhập' : 'xuất'} ${f2(Math.abs(x.cl))} MT, BDMT 0` : ''}.</div>
-          <div class="form"><label for="dg_gc">Căn cứ giám định</label><input id="dg_gc" placeholder="Số chứng thư / biên bản"></div>${r.done ? '<p class="muted">Phiếu DGL cũ của tháng này được huỷ (giữ trong lịch sử) và thay bằng phiếu mới.</p>' : ''}`,
-          [{ label: 'Huỷ' }, { label: 'Ghi phiếu DGL', cls: 'pri', fn: d => {
+          <div class="form"><label for="dg_gc">Căn cứ giám định</label><input id="dg_gc" placeholder="Số chứng thư / biên bản"></div>${r.done ? '<p class="muted">Phiếu DGL cũ của tháng này được hủy (giữ trong lịch sử) và thay bằng phiếu mới.</p>' : ''}`,
+          [{ label: 'Hủy' }, { label: 'Ghi phiếu DGL', cls: 'pri', fn: d => {
             if (chanKhoa(den, 'ghi phiếu cân đối kho định kỳ')) return false;
             const phieuCu = S.phieu.filter(p => !p.deleted && p.nguon === 'DGL' && p.dglKho === r.kho && p.dglThang === ym);
             const dot = (S.phieu.filter(p => E.isActive(p) && p.nguon !== 'DGL' && p.kho === r.kho && p.ngay <= den).sort((a, b) => b.ngay.localeCompare(a.ngay))[0] || {}).dot || lists().dot.slice(-1)[0] || '';

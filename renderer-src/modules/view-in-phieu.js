@@ -45,7 +45,7 @@ function ghepTay(id) {
   modal(`Ghép ${p.loai === 'XK' ? 'phiếu xuất' : 'phiếu nhập'} ${p.soCT || ''} (${dVN(p.ngay)}, ${p.kho}, ${f2(p.mt)} MT) với ${want === 'TT' ? 'phiếu nhập' : 'phiếu xuất'}`, `<div class="tw" style="max-height:55vh"><table class="g compact"><thead><tr><th></th><th>Ngày</th><th>Số phiếu</th><th>Kho</th><th>Lô</th><th class="num">MT</th><th class="num">Lệch MT</th><th class="num">Độ khô</th><th>Ghi chú</th></tr></thead><tbody>
     ${cand.map((c, i) => `<tr><td><input type="radio" name="gt" value="${c.q.id}" ${i === 0 ? 'checked' : ''}></td><td>${dVN(c.q.ngay)}${c.dd ? ` <span class="muted">(${c.dd > 0 ? '±' : ''}${c.dd} ngày)</span>` : ''}</td><td><b>${esc(c.q.soCT || '')}</b></td><td>${esc(c.q.kho)}</td><td>${esc(c.q.dot)}</td><td class="num">${f2(c.q.mt)}</td><td class="num ${c.dm > 0.01 ? 'neg' : ''}">${f2(c.dm)}</td><td class="num">${f4(c.q.doKho)}</td><td class="muted">${esc((c.q.ghiChu || '').slice(0, 60))}</td></tr>`).join('')}</tbody></table></div>
     <p class="muted">Gợi ý theo ngày gần nhất rồi MT gần nhất. Hai phiếu khác MT vẫn ghép được (VD hao hụt trên đường) – phiếu chênh lệch tính theo BDMT của từng phiếu.</p>`,
-    [{ label: 'Huỷ' }, { label: 'Ghép cặp', cls: 'pri', fn: d => {
+    [{ label: 'Hủy' }, { label: 'Ghép cặp', cls: 'pri', fn: d => {
       const v = (d.querySelector('input[name=gt]:checked') || {}).value, q = S.phieu.find(x => x.id === v); if (!q) return false;
       snapshotUndo(); const o = S.phieu.find(x => x.id === id); o.pairId = q.id; q.pairId = o.id; bump(o); bump(q);
       log('GHEP_CAP', o.id, `Ghép ${o.soCT || o.id} ↔ ${q.soCT || q.id}`); save(); render();

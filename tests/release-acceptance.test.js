@@ -365,7 +365,7 @@ test('tự nhận diện trạm cân độc lập theo từng tệp, chặn tệ
 test('thay đúng phiếu cân trùng và giữ sổ nguyên vẹn khi không thể thay', async () => {
   const open = new Function('initial', 'E', 'oldId', 'incoming', 'failSave',
     'let S = initial, dangGhiPhieuCan = false, logSeq = 0, dirty = false, dataVer = 0, resolvedCache, issuesCache; ' +
-    'const tram = "HAK", soK = String, XEM_LT = null, all = [incoming], nKhoa = 0, d = null, oldsBySo = new Map(), ' +
+    'const tram = "HAK", soK = String, XEM_LT = null, all = [incoming], allLoc = all, nKhoa = 0, d = null, oldsBySo = new Map(), ' +
     'map = { NK: { loai: "TT", hinhThuc: "NTP", kho: "HAK", dot: "MO" } }, basis = "1", fxDate = "", ' +
     'appliedTemplate = { id: "auto", name: "Tự nhận diện" }, files = [{ name: "can.xlsx" }], location = {}, ' +
     'cfg = () => ({ xuatVuot: "KHONG" }), render = () => {}, toast = () => {}, bump = () => {}, ' +
@@ -617,7 +617,8 @@ test('v3.2.2 nghiệm thu tính năng mới: file Excel mẫu, Smart Filters, ph
   // 3. Kiểm tra phím tắt Ctrl+Shift+T và widget trạng thái sao lưu
   assert.match(src, /e\.shiftKey && e\.key\.toLowerCase\(\) === 't'/);
   assert.match(src, /backup-status-widget/);
-  assert.match(src, /Sao lưu an toàn lúc/);
+  assert.match(src, /Sao lưu gần nhất lúc/);
+  assert.doesNotMatch(src, /Sao lưu an toàn lúc/); // không còn dòng giả "Sao lưu an toàn … · 1 bản"
 
   // 4. Test logic hàm getQuickDateRange
   const fnRange = new Function(section('function getQuickDateRange(', 'function sfTopBar(') + '; return getQuickDateRange;')();
@@ -719,7 +720,8 @@ test('v3.2.6 nghiệm thu tính năng mới: Web App Code copy, xe dở dang, Ta
   assert.match(src, /Tự động đồng bộ vế trung chuyển đối ứng/);
   assert.match(src, /tcPair\.ngay = old\.ngay/);
   assert.match(src, /tcPair\.dot = old\.dot/);
-  assert.match(src, /tcPair\.doKho = old\.doKho/);
+  assert.doesNotMatch(src, /tcPair\.doKho = old\.doKho/); // 3.8.3: độ khô cặp trung chuyển chỉ đồng bộ qua syncPairDoKho (một chiều, tính lại BDMT)
+  assert.match(src, /function syncPairDoKho\(/);
 });
 
 test('v3.3.0 nghiệm thu 5 tính năng nâng cấp chất lượng cao', async () => {

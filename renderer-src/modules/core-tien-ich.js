@@ -2,8 +2,15 @@
 // ================= TIỆN ÍCH GIAO DIỆN =================
 function toastLong(m, level) { const d = document.createElement('div'); d.textContent = (level === 'warn' ? '⚠ ' : '') + m; d.style.cssText = 'border-left:4px solid var(--neg);max-width:520px'; d.title = 'Bấm để đóng'; d.onclick = () => d.remove(); $('#toast').appendChild(d); setTimeout(() => d.remove(), 20000); }
 function toast(m) { const d = document.createElement('div'); d.textContent = m; $('#toast').appendChild(d); setTimeout(() => d.remove(), 4200); }
+// Esc / đóng hộp thoại không qua nút = bấm nút Hủy (nút có nhãn Hủy / Đóng / Bỏ qua / Không có hàm xử lý). Trước đây Esc làm
+// lời hứa của confirmReason và các hộp thoại chờ trả lời không bao giờ kết thúc (nút gọi đứng im, lần bấm sau bị chặn).
 function modal(title, body, buttons) {
+  const NHAN_HUY = /^(Hủy|Hu\u1ef7|Đóng|Bỏ qua|Không)$/;   // \u1ef7: cách viết cũ (y có dấu hỏi trên chữ y)
   const d = $('#dlg');
+  let xong = false;
+  // Gọi modal() khi hộp thoại đang mở (VD cảnh báo xuất vượt tồn mở từ nút của hộp phiếu trùng): thay nội dung tại chỗ,
+  // bỏ trạng thái "đang xử lý" của hộp cũ để nút hộp mới bấm được, không gọi showModal() lần hai (InvalidStateError).
+  if (d.open) delete d.dataset.busy;
   const tok = Math.random().toString(36).slice(2); d.dataset.tok = tok; d.style.width = '';
   d.innerHTML = `<header>${esc(title)}</header><div class="body">${body}</div><footer></footer>`;
   const ft = d.querySelector('footer');
@@ -26,9 +33,10 @@ function modal(title, body, buttons) {
           const r = await b.fn(d);
           if (r === false) return;
         }
-        if (d.dataset.tok === tok) d.close();
+        if (d.dataset.tok === tok) { xong = true; d.close(); }
       } finally {
-        delete d.dataset.busy; delete el.dataset.busy;
+        if (d.dataset.tok === tok) delete d.dataset.busy;
+        delete el.dataset.busy;
         if (khoa) {
           for (let i = 0; i < allBtns.length; i++) allBtns[i].disabled = wasDisabled[i];
           el.textContent = nhan; delete el.dataset.loading;
@@ -38,14 +46,25 @@ function modal(title, body, buttons) {
     ft.appendChild(el);
   });
   d.oncancel = e => { if (d.dataset.busy) e.preventDefault(); };
-  d.showModal();
+  const nutHuy = (buttons || []).find(b => b && b.fn && NHAN_HUY.test(String(b.label || '').trim()));
+  d.onclose = () => { if (d.dataset.tok !== tok || xong) return; xong = true; if (nutHuy) { try { const r = nutHuy.fn(d); if (r && typeof r.catch === 'function') r.catch(() => {}); } catch (e) { /* hộp thoại đã đóng */ } } };
+  if (!d.open) d.showModal();
   const first = d.querySelector('input,select,textarea'); if (first) first.focus();
   return d;
+}
+// Dòng "chưa có dữ liệu" dùng chung cho bảng trống; cols = 0 → trải hết bảng (colspan lớn).
+function emptyRow(cols, text) { return `<tr><td colspan="${cols || 99}" class="empty">${esc(text || 'Chưa có dữ liệu.')}</td></tr>`; }
+// Hộp xác nhận cùng kiểu giao diện (thay hộp xác nhận mặc định của trình duyệt): Hủy / Esc → false, nút chính → true.
+function xacNhan(title, noiDung, nhanOk, kieuOk) {
+  return new Promise(res => {
+    let da = false; const xong = v => { if (!da) { da = true; res(v); } };
+    modal(title, noiDung, [{ label: 'Hủy', fn: () => xong(false) }, { label: nhanOk || 'Tiếp tục', cls: kieuOk || 'pri', fn: () => xong(true) }]);
+  });
 }
 function confirmReason(title, text) {
   return new Promise(res => {
     modal(title, `<p>${text}</p><textarea id="reason" rows="3" style="width:100%" placeholder="Bắt buộc nhập lý do"></textarea><div id="rerr"></div>`, [
-      { label: 'Huỷ', fn: () => res(null) },
+      { label: 'Hủy', fn: () => res(null) },
       { label: 'Xác nhận', cls: 'pri', fn: d => { const v = d.querySelector('#reason').value.trim(); if (!v) { d.querySelector('#rerr').innerHTML = '<div class="msg err">Chưa nhập lý do.</div>'; return false; } res(v); } },
     ]);
   });

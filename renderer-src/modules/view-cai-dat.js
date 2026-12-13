@@ -44,7 +44,7 @@ VIEWS['cai-dat'] = {
       <div class="full"><button class="btn pri" id="c_save">Lưu quy tắc</button></div></div></div></div>
 `, pSaoLuu = `      <div class="panel"><header><h2>Sao lưu đầy đủ</h2></header><div class="pad">
         ${NATIVE ? `<p>Dữ liệu lưu trong file SQLite trên máy, tự sao lưu mỗi ngày (giữ 60 bản), giữ riêng bản chốt từng năm và phản chiếu chứng thư PDF, tệp lưu trữ lô / năm sang thư mục <b>backups</b>. Để có một bản mang đi được, dùng <b>gói đầy đủ (.zip)</b>: trạng thái + chứng thư + tệp lưu trữ + mã kiểm SHA-256.</p>`
-        : `<p>Dữ liệu nằm trong trình duyệt của máy này. Nên sao lưu ra file sau mỗi lần cập nhật để chuyển máy hoặc phòng khi xoá lịch sử trình duyệt.</p>`}
+        : `<p>Dữ liệu nằm trong trình duyệt của máy này. Nên sao lưu ra file sau mỗi lần cập nhật để chuyển máy hoặc phòng khi xóa lịch sử trình duyệt.</p>`}
         <p>${NATIVE ? `<button class="btn pri" id="c_full">Sao lưu đầy đủ (.zip)</button> ` : ''}<button class="btn ${NATIVE ? '' : 'pri'}" id="c_bk">Sao lưu ra file (.json)</button>${NATIVE ? ` <label class="muted" style="font-size:12.5px;white-space:nowrap"><input type="checkbox" id="c_bk_lt"> kèm tệp lưu trữ lô / năm</label>` : ''}</p>
       </div></div>
       <div class="panel"><header><h2>Khôi phục</h2></header><div class="pad">
@@ -53,7 +53,7 @@ VIEWS['cai-dat'] = {
         <details><summary>Chuyển số liệu từ file kho Excel cũ (dùng một lần khi bắt đầu)</summary>
         <p class="muted">Đọc file theo dõi kho cũ (sheet NL_NHAPTT, NL_NHAPSX, NL_XUATKHO, Nhaplieu_tieuhao) để lấy số liệu từ đầu năm làm nền. Sau đó chỉ nhập phiếu cân và nhập thủ công.</p>
         <button class="btn" id="c_kho">Chọn file kho cũ</button></details>
-        <details><summary>Xoá toàn bộ dữ liệu trên máy này</summary><p class="muted">Nên sao lưu trước.</p><button class="btn danger" id="c_reset">Xoá toàn bộ</button></details>
+        <details><summary>Xóa toàn bộ dữ liệu trên máy này</summary><p class="muted">Nên sao lưu trước.</p><button class="btn danger" id="c_reset">Xóa toàn bộ</button></details>
       </div></div>
       <div class="panel"><header><h2>Trao đổi dữ liệu (JSON) với máy khác / Web App</h2></header><div class="pad">
         <p class="muted" style="font-size:12.5px">Chỉ chuyển số liệu phiếu qua lại với máy khác hoặc Web App; <b>không phải</b> bản sao lưu đầy đủ để khôi phục.</p>
@@ -73,7 +73,7 @@ VIEWS['cai-dat'] = {
         <button class="btn pri" id="account_change">${access.mode === 'account' ? 'Chuyển sang 1 người sử dụng…' : 'Sử dụng tài khoản đăng nhập…'}</button></div></div>` : ''
 , pDonVi = (() => {
   const lic = licInfo && licInfo.enforced && licInfo.company, ro = k => lic && CO_LICENSED.includes(k);
-  const hanDung = licInfo && licInfo.expiresAt ? new Date(licInfo.expiresAt * 1000).toLocaleDateString('vi-VN') : '';
+  const hanDung = licInfo && licInfo.expiresAt ? dtVN(licInfo.expiresAt * 1000).slice(0, 10) : '';
   const conNgay = licInfo && licInfo.expiresAt ? Math.ceil((licInfo.expiresAt * 1000 - Date.now()) / 86400000) : null;
   return `<div class="panel"><header><h2>Thông tin đơn vị trên báo cáo</h2></header><div class="pad">
         ${lic ? `<div class="msg ok" role="note">Thông tin công ty lấy từ <b>giấy phép HAK</b>${hanDung ? ` (hạn đến ${esc(hanDung)}${conNgay != null && conNgay <= 7 ? ` — <b>còn ${Math.max(conNgay, 0)} ngày, hãy xin HAK cấp lại sớm</b>` : ''})` : ''} và gắn với dữ liệu trên máy theo mã số thuế <b>${esc(lic.MST)}</b>. Các trường <b>tên, mã số thuế, địa chỉ</b> lấy theo giấy phép: muốn đổi, nhờ HAK sửa trong công cụ cấp phép rồi cấp lại mã phản hồi và file, sau đó bấm <b>Cập nhật giấy phép</b>. Các trường còn lại sửa và lưu tay được.${licInfo.installMode ? ` Chế độ cài: ${licInfo.installMode === 'new' ? 'cài mới' : 'cập nhật'}.` : ''}</div>` : ''}
@@ -108,7 +108,13 @@ VIEWS['cai-dat'] = {
       const n = s => E.toNum($(s).value);
       const vcRate = E.toNum($('#c_hhvc').value) || 0, vcHt = [...document.querySelectorAll('.c_vcht:checked')].map(e => e.value), vcCd = 'TU_DONG';
       if (vcRate > 0 && !vcHt.length) { toast('Chọn ít nhất một hình thức phiếu áp dụng định mức hao hụt vận chuyển.'); return; }
-      S.cfg = Object.assign({}, S.cfg, { doKhoMin: n('#c_min'), doKhoMax: n('#c_max'), dkTol: n('#c_dk'), pairDayTol: n('#c_day'), diffTol: n('#c_tol'), dkChenhLo: n('#c_dkcl'), dcNguong: (n('#c_dcn') || 0) / 100, muonDungSai: n('#c_mds'), tonLauNgay: n('#c_tl'), chanLoiCao: $('#c_clc').checked, xuatVuot: $('#c_cxa').value, haoHutDinhMuc: E.toNum($('#c_hhdm').value) ?? 0.3, haoHutVanChuyen: E.toNum($('#c_hhvc').value) ?? 0, vcCheDo: vcCd, vcHinhThuc: vcHt, tuDongChenhLech: $('#c_tdcl').checked, tuDongTuNgay: $('#c_tdtn').value || todayISO() });
+      { const mn = n('#c_min'), mx = n('#c_max');
+        if ((mn != null && (mn <= 0 || mn >= 1)) || (mx != null && (mx <= 0 || mx >= 1))) { toast('Ngưỡng độ khô phải trong khoảng 0–1 (VD 0,35 và 0,60).'); return; }
+        const mn1 = mn != null ? mn : E.DEFAULT_CFG.doKhoMin, mx1 = mx != null ? mx : E.DEFAULT_CFG.doKhoMax;
+        if (mn1 != null && mx1 != null && !(mn1 < mx1)) { toast('Độ khô tối thiểu phải nhỏ hơn độ khô tối đa.'); return; } }
+      const moi = { doKhoMin: n('#c_min'), doKhoMax: n('#c_max'), dkTol: n('#c_dk'), pairDayTol: n('#c_day'), diffTol: n('#c_tol'), dkChenhLo: n('#c_dkcl'), dcNguong: (n('#c_dcn') || 0) / 100, muonDungSai: n('#c_mds'), tonLauNgay: n('#c_tl'), chanLoiCao: $('#c_clc').checked, xuatVuot: $('#c_cxa').value, haoHutDinhMuc: E.toNum($('#c_hhdm').value) ?? 0.3, haoHutVanChuyen: E.toNum($('#c_hhvc').value) ?? 0, vcCheDo: vcCd, vcHinhThuc: vcHt, tuDongChenhLech: $('#c_tdcl').checked, tuDongTuNgay: $('#c_tdtn').value || todayISO() };
+      // Ô để trống: bỏ khóa khỏi cấu hình để dùng mặc định, không lưu null đè lên giá trị mặc định
+      S.cfg = Object.assign({}, S.cfg); Object.entries(moi).forEach(([k, v]) => { if (v == null || (typeof v === 'number' && !isFinite(v))) delete S.cfg[k]; else S.cfg[k] = v; });
       log('CAU_HINH', null, JSON.stringify(S.cfg)); save(); render(); toast('Đã lưu quy tắc.');
     };
     gbcCaiDatBind();
@@ -124,12 +130,15 @@ VIEWS['cai-dat'] = {
     { const lr = $('#lic_renew'); if (lr) lr.onclick = () => modal('Cập nhật giấy phép', '<p>Ứng dụng sẽ khởi động lại và mở màn kích hoạt: gửi mã yêu cầu mới cho HAK, rồi nhập mã phản hồi và nạp file <code>.haksetup</code> mới.</p><p>Giấy phép phải cấp đúng công ty (cùng mã số thuế) của dữ liệu trên máy. Đóng màn kích hoạt để giữ giấy phép hiện tại.</p>', [{ label: 'Hủy' }, { label: 'Khởi động lại để cập nhật', cls: 'pri', fn: async () => { await saveNow(); await window.native.licenseRenew(); } }]); }
     $('#co_save').onclick = () => { const khoa = licInfo && licInfo.enforced && licInfo.company; S.company = Object.assign({}, S.company); CO_FIELDS.forEach(([k]) => { if (khoa && CO_LICENSED.includes(k)) return; S.company[k] = $('#co_' + k).value.trim(); }); log('CAU_HINH', null, 'Thông tin đơn vị'); save(); brand(); render(); toast('Đã lưu thông tin đơn vị.'); };
     { const ct = $('#c_tinhlai'); if (ct) ct.onclick = () => tinhLaiChenhLech(); }
-    { const cx = $('#c_donxoa'); if (cx) cx.onclick = async () => { const n = S.phieu.filter(p => p.deleted).length; if (!n) return toast('Không có phiếu đã xóa.'); const r = await confirmReason('Dọn phiếu đã xóa', `Xóa hẳn ${n} phiếu đã xóa (xóa mềm) khỏi dữ liệu – không khôi phục lại được từ trong phần mềm (nhật ký thao tác vẫn giữ). Nên sao lưu ra file trước. Lý do:`); if (!r) return; S.phieu = S.phieu.filter(p => !p.deleted || (p.chotKho && /^Chốt kho:/.test(p.deletedReason || ''))); log('DON_PHIEU_XOA', null, `Xóa hẳn ${n} phiếu đã xóa: ${r}`); dataVer++; resolvedCache = null; issuesCache = null; save(); render(); toast(`Đã dọn ${n} phiếu đã xóa.`); }; }
+    { const cx = $('#c_donxoa'); if (cx) cx.onclick = async () => { const giuChot = p => p.chotKho && /^Chốt kho:/.test(p.deletedReason || ''), n = S.phieu.filter(p => p.deleted && !giuChot(p)).length; if (!n) return toast('Không có phiếu đã xóa cần dọn.'); const r = await confirmReason('Dọn phiếu đã xóa', `Xóa hẳn ${n} phiếu đã xóa (xóa mềm) khỏi dữ liệu – không khôi phục lại được từ trong phần mềm (nhật ký thao tác vẫn giữ). Nên sao lưu ra file trước. Lý do:`); if (!r) return; S.phieu = S.phieu.filter(p => !p.deleted || giuChot(p)); log('DON_PHIEU_XOA', null, `Xóa hẳn ${n} phiếu đã xóa: ${r}`); dataVer++; resolvedCache = null; issuesCache = null; save(); render(); toast(`Đã dọn ${n} phiếu đã xóa.`); }; }
     $('#c_fifo').onclick = () => convertFifo();
     if (NATIVE) loadNativePanel();
     $('#c_reset').onclick = async () => {
-      const r = await confirmReason('Xoá toàn bộ dữ liệu', 'Thao tác không hoàn tác được. Gõ lý do để xác nhận:'); if (!r) return;
-      S = { phieu: [], tieuHao: [], kiemKe: [], snapshots: [], log: [], reviewed: {}, cfg: {}, source: null, theme: S.theme, canXe: [], canMap: {} };
+      const r = await confirmReason('Xóa toàn bộ dữ liệu', 'Thao tác không hoàn tác được. Gõ lý do để xác nhận:'); if (!r) return;
+      // Xóa số liệu nghiệp vụ; giữ thông tin đơn vị và mẫu phiếu cân (cấu hình trạm cân) để không phải khai báo lại
+      S = { phieu: [], tieuHao: [], kiemKe: [], snapshots: [], log: [], reviewed: {}, cfg: {}, source: null, theme: S.theme, canXe: [], canMap: {},
+        company: S.company, canTemplates: S.canTemplates || [], canDefaultTemplate: S.canDefaultTemplate || 'auto', canImportBatches: {} };
+      undo.length = 0;   // không hoàn tác ngược về dữ liệu đã xóa
       log('XOA_TOAN_BO', null, r); save(); render();
     };
   },

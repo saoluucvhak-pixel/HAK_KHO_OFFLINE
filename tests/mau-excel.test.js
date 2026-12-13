@@ -642,12 +642,12 @@ test('báo cáo cân hàng và Excel lọc đúng mã kho, gom theo ngày cân',
   ] };
   const ExcelJS = require('exceljs');
   let exported;
-  const report = new Function('S', 'phieuMap', 'ExcelJS', 'company', 'dVN', 'todayISO', 'canDest', 'document', 'URL', 'toast',
+  const report = new Function('S', 'phieuMap', 'ExcelJS', 'company', 'dVN', 'todayISO', 'canDest', 'document', 'URL', 'toast', 'E',
     src.slice(src.indexOf('const BCC'), src.indexOf("VIEWS['bc-can-hang']")) +
     'return { BCC, filter: bccGetFilteredRows, aggregate: bccAggregateData, exportExcel: bccExportExcel };')(
     S, () => phieu, ExcelJS, () => ({ ten: 'HAK', diaChi: '', mst: '' }), String, () => '2026-11-01', () => '',
     { createElement: () => ({ click() {} }), body: { appendChild() {}, removeChild() {} } },
-    { createObjectURL: blob => { exported = blob; return ''; }, revokeObjectURL() {} }, () => {});
+    { createObjectURL: blob => { exported = blob; return ''; }, revokeObjectURL() {} }, () => {}, E);
   Object.assign(report.BCC, { khoHang: 'KHO-A', from: '2026-11-01', to: '2026-11-01' });
   const selected = report.filter();
   assert.deepEqual(selected.map(t => t.id), ['x']);

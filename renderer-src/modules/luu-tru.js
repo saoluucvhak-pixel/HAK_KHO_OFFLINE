@@ -85,7 +85,7 @@ async function luuTruLo(ma) {
     <span>Phiếu lô sau cố định độ khô (đã khóa sổ)</span><b>${k.dongBang.length}</b><span>Phiếu bù trừ mượn tự lập đến ngày đóng lô</span><b>${k.htMuon.length ? k.htMuon.join(', ') : 'không cần'}</b></div>
     ${k.canhBao.map(c => `<div class="msg warn">${esc(c)}</div>`).join('')}
     <p class="muted">Dữ liệu đang dùng giữ: tồn đầu lô sau, tổng theo tháng của lô (Kiểm tra tồn kho, Đối soát nhanh vẫn đủ số), số dư mượn. Trước khi tách, phần mềm lưu ngay một bản sao lưu đầy đủ và đối chiếu tệp lưu trữ. Xem lại lô: Cài đặt & sao lưu → Lưu trữ → Xem; cần sửa thì Khôi phục lô.</p>`;
-  modal('Lưu trữ lô ' + ma, body, k.loi.length ? [{ label: 'Đóng' }] : [{ label: 'Huỷ' }, { label: 'Lưu trữ lô', cls: 'pri', fn: async () => { await thucHienLuuTru(ma); } }]);
+  modal('Lưu trữ lô ' + ma, body, k.loi.length ? [{ label: 'Đóng' }] : [{ label: 'Hủy' }, { label: 'Lưu trữ lô', cls: 'pri', fn: async () => { await thucHienLuuTru(ma); } }]);
 }
 async function thucHienLuuTru(ma, quiet) { // quiet: dùng khi lưu trữ cả năm – không hiện hộp thoại từng lô, trả { ok, msg }
   const chan = ltDangDoiTep ? 'Đang xử lý tệp lưu trữ khác.' : ltChoDon(ma) ? 'Hãy hoàn tất khôi phục lô trước khi lưu trữ lại.' : '';
@@ -97,14 +97,14 @@ async function thucHienLuuTru(ma, quiet) { // quiet: dùng khi lưu trữ cả n
     dirty = true;
     const ghiTruoc = await saveNow();
     if (!ghiTruoc.ok) throw new Error('Chưa lưu được dữ liệu trước khi tách lô: ' + ghiTruoc.error);
-    await window.native.backupNow();
+    await window.native.backupNow(); lamMoiBackupMeta();
     const M0 = new Map(k.R0.map(r => [r.id, r])), at = nowStr(), name = ltTenLo(ma);
     const info = { lo: ma, ngayDong: k.ngayDong, at, nguoi: curUser(), nPhieu: k.L.length, nCan: k.canXe.length, nSnap: k.snaps.length, kiemKe: k.lo.kiemKe };
     const st = { phieu: k.L.map(p => ltCoDinh(p, M0.get(p.id))), canXe: k.canXe, snapshots: k.snaps, tieuHao: (S.tieuHao || []).filter(t => t.dot === ma), kiemKe: [], log: [{ at, action: 'LUU_TRU_LO', id: null, detail: `Lưu trữ lô ${ma}: ${k.L.length} phiếu` }],
       cfg: S.cfg, company: S.company, danhMuc: S.danhMuc, buTruMuon: S.buTruMuon, khoaSo: { den: '9999-12-31', lichSu: [] }, luuTruInfo: [info] };
     const r = await window.native.archiveWrite({ name, state: JSON.parse(JSON.stringify(st)) });
     if (!r || r.check.phieu !== k.L.length || r.check.canXe !== k.canXe.length) throw new Error('Đối chiếu tệp lưu trữ không khớp.');
-    snapshotUndo();
+    undo.length = 0;   // tệp lưu trữ đã tách trên đĩa: hoàn tác trong phiên không được đưa phiếu của lô trở lại sổ đang dùng
     if (!daKhoa(k.ngayDong)) { const ks = S.khoaSo || { den: '', lichSu: [] }; ks.lichSu = ks.lichSu || []; ks.lichSu.push({ loai: 'KHOA', tu: ks.den || '', den: k.ngayDong, nguoi: curUser(), luc: at, ghiChu: 'Khóa khi lưu trữ lô ' + ma }); ks.den = k.ngayDong; S.khoaSo = ks; }
     // phiếu bù trừ mượn đến ngày đóng lô (giữ số dư khi phiếu của lô rời dữ liệu đang dùng)
     const btIds = []; S.buTruMuon = S.buTruMuon || [];
@@ -141,7 +141,7 @@ function luuTruNam(nam) {
   modal('Lưu trữ cả năm ' + nam, `<p>Lần lượt lưu trữ ${ds.length} lô đã đóng trong năm ${esc(nam)}, rồi gộp thành <b>LuuTru\\${esc(`LuuTru_${ltTat()}_${nam}.sqlite`)}</b>. Mỗi lô tự sao lưu trước khi tách; gặp lô không tách được thì dừng, các lô đã tách vẫn giữ.</p>
     <div class="tw"><table class="g compact nostick"><thead><tr><th>Lô</th><th>Đóng</th><th>Kiểm tra sơ bộ</th></tr></thead><tbody>${kt.map(({ l, k }) => `<tr><td><b>${esc(l.ma)}</b></td><td>${dVN(l.kiemKe.ngay || l.ngayDong)}</td><td>${k.loi.length ? `<span class="neg">${esc(k.loi[0])}</span>` : 'Tách được'}</td></tr>`).join('')}</tbody></table></div>
     <p class="muted">Kiểm tra sơ bộ tính cho từng lô độc lập; kiểm tra lại đầy đủ trước khi tách từng lô.</p>`,
-  [{ label: 'Huỷ' }, { label: 'Lưu trữ cả năm', cls: 'pri', fn: async () => {
+  [{ label: 'Hủy' }, { label: 'Lưu trữ cả năm', cls: 'pri', fn: async () => {
     const okLo = [], loi = [];
     for (const l of ds) { const r = await thucHienLuuTru(l.ma, true); if (r.ok) okLo.push(l.ma); else { loi.push(`${l.ma}: ${r.msg}`); break; } }
     let gop = '';

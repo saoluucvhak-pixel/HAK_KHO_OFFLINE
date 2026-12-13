@@ -19,7 +19,7 @@ function finalizeLo(ma) {
     du.forEach((m, kho) => { if (Math.abs(m) < 0.005) return; S.phieu.push({ id: uid('KQL'), loai: m > 0 ? 'XK' : 'TT', ngay: kk.ngay, ky: E.kyOf(kk.ngay), dot: ma, kho, hinhThuc: 'KQL', nguon: 'KQL', kqlLo: ma, mt: Math.abs(m), bdmt: 0, doKho: null, canBang: true, cbBD: 0, bdmtTay: true, doKhoTheo: 'TAY', trangThai: 'THUC_TE', deleted: false, ghiChu: `Đóng lô ${ma} kho ${kho}: MT còn lại ${f2(m)} (chênh cân – giám định, BDMT 0) đưa về 0`, createdAt: nowStr(), createdBy: curUser(), version: 1 }); }); }
   syncDieuChinh(); // đồng bộ chốt kho trước khi khóa lô: sau khi khóa, chốt của lô này không còn tự cập nhật
   lo.trangThai = 'DONG'; lo.ngayDong = kk.ngay; lo.dongBoi = curUser();
-  log('DONG_LO', null, `Đóng lô ${ma} ngày ${kk.ngay}, chuyển tồn kiểm kê sang lô ${loSau}`);
+  log('DONG_LO', null, `Đóng lô ${ma} ngày ${dVN(kk.ngay)}, chuyển tồn kiểm kê sang lô ${loSau}`);
   toast(`Đã đóng lô ${ma}. Tồn kiểm kê đã chuyển sang lô ${loSau}.`);
 }
 VIEWS['duyet'] = {

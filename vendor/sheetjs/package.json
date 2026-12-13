@@ -1,0 +1,8 @@
+{
+  "name": "xlsx",
+  "version": "0.20.3",
+  "description": "SheetJS Community Edition 0.20.3 (bản dựng xlsx.full.min.js) đóng gói cố định trong kho mã; không lấy bản 0.18.5 trên npm (có lỗ hổng đã công bố).",
+  "main": "xlsx.full.min.js",
+  "license": "Apache-2.0",
+  "private": true
+}

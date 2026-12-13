@@ -20,34 +20,36 @@ function renderUser() {
   const el = $('#current_account');
   if (el) el.textContent = curUserTen();
 }
-let _backupMeta = window._backupMeta || { time: '', count: 0, fetching: false };
-window._backupMeta = _backupMeta;
-
-function fetchBackupMeta() {
-  if (NATIVE && window.native && window.native.listBackups && !_backupMeta.fetching) {
-    _backupMeta.fetching = true;
-    window.native.listBackups().then(list => {
-      if (list && list.length) {
-        const sorted = list.slice().sort((a, b) => b.mtime - a.mtime);
-        const d = new Date(sorted[0].mtime);
-        _backupMeta.time = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
-        _backupMeta.count = list.length;
-        renderFoot();
-      }
-    }).catch(() => {});
-  }
+// Bản sao lưu gần nhất trên máy (chỉ bản Electron). Đọc một lần, đọc lại sau khi sao lưu (lamMoiBackupMeta).
+// Không hiện số liệu giả: chưa đọc xong thì không hiện, đọc được 0 bản thì báo "chưa có bản sao lưu".
+const _backupMeta = { time: '', count: 0, fetching: false, loaded: false };
+function fetchBackupMeta(force) {
+  if (!(NATIVE && window.native && window.native.listBackups)) return;
+  if (_backupMeta.fetching || (_backupMeta.loaded && !force)) return;
+  _backupMeta.fetching = true;
+  Promise.resolve().then(() => window.native.listBackups()).then(list => {
+    const ds = Array.isArray(list) ? list.filter(x => x && Number.isFinite(+x.mtime)) : [];
+    if (ds.length) {
+      const d = new Date(Math.max(...ds.map(x => +x.mtime))), hm = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+      const homNay = new Date().toDateString() === d.toDateString();
+      _backupMeta.time = homNay ? hm : `${hm} ${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`;
+    } else _backupMeta.time = '';
+    _backupMeta.count = ds.length; _backupMeta.loaded = true;
+  }).catch(() => { _backupMeta.loaded = true; _backupMeta.count = -1; }).finally(() => {
+    _backupMeta.fetching = false;
+    if (typeof renderFoot === 'function' && $('#foot')) renderFoot();
+  });
 }
+function lamMoiBackupMeta() { _backupMeta.loaded = false; fetchBackupMeta(true); }
 
 function renderFoot() {
   renderUser();
   fetchBackupMeta();
   const n = S.phieu.filter(p => !p.deleted).length;
-  const now = lastSavedAt || new Date();
-  const defTime = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
-  const backupTime = _backupMeta.time || defTime;
-  const backupCount = _backupMeta.count || (S.snapshots ? S.snapshots.length : 0) || 1;
-  const backupWidget = `<div class="backup-status-widget" style="margin-top:4px;font-size:11.5px;color:var(--pos);font-weight:600;display:flex;align-items:center;gap:4px">🛡️ Sao lưu an toàn lúc ${backupTime} · ${backupCount} bản</div>`;
-
+  const backupWidget = !NATIVE || !_backupMeta.loaded ? ''
+    : _backupMeta.count > 0 ? `<div class="backup-status-widget" style="margin-top:4px;font-size:11.5px;color:var(--pos);font-weight:600;display:flex;align-items:center;gap:4px">🛡️ Sao lưu gần nhất lúc ${_backupMeta.time} · ${_backupMeta.count} bản</div>`
+    : _backupMeta.count === 0 ? `<div class="backup-status-widget" style="margin-top:4px;font-size:11.5px;color:var(--warn,#b45309);font-weight:600">Chưa có bản sao lưu trên máy</div>`
+    : '';
   $('#foot').innerHTML = (NATIVE
     ? `${n} phiếu · ${S.canXe.length} phiếu cân<br>${dirty ? 'Đang lưu…' : lastSavedAt ? 'Đã lưu lúc ' + lastSavedAt.toLocaleTimeString('vi-VN') : 'Dữ liệu SQLite trên máy'}${khoaDen() ? '<br>Khóa sổ đến ' + dVN(khoaDen()) : ''}`
     : `${n} phiếu · ${S.snapshots.length} bản chốt<br>Lưu trên máy này${DB.db ? '' : ' (<b>chưa lưu được</b>)'}`) + backupWidget;
@@ -101,7 +103,7 @@ async function xuatManHinh(kieu) {
     if (r === 'so-nhat-ky' && NKK.lim < 1e8) { const l0 = NKK.lim; NKK.lim = 1e9; render(); m = CUR_REPORT ? CUR_REPORT() : domBaoCao(); NKK.lim = l0; render(); }
     else m = CUR_REPORT ? CUR_REPORT() : domBaoCao();
   } catch (e) { console.error(e); }
-  if (!m || !m.rows || !m.rows.length) { if (kieu === 'xlsx' && S.phieu.length) return modal('Xuất Excel', '<p>Màn hình này không có bảng để xuất theo bộ lọc. Xuất <b>toàn bộ dữ liệu</b> (nhiều sheet) thay thế?</p>', [{ label: 'Huỷ' }, { label: 'Xuất toàn bộ', cls: 'pri', fn: () => exportExcel('all') }]); return toast('Màn hình này không có bảng để xuất.'); }
+  if (!m || !m.rows || !m.rows.length) { if (kieu === 'xlsx' && S.phieu.length) return modal('Xuất Excel', '<p>Màn hình này không có bảng để xuất theo bộ lọc. Xuất <b>toàn bộ dữ liệu</b> (nhiều sheet) thay thế?</p>', [{ label: 'Hủy' }, { label: 'Xuất toàn bộ', cls: 'pri', fn: () => exportExcel('all') }]); return toast('Màn hình này không có bảng để xuất.'); }
   if (kieu === 'xlsx') return reportExcel(m);
   const html = reportHtml(m);
   if (NATIVE) { const p = await window.native.savePdf({ html, landscape: m.landscape !== false, defaultName: (m.title || 'Bao_cao').replace(/[^\w\sÀ-ỹ-]/g, '').trim().replace(/\s+/g, '_') + '_' + todayISO() + '.pdf' }); if (p) toastAction('Đã lưu PDF', 'Mở thư mục', () => window.native.reveal(p)); }

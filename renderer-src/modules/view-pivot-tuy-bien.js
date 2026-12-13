@@ -75,9 +75,9 @@ VIEWS['pivot'] = {
     const tds = c => groups.map(g => mea.map((k, ki) => `<td class="num ${cls(k, c[g])}" style="${ki === 0 && PV.col ? 'border-left:1px solid var(--line2)' : ''}">${fmtM(k, c[g])}</td>`).join('')).join('');
     return `<div class="panel"><div class="bar-f">
       <label>Mẫu <select id="pv_pre"><optgroup label="Mẫu có sẵn">${Object.entries(PV_PRESET).map(([k, v]) => `<option value="p:${k}" ${PV.preset === 'p:' + k || PV.preset === k ? 'selected' : ''}>${esc(v.ten)}</option>`).join('')}</optgroup>${views.length ? `<optgroup label="Mẫu đã lưu">${views.map((v, i) => `<option value="u:${i}" ${PV.preset === 'u:' + i ? 'selected' : ''}>${esc(v.ten)}</option>`).join('')}</optgroup>` : ''}</select></label>
-      <button class="btn sm" id="pv_save">Lưu mẫu…</button>${String(PV.preset).startsWith('u:') ? '<button class="btn sm danger" id="pv_del">Xoá mẫu</button>' : ''}
+      <button class="btn sm" id="pv_save">Lưu mẫu…</button>${String(PV.preset).startsWith('u:') ? '<button class="btn sm danger" id="pv_del">Xóa mẫu</button>' : ''}
       <span style="flex:1"></span><button class="btn sm" id="pv_xls">Xuất Excel</button><button class="btn sm" id="pv_print">In / PDF</button></div>
-      <div class="bar-f"><label>Hàng</label><select class="pvr" data-i="0">${dimOpts(PV.rows[0])}</select>→<select class="pvr" data-i="1">${dimOpts(PV.rows[1], '—')}</select>→<select class="pvr" data-i="2">${dimOpts(PV.rows[2], '—')}</select>
+      <div class="bar-f"><label>Hàng</label><select class="pvr" data-i="0" aria-label="Nhóm hàng cấp 1">${dimOpts(PV.rows[0])}</select>→<select class="pvr" data-i="1">${dimOpts(PV.rows[1], '—')}</select>→<select class="pvr" data-i="2">${dimOpts(PV.rows[2], '—')}</select>
         <label style="margin-left:10px">Cột</label><select id="pv_col">${dimOpts(PV.col, 'Không chia cột')}</select>
         <div style="position:relative;display:inline-block"><button class="btn sm" id="pv_mb">Chỉ tiêu (${mea.length}) ▾</button><div class="pop" id="pv_mp" hidden>${Object.entries(PV_MEA).map(([k, [t]]) => `<label><input type="checkbox" class="pvme" value="${k}" ${mea.includes(k) ? 'checked' : ''}> ${t}</label>`).join('')}</div></div></div>
       <div class="bar-f"><label>Từ <input type="date" id="pv_from" value="${PV.from}"></label><label>đến <input type="date" id="pv_to" value="${PV.to}"></label>
@@ -109,7 +109,7 @@ VIEWS['pivot'] = {
     document.querySelectorAll('.pvme').forEach(cb => cb.onchange = () => { PV.mea = [...document.querySelectorAll('.pvme:checked')].map(x => x.value); re(); });
     document.querySelectorAll('.pvv').forEach(cb => cb.onchange = () => { const d = cb.dataset.d; PV.f[d] = [...document.querySelectorAll(`.pvv[data-d="${d}"]:checked`)].map(x => x.value); re(); });
     document.querySelectorAll('.pvall').forEach(cb => cb.onchange = () => { PV.f[cb.dataset.d] = []; re(); });
-    $('#pv_save').onclick = () => modal('Lưu mẫu báo cáo', `<div class="form"><label for="pv_ten">Tên mẫu</label><input id="pv_ten" placeholder="VD Nhập xuất kho TS theo tháng"><label>Lưu cả kỳ lọc</label><label><input type="checkbox" id="pv_ky"> Từ – đến ngày đang chọn</label></div>`, [{ label: 'Huỷ' }, { label: 'Lưu', cls: 'pri', fn: d => {
+    $('#pv_save').onclick = () => modal('Lưu mẫu báo cáo', `<div class="form"><label for="pv_ten">Tên mẫu</label><input id="pv_ten" placeholder="VD Nhập xuất kho TS theo tháng"><label>Lưu cả kỳ lọc</label><label><input type="checkbox" id="pv_ky"> Từ – đến ngày đang chọn</label></div>`, [{ label: 'Hủy' }, { label: 'Lưu', cls: 'pri', fn: d => {
       const ten = d.querySelector('#pv_ten').value.trim(); if (!ten) { toast('Nhập tên mẫu.'); return false; }
       S.pivotViews = S.pivotViews || []; const v = { ten, rows: PV.rows.filter(Boolean), col: PV.col, mea: PV.mea.slice(), f: JSON.parse(JSON.stringify(PV.f)), hideZero: PV.hideZero };
       if (d.querySelector('#pv_ky').checked) { v.from = PV.from; v.to = PV.to; }

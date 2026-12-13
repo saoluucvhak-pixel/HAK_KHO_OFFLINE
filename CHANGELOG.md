@@ -1,5 +1,77 @@
 # CHANGELOG
 
+## Chưa phát hành (sửa lỗi rà soát sau 3.8.2)
+- **Nhập phiếu cân theo mẫu – khối lượng đơn vị tấn:** ô số định dạng 3 chữ số thập phân (VD 24,525 tấn) hoặc KL ghi dạng chữ ("25,480") trước đây bị đọc như kg rồi ×1000 lần nữa (24.525.000 kg). Nay ô số lấy giá trị gốc; quy tắc "1.234 = 1234 kg" chỉ áp dụng khi đơn vị là kg.
+- **Nhập phiếu cân theo mẫu – ngày cân:** ô ngày đọc theo giá trị ô thay vì chữ hiển thị (định dạng ngắn m/d/yy trước đây làm bỏ dòng, định dạng m/d/yyyy h:mm đảo ngày/tháng); tệp lưu theo hệ ngày 1904 (Excel Mac) không còn lệch 4 năm; giờ 23:59:30–23:59:59 không còn thành "24:00".
+- **Trùng số phiếu trong cùng tệp:** hai xe khác nhau cùng số phiếu trong một tệp – dòng sau không được ghi và nay được liệt kê riêng sau khi nhập (trước đây chỉ gộp vào số "phiếu trùng được bỏ qua", phiếu kho thiếu hàng mà không ai biết). Mẫu có cột Số phiếu: dòng trống số phiếu báo "Thiếu số phiếu".
+- **Ngày không có thật:** "31/02/2026", "10/13/2026" bị từ chối thay vì thành "2026-02-31" / "2026-13-10"; cho phép ngày kèm giờ dạng chữ ("01/10/2026 08:30").
+- **Phiếu cân đối thuộc kỳ đã khóa sổ:** không xóa / không mở lại để sửa được nữa (trước đây chỉ chặn lô đã đóng).
+- **Sửa phiếu – độ khô thực tế (chứng thư):** chặn giá trị ngoài 0–1 như độ khô thường (gõ "47,73" làm BDMT xuất bán / trả mượn lớn ~100 lần).
+- **Chốt kho:** danh sách kho đã chốt (`chotDa`) được lưu bền, không còn cảnh báo "chưa chốt kho trước" sai sau khi mở lại phần mềm.
+- **Báo cáo dòng chảy hàng hóa:** phiếu cân đối CDXB không còn bị tính là xuất tàu; hao hụt vận chuyển lấy MT thật thay vì giả định độ khô 50%.
+- **An toàn hiển thị:** hộp thoại "không xóa được phiếu cân" thoát ký tự HTML của số phiếu / lô lấy từ tệp nhập.
+- Kiểm thử: `tests/ra-soat-3-8-3.test.js` (14 ca).
+
+### Giai đoạn 1 – an toàn dữ liệu
+- **Khóa thư mục dữ liệu khi dùng ổ mạng:** `kho.lock` ghi tên máy. Máy B không còn coi khóa của máy A là khóa cũ (trước đây PID của máy khác luôn "không tồn tại" nên máy B chiếm khóa, hai máy ghi đè `kho.sqlite` của nhau); phần mềm báo máy đang mở và chỉ mở tiếp khi người dùng xác nhận máy kia đã tắt.
+- **Không tạo kho trống khi mất dữ liệu:** hồ sơ đã từng mở được dữ liệu (mốc `daCoDuLieuLuc` trong danh sách công ty) mà thư mục dữ liệu không còn (ổ ngoài chưa cắm, thư mục bị đổi tên) → hỏi "Thử lại / Thoát" (cắm lại ổ rồi thử lại), không tạo lại thư mục; còn thư mục nhưng mất `kho.sqlite` và không có bản sao lưu → hỏi "Thoát / Tạo kho trống mới", kho mới nhận mã định danh mới.
+- **Ghi tệp bền:** `src/ghi-an-toan.js` – ghi tệp tạm, `fsync`, đổi tên có thử lại khi Windows báo EPERM/EBUSY/EACCES (diệt virus, OneDrive giữ tệp), `fsync` thư mục. Dùng cho `kho.sqlite`, khôi phục, gói sao lưu, tệp lưu trữ lô, danh sách công ty, tài khoản, cài đặt.
+- **Xoay vòng sao lưu theo nhóm:** theo ngày (60), thủ công / trước tách lô (30), trước nâng cấp (10), trước khôi phục (20), trước xóa / nhập hàng loạt (30). Trước đây bản thủ công chung nhóm 60 với bản theo ngày nên lưu trữ cả năm hoặc bấm "Sao lưu ngay" nhiều lần xóa sạch lịch sử theo ngày. "Sao lưu ngay" cần quyền ghi (không chặn khi giấy phép hết hạn).
+- **Đổi mã kho:** cập nhật trạm cân trỏ sang kho mới, kho chốt / kho đích của phiếu chốt kho, kiểm kê, `khoNhaMay` / `khoTrungChuyen` / `chotKhoTruoc`; không còn đổi mã trạm trên phiếu cân (khóa chống trùng "trạm|số phiếu", đổi làm lần nhập lại cùng tệp bị nhận thành phiếu mới). Không đổi được mã kho / hình thức khi có phiếu thuộc kỳ đã khóa sổ hoặc lô đã đóng.
+- **Thao tác hàng loạt:** "Gán độ khô" và "Áp dụng cách tính độ khô theo kho" bỏ qua phiếu kỳ đã khóa / lô đã đóng; gán độ khô không sửa ngầm phiếu đi cặp đã khóa.
+- **Lô gõ tay** (bảng ghi phiếu cân vào kho, lô kế tiếp khi đóng lô): khớp danh mục không phân biệt hoa/thường – gõ "l05" khi "L05" đã đóng bị chặn thay vì tạo lô "l05" mới; lô kế tiếp không được là lô đã đóng / đang chờ duyệt đóng.
+- **Số kiểm kê:** chốt kho không nhận MT / BDMT âm hoặc BDMT > MT; đóng lô không nhận tồn thực tế âm.
+- Kiểm thử: `tests/an-toan-du-lieu-3-8-3.test.js` (13 ca); `tests/db.test.js` cập nhật ca xoay vòng sao lưu theo nhóm mới.
+
+### Sửa tiếp lỗi nhập liệu, phân quyền, giấy phép
+- **Đọc chứng thư:** số mơ hồ ("826,470", "53,399 %") đọc theo kiểu số của cả chứng thư (tiếng Việt: dấu phẩy là thập phân); phần trăm luôn < 100. Trước đây độ ẩm 53,399 % bị đọc thành 53399 và bỏ, khối lượng 826,470 tấn thành 826 nghìn tấn.
+- **Điều chỉnh âm kho:** ô kg "5.000" là 5000 kg (trước đây 5 kg); số điền sẵn dùng dấu phẩy; mã phiếu DCAM lấy ngày theo giờ máy (trước đây 00:00–07:00 mang ngày hôm trước).
+- **Ngày tương lai:** lập phiếu / sửa phiếu với ngày sau hôm nay (thường do gõ nhầm năm) hiện cảnh báo, bấm Lưu lần nữa mới ghi.
+- **Chứng thư đính kèm:** chỉ nhận, khôi phục và mở tệp PDF thật (đuôi `.pdf`, nội dung bắt đầu `%PDF-`); khôi phục từ gói không ghi đè tệp đang có.
+- **Nhập file kho cũ "Dùng làm dữ liệu chính":** chặn khi đã khóa sổ hoặc có lô đóng; báo trước và gỡ bù trừ mượn / đánh dấu khớp cân đối trỏ tới phiếu cũ.
+- **Thư mục dữ liệu:** đổi thư mục kiểm tra với danh sách công ty TRƯỚC khi chép (trước đây bị từ chối sau khi đã chép và ghi cài đặt dở dang); "Dùng thư mục mặc định" báo rõ khi hồ sơ công ty có thư mục riêng (trước đây khởi động lại mà không có tác dụng).
+- **Tài khoản gắn với dữ liệu kho:** kho lưu bản sao cấu hình tài khoản (chỉ salt + mã băm scrypt). Xóa hoặc sửa `tai_khoan.json` sang chế độ không đăng nhập không còn mở lại màn thiết lập để tự tạo quản trị: phần mềm khôi phục danh sách tài khoản từ kho, người dùng đăng nhập lại.
+- **Giấy phép theo hồ sơ công ty:** cổng giấy phép lúc khởi động dùng thư mục giấy phép của hồ sơ (giống màn chọn công ty). Hồ sơ chưa có thì chép giấy phép cũ ở `userData/license` sang nếu đúng công ty.
+- **Sao lưu phản chiếu chứng thư / lưu trữ:** tệp không đổi (kích thước, mốc sửa) thì không đọc và băm lại; mỗi ngày vẫn băm kiểm toàn bộ một lần. Lần sao lưu đầu ngày không còn treo khi có nhiều PDF.
+
+### Giai đoạn 4 – đồng bộ giao diện (phần đầu)
+- **Hộp thoại:** nhấn Esc tương đương bấm Hủy. Trước đây Esc ở hộp thoại hỏi lý do (`confirmReason`) và hộp "Có thay đổi chưa lưu" làm nút gọi đứng im. Hộp "Có thay đổi chưa lưu" dùng cùng khung, kiểu nút với các hộp thoại khác.
+- **Ngày:** nhật ký, nghi vấn, tổng quan, kiểm kê, hao hụt, danh mục, phiếu cân, đối chiếu hiện ngày dd/mm/yyyy thay cho yyyy-mm-dd.
+- **Ô số:** bỏ `type="number"` ở Thử tính đối chiếu và lọc khối lượng Báo cáo cân hàng (Chromium từ chối dấu phẩy), đọc số kiểu Việt; Mẫu Excel định dạng số qua `E.fmt`.
+- **CSS:** bảng gửi báo cáo dùng `table.g compact` (trước đây lớp `.tbl` không tồn tại); thêm `.btn.xs`, `.font-semibold`.
+- **Nhãn:** thống nhất "Hủy", "Xóa" (trước đây lẫn "Huỷ", "Xoá"); có kiểm thử chặn viết lại kiểu cũ.
+- Kiểm thử: `tests/sua-loi-nang-cap-3-8-3.test.js` (13 ca).
+
+### Giai đoạn 4 – đồng bộ giao diện (phần tiếp)
+- Mốc giờ lưu và hiện dạng ngày trước giờ `dd/mm/yyyy HH:mm:ss` (trước đây "09:05:03 3/12/2026"); giờ xuất / sao lưu / khôi phục / hạn giấy phép hiện cùng kiểu.
+- Sửa lỗi: Cân đối kho định kỳ so mốc giờ dạng chữ nên có thể bỏ sót hoặc nhận nhầm chứng từ lùi ngày (so giờ trước ngày); nay so theo thời điểm thật, đọc được cả kiểu cũ và mới.
+- Số trong Báo cáo cân hàng và đếm dòng dùng chung định dạng Việt (`E.fmt`); tổng Cân 1 / Cân 2 hiện 2 số lẻ tấn như các số tấn khác. Giữ có chủ ý 6 số lẻ độ khô ở hộp chứng thư và 3 số lẻ kg ở điều chỉnh âm.
+- Ba hộp `confirm()` của trình duyệt (lượt cân nghi trùng, đổi / đặt lại thư mục dữ liệu) thay bằng hộp xác nhận cùng kiểu, có nút Hủy và Esc.
+- 5 bảng danh mục trống có dòng "Chưa có…"; thêm nhãn cho ô nhập không có nhãn đọc được.
+- Thang cỡ chữ `--fs-*` và thẻ số liệu `.kpi` dùng chung; Báo cáo cân hàng và Mẫu Excel dùng thẻ chung thay cho style viết thẳng.
+- Gỡ workflow `publish-installer.yml` (phát hành bản 3.1.49 cũ, có quyền ghi Release).
+
+### Giai đoạn 3 – thư viện (phần đầu)
+- Electron 45.0.0 → 45.7.0 (bản vá bảo mật mới nhất cùng dòng 45, không đổi API).
+- exceljs 3.4.0 → 4.4.0 (thư viện xuất Excel định dạng, nhúng lại vào `src/renderer/index.html`). Các kiểm thử xuất Excel, mẫu Excel và số liệu vàng đều đạt.
+- SheetJS 0.20.3 đóng gói cố định ở `vendor/sheetjs` (lấy đúng bản đang nhúng trong 3.8.2) và khai báo `"xlsx": "file:vendor/sheetjs"`; dựng giao diện kiểm SHA-256, sai / thiếu thì dừng. Không còn nguy cơ `npm i xlsx` kéo bản 0.18.5 có lỗ hổng.
+- `npm audit fix` (không nâng bản chính): gỡ lỗ hổng mức nghiêm trọng của `cross-spawn` và một số gói của công cụ dựng. Còn 18 cảnh báo nằm trong electron-builder và exceljs (đã là bản mới nhất); npm chỉ đề xuất hạ bản chính nên không áp dụng.
+
+### Đợt 7 – P0 / P1 / P2 theo yêu cầu rà soát bổ sung
+- **Hộp thoại lồng nhau:** mở hộp thoại cảnh báo từ nút của một hộp thoại khác (VD cảnh báo xuất vượt tồn khi nhập phiếu cân) không còn lỗi `InvalidStateError`.
+- **Gán độ khô hàng loạt:** chạy được ở tab Tất cả / Nhập / Cân đối (trước đây lỗi), ngày hiện dd/mm/yyyy.
+- **Cặp phiếu trung chuyển:** sửa phiếu nhập không còn ép độ khô ngược về phiếu xuất; độ khô đi một chiều qua đồng bộ cặp, BDMT tính lại; phiếu đối ứng đang tự tính không bị gán.
+- **Cân đối xuất bán:** chặn chia cho 0 khi BDMT nền bằng 0 / độ khô không hợp lệ; sửa cân đối không xóa bản cũ trước khi người dùng xác nhận bản mới ("Thôi sửa" giữ nguyên bản cũ).
+- **Kết quả lô:** độ khô suy từ BDMT/MT chỉ khi cả hai dương và tỷ lệ trong (0, 1); cột chênh lệch khi đóng lô cập nhật theo số mới.
+- **Khóa sổ / lô đóng / xem lưu trữ:** kiểm tra tập trung trước khi hủy phiếu, tạo phiếu đảo, bỏ đánh dấu khớp, lưu biên bản kiểm kê, nhập dữ liệu trao đổi; Hoàn tác bị chặn khi xem lưu trữ và bị xóa sau lưu trữ lô / đặt lại dữ liệu.
+- **Đổi mã danh mục:** đổi mã kho / lô / hình thức đi qua một hàm của engine, đổi đủ các trường liên quan (phiếu, trạm cân, kiểm kê, chốt kho, cấu hình, quy tắc trạm cân); chạy thử trước và không đổi gì nếu có phiếu kỳ khóa.
+- **Nhập phiếu cân:** phiếu không có số phiếu được nhận diện theo ngày + giờ + biển số + khối lượng (trước đây dòng thứ hai bị coi là trùng); dòng "Tổng công ty…" không còn bị coi là dòng tổng; cặp chuyển kho được ghép pairId; mặc định cách tính độ khô là bình quân thời điểm.
+- **Cài đặt:** độ khô tối thiểu / tối đa phải trong (0, 1) và nhỏ hơn lớn; ô để trống quay về mặc định thay vì lưu giá trị rỗng; đặt lại dữ liệu giữ thông tin công ty, mẫu phiếu cân và giao diện.
+- **Giao diện:** bỏ ô "Nhập 1 chạm (Fast-Track)" chưa có chức năng, ô chiều mượn ẩn không lưu, datalist thừa; bỏ onclick nội tuyến; bảng chọn cột tự đóng đúng khi bấm ra ngoài; gộp 2 bộ theo dõi DOM thành 1; Kính Đêm chỉ lưu trên máy, không ghi vào dữ liệu.
+- **Sao lưu:** dòng trạng thái lấy bản sao lưu thật gần nhất, đọc lại sau mỗi lần sao lưu, không còn dòng giả "Sao lưu an toàn … · 1 bản".
+- **Cảnh báo chưa lưu khi chuyển công ty:** nhận biết cả nội dung đang nhập dở trong hộp thoại.
+- **Bảo mật cửa sổ (bản phát hành):** tắt DevTools, cấm thẻ `<webview>`, chặn F12 / Ctrl+Shift+I; Launcher bỏ `unsafe-inline` cho script (mã tách ra `launcher-ui.js`).
+
 ## 3.8.2 (Giao diện đồng bộ và cảnh báo độ khô xuất nhập tay)
 - **Nghi vấn mới `DK_XUAT_TAY_LECH`:** phiếu xuất (trung chuyển, mượn…) NHẬP TAY độ khô lệch bình quân tồn kho quá 3 điểm (cấu hình `dkXuatTayLech`) bị cảnh báo mức CAO kèm số BDMT rút thiếu / dư. Nguyên nhân: BDMT rút khỏi kho sai làm độ khô / độ ẩm phần tồn còn lại và số gửi Web App bị lệch.
 - **Giao diện đồng bộ:** các màn Mẫu Excel, Báo cáo cân hàng, Tất cả phiếu, Nhập phiếu cân, Tổng quan, Thống kê độ khô dùng màu theo bảng màu (đúng chế độ tối / Kính); tài khoản hiện "1 người sử dụng" thay cho "None"; bỏ nút "Xóa bộ lọc" trùng và nhãn lọc kỹ thuật; số thập phân trong Cài đặt và tỷ trọng % dùng dấu phẩy.
@@ -412,3 +484,10 @@ Rà soát logic nhập – xuất kho (bộ tính độ khô FIFO / bình quân)
 * Nút "Đọc số liệu từ file PDF…" (pdfjs-dist), người dùng xác nhận trước khi điền.
 ## 3.1.31
 * Đính kèm file PDF chứng thư; cài đặt thư mục lưu dữ liệu; THEO_XUAT dùng dkThucTe làm chuẩn.
+
+#### Đợt 7b – Khóa cấu hình Electron và ký tệp đồng hồ
+
+- **Electron fuses (`scripts/afterPack.js`, `build.afterPack`):** sau khi electron-builder đóng gói, file chạy được khóa: tắt `RunAsNode` (biến `ELECTRON_RUN_AS_NODE`), tắt `NODE_OPTIONS`, tắt `--inspect`/`--inspect-brk`, bật mã hóa cookie, chỉ nạp mã từ `app.asar`. Thêm `@electron/fuses` 2.1.3 vào devDependencies (chủ dự án đồng ý cài). Chưa bật kiểm tra toàn vẹn asar nhúng (`EnableEmbeddedAsarIntegrityValidation`) vì chưa thử với bản nsis/portable không ký số.
+- **Ký `clock.json` và `dongHoCuoi` (`src/license/clock-sign.js`):** tệp mới có dạng `{v, t, seq, sig}` (HMAC-SHA256), `dongHoCuoi` có thêm `dongHoCuoiSig`. Khóa ký cố định theo sản phẩm, không theo mã cài đặt / đường dẫn / phần cứng, nên cập nhật bản hay chuyển thư mục không làm hỏng chữ ký. Tệp cũ `{t}` vẫn đọc được và chuyển sang dạng ký ở lần ghi kế tiếp.
+- **Quy tắc đọc (`assessClock`, Launcher):** nguồn có chữ ký sai bị **bỏ qua** (không dùng để kéo dài giấy phép), ghi nhật ký `CLOCK_TAMPERED` một lần mỗi phiên; khi đã có nguồn ký (đúng hoặc sai), nguồn chưa ký cũng không còn được tin. Vẫn chỉ khóa (`clock_anomaly`) khi hồ sơ đã kích hoạt không còn nguồn tin cậy nào, như trước. Đây là phát hiện sửa tay, không phải bảo vệ tuyệt đối: khóa nằm trong mã nguồn.
+- Kiểm thử: thêm 2 tình huống vào `tests/ra-soat-dot-7-3-8-3.test.js` (ký đồng hồ 7 bước, cấu hình fuse).

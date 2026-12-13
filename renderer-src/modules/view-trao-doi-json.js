@@ -2,8 +2,8 @@
 // ---------- Trao đổi dữ liệu JSON ----------
 function exportExchange() {
   modal('Xuất dữ liệu trao đổi (JSON)', `<div class="form"><label for="ex_tu">Từ ngày</label><input type="date" id="ex_tu"><label for="ex_den">Đến ngày</label><input type="date" id="ex_den">
-    <label for="ex_kho">Kho</label><select id="ex_kho">${khoOptions('', { blank: 'Mọi kho' })}</select></div><p class="muted">Gồm phiếu kho (kể cả phiếu đã huỷ để bên nhận cập nhật), phiếu cân, tỷ lệ tiêu hao, danh mục. Bên nhận dùng "Nhập dữ liệu trao đổi" để gộp, không ghi đè dữ liệu khác.</p>`,
-    [{ label: 'Huỷ' }, { label: 'Xuất file', cls: 'pri', fn: async d => {
+    <label for="ex_kho">Kho</label><select id="ex_kho">${khoOptions('', { blank: 'Mọi kho' })}</select></div><p class="muted">Gồm phiếu kho (kể cả phiếu đã hủy để bên nhận cập nhật), phiếu cân, tỷ lệ tiêu hao, danh mục. Bên nhận dùng "Nhập dữ liệu trao đổi" để gộp, không ghi đè dữ liệu khác.</p>`,
+    [{ label: 'Hủy' }, { label: 'Xuất file', cls: 'pri', fn: async d => {
       const tu = d.querySelector('#ex_tu').value, den = d.querySelector('#ex_den').value, k = d.querySelector('#ex_kho').value;
       const inR = x => (!tu || x >= tu) && (!den || x <= den);
       const phieu = S.phieu.filter(p => inR(p.ngay) && (!k || p.kho === k));
@@ -18,6 +18,7 @@ function exportExchange() {
 }
 async function importExchange(file) {
   if (!file) return;
+  if (!assertWritable([], 'nhập dữ liệu trao đổi')) return;
   let j; try { j = JSON.parse(await file.text()); } catch (e) { return toast('File không phải JSON hợp lệ.'); }
   if (j.app !== 'kho-dam-keo-hak') return toast('File không phải dữ liệu của phần mềm kho dăm keo.');
   if (j.type !== 'trao-doi' && j.state) return toast('Đây là file sao lưu toàn bộ — dùng "Khôi phục từ file" thay vì nhập trao đổi.');
@@ -29,7 +30,7 @@ async function importExchange(file) {
   const sach = o => { Object.keys(o).forEach(k => { if (k.startsWith('__') || k === 'constructor' || k === 'prototype') delete o[k]; else if (typeof o[k] === 'string' && o[k].length > 2000) o[k] = o[k].slice(0, 2000); }); return o; };
   add.forEach(sach); upd.forEach(sach); canAdd.forEach(sach);
   // không ghi vào kỳ đã khóa sổ
-  let boKhoa = 0; [add, upd].forEach(arr => { for (let i = arr.length - 1; i >= 0; i--) { const p = arr[i], c0 = cur.get(p.id); if (daKhoa(p.ngay) || (c0 && daKhoa(c0.ngay))) { arr.splice(i, 1); boKhoa++; } } });
+  let boKhoa = 0; [add, upd].forEach(arr => { for (let i = arr.length - 1; i >= 0; i--) { const p = arr[i], c0 = cur.get(p.id); if (daKhoa(p.ngay) || (c0 && daKhoa(c0.ngay)) || loDong(p.dot) || (c0 && loDong(c0.dot))) { arr.splice(i, 1); boKhoa++; } } });
   // trùng nội dung với phiếu đang có nhưng khác mã (cùng dữ liệu nhập trên 2 máy) → mặc định bỏ qua
   const bk = p => [p.loai, p.ngay, p.kho, p.hinhThuc, p.dot, E.r2(+p.mt || 0), E.r2(+p.klGo || 0), E.r2(+p.bdmt || 0)].join('|');
   const curBK = new Set(S.phieu.filter(p => !p.deleted).map(bk));
@@ -37,18 +38,19 @@ async function importExchange(file) {
   const khoAdd = ((j.danhMuc || {}).kho || []).filter(k => !trungMa(S.danhMuc.kho, k.ma, -1));
   const htAdd = ((j.danhMuc || {}).hinhThuc || []).filter(h => !trungMa(S.danhMuc.hinhThuc, h.ma, -1));
   const thAdd = (j.tieuHao || []).filter(t => !S.tieuHao.some(x => x.thang === t.thang && x.dot === t.dot));
-  modal('Nhập dữ liệu trao đổi', `<p>File xuất lúc ${esc(new Date(j.exportedAt).toLocaleString('vi-VN'))}${j.filter && (j.filter.tu || j.filter.den || j.filter.kho) ? ` · lọc ${esc([j.filter.kho, j.filter.tu, j.filter.den].filter(Boolean).join(' · '))}` : ''}.</p>
+  modal('Nhập dữ liệu trao đổi', `<p>File xuất lúc ${esc(dtVN(j.exportedAt))}${j.filter && (j.filter.tu || j.filter.den || j.filter.kho) ? ` · lọc ${esc([j.filter.kho, j.filter.tu, j.filter.den].filter(Boolean).join(' · '))}` : ''}.</p>
     <table class="g"><tbody><tr><td>Phiếu kho mới</td><td class="num"><b>${add.length}</b></td></tr><tr><td>Phiếu kho có phiên bản mới hơn (cập nhật)</td><td class="num"><b>${upd.length}</b></td></tr><tr><td>Phiếu giống hệt (bỏ qua)</td><td class="num">${same.length}</td></tr><tr><td>Phiếu cũ hơn bản đang có (bỏ qua)</td><td class="num">${older.length}</td></tr>
-    ${boKhoa ? `<tr><td>Phiếu thuộc kỳ đã khóa sổ (đến ${dVN(khoaDen())}) – bỏ qua</td><td class="num">${boKhoa}</td></tr>` : ''}${trung.length ? `<tr><td>Phiếu <b>trùng nội dung</b> với phiếu đang có (cùng ngày, kho, hình thức, lô, số lượng nhưng khác mã) – mặc định bỏ qua<br><label><input type="checkbox" id="ix_trung"> Vẫn nhập các phiếu này</label></td><td class="num"><b>${trung.length}</b></td></tr>` : ''}
+    ${boKhoa ? `<tr><td>Phiếu thuộc kỳ đã khóa sổ${khoaDen() ? ` (đến ${dVN(khoaDen())})` : ''} / lô đã đóng – bỏ qua</td><td class="num">${boKhoa}</td></tr>` : ''}${trung.length ? `<tr><td>Phiếu <b>trùng nội dung</b> với phiếu đang có (cùng ngày, kho, hình thức, lô, số lượng nhưng khác mã) – mặc định bỏ qua<br><label><input type="checkbox" id="ix_trung"> Vẫn nhập các phiếu này</label></td><td class="num"><b>${trung.length}</b></td></tr>` : ''}
     <tr><td>Phiếu cân mới</td><td class="num"><b>${canAdd.length}</b></td></tr><tr><td>Danh mục kho / hình thức mới</td><td class="num">${khoAdd.length} / ${htAdd.length}</td></tr><tr><td>Tỷ lệ tiêu hao mới</td><td class="num">${thAdd.length}</td></tr></tbody></table>
-    <p class="muted">Dữ liệu hiện có không bị xoá; trước khi nhập app tự chốt một bản để đối chiếu hoặc quay lại.</p>`,
-    [{ label: 'Huỷ' }, { label: 'Nhập dữ liệu', cls: 'pri', fn: () => {
+    <p class="muted">Dữ liệu hiện có không bị xóa; trước khi nhập app tự chốt một bản để đối chiếu hoặc quay lại.</p>`,
+    [{ label: 'Hủy' }, { label: 'Nhập dữ liệu', cls: 'pri', fn: () => {
       snapshotUndo(); addSnapshot('Trước khi nhập ' + file.name, 'Tự động');
       const lay = trung.length && document.querySelector('#ix_trung') && document.querySelector('#ix_trung').checked;
-      add.filter(p => lay || !trung.includes(p)).forEach(p => S.phieu.push(p));
+      const addGhi = add.filter(p => lay || !trung.includes(p)); addGhi.forEach(p => S.phieu.push(p));
       upd.forEach(p => { const c0 = cur.get(p.id); const before = JSON.parse(JSON.stringify(c0)); Object.assign(c0, p); log('SUA', c0.id, 'Cập nhật từ dữ liệu trao đổi', { before }); });
       canAdd.forEach(t => S.canXe.push(t)); khoAdd.forEach(k => S.danhMuc.kho.push(k)); htAdd.forEach(h => S.danhMuc.hinhThuc.push(h)); thAdd.forEach(t => S.tieuHao.push(t));
-      log('NHAP_TRAO_DOI', null, `${file.name}: ${add.length} phiếu mới, ${upd.length} cập nhật, ${canAdd.length} phiếu cân`);
-      save(); render(); toast(`Đã nhập ${add.length} phiếu mới, cập nhật ${upd.length} phiếu.`);
+      const boTrung = add.length - addGhi.length;   // số thực tế đã ghi (sau khi bỏ phiếu trùng nội dung)
+      log('NHAP_TRAO_DOI', null, `${file.name}: ${addGhi.length} phiếu mới, ${upd.length} cập nhật, ${canAdd.length} phiếu cân${boTrung ? `, bỏ qua ${boTrung} phiếu trùng nội dung` : ''}${boKhoa ? `, bỏ qua ${boKhoa} phiếu kỳ khóa / lô đóng` : ''}`);
+      save(); render(); toast(`Đã nhập ${addGhi.length} phiếu mới, cập nhật ${upd.length} phiếu, ${canAdd.length} phiếu cân.${boTrung ? ` Bỏ qua ${boTrung} phiếu trùng nội dung.` : ''}`);
     } }]);
 }

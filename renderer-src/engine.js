@@ -39,12 +39,17 @@
     if (typeof v === 'number') return v > 20000 && v < 80000 ? serialToISO(v) : null;
     if (v instanceof Date) return isNaN(v) ? null : new Date(Date.UTC(v.getFullYear(), v.getMonth(), v.getDate())).toISOString().slice(0, 10);
     const s = String(v).trim();
+    // Chỉ nhận ngày có thật: "31/02/2026" hay "10/13/2026" (tháng 13) trước đây lọt qua thành "2026-02-31" / "2026-13-10".
+    const ok = (y, mo, d) => { const t = new Date(Date.UTC(+y, +mo - 1, +d)); return t.getUTCFullYear() === +y && t.getUTCMonth() === +mo - 1 && t.getUTCDate() === +d; };
     let m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
-    if (m) return `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`;
-    m = s.match(/^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{4})$/);
-    if (m) return `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;
+    if (m) return ok(m[1], m[2], m[3]) ? `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}` : null;
+    m = s.match(/^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{4})(?:[\sT]+\d{1,2}:\d{2}(?::\d{2})?)?$/); // cho phép giờ phía sau: "01/10/2026 08:30"
+    if (m) return ok(m[3], m[2], m[1]) ? `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}` : null;
     return null;
   }
+  // Tệp Excel lưu theo hệ ngày 1904 (Excel trên Mac): số seri ngày nhỏ hơn 1462 so với hệ 1900 → cộng bù, nếu không mọi ngày lệch 4 năm 1 ngày.
+  const is1904 = wb => !!(wb && wb.Workbook && wb.Workbook.WBProps && wb.Workbook.WBProps.date1904);
+  const ngay1904 = (wb) => { const lech = is1904(wb); return v => (lech && typeof v === 'number' && v > 0 ? v + 1462 : v); };
   // Giống công thức Excel: MONTH(Ngày)&YEAR(Ngày) -> "92026"
   const kyOf = iso => (iso ? String(+iso.slice(5, 7)) + iso.slice(0, 4) : null);
   const daysBetween = (a, b) => Math.abs((Date.parse(a) - Date.parse(b)) / 86400000);
@@ -974,6 +979,11 @@
 
   // ---------- Import workbook Excel (đối tượng SheetJS) ----------
   const norm = s => String(s == null ? '' : s).normalize('NFC').toLowerCase().replace(/\s+/g, ' ').trim();
+  // Dòng tổng của file cân: 'Tổng cộng…', 'Tổng số…', hoặc 'Tổng'/'Cộng' đứng riêng (có thể kèm ':' rồi số).
+  // Không coi là dòng tổng khi dòng có số phiếu, và không bắt 'Tổng công ty…' (tên khách hàng).
+  // (\b không dùng được sau chữ có dấu như 'số', nên dùng lookahead.)
+  const laDongTong = (t, coSoPhieu) => !coSoPhieu &&
+    (/^(tổng cộng|tổng số)(?=$|[\s:.\-–(])/.test(t) || /^(tổng|cộng)\s*(?:$|[:.\-–=(]|\d)/.test(t));
   const SPECS = {
     TT: { sheets: ['nl_nhaptt'], need: { ngay: ['ngày'], doKho: ['độ khô tt', 'độ khô'], mt: ['nhập tt (mt)'], bdmt: ['nhập tt (bdmt)'], dot: ['đợt vét bãi', 'đợt vét bãi trong năm'], hinhThuc: ['hình thức n/x'], kho: ['kho nhập'] } },
     XK: { sheets: ['nl_xuatkho'], need: { ngay: ['ngày'], doKho: ['độ khô xk', 'độ khô'], mt: ['xuất (mt)'], bdmt: ['xuất (bdmt)'], dot: ['đợt vét bãi trong năm', 'đợt vét bãi'], hinhThuc: ['hình thức n/x'], kho: ['kho xuất'] } },
@@ -997,6 +1007,7 @@
     const report = { file: fileName, sheets: {}, warnings: [] };
     const phieu = [], tieuHao = [];
     const sheetByNorm = new Map(wb.SheetNames.map(n => [norm(n), n]));
+    const bu = ngay1904(wb);
     let seq = 0;
     for (const [loai, spec] of Object.entries(SPECS)) {
       const sn = spec.sheets.map(s => sheetByNorm.get(s)).find(Boolean);
@@ -1012,7 +1023,7 @@
           if (thang == null || !dot || ty == null || norm(thang) === 'total') continue;
           tieuHao.push({ thang: String(thang).trim(), dot, tyLe: ty }); n++; continue;
         }
-        const ngay = toISO(g('ngay'));
+        const ngay = toISO(bu(g('ngay')));
         if (!ngay) {
           const hasQty = ['mt', 'bdmt', 'klGo'].some(f => h.map[f] != null && toNum(g(f)) != null);
           if (hasQty && norm(g('ngay')) !== 'total') { report.warnings.push(`${sn} dòng ${i + 1}: có số lượng nhưng không có ngày → bỏ qua.`); skip++; }
@@ -1060,12 +1071,18 @@
     khoHang: ['kho hàng', 'nơi xuất', 'kho'],
     ghiChu: ['ghi chú'],
   };
+  // Phần thập phân của ngày Excel -> "HH:MM". Làm tròn tới GIÂY rồi bỏ phần giây: 23:59:45 trước đây bị làm tròn thành "24:00"
+  // (giờ không hợp lệ, canNearDuplicates bỏ qua dòng đó nên xe cân gần nửa đêm không được cảnh báo trùng).
+  function phutTuSeri(fr) {
+    const m = Math.min(1439, Math.floor(Math.round(fr * 86400) / 60));
+    return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
+  }
   function parseDT(v, t) {
     let iso = null, time = '';
     if (typeof v === 'number') {
       iso = serialToISO(Math.floor(v));
       const fr = v - Math.floor(v);
-      if (fr > 0) { const m = Math.round(fr * 1440); time = String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); }
+      if (fr > 0) time = phutTuSeri(fr);
     } else if (v instanceof Date) {
       iso = toISO(v); time = String(v.getHours()).padStart(2, '0') + ':' + String(v.getMinutes()).padStart(2, '0');
     } else if (v != null) {
@@ -1074,7 +1091,7 @@
       const m = s.match(/(\d{1,2}):(\d{2})/); if (m) time = m[1].padStart(2, '0') + ':' + m[2];
     }
     if (t != null && t !== '') {
-      if (typeof t === 'number') { const m = Math.round((t - Math.floor(t)) * 1440); time = String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); }
+      if (typeof t === 'number') time = phutTuSeri(t - Math.floor(t));
       else { const m = String(t).match(/(\d{1,2}):(\d{2})/); if (m) time = m[1].padStart(2, '0') + ':' + m[2]; }
     }
     return { iso, time };
@@ -1095,6 +1112,7 @@
   const isBoCan = (...vals) => vals.some(v => { if (v == null) return false; const s = norm(v); return /bỏ cân|bo can|^b\?|^bỏ$|^bo$|huỷ|hủy/.test(s); });
 
   function parseCanWorkbook(wb, XLSX, fileName) {
+    const bu = ngay1904(wb);
     for (const sn of wb.SheetNames) {
       const rows = XLSX.utils.sheet_to_json(wb.Sheets[sn], { header: 1, raw: true, defval: null, blankrows: true });
       let hdr = null, map = null;
@@ -1113,10 +1131,10 @@
       for (let i = hdr + 1; i < rows.length; i++) {
         const r = rows[i], g = f => (map[f] == null ? null : r[map[f]]);
         const first = norm(r.find(v => v != null && v !== '') || '');
-        if (/^tổng cộng|^tổng số|^cộng$/.test(first)) break;
         const so = g('soPhieu'), kl = toNum(g('kl'), true);
+        if (laDongTong(first, so != null && String(so).trim() !== '' && norm(so) !== first)) break;
         if ((so == null || so === '') && kl == null) continue;
-        const d1 = parseDT(g('ngay1'), g('gio1')), d2 = parseDT(g('ngay2'), g('gio2'));
+        const d1 = parseDT(bu(g('ngay1')), g('gio1')), d2 = parseDT(bu(g('ngay2')), g('gio2'));
         const t = {
           soPhieu: String(so == null ? '' : so).trim(), ngay1: d1.iso, gio1: d1.time, ngay2: d2.iso, gio2: d2.time,
           bienSo: g('bienSo') == null ? '' : String(g('bienSo')).trim(), can1: toNum(g('can1'), true), can2: toNum(g('can2'), true), kl,
@@ -1466,6 +1484,19 @@
       if (cell.w !== undefined && cell.w !== null && String(cell.w).trim() !== '') return cell.w;
       return cell.v !== undefined && cell.v !== null ? cell.v : null;
     };
+    // Ô số / ngày: lấy GIÁ TRỊ gốc (cell.v), không lấy chữ hiển thị (cell.w). Chữ hiển thị phụ thuộc định dạng ô:
+    //  - 24.525 tấn định dạng "0.000" hiện "24.525" → bị đọc như 24525 kg rồi ×1000 = 24.525.000 kg;
+    //  - ngày định dạng ngắn của Excel hiện "10/1/26" (m/d/yy) → không đọc được hoặc đảo ngày/tháng.
+    // Số phiếu, biển số… vẫn dùng getCellVal (giữ số 0 đầu như "0012").
+    const bu = ngay1904(wb);
+    const getCellSo = (rIdx, cIdx) => {
+      if (cIdx == null) return null;
+      const cell = ws[XLSX.utils.encode_cell({ r: rIdx, c: cIdx })];
+      if (!cell) return null;
+      if (typeof cell.v === 'number' || cell.v instanceof Date) return cell.v;
+      return getCellVal(rIdx, cIdx);
+    };
+    const getCellNgay = (rIdx, cIdx) => bu(getCellSo(rIdx, cIdx));
 
     const out = [], skipped = [], warnings = [];
     let declaredTotalKg = null;
@@ -1479,16 +1510,17 @@
       const firstText = norm(firstVal || '');
 
       // Dòng tổng cộng / công bố
-      if (/^tổng cộng|^tổng số|^cộng\b|^tổng\b/i.test(firstText)) {
-        let rawTot = resolvedCols.kl != null ? toNum(getCellVal(i, resolvedCols.kl), true) : null;
+      const soO = getCellVal(i, resolvedCols.soPhieu);
+      if (laDongTong(firstText, soO != null && String(soO).trim() !== '' && norm(soO) !== firstText)) {
+        const isTan = /tấn|tan|\bt\b/i.test(donViMacDinh);
+        let rawTot = resolvedCols.kl != null ? toNum(getCellSo(i, resolvedCols.kl), !isTan) : null;
         if (rawTot == null) {
           for (let c = 0; c < rowValues.length; c++) {
-            const num = toNum(getCellVal(i, c), true);
+            const num = toNum(getCellSo(i, c), !isTan);
             if (num != null && num > 0) { rawTot = num; break; }
           }
         }
         if (rawTot != null) {
-          const isTan = /tấn|tan|\bt\b/i.test(donViMacDinh);
           declaredTotalKg = Math.round(rawTot * (isTan ? 1000 : 1));
         }
         break;
@@ -1511,9 +1543,9 @@
       const bienSo = bsRaw != null ? String(bsRaw).trim() : '';
 
       // 3. Ngày và Giờ cân
-      const d1 = parseDT(getCellVal(i, colNgay1), getCellVal(i, colGio));
-      const d2 = parseDT(getCellVal(i, colNgay2), getCellVal(i, colGio2));
-      const dGhiSo = parseDT(getCellVal(i, colNgayGhiSo));
+      const d1 = parseDT(getCellNgay(i, colNgay1), getCellSo(i, colGio));
+      const d2 = parseDT(getCellNgay(i, colNgay2), getCellSo(i, colGio2));
+      const dGhiSo = parseDT(getCellNgay(i, colNgayGhiSo));
       const ngayGhiSoVal = dGhiSo.iso || d2.iso || d1.iso || '';
 
       // 4. Đơn vị tính
@@ -1523,10 +1555,10 @@
       else isTan = /tấn|tan|\bt\b/i.test(donViMacDinh);
       const factor = isTan ? 1000 : 1;
 
-      // 5. Khối lượng
-      let can1 = resolvedCols.can1 != null ? toNum(getCellVal(i, resolvedCols.can1), true) : null;
-      let can2 = resolvedCols.can2 != null ? toNum(getCellVal(i, resolvedCols.can2), true) : null;
-      let kl = resolvedCols.kl != null ? toNum(getCellVal(i, resolvedCols.kl), true) : null;
+      // 5. Khối lượng: quy tắc "1.234 = 1234 kg" chỉ áp dụng khi đơn vị là kg; đơn vị tấn đọc dấu "." / "," là thập phân rồi mới ×1000
+      let can1 = resolvedCols.can1 != null ? toNum(getCellSo(i, resolvedCols.can1), !isTan) : null;
+      let can2 = resolvedCols.can2 != null ? toNum(getCellSo(i, resolvedCols.can2), !isTan) : null;
+      let kl = resolvedCols.kl != null ? toNum(getCellSo(i, resolvedCols.kl), !isTan) : null;
 
       if (can1 != null) can1 = Math.round(can1 * factor);
       if (can2 != null) can2 = Math.round(can2 * factor);
@@ -1567,6 +1599,8 @@
       let why = null;
       if (isBoCan(bienSo, ghiChu, kieuCan)) why = 'Bỏ cân';
       else if (!bienSo) why = 'Thiếu biển số';
+      // Phiếu không số trước đây được nhận rồi bị gộp: mọi dòng trống số sau dòng đầu bị bỏ qua lặng lẽ khi ghi (khóa trùng là trạm|số phiếu)
+      else if (resolvedCols.soPhieu != null && !soPhieu) why = 'Thiếu số phiếu';
       else if (!t.ngay) why = 'Không đọc được ngày cân';
       else if ((can1 != null && can2 == null) || (can1 == null && can2 != null) || !(kl > 0)) {
         if (can1 != null && can2 == null) why = 'Xe dở dang (chờ cân lần 2)';
@@ -1751,8 +1785,8 @@
   }
   // Nhập dữ liệu trao đổi từ máy khác: bỏ phiếu cân đã có theo mã HOẶC theo trạm + số phiếu (một bên có thể đã đổi số phiếu của cùng lượt cân)
   function canXeChuaCo(hienCo, den) {
-    const ids = new Set(hienCo.map(t => t.id)), keys = new Set(hienCo.map(t => `${t.tram}|${t.soPhieu}`)), goc = chiMucSoGoc(hienCo), seen = new Set();
-    return (den || []).filter(t => { if (ids.has(t.id) || seen.has(t.id) || keys.has(`${t.tram}|${t.soPhieu}`) || daNhapDuoiSoKhac(goc, t.tram, t)) return false; seen.add(t.id); return true; });
+    const ids = new Set(hienCo.map(t => t.id)), keys = new Set(hienCo.map(t => khoaPhieuCan(t))), goc = chiMucSoGoc(hienCo), seen = new Set();
+    return (den || []).filter(t => { if (ids.has(t.id) || seen.has(t.id) || keys.has(khoaPhieuCan(t)) || daNhapDuoiSoKhac(goc, t.tram, t)) return false; seen.add(t.id); return true; });
   }
   // Gợi ý số phiếu mới cho một lượt cân đã nhập: số hiện tại + hậu tố, tăng 2, 3… cho tới khi không trùng trong cùng trạm
   function goiYSoPhieuCan(canXe, id, hauTo) {
@@ -1810,6 +1844,13 @@
     if ((a.gio1 && b.gio1) && (tg(a) !== tg(b))) return false;
     return true;
   }
+  // Khóa nhận diện một lượt cân trong trạm: theo số phiếu; phiếu KHÔNG có số thì theo ngày + giờ cân 1 + biển số + khối lượng
+  // (trước đây mọi dòng trống số phiếu dồn về cùng một khóa và dòng sau bị coi là trùng / thay đổi).
+  function khoaPhieuCan(t, tram) {
+    const so = String(t.soPhieu == null ? '' : t.soPhieu).trim(), tr = tram == null ? t.tram : tram;
+    if (so) return `${tr}|${so}`;
+    return `${tr}|#${t.ngay1 || t.ngay || ''}|${t.gio1 || ''}|${bsKey(t.bienSo)}|${Math.round(Number(t.kl) || 0)}`;
+  }
   function applyCanImport(st, rows, map, opts) {
     const tram = code(opts.tram), basis = opts.dateBasis === '2' ? '2' : '1';
     const soK = v => String(v == null ? '' : v).trim();
@@ -1830,19 +1871,21 @@
       }
       st.canXe = st.canXe.filter(t => !replaceTargetIds.has(t.id));
     }
-    const have = new Map(st.canXe.map(t => [`${t.tram}|${soK(t.soPhieu)}`, t]));
-    const res = { added: 0, dup: [], changed: [], ignored: 0, phieuNew: [], phieuUpd: new Set(), replaced: replacedSlips.length, replacedSlips, acceptedReplacementNos };
+    const have = new Map(st.canXe.map(t => [khoaPhieuCan(t), t]));
+    const themLanNay = new Set(); // phiếu thêm trong CHÍNH lần nhập này: dòng sau trùng số với dòng trước trong cùng tệp
+    const res = { added: 0, dup: [], changed: [], trongTep: [], ignored: 0, phieuNew: [], phieuUpd: new Set(), replaced: replacedSlips.length, replacedSlips, acceptedReplacementNos };
     const chiMucGoc = chiMucSoGoc(st.canXe);
     const mk = p => `${p}-${Date.now().toString(36)}-${(canSeq++).toString(36)}_${Math.random().toString(36).slice(2, 5)}`; // bộ đếm dùng chung mọi lần nhập: hai lần nhập trong cùng một mili giây không sinh trùng mã
     for (const r of rows) {
-      const key = `${tram}|${soK(r.soPhieu)}`, ex = have.get(key);
+      const key = khoaPhieuCan(r, tram), ex = have.get(key);
       const so = soK(r.soPhieu);
       const isReplace = replaceSo.has(so) && !acceptedReplacementNos.has(so);
-      const same = isReplace && ex && st.canXe.find(t => t.tram === tram && soK(t.soPhieu) === so && cungLuotCan(t, r));
+      const same = isReplace && so && ex && st.canXe.find(t => t.tram === tram && soK(t.soPhieu) === so && cungLuotCan(t, r));
       if (same) { res.dup.push({ old: same, now: r }); continue; }
       const daCo = chiMucGoc.size ? daNhapDuoiSoKhac(chiMucGoc, tram, r) : null; // đã nhập trước đó nhưng đã đổi số phiếu
       if (daCo) { res.dup.push({ old: daCo, now: r }); continue; }
       const force = ex && opts.forceAdd && opts.forceAdd.has(soK(r.soPhieu));
+      if (ex && themLanNay.has(ex) && !cungLuotCan(ex, r)) { res.trongTep.push({ old: ex, now: r }); continue; } // hai xe khác nhau cùng số phiếu trong một tệp: không ghi, báo riêng
       if (ex && !force && !isReplace) { (cungLuotCan(ex, r) ? res.dup : res.changed).push({ old: ex, now: r }); continue; }
       const ngay = opts.dateFixed || (basis === '2' ? (r.ngay2 || r.ngay1) : (r.ngay1 || r.ngay2)); // ngày ghi sổ: cân 1 / cân 2 / ngày tự chọn
       const t = Object.assign({}, r, { id: mk('CAN'), tram, ngay, phieuIds: [], importedAt: opts.at || '', importId: opts.importId || undefined, templateId: opts.templateId || undefined, templateName: opts.templateName || undefined });
@@ -1859,21 +1902,27 @@
         acceptedReplacementNos.add(so);
       }
       delete t.nhom; t.nhom = r.nhom;
-      st.canXe.push(t); have.set(key, t); res.added++;
+      st.canXe.push(t); have.set(key, t); themLanNay.add(t); res.added++;
       const m = map[r.nhom];
       if (!m || !m.loai) { t.boQua = true; res.ignored++; continue; }
       const targets = m.loai === 'CHUYEN' ? [['XK', m.kho], ['TT', m.khoDen]] : [[m.loai, m.kho]];
+      const cap = [];
       for (const [loai, kho0] of targets) {
         const kho = code(kho0), ht = code(m.hinhThuc), dot = dotCode(m.dot);
         let p = st.phieu.find(p => p.nguon === 'CAN' && !p.deleted && !p.daHuy && !p.slTay && p.loai === loai && p.ngay === ngay && p.kho === kho && p.hinhThuc === ht && p.dot === dot);
         if (!p) {
-          const meth = (opts.dkMethod && opts.dkMethod[kho]) || 'FIFO';
+          const meth = (opts.dkMethod && opts.dkMethod[kho]) || 'BQ_TT'; // mặc định như danh mục kho (BQ_TT), không phải FIFO
           const auto = ['FIFO', 'BQ_TT', 'BQ_KY'].includes(meth), theo = loai === 'XK' ? (m.doKho == null && auto ? meth : 'TAY') : (m.loai === 'CHUYEN' && auto ? 'THEO_XUAT' : 'TAY');
           p = { id: mk(loai), loai, ngay, ky: kyOf(ngay), dot, hinhThuc: ht, kho, doKho: theo === 'TAY' && m.doKho != null ? m.doKho : null, doKhoTheo: theo, mt: null, bdmt: null, klGo: null, bdmtTay: false,
             trangThai: 'THUC_TE', deleted: false, ghiChu: '', nguon: 'CAN', canIds: [], src: { sheet: 'Phiếu cân ' + tram, row: null }, version: 1, createdAt: opts.at || '' };
           st.phieu.push(p); res.phieuNew.push(p);
         } else res.phieuUpd.add(p);
-        p.canIds.push(t.id); t.phieuIds.push(p.id); touched.add(p);
+        p.canIds.push(t.id); t.phieuIds.push(p.id); touched.add(p); cap.push(p);
+      }
+      // Phiếu chuyển kho: ghép cặp xuất ↔ nhập rõ ràng bằng pairId (chỉ khi cả hai phía chưa ghép với phiếu nào)
+      if (m.loai === 'CHUYEN' && cap.length === 2) {
+        const [x, n] = cap;
+        if (x !== n && !x.pairId && !n.pairId) { x.pairId = n.id; n.pairId = x.id; }
       }
     }
     const byId = new Map(st.canXe.map(t => [t.id, t]));
@@ -1931,17 +1980,27 @@
     const t = raw.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D');
     const NUM = '(\\d{1,3}(?:[.,\' ]\\d{3})+(?:[.,]\\d+)?|\\d+(?:[.,]\\d+)?)';
     // đọc số: VN 20.279,64 · Anh 20,279.64 · 20279.64 · 46,6141
-    const vi = s => {
+    // Kiểu số của cả chứng thư: VN (20.279,64) hay Anh (20,279.64). Chứng thư tiếng Việt không có số kiểu Anh thì
+    // "826,470" là 826,47 (dấu phẩy thập phân), không phải 826.470.
+    const soVN = (raw.match(/\d{1,3}(?:\.\d{3})+,\d+/g) || []).length, soEN = (raw.match(/\d{1,3}(?:,\d{3})+\.\d+/g) || []).length;
+    const tiengViet = /\b(?:tan|khoi\s*luong|do\s*am|tuoi|chung\s*thu|giam\s*dinh)\b/i.test(t);
+    const kieuSo = soVN > soEN ? 'vn' : soEN > soVN ? 'en' : tiengViet ? 'vn' : null;
+    const vi = (s, kieu = kieuSo) => {
       if (s == null) return null; s = String(s).replace(/[\s']/g, '');
       const c = s.lastIndexOf(','), d = s.lastIndexOf('.');
       let v;
       if (c >= 0 && d >= 0) v = c > d ? +s.replace(/\./g, '').replace(',', '.') : +s.replace(/,/g, '');
       else if (c >= 0 || d >= 0) {
         const sep = c >= 0 ? ',' : '.', parts = s.split(sep);
-        v = parts.length > 2 || (parts.length === 2 && parts[1].length === 3 && parts[0].length <= 3 && +parts[0] > 0 && parts[0] !== '0') ? +parts.join('') : +(parts[0] + '.' + parts[1]);
+        const nghin = parts.length > 2 || (parts.length === 2 && parts[1].length === 3 && parts[0].length <= 3 && +parts[0] > 0 && parts[0] !== '0');
+        // số mơ hồ "826,470" / "5.000": theo kiểu số của chứng thư (VN: phẩy = thập phân, chấm = nghìn; Anh: ngược lại)
+        const thapPhan = parts.length === 2 && kieu ? (kieu === 'vn' ? sep === ',' : sep === '.') : !nghin;
+        v = parts.length > 2 ? +parts.join('') : thapPhan ? +(parts[0] + '.' + parts[1]) : +parts.join('');
       } else v = +s;
       return isFinite(v) ? v : null;
     };
+    // phần trăm luôn < 100: "53,399 %" là 53,399 dù chứng thư kiểu nào
+    const viPT = s => { let v = vi(s); if (v != null && v >= 100) { const v2 = vi(s, /,/.test(String(s)) ? 'vn' : 'en'); if (v2 != null && v2 < 100) v = v2; } return v; };
     const grab = re => { const m = raw.match(re); return m ? m[1].trim() : null; };
     const gt = re => { const m = t.match(re); return m ? m[1].trim() : null; };
     const tau = grab(/T[eêế]n\s*t[aàâ]u\s*:\s*([^\r\n]+)/i) || gt(/(?:ten\s*tau|vessel(?:\s*name)?|name\s*of\s*vessel|m\.?v\.?\s*name)\s*[:=]\s*([^\r\n]+)/i);
@@ -1968,7 +2027,7 @@
     // độ ẩm (MC% trên khối lượng ướt)
     const doAmRaw = gt(new RegExp('(?:\\bdo\\s*am|\\bam\\b|moisture(?:\\s*content)?|\\bmc\\b)[^0-9\\r\\n%]{0,18}' + NUM + '\\s*%', 'i'))
       || gt(new RegExp('\\b(?:a|o)m\\s*:\\s*' + NUM + '\\s*%', 'i'));
-    const doAm = doAmRaw == null ? null : vi(doAmRaw);
+    const doAm = doAmRaw == null ? null : viPT(doAmRaw);
     // chữ nhận dạng từ ảnh (OCR) hay sai 1 chữ số: nhiều số ướt/khô thì chọn cặp khớp với độ ẩm
     if (doAm != null && doAm >= 0 && doAm < 100 && wets.length && dries.length) {
       let bp = null, be = 0.002;
@@ -1977,7 +2036,7 @@
     }
     // độ khô ghi thẳng trên chứng thư (nếu có)
     const dkRaw = gt(new RegExp('(?:\\bdo\\s*kho|dry\\s*(?:matter|content|ratio|solid)s?)[^0-9\\r\\n]{0,18}' + NUM + '\\s*(%)?', 'i'));
-    let doKhoGhi = null; if (dkRaw != null) { const v = vi(dkRaw); if (v != null) doKhoGhi = v > 1 ? v / 100 : v; }
+    let doKhoGhi = null; if (dkRaw != null) { const v = viPT(dkRaw); if (v != null) doKhoGhi = v > 1 ? v / 100 : v; }
     const doKhoKho = mtUot && klKho && klKho <= mtUot ? klKho / mtUot : null;   // độ khô = KL khô ÷ KL ướt
     const doKhoAm = doAm != null && doAm >= 0 && doAm < 100 ? 1 - doAm / 100 : null;   // độ khô = 1 − MC% (MC tính trên khối lượng ướt)
     const lechLon = doKhoKho != null && doKhoAm != null && Math.abs(doKhoKho - doKhoAm) > 0.002;   // hai cách lệch nhau nhiều: nhiều khả năng đọc sai một số khối lượng
@@ -1997,8 +2056,8 @@
     const t = new Set(toks(ten)); if (!t.size) return null;
     let best = null, bs = 0;
     for (const d of list || []) {
-      const dt = toks(d.ten).concat(toks(d.ma)); if (!dt.length) continue;
-      const hit = dt.filter(w => t.has(w)).length, sc = hit / new Set(dt).size;
+      const dt = [...new Set(toks(d.ten).concat(toks(d.ma)))]; if (!dt.length) continue;   // từ trùng (mã lặp trong tên) chỉ tính một lần: điểm luôn trong [0, 1]
+      const hit = dt.filter(w => t.has(w)).length, sc = hit / dt.length;
       if (hit >= 1 && sc > bs) { bs = sc; best = d; }
     }
     return best && bs >= 0.5 ? best.ma : null;
@@ -2134,13 +2193,15 @@
   // danh sách phiếu, trả danh sách mới – nơi gọi lưu bền rồi mới báo thành công).
   const DCAM_HT = 'DCAM';
   // Điểm DUY NHẤT đổi kg ↔ tấn (lưu trữ bằng tấn): làm tròn tới gam, không cộng dồn sai số.
-  const dcamTan = kg => { const n = typeof kg === 'string' ? Number(kg.replace(',', '.')) : Number(kg); return Number.isFinite(n) ? Math.round(n * 1000) / 1e6 : NaN; };
+  // Ô kg kiểu Việt: dấu chấm là phân cách nghìn ("5.000" = 5000 kg), dấu phẩy là thập phân ("234,567" = 234,567 kg)
+  const dcamKgSo = s => { s = String(s).replace(/\s/g, ''); if (!s) return NaN; if (/^-?\d{1,3}(\.\d{3})+(,\d+)?$/.test(s)) s = s.replace(/\./g, ''); else if (/,/.test(s) && /\./.test(s)) s = s.lastIndexOf(',') > s.lastIndexOf('.') ? s.replace(/\./g, '') : s.replace(/,/g, ''); return /^-?\d+([.,]\d+)?$/.test(s) ? Number(s.replace(',', '.')) : NaN; };
+  const dcamTan = kg => { const n = typeof kg === 'string' ? dcamKgSo(kg) : Number(kg); return Number.isFinite(n) ? Math.round(n * 1000) / 1e6 : NaN; };
   const dcamKg = tan => Math.round(nz(tan) * 1e6) / 1e3;
   const dcamIdN = ma => 'DCAM-' + ma + '-N', dcamIdG = ma => 'DCAM-' + ma + '-G';
   const dcamNorm = s => String(s == null ? '' : s).trim().replace(/\s+/g, ' ').toUpperCase();
   const dcamIsVe = p => p && p.nguon === 'DCAM' && p.dcamId;
   // Mã chứng từ MỚI cho một phiếu (cấp một lần khi mở form; bấm Lưu nhiều lần / thử lại dùng lại mã này nên ra đúng một chứng từ).
-  const dcamMaMoi = (now) => { const d = (now ? new Date(now) : new Date()); return 'DCAM' + d.toISOString().slice(0, 10).replace(/-/g, '') + '-' + Math.random().toString(36).slice(2, 8).toUpperCase(); };
+  const dcamMaMoi = (now) => { const d = (now ? new Date(now) : new Date()); const p2 = x => String(x).padStart(2, '0'); return 'DCAM' + d.getFullYear() + p2(d.getMonth() + 1) + p2(d.getDate()) + '-' + Math.random().toString(36).slice(2, 8).toUpperCase(); };
   // (cũ) Mã chứng từ ổn định theo nội dung (ngày + cặp kho + chứng từ tham chiếu): bấm Lưu hai lần ra cùng một mã → không tạo cặp thứ hai.
   function dcamMa(f) { const k = [f.ngay, dcamNorm(f.khoNhan), dcamNorm(f.khoGiam), dcamNorm(f.chungTu)].join('|'); let h = 5381; for (let i = 0; i < k.length; i++) h = ((h << 5) + h + k.charCodeAt(i)) >>> 0; return 'DCAM' + String(f.ngay || '').replace(/-/g, '') + '-' + h.toString(36).toUpperCase(); }
   // Các vế của một chứng từ (đang hiệu lực hoặc không, theo cờ onlyActive)
@@ -2443,6 +2504,7 @@
     let damSanXuatMT = 0, damSanXuatBD = 0; // Dăm keo sản xuất ra
     let ttNhaMayDenCangMT = 0, ttNhaMayDenCangBD = 0; // Xuất trung chuyển từ nhà máy đi cảng (TS/DQ)
     let haoVanChuyenBD = 0; // Hao hụt vận chuyển / bốc xếp
+    let haoVanChuyenMT = 0;
     let xuatBanTauMT = 0, xuatBanTauBD = 0; // Xuất bán xuống tàu
     let tonKhoNhaMayMT = 0, tonKhoNhaMayBD = 0;
     let tonKhoCangMT = 0, tonKhoCangBD = 0;
@@ -2463,8 +2525,11 @@
           ttNhaMayDenCangMT += p.mt || 0;
           ttNhaMayDenCangBD += c.xBD;
         } else if (p.hinhThuc === 'HH' || p.nguon === 'HAO_HUT_VC') {
+          haoVanChuyenMT += c.xMT;
           haoVanChuyenBD += c.xBD;
-        } else if (['XK_TAU', 'XB', 'XUAT_TAU'].includes(p.hinhThuc) || /TAU|XUAT_BAN|XB/i.test(p.hinhThuc || '') || (p.doiTac && !p.hinhThuc.startsWith('MUON'))) {
+        } else if (['CDXB', 'CDTC', 'CL', 'DGL', 'DCAM', 'KQL'].includes(p.hinhThuc)) {
+          // phiếu cân đối / điều chỉnh (CDXB khớp nhầm /XB/ trước đây) là bút toán điều chỉnh, không phải hàng xuất lên tàu
+        } else if (['XK_TAU', 'XB', 'XUAT_TAU'].includes(p.hinhThuc) || /TAU|XUAT_BAN|XB/i.test(p.hinhThuc || '') || (p.doiTac && !(p.hinhThuc || '').startsWith('MUON'))) {
           xuatBanTauMT += p.mt || 0;
           xuatBanTauBD += c.xBD;
         }
@@ -2498,7 +2563,7 @@
       { from: 'GO_KEO', to: 'HAO_BAI', valueMT: r2(haoBai), valueBD: r2(haoBai * 0.5), label: 'Tiêu hao bãi' },
       { from: 'SAN_XUAT', to: 'KHO_NM', valueMT: r2(damSanXuatMT), valueBD: r2(damSanXuatBD), label: 'Nhập kho NM' },
       { from: 'KHO_NM', to: 'TRUNG_CHUYEN', valueMT: r2(ttNhaMayDenCangMT), valueBD: r2(ttNhaMayDenCangBD), label: 'Trung chuyển cảng' },
-      { from: 'TRUNG_CHUYEN', to: 'HAO_VC', valueMT: r2(haoVanChuyenBD / 0.5), valueBD: r2(haoVanChuyenBD), label: 'Hao hụt vận chuyển' },
+      { from: 'TRUNG_CHUYEN', to: 'HAO_VC', valueMT: r2(haoVanChuyenMT), valueBD: r2(haoVanChuyenBD), label: 'Hao hụt vận chuyển' },
       { from: 'TRUNG_CHUYEN', to: 'KHO_CANG', valueMT: r2(ttNhaMayDenCangMT), valueBD: r2(Math.max(0, ttNhaMayDenCangBD - haoVanChuyenBD)), label: 'Đến kho Cảng' },
       { from: 'KHO_CANG', to: 'XUAT_TAU', valueMT: r2(xuatBanTauMT), valueBD: r2(xuatBanTauBD), label: 'Xuất lên tàu' }
     ].filter(l => l.valueMT > 0 || l.valueBD > 0);
@@ -2631,7 +2696,49 @@
     return [...g.values()].sort((a, b) => b.ngay.localeCompare(a.ngay) || b.ma.localeCompare(a.ma));
   }
 
-  const api = { canNearDuplicates, gbcVenhWeb, dcamTrungChenh, dcamDoiChieuChenh, HE_THONG_NGUON, HE_THONG_HT, laHeThong, dcamTonLo, dcamKiemLuuTru, dcamMaMoi, dcamDoiSoatCap, dcamChanKhoa, dcamGhiAnToan, dcamHuyAnToan, xuatVuotCongDon, cungLuotCan, dcamTan, dcamKg, dcamMa, dcamIdN, dcamIdG, dcamIsVe, dcamCacVe, dcamTon, dcamKiemTra, dcamDaXuLy, dcamDungVe, dcamGhi, dcamHuy, dcamToanVen, dcamDanhSach, DCAM_HT, xuatBan, tauOf, parseChungThu, matchDoiTac, doiSoatLo, chotKhoLech, pairIndex, doiChieuCap, goiYGhepCap, xuLyChenhLechCap, soSanhDoiTac, r2, r6, toNum, toISO, kyOf, fmt, DEFAULT_CFG, calc, thMap, effBdmt, isActive, thNxt, sumRows, pivot, bckk, nxtHT, runningBalance, validate, pairInternal, diff, parseWorkbook, toSheetsAOA, srcRow, resolve, canDoiXuatBan, canDoiTrungChuyen, capTrungChuyen, HINH_THUC, tonKho, dinhMucVanChuyen, parseCanWorkbook, canIssues, kiemTraLechBi, danhGiaSucKhoeLo, dongChayHangHoa, radarDoiSoat3Ben, applyCanImport, recalcFromCan, guessTram, guessTramTep, keHoachDoiSoHauTo, chiMucSoGoc, daNhapDuoiSoKhac, canXeChuaCo, goiYSoPhieuCan, doiSoPhieuCan, doiSoPhieuHauTo, amSauNgay, ssnGiaTri, ssnGom, ssnTinh, ssnTomTat, ssnThamKhao, SSN_TOMTAT, SSN_MUA, CANONICAL_CAN_FIELDS, inspectCanWorkbookStructure, suggestCanMapping, parseCanWithTemplate };
+  // Đổi mã danh mục (kho / lô / hình thức) trên toàn bộ dữ liệu: phiếu và mọi khóa phụ trỏ tới mã đó. Phiếu bị sửa được tăng version
+  // (opt.bump hoặc version + 1) để trao đổi JSON với máy khác nhận đúng bản mới. Trả { n: số phiếu đổi, ids, khoa: phiếu bị chạm thuộc kỳ khóa / lô đóng }.
+  // opt.locked(p) → true nếu phiếu thuộc kỳ đã khóa / lô đã đóng; opt.dryRun → chỉ đếm, không đổi (dùng để chặn trước khi đổi).
+  function renameEntityCode(state, type, oldCode, newCode, opt) {
+    opt = opt || {}; const st = state || {}, ids = [], khoa = [];
+    if (!oldCode || !newCode || oldCode === newCode || !['kho', 'dot', 'hinhThuc'].includes(type)) return { n: 0, ids, khoa };
+    const F = { kho: ['kho', 'ckKho', 'ckDich', 'cdxbKho', 'dglKho'], dot: ['dot', 'kqlLo'], hinhThuc: ['hinhThuc'] }[type];
+    const bumpP = opt.bump || (p => { p.version = (p.version || 1) + 1; });
+    (st.phieu || []).forEach(p => {
+      const dung = F.filter(k => p[k] === oldCode); if (!dung.length) return;
+      if (opt.locked && opt.locked(p)) khoa.push(p.id);
+      ids.push(p.id); if (opt.dryRun) return;
+      dung.forEach(k => { p[k] = newCode; }); bumpP(p);
+    });
+    if (opt.dryRun) return { n: ids.length, ids, khoa };
+    const doi = (o, k) => { if (o && o[k] === oldCode) o[k] = newCode; };
+    const dm = st.danhMuc = st.danhMuc || {}, c = st.cfg = st.cfg || {};
+    Object.values(st.canMap || {}).forEach(m => { if (type === 'kho') { doi(m, 'kho'); doi(m, 'khoDen'); } else doi(m, type); });
+    if (type === 'kho') {
+      // KHÔNG đổi canXe.tram (mã trạm in trên tệp cân, khóa chống trùng "trạm|số phiếu"): trạm cân trỏ sang mã kho mới qua danh mục Trạm cân
+      dm.tramCan = dm.tramCan || [];
+      if ((st.canXe || []).some(t => t.tram === oldCode) && !dm.tramCan.some(t => t.ma === oldCode)) dm.tramCan.push({ ma: oldCode, ten: 'Trạm cân ' + oldCode, kho: oldCode, ghiChu: '', active: true });
+      dm.tramCan.forEach(t => doi(t, 'kho'));
+      (st.kiemKe || []).forEach(k => doi(k, 'kho'));
+      (st.canDoiKhop || []).forEach(k => doi(k, 'kho'));
+      (st.chotDa || []).forEach(k => doi(k, 'kho'));
+      (dm.lo || []).forEach(l => { [l.kiemKe, l.kiemKeCu].forEach(kk => (kk && kk.rows || []).forEach(r => doi(r, 'kho'))); });
+      ['khoNhaMay', 'khoTrungChuyen'].forEach(k => doi(c, k));
+      if (Array.isArray(c.khoXuatBan)) c.khoXuatBan = c.khoXuatBan.map(x => (x === oldCode ? newCode : x));
+      if (c.chotKhoTruoc && typeof c.chotKhoTruoc === 'object') { const m = {}; Object.entries(c.chotKhoTruoc).forEach(([k, v]) => { m[k === oldCode ? newCode : k] = Array.isArray(v) ? v.map(x => (x === oldCode ? newCode : x)) : v; }); c.chotKhoTruoc = m; }
+    } else if (type === 'dot') {
+      (st.tieuHao || []).forEach(t => doi(t, 'dot'));
+      (st.kiemKe || []).forEach(k => doi(k, 'dot'));
+      (dm.lo || []).forEach(l => { if (l.kiemKe) doi(l.kiemKe, 'loSau'); });
+      (st.chotDa || []).forEach(k => doi(k, 'lo'));
+      (st.luuTru || []).forEach(e => doi(e, 'lo'));
+      (st.luuTruChoDon || []).forEach(e => doi(e, 'lo'));
+    } else if (type === 'hinhThuc') {
+      ['chuyenCodes', 'dcCodes', 'vcHinhThuc'].forEach(k => { if (Array.isArray(c[k])) c[k] = c[k].map(x => (x === oldCode ? newCode : x)); });
+    }
+    return { n: ids.length, ids, khoa };
+  }
+  const api = { renameEntityCode, canNearDuplicates, gbcVenhWeb, dcamTrungChenh, dcamDoiChieuChenh, HE_THONG_NGUON, HE_THONG_HT, laHeThong, dcamTonLo, dcamKiemLuuTru, dcamMaMoi, dcamDoiSoatCap, dcamChanKhoa, dcamGhiAnToan, dcamHuyAnToan, xuatVuotCongDon, cungLuotCan, dcamTan, dcamKg, dcamMa, dcamIdN, dcamIdG, dcamIsVe, dcamCacVe, dcamTon, dcamKiemTra, dcamDaXuLy, dcamDungVe, dcamGhi, dcamHuy, dcamToanVen, dcamDanhSach, DCAM_HT, xuatBan, tauOf, parseChungThu, matchDoiTac, doiSoatLo, chotKhoLech, pairIndex, doiChieuCap, goiYGhepCap, xuLyChenhLechCap, soSanhDoiTac, r2, r6, toNum, toISO, kyOf, fmt, DEFAULT_CFG, calc, thMap, effBdmt, isActive, thNxt, sumRows, pivot, bckk, nxtHT, runningBalance, validate, pairInternal, diff, parseWorkbook, toSheetsAOA, srcRow, resolve, canDoiXuatBan, canDoiTrungChuyen, capTrungChuyen, HINH_THUC, tonKho, dinhMucVanChuyen, parseCanWorkbook, canIssues, kiemTraLechBi, danhGiaSucKhoeLo, dongChayHangHoa, radarDoiSoat3Ben, applyCanImport, recalcFromCan, guessTram, guessTramTep, keHoachDoiSoHauTo, chiMucSoGoc, daNhapDuoiSoKhac, canXeChuaCo, goiYSoPhieuCan, doiSoPhieuCan, doiSoPhieuHauTo, amSauNgay, ssnGiaTri, ssnGom, ssnTinh, ssnTomTat, ssnThamKhao, SSN_TOMTAT, SSN_MUA, CANONICAL_CAN_FIELDS, inspectCanWorkbookStructure, suggestCanMapping, parseCanWithTemplate };
   // Định mức hao hụt vận chuyển: mỗi lần bốc xếp (chở rời kho) hao cfg.haoHutVanChuyen (% BDMT), tính trên BDMT phiếu.
   // Áp dụng cho phiếu xuất TC (trung chuyển), TTXB (trung chuyển xuất bán) và phiếu xuất cho mượn (MUON_*).
   const VC_HINH_THUC = ['TC', 'TTXB', 'MUON_DN', 'MUON_QS', 'MUON_QC', 'MUON_DH'];

@@ -80,9 +80,11 @@ function chotKho() {
     <label for="ck_ng">Chứng từ / biên bản nguồn chênh</label><div><input id="ck_ng" style="width:100%" placeholder="Số chứng từ hoặc biên bản đối chiếu của khoản chênh (nếu có) – dùng để chặn ghi lại chênh đã điều chỉnh bằng DCAM"></div>
     <label></label><div class="muted" style="font-size:12.5px"><label style="display:inline-flex;gap:6px;align-items:center"><input type="checkbox" id="ck_khac"> Đây là khoản chênh khác, không phải khoản đã điều chỉnh bằng DCAM</label> – chỉ cần khi hệ thống báo trùng. <input id="ck_khac_ld" placeholder="Lý do xác nhận (bắt buộc khi tick)" style="width:100%;margin-top:4px"></div>
     <div class="full" id="ck_kq"></div><div class="full" id="ck_err"></div></div>`,
-    [{ label: 'Huỷ' }, { label: 'Ghi phiếu chốt kho', cls: 'pri', fn: d => {
+    [{ label: 'Hủy' }, { label: 'Ghi phiếu chốt kho', cls: 'pri', fn: d => {
       const g = id => d.querySelector(id), kho = g('#ck_kho').value, dich = g('#ck_dich').value, ngay = g('#ck_ngay').value, dot = g('#ck_dot').value, tmt = E.toNum(g('#ck_mt').value), tbd = E.toNum(g('#ck_bd').value), gc = g('#ck_ld').value.trim();
-      const err = []; if (!ngay) err.push('Chưa chọn ngày.'); if (!dot) err.push('Chưa có lô đang mở.'); if (tmt == null || tbd == null) err.push('Nhập số thực tế MT và BDMT (0 nếu kho trống).'); if (daKhoa(ngay)) err.push(`Đã khóa sổ đến ${dVN(khoaDen())}.`);
+      const err = []; if (!ngay) err.push('Chưa chọn ngày.'); if (!dot) err.push('Chưa có lô đang mở.'); if (tmt == null || tbd == null) err.push('Nhập số thực tế MT và BDMT (0 nếu kho trống).');
+      else if (tmt < 0 || tbd < 0) err.push('Số thực tế MT và BDMT không được âm.');
+      else if (tbd > tmt + 0.005) err.push('BDMT thực tế không thể lớn hơn MT thực tế (độ khô > 100%).'); if (daKhoa(ngay)) err.push(`Đã khóa sổ đến ${dVN(khoaDen())}.`);
       let dcamGoiY = null, dcamKhac = null; // chênh đã xử lý bằng DCAM nhận diện theo liên kết chứng từ; cùng số kg chỉ là gợi ý
       { const so0 = tonKhoNgay(kho, ngay), t = tbd == null ? null : E.dcamDoiChieuChenh(RP(), kho, dot, tbd - so0.bd, ngay, g('#ck_ng').value);
         if (t && t.chan) { const ld = g('#ck_khac_ld').value.trim(); if (!g('#ck_khac').checked) err.push(t.chan); else if (ld.length < 5) err.push('Đã tick "chênh khác DCAM": ghi lý do xác nhận (ít nhất 5 ký tự).'); else dcamKhac = { ma: t.ma, ld }; }
@@ -110,6 +112,13 @@ function chotKho() {
   const up2 = () => { const k = d.querySelector('#ck_kho').value, t = d.querySelector('#ck_dich').value; d.querySelector('#ck_dichm').textContent = t === k ? `Kết quả ghi ngay tại ${k} (thừa / hao hụt của ${k}).` : `Chênh BDMT chuyển về ${t} (như cân đối tàu cũ): ${k} về đúng thực tế, ${t} gánh phần chênh và xác nhận khi kiểm kê ${t}. Chênh MT (cân – giám định) xử lý tại ${k}.`; };
   ['#ck_kho', '#ck_ngay', '#ck_mt', '#ck_bd', '#ck_dich'].forEach(id => { d.querySelector(id).addEventListener('input', up); d.querySelector(id).addEventListener('change', up); d.querySelector(id).addEventListener('change', up2); }); up(); up2();
 }
+// Độ khô quy đổi cho phiếu kết quả lô: độ khô kiểm kê nếu hợp lệ; không có thì tỷ lệ sổ BDMT / MT, chỉ khi cả hai dương và trong (0, 1)
+// (tồn sổ âm từng cho tỷ lệ âm → phiếu MT âm); cuối cùng mới dùng 0,47 như trước.
+function dkKetQuaLo(r) {
+  if (r.dk > 0 && r.dk < 1) return r.dk;
+  const tl = r.smt > 0 && r.sbd > 0 ? r.sbd / r.smt : null;
+  return tl > 0 && tl < 1 ? tl : 0.47;
+}
 // Tính lại kết quả lô đã đóng, giữ nguyên số thực tế đã kiểm kê (dùng khi số liệu trong lô được sửa / dọn sau khi đóng)
 function tinhLaiKetQuaLo(ma, lyDo) {
   { const l0 = loOf(ma); if (l0 && l0.luuTru) return toast(`Lô ${ma} đã lưu trữ – Khôi phục lô trước.`); }
@@ -123,7 +132,7 @@ function tinhLaiKetQuaLo(ma, lyDo) {
   donCanDoiCu(); resolvedCache = null; issuesCache = null; dataVer++; syncDieuChinh();
   const list = RP(), thm = E.thMap(S.tieuHao);
   const rows = kk.rows.map(r => { let mt = 0, bd = 0; list.filter(p => E.isActive(p) && p.dot === ma && p.kho === r.kho && p.ngay <= kk.ngay).forEach(p => { const c = E.calc(p, thm); mt += c.nMT + c.sMT - c.xMT; bd += c.nBD + c.sBD - c.xBD; }); return Object.assign({}, r, { sbd: bd, smt: mt }); });
-  for (const r of rows) { const diff = r.bd - r.sbd, dk = r.dk || (r.smt > 0 ? r.sbd / r.smt : null) || 0.47; if (Math.abs(diff) < 0.005) continue;
+  for (const r of rows) { const diff = r.bd - r.sbd, dk = dkKetQuaLo(r); if (Math.abs(diff) < 0.005) continue;
     S.phieu.push({ id: uid('KQL'), loai: diff >= 0 ? 'TT' : 'XK', ngay: kk.ngay, ky: E.kyOf(kk.ngay), dot: ma, hinhThuc: 'KQL', kho: r.kho, mt: Math.abs(diff) / dk, doKho: dk, bdmt: Math.abs(diff), bdmtTay: true, doKhoTheo: 'TAY', nguon: 'KQL', kqlLo: ma, trangThai: 'THUC_TE', deleted: false, ghiChu: `Kết quả lô ${ma} kho ${r.kho}: thực tế ${f2(r.bd)} − sổ ${f2(r.sbd)} = ${f2(diff)} BDMT (tính lại). ${r.gt || ''}`, createdAt: nowStr(), createdBy: curUser(), version: 1 }); }
   lo.kiemKe = Object.assign({}, kk, { rows: rows.map(r => ({ kho: r.kho, bd: r.bd, dk: r.dk, gt: r.gt, sbd: r.sbd })) }); lo.trangThai = 'KIEM_KE';
   finalizeLo(ma); save(); render();

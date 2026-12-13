@@ -106,7 +106,7 @@ function vcBangPhieu(lo) {
   const body = rows.map(r => { const p = byId.get(r.id) || {}, ym = (r.ngay || '').slice(0, 7);
     const lap = S.phieu.find(q => q.hhCua === r.id && !q.deleted);
     return `<tr class="click" data-id="${r.id}"><td>${dVN(r.ngay)}</td><td><b>${esc(p.soCT || '')}</b></td><td>${esc(r.kho)}</td><td>${esc(r.hinhThuc)}</td><td class="num">${f2(r.bdmt)}</td><td class="num">${f2(r.dinhMuc)}</td><td>${lap ? `<span class="muted">${esc(lap.id)}</span>` : (p.deleted ? '<span class="muted">Đã hủy tay</span>' : '<span class="muted">Chưa có</span>')}</td></tr>`; }).join('');
-  return `<div class="panel"><header><h2>Hao hụt vận chuyển theo từng phiếu xuất · lô ${esc(lo)}</h2><span style="display:flex;gap:10px;align-items:center"><span class="muted" style="font-size:12.5px">Tỷ lệ ${E.fmt(rate, 2)}% BDMT mỗi lần bốc xếp · ${rows.length} phiếu</span><button class="btn" onclick="tinhLaiHHVC()" title="Đối chiếu lại toàn bộ phiếu hao hụt với các phiếu xuất hiện tại">Tính lại hao hụt vận chuyển</button></span></header>
+  return `<div class="panel"><header><h2>Hao hụt vận chuyển theo từng phiếu xuất · lô ${esc(lo)}</h2><span style="display:flex;gap:10px;align-items:center"><span class="muted" style="font-size:12.5px">Tỷ lệ ${E.fmt(rate, 2)}% BDMT mỗi lần bốc xếp · ${rows.length} phiếu</span><button class="btn" id="hh_vcre" type="button" title="Đối chiếu lại toàn bộ phiếu hao hụt với các phiếu xuất hiện tại">Tính lại hao hụt vận chuyển</button></span></header>
     <div class="tw" style="max-height:340px"><table class="g compact"><thead><tr><th>Ngày</th><th>Số chứng từ</th><th>Kho</th><th>Hình thức</th><th class="num">BDMT phiếu</th><th class="num">Hao hụt (BDMT)</th><th>Phiếu hao hụt</th></tr></thead>
     <tbody>${body}</tbody><tfoot><tr><td colspan="4"><b>Cộng</b></td><td class="num"><b>${f2(vc.bdmtTong)}</b></td><td class="num"><b>${f2(vc.tong)}</b></td><td></td></tr></tfoot></table></div></div>`;
 }
@@ -126,12 +126,13 @@ VIEWS['hao-hut'] = {
         <div><small>Hao hụt thực</small><strong class="${r.kiemKe && r.hh > 0 ? 'neg' : ''}">${r.kiemKe ? f2(r.hh) : '—'}</strong><em>${r.kiemKe ? `BDMT · ${E.fmt(r.pct, 2)}% tổng nhập · kiểm kê ${dVN(r.kqNgay)}` : 'chưa kiểm kê'}</em></div>
         <div><small>Định mức</small><strong>${f2(r.tDM)}</strong><em>BDMT${r.kiemKe ? ` · chênh ${f2(r.hh - r.tDM)}` : ' dự kiến'}</em></div></div>
       <div class="tw"><table class="g compact"><thead><tr><th>Tháng</th><th class="num">Tồn đầu</th><th class="num">Nhập</th><th class="num">Xuất</th><th class="num">Tồn cuối (sổ)</th><th class="num">Tồn bình quân</th><th class="num">Số ngày</th><th class="num">Định mức hao hụt</th><th class="num">Hao hụt thực (phân bổ)</th><th class="num">Chênh</th></tr></thead><tbody>
-      ${r.months.map(m => `<tr><td>${m.ym.slice(5)}/${m.ym.slice(0, 4)}</td><td class="num">${f2(m.dau)}</td><td class="num">${f2(m.nBD)}</td><td class="num">${f2(m.xBD)}</td><td class="num ${sgn(m.cuoi)}">${f2(m.cuoi)}</td><td class="num">${f2(m.tbq)}</td><td class="num">${m.ngay}</td><td class="num">${f2(m.dinhMuc)}</td><td class="num">${m.haoHut == null ? '—' : f2(m.haoHut)}</td><td class="num ${m.haoHut != null && m.haoHut > m.dinhMuc + 0.005 ? 'neg' : ''}">${m.haoHut == null ? '—' : f2(m.haoHut - m.dinhMuc)}</td></tr>`).join('')}
+      ${r.months.map(m => `<tr><td>${m.ym.slice(5)}/${m.ym.slice(0, 4)}</td><td class="num">${f2(m.dau)}</td><td class="num">${f2(m.nBD)}</td><td class="num">${f2(m.xBD)}</td><td class="num ${sgn(m.cuoi)}">${f2(m.cuoi)}</td><td class="num">${f2(m.tbq)}</td><td class="num">${dVN(m.ngay)}</td><td class="num">${f2(m.dinhMuc)}</td><td class="num">${m.haoHut == null ? '—' : f2(m.haoHut)}</td><td class="num ${m.haoHut != null && m.haoHut > m.dinhMuc + 0.005 ? 'neg' : ''}">${m.haoHut == null ? '—' : f2(m.haoHut - m.dinhMuc)}</td></tr>`).join('')}
       </tbody><tfoot><tr><td>Cộng</td><td></td><td class="num">${f2(r.tN)}</td><td class="num">${f2(r.tX)}</td><td class="num">${f2(r.tonSo)}</td><td></td><td></td><td class="num">${f2(r.tDM)}</td><td class="num">${r.kiemKe ? f2(r.hh) : '—'}</td><td class="num">${r.kiemKe ? f2(r.hh - r.tDM) : '—'}</td></tr></tfoot></table></div></div>`).join('') || '<div class="panel"><div class="pad muted">Lô này chưa có phiếu.</div></div>'}`;
   },
   bind() {
     $('#hh_lo').onchange = e => { HH.lo = e.target.value; render(); };
     $('#hh_kho').onchange = e => { HH.kho = e.target.value; render(); };
     $('#hh_x').onclick = () => xuatBaoCaoLo('hh', { dot: HH.lo, kho: HH.kho });
+    const vcre = $('#hh_vcre'); if (vcre) vcre.onclick = () => tinhLaiHHVC(); // trước đây gọi bằng onclick nội tuyến qua window
   },
 };

@@ -62,7 +62,7 @@ function lapPhieu(kieu, pre) {
   const loMo = (S.danhMuc.lo || []).filter(l => l.trangThai !== 'DONG').map(l => l.ma), loDf = loMo[loMo.length - 1] || '';
   const khoDf = kieu === 'NHAP_SX' || K0.pair || kieu === 'XUAT_TRA' ? c.khoNhaMay : c.khoTrungChuyen;
   const hT = pre.ht && S.danhMuc.hinhThuc.find(x => x.ma === pre.ht), tieuDe = hT ? `${K0.loai === 'XK' ? 'Phiếu xuất' : 'Phiếu nhập'} ${hT.ma} – ${hT.ten}` : K0.ten;
-  const xk = K0.loai === 'XK'; let xvKey = null, luiKey = null, trungKey = null;
+  const xk = K0.loai === 'XK'; let xvKey = null, luiKey = null, trungKey = null, tlKey = null;
   modal(tieuDe, `<div class="msg ok" style="margin-bottom:12px"><b>Quy tắc độ khô:</b> ${K0.rule}</div><div class="form">
     <label for="lp_ht">Loại phiếu</label><select id="lp_ht">${hts.map(h => `<option value="${esc(h.ma)}" ${h.ma === (pre.ht || (hts[0] || {}).ma) ? 'selected' : ''}>${esc(h.ma)} — ${esc(h.ten)}</option>`).join('')}</select>
     <label for="lp_dot">Lô</label><select id="lp_dot">${loMo.map(l => `<option ${l === (pre.dot || loDf) ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>
@@ -77,7 +77,7 @@ function lapPhieu(kieu, pre) {
     ${K0.pair ? `<label for="lp_khon">Kho nhập</label><select id="lp_khon">${khoOptions(pre.khoN || c.khoTrungChuyen)}</select>` : ''}
     <label for="lp_gc">Ghi chú</label><input id="lp_gc">
     <div class="full" id="lp_cl"></div><div class="full" id="lp_err"></div></div>`,
-    [{ label: 'Huỷ' }, { label: 'Lưu & lập tiếp', fn: d => { const r = luu(d); if (r === false) return false; setTimeout(() => lapPhieu(kieu, Object.assign({}, LP_LAST[kieu], { khoaHT: pre.khoaHT })), 60); } }, { label: 'Lưu', cls: 'pri', fn: d => luu(d) }]);
+    [{ label: 'Hủy' }, { label: 'Lưu & lập tiếp', fn: d => { const r = luu(d); if (r === false) return false; setTimeout(() => lapPhieu(kieu, Object.assign({}, LP_LAST[kieu], { khoaHT: pre.khoaHT })), 60); } }, { label: 'Lưu', cls: 'pri', fn: d => luu(d) }]);
   const d = document.querySelector('dialog[open]'); d.style.width = 'min(920px,96vw)'; { const fm = d.querySelector('.body > .form'); if (fm) fm.classList.add('f2'); }
   if (pre.khoaHT) d.querySelector('#lp_ht').disabled = true;
   const g = id => d.querySelector(id), num = id => (g(id) ? E.toNum(g(id).value) : null);
@@ -126,6 +126,8 @@ function lapPhieu(kieu, pre) {
     if (K0.pair) { const dkn = v.theoXuat ? null : num('#lp_dktt');
       n = Object.assign({ id: uid('TT'), loai: 'TT', kho: khoN, mt: v.mt, doKho: dkn, bdmt: dkn != null ? v.mt * dkn : null, bdmtTay: false, doKhoTheo: v.theoXuat ? 'THEO_XUAT' : 'TAY', pairId: p.id }, base);
       p.pairId = n.id; }
+    // ngày tương lai (thường do gõ nhầm năm) làm sai thứ tự FIFO / bình quân: cảnh báo một lần, bấm Lưu lần nữa nếu đúng
+    if (v.ngay > todayISO() && tlKey !== v.ngay) { tlKey = v.ngay; g('#lp_err').innerHTML = `<div class="msg warn">Ngày ${esc(dVN(v.ngay))} ở sau hôm nay (${esc(dVN(todayISO()))}). Kiểm tra lại năm; nếu đúng là phiếu lập trước, bấm Lưu lần nữa.</div>`; return false; }
     { const key = JSON.stringify([v.ngay, v.kho, v.mt, v.dk, v.dkx, ht]), cb = canhBaoLuiNgay(S.phieu.concat([p, n].filter(Boolean)), v.ngay, null); if (cb && luiKey !== key) { luiKey = key; g('#lp_err').innerHTML = `<div class="msg warn">${cb}</div>`; return false; } }
     { const t = phieuNghiTrung(p), key = JSON.stringify(['trung', v.ngay, v.kho, ht, dot, v.mt, v.kl]); // nghi nhập hai lần: cảnh báo một lần, bấm Lưu lần nữa nếu đúng là phiếu khác
       if (t && trungKey !== key) { trungKey = key; g('#lp_err').innerHTML = `<div class="msg warn">Có thể trùng phiếu đã lập: <b>${esc(t.soCT || t.id)}</b> – ngày ${dVN(t.ngay)}, kho ${esc(t.kho)}, lô ${esc(t.dot || '')}, ${f2(t.loai === 'SX' ? t.klGo : t.mt)} ${t.loai === 'SX' ? 'tấn gỗ' : 'MT'}. Nếu đây là phiếu khác, bấm Lưu lần nữa để ghi.</div>`; return false; } }
@@ -147,7 +149,7 @@ function doiKho(ids) {
   modal(`Đổi kho ${ok.length} phiếu`, `<div class="form"><label for="dk_k">Kho mới</label><select id="dk_k">${khoOptions('')}</select><label for="dk_ld">Lý do</label><input id="dk_ld" placeholder="VD chuyển hàng trao đổi sang kho đối tác"></div>
     <p class="muted">Kho cũ: ${[...new Set(ok.map(p => p.kho))].join(', ')}. ${ps.length - ok.length ? `Bỏ qua ${ps.length - ok.length} phiếu bị khóa / phiếu cân đối.` : ''} Phiếu xuất tự tính (bình quân thời điểm) sẽ tính lại độ khô theo kho mới.</p>
     ${cd.length ? `<div class="msg warn">${cd.length} phiếu đã nằm trong phiếu cân đối – nên làm lại cân đối sau khi đổi kho.</div>` : ''}`,
-    [{ label: 'Huỷ' }, { label: 'Đổi kho', cls: 'pri', fn: d => {
+    [{ label: 'Hủy' }, { label: 'Đổi kho', cls: 'pri', fn: d => {
       const k = d.querySelector('#dk_k').value, ld = d.querySelector('#dk_ld').value.trim();
       if (!k) { toast('Chọn kho mới.'); return false; } if (!ld) { toast('Ghi lý do.'); return false; }
       snapshotUndo(); ok.forEach(p => { if (p.kho === k) return; const before = JSON.parse(JSON.stringify(p)); p.kho = k; bump(p); log('SUA', p.id, `Đổi kho ${before.kho} → ${k}: ${ld}`, { before }); });
@@ -164,7 +166,7 @@ async function xoaPhieu(ids) {
   const cap = ps.map(p => (p.pairId && R.get(p.pairId)) || pairOf(p)).filter(q => q && !q.deleted && !ps.includes(q) && !loDong(q.dot) && !daKhoa(q.ngay));
   const cd = ps.filter(p => p.canDoiId || (p.canDoiTcId && !String(p.canDoiTcId).startsWith('CDTCA-')) || (S.buTruMuon || []).some(b => b.phieuIds.includes(p.id)));
   const can = ps.filter(p => p.nguon === 'CAN');
-  const r = await confirmReason(`Xóa ${ps.length} phiếu`, `<p>Phiếu bị xóa không còn tính vào tồn, vẫn giữ trong lịch sử và khôi phục được (tích "Phiếu đã huỷ" ở lưới để xem).</p>
+  const r = await confirmReason(`Xóa ${ps.length} phiếu`, `<p>Phiếu bị xóa không còn tính vào tồn, vẫn giữ trong lịch sử và khôi phục được (tích "Phiếu đã hủy" ở lưới để xem).</p>
     ${cap.length ? `<label style="display:block;margin:6px 0"><input type="checkbox" id="xp_cap" checked> Xóa luôn ${cap.length} phiếu đi cặp (trung chuyển xuất ↔ nhập)</label>` : ''}
     ${cd.length ? `<div class="msg warn">${cd.length} phiếu đã nằm trong phiếu cân đối / bù trừ – sau khi xóa nên làm lại cân đối / bù trừ đó.</div>` : ''}
     ${can.length ? `<div class="msg warn">${can.length} phiếu tạo từ phiếu cân: phiếu cân vẫn còn. Nếu nhập sai phiếu cân, nên xóa ở mục Phiếu cân để phiếu kho tự tính lại.</div>` : ''}
@@ -175,11 +177,22 @@ async function xoaPhieu(ids) {
   all.forEach(p => { const before = JSON.parse(JSON.stringify(p)); p.deleted = true; p.deletedReason = r; bump(p); log('XOA', p.id, r, { before }); });
   save(); render(); toast(`Đã xóa ${all.length} phiếu.`); return true;
 }
+// Phiếu cân đối (và các phiếu nó mở lại) thuộc kỳ đã khóa sổ / lô đã đóng thì không được xóa hay mở lại để sửa.
+// Trước đây chỉ kiểm tra lô của phiếu chính nên phiếu DGL / CDXB ngày cuối tháng đã khóa sổ vẫn xóa / sửa được.
+function khoaCanDoi(grp) {
+  const ids = new Set(grp.map(x => x.id));
+  const moLai = S.phieu.filter(q => !q.deleted && ((q.canDoiId && ids.has(q.canDoiId)) || (q.canDoiTcId && ids.has(q.canDoiTcId))));
+  const ds = grp.concat(moLai);
+  const k = ds.find(x => daKhoa(x.ngay)); if (k) return `Phiếu ngày ${dVN(k.ngay)} thuộc kỳ đã khóa sổ (đến ${dVN(khoaDen())})`;
+  const l = ds.find(x => loDong(x.dot)); if (l) return `Phiếu thuộc lô ${l.dot} đã đóng`;
+  return '';
+}
 async function xoaCanDoi(p0) {
   const p = S.phieu.find(x => x.id === p0.id) || p0;
   if (loDong(p.dot)) { toast('Lô đã đóng, không xóa được phiếu cân đối.'); return false; }
   const grp = [p]; const pr = p.pairId && S.phieu.find(x => x.id === p.pairId && !x.deleted); if (pr) grp.push(pr);
   S.phieu.filter(x => !x.deleted && x.cdxbMain && grp.some(g => g.id === x.cdxbMain)).forEach(x => grp.push(x));
+  { const k = khoaCanDoi(grp); if (k) { toast(k + ', không xóa được phiếu cân đối – mở khóa sổ nếu cần sửa.'); return false; } }
   const ten = p.nguon === 'CDXB' ? 'cân đối kho' : p.nguon === 'CDTC' ? 'cân đối trung chuyển' : p.nguon === 'CDTD' ? 'cân đối trao đổi' : 'cân đối kho định kỳ';
   const r = await confirmReason(`Xóa phiếu ${ten}`, `Xóa ${grp.length} phiếu ${ten} ngày ${dVN(p.ngay)} (${f2(Math.abs(p.bdmt || 0))} BDMT). Các phiếu nhập / xuất đã đưa vào cân đối được mở lại để cân đối lại. Phiếu vẫn giữ trong lịch sử. Lý do:`);
   if (!r) return false;
@@ -196,35 +209,46 @@ function suaCanDoi(p0) {
   if (p.nguon === 'CDTC' || p.nguon === 'CDTD') return toast('Phiếu cân đối kiểu cũ (trung chuyển / trao đổi / trả mượn) – chênh lệch nay tính bằng phiếu chênh lệch theo phiếu xuất; nếu không cần thì xóa phiếu này.');
   const grp = [p]; const pr = p.pairId && S.phieu.find(x => x.id === p.pairId && !x.deleted); if (pr) grp.push(pr);
   S.phieu.filter(x => !x.deleted && x.cdxbMain && grp.some(g => g.id === x.cdxbMain)).forEach(x => grp.push(x));
+  { const k = khoaCanDoi(grp); if (k) return toast(k + ', không sửa được phiếu cân đối – mở khóa sổ nếu cần sửa.'); }
   const ids = new Set(grp.map(x => x.id));
   const chon = S.phieu.filter(q => !q.deleted && ((q.canDoiId && ids.has(q.canDoiId)) || (q.canDoiTcId && ids.has(q.canDoiTcId))));
-  snapshotUndo();
-  grp.forEach(x => { const before = JSON.parse(JSON.stringify(x)); x.deleted = true; x.deletedReason = 'Sửa cân đối (chọn lại phiếu)'; bump(x); log('SUA_CAN_DOI', x.id, 'Mở lại để chọn lại phiếu', { before }); });
-  chon.forEach(q => { delete q.canDoiId; delete q.canDoiTcId; });
-  if (p.nguon === 'CDXB') { Object.assign(CD, { tab: 'kho', kho: p.cdxbKho || p.kho, tu: '', den: '' }); CD.selN = new Set(chon.filter(q => q.loai !== 'XK').map(q => q.id)); CD.selX = new Set(chon.filter(q => q.loai === 'XK').map(q => q.id)); location.hash = 'can-doi'; }
-
-  else { DG.thang = p.dglThang || p.ngay.slice(0, 7); location.hash = 'danh-gia'; }
-  save(); render();
-  toast(p.nguon === 'DGL' ? 'Đã mở lại cân đối kho định kỳ của kho – nhập lại độ khô giám định rồi ghi.' : `Đã mở lại ${chon.length} phiếu đã chọn – chỉnh lựa chọn rồi ghi lại phiếu cân đối.`);
+  // Không xóa phiếu cân đối cũ ở bước này: chỉ thay khi người dùng ghi bản mới (Thôi sửa / đóng màn hình thì giữ nguyên).
+  if (p.nguon === 'CDXB') {
+    Object.assign(CD, { tab: 'kho', kho: p.cdxbKho || p.kho, tu: '', den: '', thay: { ids: [...ids], ten: `${p.soCT || p.id} ngày ${dVN(p.ngay)}` } });
+    CD.selN = new Set(chon.filter(q => q.loai !== 'XK').map(q => q.id)); CD.selX = new Set(chon.filter(q => q.loai === 'XK').map(q => q.id));
+    location.hash = 'can-doi'; render();
+    return toast(`Đã chọn sẵn ${chon.length} phiếu của lần cân đối cũ – chỉnh lựa chọn rồi bấm Ghi phiếu cân đối để thay phiếu cũ.`);
+  }
+  // Cân đối kho định kỳ: ghi phiếu DGL mới ở màn Cân đối kho định kỳ tự hủy phiếu DGL cũ cùng kho / tháng
+  DG.thang = p.dglThang || p.ngay.slice(0, 7); location.hash = 'danh-gia'; render();
+  toast('Nhập lại độ khô giám định rồi ghi – phiếu cân đối kho định kỳ cũ chỉ được thay khi ghi phiếu mới.');
 }
 function boKhop(id) {
   const k = (S.canDoiKhop || []).find(x => x.id === id); if (!k) return;
+  if (!assertWritable(S.phieu.filter(q => q.canDoiId === id && !q.deleted), 'bỏ đánh dấu khớp')) return;
   snapshotUndo(); let n = 0; S.phieu.forEach(q => { if (q.canDoiId === id) { delete q.canDoiId; n++; } });
   S.canDoiKhop = S.canDoiKhop.filter(x => x.id !== id); log('BO_KHOP', null, `Kho ${k.kho}: bỏ đánh dấu khớp ${n} phiếu`); save(); render(); toast(`Đã bỏ đánh dấu khớp, mở lại ${n} phiếu.`);
 }
 // Phiếu điều chỉnh âm kho luôn gồm 2 vế: không đảo / hủy riêng một vế (chặn tại hàm xử lý để mọi điểm gọi đều không đi vòng được)
 const dcamChanDao = p => { if (p && p.nguon === 'DCAM') { toast('Vế của phiếu điều chỉnh âm kho không hủy riêng được – hủy cả chứng từ ở Kiểm soát → Điều chỉnh âm kho.'); return true; } return false; };
+// Phiếu sẽ bị đảo: phiếu gốc + phiếu đi cặp (trung chuyển) nếu còn ghi sổ và chưa đảo
+function phieuDaoDs(orig) {
+  const list = [orig];
+  const pr = (orig.pairId && S.phieu.find(x => x.id === orig.pairId)) || pairOf(orig);
+  if (pr && pr.nguon !== 'DCAM' && !pr.deleted && !pr.daHuy && (pr.trangThai || 'THUC_TE') === 'THUC_TE' && !S.phieu.some(x => !x.deleted && x.nguon === 'DAO' && x.daoCua === pr.id)) list.push(pr);
+  return list;
+}
 async function huyDao(old) {
   if (dcamChanDao(old)) return;
+  if (!assertWritable(phieuDaoDs(old), 'hủy phiếu')) return;   // phiếu đảo cùng ngày / lô với phiếu gốc và phiếu đi cặp
   const r = await confirmReason('Hủy phiếu đã ghi sổ bằng phiếu đảo', 'Phiếu gốc giữ nguyên và gắn nhãn đã hủy; phần mềm lập phiếu số âm cùng lô (kèm phiếu đi cặp nếu là trung chuyển). Lý do hủy:'); if (!r) return;
   snapshotUndo(); const n = taoPhieuDao(old, r); save(); render(); toast(`Đã hủy bằng ${n} phiếu đảo.`);
 }
 function taoPhieuDao(orig, reason) {
   if (dcamChanDao(orig)) return 0;
   const R = new Map(RP().map(x => [x.id, x]));
-  const list = [orig];
-  const pr = (orig.pairId && S.phieu.find(x => x.id === orig.pairId)) || pairOf(orig);
-  if (pr && pr.nguon !== 'DCAM' && !pr.deleted && !pr.daHuy && (pr.trangThai || 'THUC_TE') === 'THUC_TE' && !S.phieu.some(x => !x.deleted && x.nguon === 'DAO' && x.daoCua === pr.id)) list.push(pr);
+  const list = phieuDaoDs(orig);
+  if (list.some(o => daKhoa(o.ngay) || loDong(o.dot))) return 0;   // chặn ở hàm ghi: mọi điểm gọi đều không đi vòng được
   for (const o of list) {
     const r = R.get(o.id) || o;
     const d = { id: uid('DAO'), loai: o.loai, ngay: o.ngay, ky: o.ky, dot: o.dot, hinhThuc: o.hinhThuc, kho: o.kho, doiTac: o.doiTac, chieuMuon: o.chieuMuon, doKho: r.doKho, bdmtTay: true, doKhoTheo: 'TAY', nguon: 'DAO', daoCua: o.id, trangThai: 'THUC_TE', deleted: false,

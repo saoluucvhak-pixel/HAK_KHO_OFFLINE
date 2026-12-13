@@ -13,15 +13,13 @@ function assembleApp(R) {
 }
 module.exports = { assembleApp };
 if (require.main === module) {
-  let xlsx = '';
-  try { xlsx = esc(rd(require.resolve('xlsx/dist/xlsx.full.min.js'))); }
-  catch (e) {
-    const curHtml = path.join(ROOT, 'src', 'renderer', 'index.html');
-    if (fs.existsSync(curHtml)) {
-      const m = rd(curHtml).match(/<script>(\/\*! xlsx\.js[\s\S]*?)<\/script>\s*<script>/);
-      if (m) xlsx = m[1];
-    }
-  }
+  // SheetJS 0.20.3 đóng gói cố định ở vendor/sheetjs (npm chỉ có 0.18.5 có lỗ hổng). Kiểm SHA-256; sai / thiếu → dừng, không lấy bản khác thay thế.
+  const XLSX_SHA256 = 'cc015130aa8521e7f088f88898eba949ccdcbfb38df0bd129b44b7273c3a6f41';
+  const xlsxFile = path.join(ROOT, 'vendor', 'sheetjs', 'xlsx.full.min.js');
+  if (!fs.existsSync(xlsxFile)) throw new Error('Thiếu ' + path.relative(ROOT, xlsxFile) + ' (SheetJS 0.20.3) – không dựng bản.');
+  const xlsxBuf = fs.readFileSync(xlsxFile), xlsxHash = require('crypto').createHash('sha256').update(xlsxBuf).digest('hex');
+  if (xlsxHash !== XLSX_SHA256) throw new Error('SheetJS sai SHA-256 (' + xlsxHash + ') – không dựng bản.');
+  const xlsx = esc(xlsxBuf.toString('utf8'));
   const exceljs = esc(rd(require.resolve('exceljs/dist/exceljs.min.js')));
 
   // Hướng dẫn sử dụng (Markdown → HTML, nhúng hình)

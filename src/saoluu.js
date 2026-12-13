@@ -33,7 +33,8 @@ const safeRel = r => {
   return parts.join('/');
 };
 // Ghi nguyên tử: .tmp rồi đổi tên, mất điện giữa chừng không để lại tệp dở dang mang tên thật
-function writeAtomic(f, data) { fs.mkdirSync(path.dirname(f), { recursive: true }); const t = f + '.tmp'; fs.writeFileSync(t, data); fs.renameSync(t, f); }
+const { ghiNguyenTu } = require('./ghi-an-toan');
+function writeAtomic(f, data) { ghiNguyenTu(f, data); }
 // Tệp đã được người dùng chủ động chuyển đi (gộp năm → da_gop; khôi phục lô về dữ liệu đang dùng → da_khoi_phuc) thì KHÔNG chép lại, tránh phiếu trùng.
 // Nguồn thông tin: thư mục đích, danh sách tệp của bản phản chiếu / gói / JSON (relLists) và mục daChuyen trong manifest. So khớp tên chính xác: "<tên>-<mốc thời gian>.<đuôi>" (lô A không khớp lô A-1).
 function daChuyenFn(dstDir, relLists, manDa) {
@@ -55,14 +56,21 @@ function daChuyenFn(dstDir, relLists, manDa) {
 // Chép bổ sung / cập nhật mọi tệp từ src sang dst (khác nội dung thì ghi đè bản phản chiếu; KHÔNG xóa tệp nào ở dst).
 // Ghi manifest (SHA-256 từng tệp ở dst, gồm cả tệp cũ đã không còn ở nguồn) rồi đọc lại từng tệp để kiểm băm.
 // Trả về { total, copied, verified, bad[], manifest }.
+// Dấu tệp (kích thước + mốc sửa / đổi thuộc tính, độ phân giải ns): giống hệt lần trước thì không đọc lại, không băm lại.
+const KIEM_DAY_DU_MS = 24 * 3600 * 1000;   // mỗi ngày vẫn băm lại toàn bộ bản phản chiếu một lần (phát hiện tệp hỏng âm thầm)
+function dauTep(f) { const st = fs.statSync(f, { bigint: true }); return `${st.size}:${st.mtimeNs}:${st.ctimeNs}:${st.ino}`; }
 function mirrorWithManifest(src, dst, manifestFile, opt) {
-  const res = { total: 0, copied: 0, verified: 0, bad: [], nguonHong: [], manifest: path.basename(manifestFile) };
+  const res = { total: 0, copied: 0, verified: 0, bad: [], nguonHong: [], manifest: path.basename(manifestFile), boQuaBam: 0 };
   const hopLe = (opt && opt.hopLe) || (() => true);
   let oldM = {}; try { oldM = JSON.parse(fs.readFileSync(manifestFile, 'utf8')); } catch (e) { /* chưa có manifest */ }
   const files = Object.assign({}, oldM.files || {});
+  const kiemDayDu = !!(opt && opt.kiemDayDu) || !(Date.now() - Date.parse(oldM.kiemDayDuLuc || 0) < KIEM_DAY_DU_MS);
   fs.mkdirSync(dst, { recursive: true });
   for (const rel of listFiles(src, null, true)) {   // không chép da_gop / da_khoi_phuc: chỉ ghi nhớ tên trong manifest.daChuyen
-    const s = path.join(src, rel), d = path.join(dst, rel), data = fs.readFileSync(s), h = sha256(data);
+    const s = path.join(src, rel), d = path.join(dst, rel), cu = files[rel];
+    // nguồn và bản phản chiếu đều không đổi từ lần trước: bỏ qua đọc + băm (trước đây mỗi lần sao lưu băm lại mọi PDF)
+    try { if (cu && cu.dauNguon && cu.dauBan && cu.dauNguon === dauTep(s) && fs.existsSync(d) && cu.dauBan === dauTep(d)) { res.boQuaBam++; continue; } } catch (e) { /* đọc dấu lỗi: làm đầy đủ */ }
+    const data = fs.readFileSync(s), h = sha256(data);
     let can = true;
     if (fs.existsSync(d)) {
       const st = fs.statSync(d); can = st.size !== data.length || sha256File(d) !== h;
@@ -70,21 +78,25 @@ function mirrorWithManifest(src, dst, manifestFile, opt) {
       if (can && !hopLe(rel, data)) { res.nguonHong.push(rel); continue; }
     }
     if (can) { writeAtomic(d, data); res.copied++; }
-    files[rel] = { size: data.length, sha256: h };
+    let dauNguon = null, dauBan = null; try { dauNguon = dauTep(s); dauBan = dauTep(d); } catch (e) { /* không ghi dấu: lần sau băm lại */ }
+    files[rel] = { size: data.length, sha256: h, dauNguon, dauBan };
   }
   const daChuyen = { gop: new Set((oldM.daChuyen || {}).gop || []), kp: new Set((oldM.daChuyen || {}).kp || []) };
   listFiles(src, 'da_gop').forEach(r => { if (!r.includes('/')) daChuyen.gop.add(r); });
   listFiles(src, 'da_khoi_phuc').forEach(r => { if (!r.includes('/')) daChuyen.kp.add(r); });
-  // kiểm đọc lại bản phản chiếu theo manifest
+  // kiểm đọc lại bản phản chiếu theo manifest (bản không đổi dấu từ lần băm trước thì chỉ băm lại trong lần kiểm đầy đủ hằng ngày)
   for (const [rel, m] of Object.entries(files)) {
     res.total++;
     const d = path.join(dst, rel);
-    let ok = false; try { ok = fs.existsSync(d) && sha256File(d) === m.sha256; } catch (e) { ok = false; }
+    let ok = false;
+    try {
+      if (!fs.existsSync(d)) ok = false;
+      else if (!kiemDayDu && m.dauBan && m.dauBan === dauTep(d)) ok = true;
+      else { ok = sha256File(d) === m.sha256; if (ok) { try { files[rel] = Object.assign({}, m, { dauBan: dauTep(d) }); } catch (e) { /* bỏ qua */ } } }
+    } catch (e) { ok = false; }
     if (ok) res.verified++; else res.bad.push(rel);
   }
-  const tmp = manifestFile + '.tmp';
-  fs.writeFileSync(tmp, JSON.stringify({ app: KIEM.APP, kieu: 'phan-chieu', at: new Date().toISOString(), files, daChuyen: { gop: [...daChuyen.gop], kp: [...daChuyen.kp] } }, null, 1));
-  fs.renameSync(tmp, manifestFile);
+  writeAtomic(manifestFile, JSON.stringify({ app: KIEM.APP, kieu: 'phan-chieu', at: new Date().toISOString(), kiemDayDuLuc: kiemDayDu ? new Date().toISOString() : oldM.kiemDayDuLuc, files, daChuyen: { gop: [...daChuyen.gop], kp: [...daChuyen.kp] } }, null, 1));
   return res;
 }
 // Khôi phục ngược: chép từ bản phản chiếu về nguồn những tệp CÒN THIẾU (không bao giờ ghi đè tệp đang có).

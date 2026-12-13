@@ -15,8 +15,17 @@ function validUserEntry(u) {
     ROLES.has(u.role || 'ADMIN');
 }
 
+function cauHinhTaiKhoanHopLe(raw) {
+  if (!raw || raw.mode !== 'account') return false;
+  if (Array.isArray(raw.users) && raw.users.length > 0 && raw.users.every(validUserEntry)) return true;
+  // định dạng cũ (tài khoản đơn = ADMIN)
+  return validName(raw.username) && typeof raw.salt === 'string' && /^[\da-f]{32}$/.test(raw.salt) &&
+    typeof raw.hash === 'string' && /^[\da-f]{128}$/.test(raw.hash);
+}
+
 // Cấu hình này thuộc hồ sơ ứng dụng trên máy, tách khỏi SQLite và bản sao lưu kho.
-function openAccount(profileDir) {
+// opts0.onSave(banSao): gọi sau mỗi lần lưu cấu hình (main.js ghi bản sao vào kho để xóa / sửa tai_khoan.json không mở lại được chế độ thiết lập).
+function openAccount(profileDir, opts0 = {}) {
   const file = path.join(profileDir, 'tai_khoan.json');
   let config = { mode: 'setup' };
   try {
@@ -24,15 +33,8 @@ function openAccount(profileDir) {
     if (raw?.mode === 'single' || raw?.mode === 'setup') {
       config = raw;
     } else if (raw?.mode === 'account') {
-      if (Array.isArray(raw.users) && raw.users.length > 0 && raw.users.every(validUserEntry)) {
-        config = raw;
-      } else if (validName(raw.username) && typeof raw.salt === 'string' && /^[\da-f]{32}$/.test(raw.salt) &&
-        typeof raw.hash === 'string' && /^[\da-f]{128}$/.test(raw.hash)) {
-        // Giữ nguyên định dạng cũ (tài khoản đơn = ADMIN)
-        config = raw;
-      } else {
-        throw new Error('Định dạng không hợp lệ.');
-      }
+      if (cauHinhTaiKhoanHopLe(raw)) config = raw;
+      else throw new Error('Định dạng không hợp lệ.');
     } else {
       throw new Error('Định dạng không hợp lệ.');
     }
@@ -141,13 +143,13 @@ function openAccount(profileDir) {
     fs.mkdirSync(profileDir, { recursive: true });
     const temporary = file + '.tmp';
     try {
-      fs.writeFileSync(temporary, JSON.stringify(next), { encoding: 'utf8', mode: 0o600 });
-      fs.renameSync(temporary, file);
+      require('./ghi-an-toan').ghiNguyenTu(file, JSON.stringify(next), { tmp: temporary, mode: 0o600, mkdir: false });
     } catch (error) {
       fs.rmSync(temporary, { force: true });
       throw new Error('Không lưu được cấu hình tài khoản.', { cause: error });
     }
     config = next;
+    if (typeof opts0.onSave === 'function') { try { opts0.onSave(banSao()); } catch (e) { /* ghi bản sao vào kho lỗi: không chặn việc đổi tài khoản */ } }
     if (opts.keepSession) {
       // giữ nguyên session đang đăng nhập của admin
     } else if (next.mode === 'account') {
@@ -173,6 +175,9 @@ function openAccount(profileDir) {
     }
     return status();
   }
+
+  // Bản sao cấu hình (chỉ salt + hash scrypt, không có mật khẩu) để gắn chế độ tài khoản với dữ liệu kho
+  function banSao() { return config.mode === 'account' ? JSON.parse(JSON.stringify(config)) : { mode: config.mode }; }
 
   function verify(username, password) {
     const uName = typeof username === 'string' ? username.trim() : '';
@@ -204,6 +209,15 @@ function openAccount(profileDir) {
     effectiveRole,
     status,
     accessDetails,
+    banSao,
+    /** Kho đã gắn chế độ tài khoản mà tai_khoan.json trên máy bị xóa / sửa thành chế độ thiết lập / một người: khôi phục từ bản sao
+     *  trong kho (KHÔNG đăng nhập sẵn). Trả về true nếu đã khôi phục. */
+    khoiPhucTuKho(snap) {
+      if (config.mode === 'account' || !cauHinhTaiKhoanHopLe(snap)) return false;
+      save(JSON.parse(JSON.stringify(snap)), { keepSession: true, keepFailures: true });
+      authenticated = false; currentUsername = null; currentRole = null; sessionId = null;
+      return true;
+    },
     lock() {
       authenticated = false;
       currentUsername = null;
