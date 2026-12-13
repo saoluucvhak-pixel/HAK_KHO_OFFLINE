@@ -42,6 +42,11 @@
 - **Nhãn:** thống nhất "Hủy", "Xóa" (trước đây lẫn "Huỷ", "Xoá"); có kiểm thử chặn viết lại kiểu cũ.
 - Kiểm thử: `tests/sua-loi-nang-cap-3-8-3.test.js` (13 ca).
 
+### Giai đoạn 3 – thư viện (phần đầu)
+- Electron 45.0.0 → 45.7.0 (bản vá bảo mật mới nhất cùng dòng 45, không đổi API).
+- exceljs 3.4.0 → 4.4.0 (thư viện xuất Excel định dạng, nhúng lại vào `src/renderer/index.html`). Các kiểm thử xuất Excel, mẫu Excel và số liệu vàng đều đạt.
+- Chưa làm: khai báo / đóng gói cố định SheetJS, `npm audit fix` cho công cụ dựng.
+
 ## 3.8.2 (Giao diện đồng bộ và cảnh báo độ khô xuất nhập tay)
 - **Nghi vấn mới `DK_XUAT_TAY_LECH`:** phiếu xuất (trung chuyển, mượn…) NHẬP TAY độ khô lệch bình quân tồn kho quá 3 điểm (cấu hình `dkXuatTayLech`) bị cảnh báo mức CAO kèm số BDMT rút thiếu / dư. Nguyên nhân: BDMT rút khỏi kho sai làm độ khô / độ ẩm phần tồn còn lại và số gửi Web App bị lệch.
 - **Giao diện đồng bộ:** các màn Mẫu Excel, Báo cáo cân hàng, Tất cả phiếu, Nhập phiếu cân, Tổng quan, Thống kê độ khô dùng màu theo bảng màu (đúng chế độ tối / Kính); tài khoản hiện "1 người sử dụng" thay cho "None"; bỏ nút "Xóa bộ lọc" trùng và nhãn lọc kỹ thuật; số thập phân trong Cài đặt và tỷ trọng % dùng dấu phẩy.
