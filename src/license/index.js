@@ -218,9 +218,10 @@ function createService({ dir, appRoot, packaged, exeDir, env = process.env, read
 const fmtDate = sec => new Date(sec * 1000).toLocaleDateString('vi-VN');
 
 /** Cổng lúc khởi động. Trả kết quả kiểm tra ({ok:true, company, expiresAt}) khi được phép vào app; false khi người dùng đóng cửa sổ kích hoạt. */
-async function gate({ app, BrowserWindow, ipcMain, dialog, shell, dataCompany, renewFlag, onCompanyMismatch, highWater, clockState, onActivated }) {
+async function gate({ app, BrowserWindow, ipcMain, dialog, shell, dataCompany, renewFlag, onCompanyMismatch, highWater, clockState, onActivated, dir }) {
   if (!enforced({ packaged: app.isPackaged })) return { ok: true, company: null, skipped: true };
-  const svc = createService({ dir: path.join(app.getPath('userData'), 'license'), appRoot: app.getAppPath(), packaged: app.isPackaged, exeDir: path.dirname(process.execPath), reader: qaReader({ packaged: app.isPackaged }), dataCompany, onCompanyMismatch, highWater, clockState });
+  // dir: thư mục giấy phép của hồ sơ công ty đang mở (giống Launcher); không truyền thì dùng userData/license như bản một công ty
+  const svc = createService({ dir: dir || path.join(app.getPath('userData'), 'license'), appRoot: app.getAppPath(), packaged: app.isPackaged, exeDir: path.dirname(process.execPath), reader: qaReader({ packaged: app.isPackaged }), dataCompany, onCompanyMismatch, highWater, clockState });
   let verdict = await svc.check();
   // Cập nhật giấy phép theo yêu cầu người dùng (thông tin công ty đổi ở HAK): vẫn mở màn kích hoạt dù giấy phép cũ còn hợp lệ.
   const renewing = !!(renewFlag && fs.existsSync(renewFlag) && verdict.ok);

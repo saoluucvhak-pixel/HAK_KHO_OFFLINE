@@ -1097,7 +1097,7 @@ async function loadNativePanel() {
     try { await window.native.dirApply(r.path); } catch (err) { toast(err.message || String(err)); return; }
     restartNote();
   };
-  if ($('#d_reset')) $('#d_reset').onclick = async () => { if (!confirm('Quay về thư mục dữ liệu mặc định? Dữ liệu ở thư mục đang chọn vẫn được giữ nguyên.')) return; await saveNow(); await window.native.dirReset(); restartNote(); };
+  if ($('#d_reset')) $('#d_reset').onclick = async () => { if (!confirm('Quay về thư mục dữ liệu mặc định? Dữ liệu ở thư mục đang chọn vẫn được giữ nguyên.')) return; await saveNow(); try { await window.native.dirReset(); } catch (err) { toastLong(String(err.message || err).replace(/^Error invoking remote method '[^']+': (Error: )?/, ''), 'warn'); return; } restartNote(); };
   $('#n_bk').onclick = async () => { await saveNow(); try { const n = await window.native.backupNow(); toast('Đã sao lưu: ' + n); } catch (e) { toastLong('Sao lưu thất bại: ' + (e.message || e), 'warn'); } loadNativePanel(); };
   $('#n_rb').onclick = async () => {
     const ten = $('#n_sel').value; if (!ten) return;

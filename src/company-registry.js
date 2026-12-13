@@ -194,6 +194,20 @@ class CompanyRegistry {
   register(opts) { return this._tx(() => this._register(opts)); }
   setActive(companyId) { return this._tx(() => this._setActive(companyId)); }
   updateCompany(companyId, patch) { return this._tx(() => this._updateCompany(companyId, patch)); }
+  // Kiểm tra trước (không ghi) thư mục dữ liệu mới của hồ sơ: dùng trước khi chép dữ liệu để không chép dở rồi mới bị từ chối.
+  kiemTraDataDir(companyId, dir) {
+    if (!this.getById(companyId)) throw new Error('Không tìm thấy hồ sơ công ty.');
+    if (!isSafePathCandidate(dir)) throw new Error('Đường dẫn thư mục dữ liệu không hợp lệ.');
+    const normData = normalizeAbsPath(dir);
+    for (const other of this.state.companies) {
+      if (other.companyId !== companyId && isSubOrSamePath(other.dataDir, normData)) {
+        const err = new Error(`Thư mục dữ liệu bị chồng lấn với hồ sơ "${other.tenCty || other.companyId}".`);
+        err.code = 'OVERLAPPING_PATH';
+        throw err;
+      }
+    }
+    return normData;
+  }
   tombstone(companyId) { return this._tx(() => this._tombstone(companyId)); }
 
   _register({ mst, tenCty, databaseId, dataDir, profileDir, legacy = false }) {

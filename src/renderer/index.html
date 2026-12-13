@@ -2683,17 +2683,27 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     const t = raw.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D');
     const NUM = '(\\d{1,3}(?:[.,\' ]\\d{3})+(?:[.,]\\d+)?|\\d+(?:[.,]\\d+)?)';
     // đọc số: VN 20.279,64 · Anh 20,279.64 · 20279.64 · 46,6141
-    const vi = s => {
+    // Kiểu số của cả chứng thư: VN (20.279,64) hay Anh (20,279.64). Chứng thư tiếng Việt không có số kiểu Anh thì
+    // "826,470" là 826,47 (dấu phẩy thập phân), không phải 826.470.
+    const soVN = (raw.match(/\d{1,3}(?:\.\d{3})+,\d+/g) || []).length, soEN = (raw.match(/\d{1,3}(?:,\d{3})+\.\d+/g) || []).length;
+    const tiengViet = /\b(?:tan|khoi\s*luong|do\s*am|tuoi|chung\s*thu|giam\s*dinh)\b/i.test(t);
+    const kieuSo = soVN > soEN ? 'vn' : soEN > soVN ? 'en' : tiengViet ? 'vn' : null;
+    const vi = (s, kieu = kieuSo) => {
       if (s == null) return null; s = String(s).replace(/[\s']/g, '');
       const c = s.lastIndexOf(','), d = s.lastIndexOf('.');
       let v;
       if (c >= 0 && d >= 0) v = c > d ? +s.replace(/\./g, '').replace(',', '.') : +s.replace(/,/g, '');
       else if (c >= 0 || d >= 0) {
         const sep = c >= 0 ? ',' : '.', parts = s.split(sep);
-        v = parts.length > 2 || (parts.length === 2 && parts[1].length === 3 && parts[0].length <= 3 && +parts[0] > 0 && parts[0] !== '0') ? +parts.join('') : +(parts[0] + '.' + parts[1]);
+        const nghin = parts.length > 2 || (parts.length === 2 && parts[1].length === 3 && parts[0].length <= 3 && +parts[0] > 0 && parts[0] !== '0');
+        // số mơ hồ "826,470" / "5.000": theo kiểu số của chứng thư (VN: phẩy = thập phân, chấm = nghìn; Anh: ngược lại)
+        const thapPhan = parts.length === 2 && kieu ? (kieu === 'vn' ? sep === ',' : sep === '.') : !nghin;
+        v = parts.length > 2 ? +parts.join('') : thapPhan ? +(parts[0] + '.' + parts[1]) : +parts.join('');
       } else v = +s;
       return isFinite(v) ? v : null;
     };
+    // phần trăm luôn < 100: "53,399 %" là 53,399 dù chứng thư kiểu nào
+    const viPT = s => { let v = vi(s); if (v != null && v >= 100) { const v2 = vi(s, /,/.test(String(s)) ? 'vn' : 'en'); if (v2 != null && v2 < 100) v = v2; } return v; };
     const grab = re => { const m = raw.match(re); return m ? m[1].trim() : null; };
     const gt = re => { const m = t.match(re); return m ? m[1].trim() : null; };
     const tau = grab(/T[eêế]n\s*t[aàâ]u\s*:\s*([^\r\n]+)/i) || gt(/(?:ten\s*tau|vessel(?:\s*name)?|name\s*of\s*vessel|m\.?v\.?\s*name)\s*[:=]\s*([^\r\n]+)/i);
@@ -2720,7 +2730,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     // độ ẩm (MC% trên khối lượng ướt)
     const doAmRaw = gt(new RegExp('(?:\\bdo\\s*am|\\bam\\b|moisture(?:\\s*content)?|\\bmc\\b)[^0-9\\r\\n%]{0,18}' + NUM + '\\s*%', 'i'))
       || gt(new RegExp('\\b(?:a|o)m\\s*:\\s*' + NUM + '\\s*%', 'i'));
-    const doAm = doAmRaw == null ? null : vi(doAmRaw);
+    const doAm = doAmRaw == null ? null : viPT(doAmRaw);
     // chữ nhận dạng từ ảnh (OCR) hay sai 1 chữ số: nhiều số ướt/khô thì chọn cặp khớp với độ ẩm
     if (doAm != null && doAm >= 0 && doAm < 100 && wets.length && dries.length) {
       let bp = null, be = 0.002;
@@ -2729,7 +2739,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     }
     // độ khô ghi thẳng trên chứng thư (nếu có)
     const dkRaw = gt(new RegExp('(?:\\bdo\\s*kho|dry\\s*(?:matter|content|ratio|solid)s?)[^0-9\\r\\n]{0,18}' + NUM + '\\s*(%)?', 'i'));
-    let doKhoGhi = null; if (dkRaw != null) { const v = vi(dkRaw); if (v != null) doKhoGhi = v > 1 ? v / 100 : v; }
+    let doKhoGhi = null; if (dkRaw != null) { const v = viPT(dkRaw); if (v != null) doKhoGhi = v > 1 ? v / 100 : v; }
     const doKhoKho = mtUot && klKho && klKho <= mtUot ? klKho / mtUot : null;   // độ khô = KL khô ÷ KL ướt
     const doKhoAm = doAm != null && doAm >= 0 && doAm < 100 ? 1 - doAm / 100 : null;   // độ khô = 1 − MC% (MC tính trên khối lượng ướt)
     const lechLon = doKhoKho != null && doKhoAm != null && Math.abs(doKhoKho - doKhoAm) > 0.002;   // hai cách lệch nhau nhiều: nhiều khả năng đọc sai một số khối lượng
@@ -2886,13 +2896,15 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
   // danh sách phiếu, trả danh sách mới – nơi gọi lưu bền rồi mới báo thành công).
   const DCAM_HT = 'DCAM';
   // Điểm DUY NHẤT đổi kg ↔ tấn (lưu trữ bằng tấn): làm tròn tới gam, không cộng dồn sai số.
-  const dcamTan = kg => { const n = typeof kg === 'string' ? Number(kg.replace(',', '.')) : Number(kg); return Number.isFinite(n) ? Math.round(n * 1000) / 1e6 : NaN; };
+  // Ô kg kiểu Việt: dấu chấm là phân cách nghìn ("5.000" = 5000 kg), dấu phẩy là thập phân ("234,567" = 234,567 kg)
+  const dcamKgSo = s => { s = String(s).replace(/\s/g, ''); if (!s) return NaN; if (/^-?\d{1,3}(\.\d{3})+(,\d+)?$/.test(s)) s = s.replace(/\./g, ''); else if (/,/.test(s) && /\./.test(s)) s = s.lastIndexOf(',') > s.lastIndexOf('.') ? s.replace(/\./g, '') : s.replace(/,/g, ''); return /^-?\d+([.,]\d+)?$/.test(s) ? Number(s.replace(',', '.')) : NaN; };
+  const dcamTan = kg => { const n = typeof kg === 'string' ? dcamKgSo(kg) : Number(kg); return Number.isFinite(n) ? Math.round(n * 1000) / 1e6 : NaN; };
   const dcamKg = tan => Math.round(nz(tan) * 1e6) / 1e3;
   const dcamIdN = ma => 'DCAM-' + ma + '-N', dcamIdG = ma => 'DCAM-' + ma + '-G';
   const dcamNorm = s => String(s == null ? '' : s).trim().replace(/\s+/g, ' ').toUpperCase();
   const dcamIsVe = p => p && p.nguon === 'DCAM' && p.dcamId;
   // Mã chứng từ MỚI cho một phiếu (cấp một lần khi mở form; bấm Lưu nhiều lần / thử lại dùng lại mã này nên ra đúng một chứng từ).
-  const dcamMaMoi = (now) => { const d = (now ? new Date(now) : new Date()); return 'DCAM' + d.toISOString().slice(0, 10).replace(/-/g, '') + '-' + Math.random().toString(36).slice(2, 8).toUpperCase(); };
+  const dcamMaMoi = (now) => { const d = (now ? new Date(now) : new Date()); const p2 = x => String(x).padStart(2, '0'); return 'DCAM' + d.getFullYear() + p2(d.getMonth() + 1) + p2(d.getDate()) + '-' + Math.random().toString(36).slice(2, 8).toUpperCase(); };
   // (cũ) Mã chứng từ ổn định theo nội dung (ngày + cặp kho + chứng từ tham chiếu): bấm Lưu hai lần ra cùng một mã → không tạo cặp thứ hai.
   function dcamMa(f) { const k = [f.ngay, dcamNorm(f.khoNhan), dcamNorm(f.khoGiam), dcamNorm(f.chungTu)].join('|'); let h = 5381; for (let i = 0; i < k.length; i++) h = ((h << 5) + h + k.charCodeAt(i)) >>> 0; return 'DCAM' + String(f.ngay || '').replace(/-/g, '') + '-' + h.toString(36).toUpperCase(); }
   // Các vế của một chứng từ (đang hiệu lực hoặc không, theo cờ onlyActive)
@@ -5394,7 +5406,7 @@ function editPhieu(id, loaiNew, tpl, preset) {
         ? { label: 'Xóa phiếu cân đối', cls: 'danger', fn: async () => { const ok = await xoaCanDoi(old); return ok ? undefined : false; } }
         : { label: 'Xóa phiếu', cls: 'danger', fn: async () => { const ok = await xoaPhieu([old.id]); return ok ? undefined : false; }, _dao: async () => { if (dcamChanDao(old)) return false; const r = await confirmReason('Hủy phiếu đã ghi sổ', 'Phiếu đã ghi sổ không bị xóa: phần mềm lập <b>phiếu đảo</b> (số âm, cùng lô) ghi sổ ngay; phiếu gốc giữ nguyên và gắn nhãn đã hủy. Phiếu đi cặp (trung chuyển) cũng được đảo. Lý do hủy:'); if (!r) return false; snapshotUndo(); const n = taoPhieuDao(old, r); save(); render(); toast(`Đã hủy bằng ${n} phiếu đảo.`); } })
       : { label: 'Xóa phiếu', cls: 'danger', fn: async () => { const r = await confirmReason('Xóa phiếu nháp', 'Phiếu được xóa, vẫn giữ trong lịch sử và khôi phục được. Lý do xóa:'); if (!r) return false; snapshotUndo(); const before = JSON.parse(JSON.stringify(old)); old.deleted = true; old.deletedReason = r; bump(old); log('HUY', old.id, r, { before }); save(); render(); toast('Đã huỷ phiếu.'); } });
-  let trungOk = null, ackLocked = false, xvOk = false, luiOk = null; // cảnh báo sửa phiếu đã cân đối / bù trừ: bấm Lưu lần 2 để xác nhận
+  let trungOk = null, ackLocked = false, xvOk = false, luiOk = null, tlOk = null; // cảnh báo sửa phiếu đã cân đối / bù trừ: bấm Lưu lần 2 để xác nhận
   if (old) btns.push({ label: 'In phiếu', fn: () => { inPhieu([old.id], false); return false; } }, { label: 'Lưu PDF', fn: () => { inPhieu([old.id], true); return false; } });
   if (old && canNhanBan(old)) btns.push({ label: 'Nhân bản', fn: () => { setTimeout(() => editPhieu(null, old.loai, old), 0); } });
   btns.push({ label: 'Đóng' });
@@ -5411,6 +5423,7 @@ function editPhieu(id, loaiNew, tpl, preset) {
     if (loDong(q.dot)) err.push(`Lô ${q.dot} đã đóng, không ghi thêm được.`);
     if (daKhoa(q.ngay)) err.push(`Đã khóa sổ đến ${dVN(khoaDen())}: không ghi được phiếu ngày ${dVN(q.ngay)}.`);
     const hardErr = err.length; // các cảnh báo mềm (xuất vượt tồn, phiếu lùi ngày, phiếu đã cân đối) hiện cùng lúc – bấm Lưu lần nữa là ghi
+    if (!hardErr && q.ngay > todayISO() && (!old || old.ngay !== q.ngay) && tlOk !== q.ngay) { tlOk = q.ngay; err.push(`Ngày ${dVN(q.ngay)} ở sau hôm nay (${dVN(todayISO())}): kiểm tra lại năm. Nếu đúng, bấm Lưu lần nữa.`); }
     if (!hardErr) { const xv = kiemXuatVuot(q, old); if (xv && (xv.chan || !xvOk)) { err.push(xv.msg); if (!xv.chan) xvOk = true; } }
     if (!hardErr && (q.trangThai || 'THUC_TE') === 'THUC_TE') { const id0 = old ? old.id : '__moi__', sim = old ? S.phieu.map(x => (x.id === old.id ? Object.assign({}, old, q, { id: old.id }) : x)) : S.phieu.concat([Object.assign({}, q, { id: id0, deleted: false })]); const key = JSON.stringify([q.ngay, q.kho, q.mt, q.doKho, q.bdmt, q.klGo, q.mauDN, q.mauDH, q.dkThucTe, q.doKhoTheo]); if (luiOk !== key) { const cb = canhBaoLuiNgay(sim, old && old.ngay < q.ngay ? old.ngay : q.ngay, id0); if (cb) { luiOk = key; err.push(cb); } } }
     if (cfg().chanLoiCao !== false && (q.trangThai || 'THUC_TE') === 'THUC_TE' && q.ngay) {
@@ -6431,7 +6444,7 @@ function lapPhieu(kieu, pre) {
   const loMo = (S.danhMuc.lo || []).filter(l => l.trangThai !== 'DONG').map(l => l.ma), loDf = loMo[loMo.length - 1] || '';
   const khoDf = kieu === 'NHAP_SX' || K0.pair || kieu === 'XUAT_TRA' ? c.khoNhaMay : c.khoTrungChuyen;
   const hT = pre.ht && S.danhMuc.hinhThuc.find(x => x.ma === pre.ht), tieuDe = hT ? `${K0.loai === 'XK' ? 'Phiếu xuất' : 'Phiếu nhập'} ${hT.ma} – ${hT.ten}` : K0.ten;
-  const xk = K0.loai === 'XK'; let xvKey = null, luiKey = null, trungKey = null;
+  const xk = K0.loai === 'XK'; let xvKey = null, luiKey = null, trungKey = null, tlKey = null;
   modal(tieuDe, `<div class="msg ok" style="margin-bottom:12px"><b>Quy tắc độ khô:</b> ${K0.rule}</div><div class="form">
     <label for="lp_ht">Loại phiếu</label><select id="lp_ht">${hts.map(h => `<option value="${esc(h.ma)}" ${h.ma === (pre.ht || (hts[0] || {}).ma) ? 'selected' : ''}>${esc(h.ma)} — ${esc(h.ten)}</option>`).join('')}</select>
     <label for="lp_dot">Lô</label><select id="lp_dot">${loMo.map(l => `<option ${l === (pre.dot || loDf) ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>
@@ -6495,6 +6508,8 @@ function lapPhieu(kieu, pre) {
     if (K0.pair) { const dkn = v.theoXuat ? null : num('#lp_dktt');
       n = Object.assign({ id: uid('TT'), loai: 'TT', kho: khoN, mt: v.mt, doKho: dkn, bdmt: dkn != null ? v.mt * dkn : null, bdmtTay: false, doKhoTheo: v.theoXuat ? 'THEO_XUAT' : 'TAY', pairId: p.id }, base);
       p.pairId = n.id; }
+    // ngày tương lai (thường do gõ nhầm năm) làm sai thứ tự FIFO / bình quân: cảnh báo một lần, bấm Lưu lần nữa nếu đúng
+    if (v.ngay > todayISO() && tlKey !== v.ngay) { tlKey = v.ngay; g('#lp_err').innerHTML = `<div class="msg warn">Ngày ${esc(dVN(v.ngay))} ở sau hôm nay (${esc(dVN(todayISO()))}). Kiểm tra lại năm; nếu đúng là phiếu lập trước, bấm Lưu lần nữa.</div>`; return false; }
     { const key = JSON.stringify([v.ngay, v.kho, v.mt, v.dk, v.dkx, ht]), cb = canhBaoLuiNgay(S.phieu.concat([p, n].filter(Boolean)), v.ngay, null); if (cb && luiKey !== key) { luiKey = key; g('#lp_err').innerHTML = `<div class="msg warn">${cb}</div>`; return false; } }
     { const t = phieuNghiTrung(p), key = JSON.stringify(['trung', v.ngay, v.kho, ht, dot, v.mt, v.kl]); // nghi nhập hai lần: cảnh báo một lần, bấm Lưu lần nữa nếu đúng là phiếu khác
       if (t && trungKey !== key) { trungKey = key; g('#lp_err').innerHTML = `<div class="msg warn">Có thể trùng phiếu đã lập: <b>${esc(t.soCT || t.id)}</b> – ngày ${dVN(t.ngay)}, kho ${esc(t.kho)}, lô ${esc(t.dot || '')}, ${f2(t.loai === 'SX' ? t.klGo : t.mt)} ${t.loai === 'SX' ? 'tấn gỗ' : 'MT'}. Nếu đây là phiếu khác, bấm Lưu lần nữa để ghi.</div>`; return false; } }
@@ -7368,10 +7383,10 @@ function lapPhieuDCAM(pre) {
   const sua = !!(pre && pre.ma), veCu0 = sua ? dcamVeCu(f0.ma) : [], daGhiSo = veCu0.some(p => !p.deleted && E.isActive(p));
   const d = modal(sua ? `Sửa phiếu điều chỉnh âm kho ${f0.ma}` : 'Lập phiếu điều chỉnh âm kho', `<div class="msg warn" style="margin-bottom:8px">Chuyển <b>BDMT</b> từ kho đang dương sang kho đang âm khi hai số dư cùng do chênh quy đổi (mưa làm MT tăng, độ khô giảm). <b>MT hai kho và tổng BDMT không đổi.</b> BDMT âm chỉ là gợi ý – chỉ ghi sổ phần đã có chứng từ xác nhận.</div>
   <div class="form" style="display:grid;grid-template-columns:150px 1fr 150px 1fr;gap:6px 10px;align-items:center">
-    <label for="dc_ngay">Ngày ghi sổ</label><input type="date" id="dc_ngay" value="${esc(f0.ngay)}"><label for="dc_kg">Số kg khô điều chỉnh</label><input id="dc_kg" inputmode="decimal" value="${esc(f0.kg)}" placeholder="VD 5000">
+    <label for="dc_ngay">Ngày ghi sổ</label><input type="date" id="dc_ngay" value="${esc(f0.ngay)}"><label for="dc_kg">Số kg khô điều chỉnh</label><input id="dc_kg" inputmode="decimal" value="${esc(typeof f0.kg === 'number' ? String(f0.kg).replace('.', ',') : f0.kg)}" placeholder="VD 5000">
     <label for="dc_kn">Kho nhận (đang âm BDMT)</label><select id="dc_kn"><option value=""></option>${opt(kho, f0.khoNhan)}</select><label for="dc_kg2">Kho giảm (đang dương BDMT)</label><select id="dc_kg2"><option value=""></option>${opt(kho, f0.khoGiam)}</select>
     <label for="dc_ln">Lô vế nhận</label><select id="dc_ln">${opt(loChoices(), f0.loNhan)}</select><label for="dc_lg">Lô vế giảm</label><select id="dc_lg">${opt(loChoices(), f0.loGiam)}</select>
-    <label for="dc_cx">Chênh đã xác nhận (kg khô)</label><input id="dc_cx" inputmode="decimal" value="${esc(f0.chenhKg == null ? '' : f0.chenhKg)}" placeholder="để trống = tối đa theo số dư"><label for="dc_ct">Chứng từ tham chiếu</label><input id="dc_ct" value="${esc(f0.chungTu)}" placeholder="biên bản / phiếu giám định…">
+    <label for="dc_cx">Chênh đã xác nhận (kg khô)</label><input id="dc_cx" inputmode="decimal" value="${esc(f0.chenhKg == null ? '' : typeof f0.chenhKg === 'number' ? String(f0.chenhKg).replace('.', ',') : f0.chenhKg)}" placeholder="để trống = tối đa theo số dư"><label for="dc_ct">Chứng từ tham chiếu</label><input id="dc_ct" value="${esc(f0.chungTu)}" placeholder="biên bản / phiếu giám định…">
     <label for="dc_ly">Lý do</label><input id="dc_ly" style="grid-column:2/5" value="${esc(f0.lyDo)}" placeholder="VD: mưa làm tăng MT, độ khô giảm"></div>
   <div id="dc_pre" style="margin-top:10px"></div><label style="display:none" id="dc_xnw"><input type="checkbox" id="dc_xn"> Đã xem bảng số dư cập nhật ở trên và xác nhận ghi sổ</label>`, []);
   d.style.width = 'min(920px,96vw)';
@@ -11885,7 +11900,7 @@ async function loadNativePanel() {
     try { await window.native.dirApply(r.path); } catch (err) { toast(err.message || String(err)); return; }
     restartNote();
   };
-  if ($('#d_reset')) $('#d_reset').onclick = async () => { if (!confirm('Quay về thư mục dữ liệu mặc định? Dữ liệu ở thư mục đang chọn vẫn được giữ nguyên.')) return; await saveNow(); await window.native.dirReset(); restartNote(); };
+  if ($('#d_reset')) $('#d_reset').onclick = async () => { if (!confirm('Quay về thư mục dữ liệu mặc định? Dữ liệu ở thư mục đang chọn vẫn được giữ nguyên.')) return; await saveNow(); try { await window.native.dirReset(); } catch (err) { toastLong(String(err.message || err).replace(/^Error invoking remote method '[^']+': (Error: )?/, ''), 'warn'); return; } restartNote(); };
   $('#n_bk').onclick = async () => { await saveNow(); try { const n = await window.native.backupNow(); toast('Đã sao lưu: ' + n); } catch (e) { toastLong('Sao lưu thất bại: ' + (e.message || e), 'warn'); } loadNativePanel(); };
   $('#n_rb').onclick = async () => {
     const ten = $('#n_sel').value; if (!ten) return;
@@ -12637,19 +12652,42 @@ async function handleKhoImport(file) {
   <div class="msg ${c('CAO') ? 'err' : 'ok'}">Phát hiện ${iss.length} nghi vấn: ${c('CAO')} cao, ${c('TRUNG_BINH')} trung bình, ${c('THAP')} thấp.</div>
   ${rp.warnings.map(w => `<div class="msg warn">${esc(w)}</div>`).join('')}
   <div class="form" style="margin-top:10px"><label for="i_name">Tên bản chốt</label><input id="i_name" value="${esc(defName)}"></div>
-  ${S.phieu.length && importMode === 'main' ? '<p class="muted">Dữ liệu chính hiện tại sẽ được chốt lại trước khi thay, để có thể đối chiếu hoặc quay lại.</p>' : ''}`;
+  ${S.phieu.length && importMode === 'main' ? '<p class="muted">Dữ liệu chính hiện tại sẽ được chốt lại trước khi thay, để có thể đối chiếu hoặc quay lại.</p>' : ''}
+  ${importMode === 'main' && chanThayDuLieu() ? `<div class="msg warn">${esc(chanThayDuLieu())} Chỉ lưu được để đối chiếu.</div>` : ''}
+  ${importMode === 'main' && !chanThayDuLieu() && lienKetSeGo() ? `<div class="msg warn">${esc(lienKetSeGo())}</div>` : ''}`;
   const btns = [{ label: 'Huỷ' }, { label: 'Chỉ lưu để đối chiếu', fn: d => { addSnapshot(d.querySelector('#i_name').value.trim() || defName, file.name, parsed); log('NHAP_DOI_CHIEU', null, `${file.name}: ${parsed.phieu.length} phiếu`); save(); location.hash = 'doi-chieu'; render(); toast('Đã lưu bản để đối chiếu.'); } }];
   btns.push({ label: 'Dùng làm dữ liệu chính', cls: 'pri', fn: d => {
+    const chan = chanThayDuLieu(); if (chan) { toast(chan + ' Chỉ lưu được để đối chiếu.'); return false; }
     snapshotUndo();
     if (S.phieu.length) addSnapshot('Trước khi nhập ' + file.name, 'Tự động');
     addSnapshot(d.querySelector('#i_name').value.trim() || defName, file.name, parsed);
     S.phieu = parsed.phieu; S.tieuHao = parsed.tieuHao; S.source = file.name;
+    goLienKetHong();
     log('NHAP_EXCEL', null, `${file.name}: ${parsed.phieu.length} phiếu, ${parsed.tieuHao.length} dòng tiêu hao`);
     save(); render(); toast('Đã nhập dữ liệu.');
   } });
   if (importMode === 'snapshot') btns.pop();
   modal(`Nhập ${file.name}`, body, btns);
   importMode = 'main';
+}
+
+// Thay toàn bộ phiếu chỉ dùng khi bắt đầu: đã có kỳ khóa sổ / lô đóng thì thay sẽ viết lại số liệu kỳ đã chốt.
+function chanThayDuLieu() {
+  if (khoaDen()) return `Đã khóa sổ đến ${dVN(khoaDen())}: không thay được toàn bộ dữ liệu chính.`;
+  const dong = (S.phieu || []).find(p => !p.deleted && p.dot && loDong(p.dot));
+  if (dong) return `Lô ${dong.dot} đã đóng: không thay được toàn bộ dữ liệu chính.`;
+  return '';
+}
+// Liên kết trỏ tới phiếu cũ (bù trừ mượn, đánh dấu khớp cân đối, phiếu từ phiếu cân) không còn đúng sau khi thay phiếu
+function lienKetSeGo() {
+  const nBt = (S.buTruMuon || []).length, nKhop = (S.canDoiKhop || []).length, nCan = (S.phieu || []).filter(p => !p.deleted && p.nguon === 'CAN').length;
+  if (!nBt && !nKhop && !nCan) return '';
+  return `Khi thay, ${[nBt ? nBt + ' lần bù trừ mượn' : '', nKhop ? nKhop + ' lần đánh dấu khớp cân đối' : ''].filter(Boolean).join(' và ') || 'không có bù trừ nào'} sẽ được gỡ vì trỏ tới phiếu cũ.${nCan ? ` ${nCan} phiếu lập từ phiếu cân cũng mất; danh sách phiếu cân vẫn giữ, đừng chuyển lại nếu file kho cũ đã gồm số liệu đó.` : ''}`;
+}
+function goLienKetHong() {
+  const ids = new Set((S.phieu || []).map(p => p.id));
+  S.buTruMuon = (S.buTruMuon || []).filter(b => (b.phieuIds || []).every(id => ids.has(id)));
+  S.canDoiKhop = (S.canDoiKhop || []).filter(k => (k.ids || []).every(id => ids.has(id)));
 }
 
 // Mô-đun: export-du-lieu. Build ghép vào app.js tại dấu «MODULE:export-du-lieu» (cùng phạm vi IIFE của app.js, đúng vị trí cũ nên thứ tự nạp không đổi).

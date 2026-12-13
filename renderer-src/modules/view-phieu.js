@@ -734,7 +734,7 @@ function editPhieu(id, loaiNew, tpl, preset) {
         ? { label: 'Xóa phiếu cân đối', cls: 'danger', fn: async () => { const ok = await xoaCanDoi(old); return ok ? undefined : false; } }
         : { label: 'Xóa phiếu', cls: 'danger', fn: async () => { const ok = await xoaPhieu([old.id]); return ok ? undefined : false; }, _dao: async () => { if (dcamChanDao(old)) return false; const r = await confirmReason('Hủy phiếu đã ghi sổ', 'Phiếu đã ghi sổ không bị xóa: phần mềm lập <b>phiếu đảo</b> (số âm, cùng lô) ghi sổ ngay; phiếu gốc giữ nguyên và gắn nhãn đã hủy. Phiếu đi cặp (trung chuyển) cũng được đảo. Lý do hủy:'); if (!r) return false; snapshotUndo(); const n = taoPhieuDao(old, r); save(); render(); toast(`Đã hủy bằng ${n} phiếu đảo.`); } })
       : { label: 'Xóa phiếu', cls: 'danger', fn: async () => { const r = await confirmReason('Xóa phiếu nháp', 'Phiếu được xóa, vẫn giữ trong lịch sử và khôi phục được. Lý do xóa:'); if (!r) return false; snapshotUndo(); const before = JSON.parse(JSON.stringify(old)); old.deleted = true; old.deletedReason = r; bump(old); log('HUY', old.id, r, { before }); save(); render(); toast('Đã huỷ phiếu.'); } });
-  let trungOk = null, ackLocked = false, xvOk = false, luiOk = null; // cảnh báo sửa phiếu đã cân đối / bù trừ: bấm Lưu lần 2 để xác nhận
+  let trungOk = null, ackLocked = false, xvOk = false, luiOk = null, tlOk = null; // cảnh báo sửa phiếu đã cân đối / bù trừ: bấm Lưu lần 2 để xác nhận
   if (old) btns.push({ label: 'In phiếu', fn: () => { inPhieu([old.id], false); return false; } }, { label: 'Lưu PDF', fn: () => { inPhieu([old.id], true); return false; } });
   if (old && canNhanBan(old)) btns.push({ label: 'Nhân bản', fn: () => { setTimeout(() => editPhieu(null, old.loai, old), 0); } });
   btns.push({ label: 'Đóng' });
@@ -751,6 +751,7 @@ function editPhieu(id, loaiNew, tpl, preset) {
     if (loDong(q.dot)) err.push(`Lô ${q.dot} đã đóng, không ghi thêm được.`);
     if (daKhoa(q.ngay)) err.push(`Đã khóa sổ đến ${dVN(khoaDen())}: không ghi được phiếu ngày ${dVN(q.ngay)}.`);
     const hardErr = err.length; // các cảnh báo mềm (xuất vượt tồn, phiếu lùi ngày, phiếu đã cân đối) hiện cùng lúc – bấm Lưu lần nữa là ghi
+    if (!hardErr && q.ngay > todayISO() && (!old || old.ngay !== q.ngay) && tlOk !== q.ngay) { tlOk = q.ngay; err.push(`Ngày ${dVN(q.ngay)} ở sau hôm nay (${dVN(todayISO())}): kiểm tra lại năm. Nếu đúng, bấm Lưu lần nữa.`); }
     if (!hardErr) { const xv = kiemXuatVuot(q, old); if (xv && (xv.chan || !xvOk)) { err.push(xv.msg); if (!xv.chan) xvOk = true; } }
     if (!hardErr && (q.trangThai || 'THUC_TE') === 'THUC_TE') { const id0 = old ? old.id : '__moi__', sim = old ? S.phieu.map(x => (x.id === old.id ? Object.assign({}, old, q, { id: old.id }) : x)) : S.phieu.concat([Object.assign({}, q, { id: id0, deleted: false })]); const key = JSON.stringify([q.ngay, q.kho, q.mt, q.doKho, q.bdmt, q.klGo, q.mauDN, q.mauDH, q.dkThucTe, q.doKhoTheo]); if (luiOk !== key) { const cb = canhBaoLuiNgay(sim, old && old.ngay < q.ngay ? old.ngay : q.ngay, id0); if (cb) { luiOk = key; err.push(cb); } } }
     if (cfg().chanLoiCao !== false && (q.trangThai || 'THUC_TE') === 'THUC_TE' && q.ngay) {

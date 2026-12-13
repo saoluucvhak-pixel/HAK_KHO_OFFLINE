@@ -1,0 +1,161 @@
+// tests/sua-loi-nang-cap-3-8-3.test.js
+// Đợt sửa tiếp sau rà soát 3.8.2: đọc chứng thư, ô kg điều chỉnh âm, ngày tương lai, chứng thư chỉ nhận PDF, nhập kho cũ,
+// đổi / đặt lại thư mục dữ liệu, tài khoản gắn với dữ liệu kho, giấy phép theo hồ sơ công ty, sao lưu phản chiếu không băm lại tệp không đổi.
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+
+const ROOT = path.join(__dirname, '..');
+const tmpDir = () => fs.mkdtempSync(path.join(os.tmpdir(), 'kho-sl-'));
+const E = require('../renderer-src/engine.js');
+const SRC = require('../scripts/build-renderer.js').assembleApp(path.join(ROOT, 'renderer-src')).replace(/\r\n/g, '\n'); // Windows checkout CRLF
+const MAIN = fs.readFileSync(path.join(ROOT, 'src/main.js'), 'utf8').replace(/\r\n/g, '\n');
+const cut = (a, b) => { const i = SRC.indexOf(a), j = SRC.indexOf(b, i + 1); assert.ok(i > 0 && j > i, 'không tìm thấy ' + a); return SRC.slice(i, j); };
+
+// ===== #14 Đọc chứng thư =====
+test('[3.8.3] Chứng thư tiếng Việt: "Độ ẩm: 53,399 %" là 53,399 (trước đây 53399 bị bỏ); "826,470 tấn" là 826,47 tấn', () => {
+  const r = E.parseChungThu('CHỨNG THƯ GIÁM ĐỊNH\nKhối lượng ướt: 826,470 tấn\nKhối lượng khô: 385,145 tấn\nĐộ ẩm: 53,399 %');
+  assert.equal(r.doAm, 53.399);
+  assert.equal(r.mtUot, 826.47);
+  assert.equal(r.klKho, 385.145);
+  assert.equal(r.lechLon, false, 'khối lượng và độ ẩm khớp nhau');
+});
+test('[3.8.3] Chứng thư kiểu Anh vẫn đọc như cũ; kiểu VN có dấu nghìn vẫn đúng', () => {
+  const en = E.parseChungThu('Wet weight: 20,279.640 MT\nDry weight: 10,826.470 MT\nMoisture content: 46.614 %');
+  assert.equal(en.mtUot, 20279.64); assert.equal(en.klKho, 10826.47); assert.equal(en.doAm, 46.614);
+  const vn = E.parseChungThu('Khối lượng ướt: 20.279,640 tấn\nKhối lượng khô: 10.826,470 tấn\nĐộ ẩm: 46,614 %');
+  assert.equal(vn.mtUot, 20279.64); assert.equal(vn.klKho, 10826.47); assert.equal(vn.doAm, 46.614);
+});
+
+// ===== #17 Điều chỉnh âm kho =====
+test('[3.8.3] Điều chỉnh âm: ô kg "5.000" là 5000 kg (trước đây 5 kg); "234,567" là 234,567 kg; số điền sẵn dùng dấu phẩy', () => {
+  assert.equal(E.dcamTan('5.000'), 5);
+  assert.equal(E.dcamTan('1.234.567'), 1234.567);
+  assert.equal(E.dcamTan('1.234,5'), 1.2345);
+  assert.equal(E.dcamTan('234,567'), 0.234567);
+  assert.equal(E.dcamTan('3000,5'), 3.0005);
+  assert.equal(E.dcamTan(5000), 5);
+  assert.ok(Number.isNaN(E.dcamTan('')) && Number.isNaN(E.dcamTan('abc')) && Number.isNaN(E.dcamTan('5.00.0')));
+  assert.ok(SRC.includes("typeof f0.kg === 'number' ? String(f0.kg).replace('.', ',') : f0.kg"));
+});
+test('[3.8.3] Mã phiếu DCAM lấy ngày giờ máy (00:00–07:00 giờ VN không còn mang ngày hôm trước)', () => {
+  const d = new Date(2026, 11, 13, 0, 30);   // 00:30 ngày 13/12 theo giờ máy
+  assert.match(E.dcamMaMoi(d), /^DCAM20261213-/);
+});
+
+// ===== #18 Ngày tương lai =====
+test('[3.8.3] Lập / sửa phiếu ngày sau hôm nay: cảnh báo một lần, bấm Lưu lần nữa mới ghi', () => {
+  const lap = cut('function lapPhieu(kieu, pre) {', '\n// Đổi kho cho nhiều phiếu');
+  assert.ok(lap.includes("if (v.ngay > todayISO() && tlKey !== v.ngay) { tlKey = v.ngay;"));
+  assert.ok(lap.indexOf('v.ngay > todayISO()') < lap.indexOf('snapshotUndo();'), 'cảnh báo trước khi ghi');
+  assert.ok(SRC.includes("if (!hardErr && q.ngay > todayISO() && (!old || old.ngay !== q.ngay) && tlOk !== q.ngay) { tlOk = q.ngay;"));
+});
+
+// ===== #24 Chứng thư chỉ PDF =====
+test('[3.8.3] Chứng thư: chỉ nhận / mở PDF thật (đuôi .pdf và nội dung %PDF-); khôi phục không ghi đè file đang có', () => {
+  const P = require('../src/paths');
+  const dir = tmpDir();
+  const pdf = path.join(dir, 'a.pdf'), exe = path.join(dir, 'b.pdf'), lnk = path.join(dir, 'c.lnk');
+  fs.writeFileSync(pdf, '%PDF-1.7\n...'); fs.writeFileSync(exe, 'MZ\x90\x00'); fs.writeFileSync(lnk, '%PDF-1.7');
+  assert.equal(P.laTepPdf(pdf), true);
+  assert.equal(P.laTepPdf(exe), false, 'đuôi .pdf nhưng nội dung là chương trình');
+  assert.equal(P.laTepPdf(lnk), false, 'nội dung PDF nhưng đuôi khác');
+  assert.equal(P.laTepPdf(path.join(dir, 'khong-co.pdf')), false);
+  assert.equal(P.laNoiDungPdf(Buffer.from('%PDF-')), true);
+  assert.equal(P.laNoiDungPdf(Buffer.from('%PD')), false);
+  const restore = MAIN.slice(MAIN.indexOf("ipcMain.handle('ct:restore'"), MAIN.indexOf("ipcMain.handle('file:reveal'"));
+  assert.ok(restore.includes('!PATHS.duoiPdf(rel)') && restore.includes('!PATHS.laNoiDungPdf(buf)') && restore.includes('if (fs.existsSync(f)) continue;'));
+  assert.ok(MAIN.includes("if (!PATHS.laTepPdf(f)) return 'File đính kèm không phải PDF hợp lệ, phần mềm không mở.'; return shell.openPath(f);"));
+  assert.ok(MAIN.includes("if (!PATHS.laTepPdf(src)) throw new Error('File chọn không phải PDF hợp lệ"));
+});
+
+// ===== #12 Nhập kho cũ làm dữ liệu chính =====
+test('[3.8.3] Nhập file kho cũ "Dùng làm dữ liệu chính": chặn khi đã khóa sổ / có lô đóng; gỡ bù trừ và đánh dấu khớp trỏ tới phiếu cũ', () => {
+  const S = { phieu: [{ id: 'p1', dot: 'L1' }], buTruMuon: [{ phieuIds: ['p1'] }, { phieuIds: [] }], canDoiKhop: [{ ids: ['p1'] }] };
+  let khoa = '2026-10-31', dong = false;
+  const env = { S, khoaDen: () => khoa, loDong: () => dong, dVN: x => x };
+  const code = cut('function chanThayDuLieu() {', '\n}\n') + '\n}\n' + cut('function goLienKetHong() {', '\n}\n') + '\n}\n';
+  const f = new Function(...Object.keys(env), code + 'return { chanThayDuLieu, goLienKetHong };')(...Object.values(env));
+  assert.match(f.chanThayDuLieu(), /khóa sổ đến 2026-10-31/);
+  khoa = ''; dong = true; assert.match(f.chanThayDuLieu(), /Lô L1 đã đóng/);
+  dong = false; assert.equal(f.chanThayDuLieu(), '');
+  S.phieu = [{ id: 'm1' }]; f.goLienKetHong();
+  assert.deepEqual(S.buTruMuon, [{ phieuIds: [] }]);
+  assert.deepEqual(S.canDoiKhop, []);
+  const nut = cut("btns.push({ label: 'Dùng làm dữ liệu chính'", 'if (importMode ===');
+  assert.ok(nut.indexOf('chanThayDuLieu()') < nut.indexOf('snapshotUndo()'));
+});
+
+// ===== #30 Thư mục dữ liệu =====
+test('[3.8.3] Đổi thư mục dữ liệu: hồ sơ công ty từ chối thư mục thì báo trước khi chép; đặt lại thư mục báo rõ khi hồ sơ có thư mục riêng', () => {
+  const { CompanyRegistry } = require('../src/company-registry');
+  const root = tmpDir(), reg = new CompanyRegistry(root); reg.load();
+  const a = reg.register({ mst: '0101010101', tenCty: 'A', dataDir: path.join(root, 'A'), profileDir: path.join(root, 'pa') }).company;
+  reg.register({ mst: '0202020202', tenCty: 'B', dataDir: path.join(root, 'B'), profileDir: path.join(root, 'pb') });
+  assert.throws(() => reg.kiemTraDataDir(a.companyId, path.join(root, 'B', 'con')), e => e.code === 'OVERLAPPING_PATH');
+  assert.equal(reg.kiemTraDataDir(a.companyId, path.join(root, 'A2')), path.join(root, 'A2'));
+  assert.equal(reg.getById(a.companyId).dataDir, path.join(root, 'A'), 'kiểm tra không ghi');
+  const apply = MAIN.slice(MAIN.indexOf("ipcMain.handle('dir:apply'"), MAIN.indexOf("ipcMain.handle('dir:reset'"));
+  assert.ok(apply.indexOf('registry.kiemTraDataDir(') < apply.indexOf('fs.cpSync('), 'kiểm tra trước khi chép');
+  assert.ok(apply.indexOf('registry.updateCompany(') < apply.indexOf('PATHS.writeSettings('), 'hồ sơ nhận thư mục rồi mới ghi cài đặt');
+  assert.ok(MAIN.includes('if (activeCompany && activeCompany.dataDir) throw new Error(`Hồ sơ công ty'));
+});
+
+// ===== #23 Tài khoản gắn với dữ liệu kho =====
+test('[3.8.3] Xóa / sửa tai_khoan.json không mở lại chế độ thiết lập: khôi phục tài khoản từ bản sao trong kho, không đăng nhập sẵn', () => {
+  const { openAccount } = require('../src/account');
+  const dir = tmpDir(); let banSaoKho = null;
+  const acc = openAccount(dir, { onSave: bs => { banSaoKho = bs; } });
+  acc.enable('quantri', 'mat-khau-1');
+  assert.equal(banSaoKho.mode, 'account'); assert.equal(banSaoKho.users[0].username, 'quantri');
+  assert.ok(!JSON.stringify(banSaoKho).includes('mat-khau-1'), 'bản sao không chứa mật khẩu');
+  // nhân viên xóa tệp cấu hình
+  fs.rmSync(path.join(dir, 'tai_khoan.json'));
+  const acc2 = openAccount(dir);
+  assert.notEqual(acc2.status().mode, 'account');
+  assert.equal(acc2.khoiPhucTuKho(banSaoKho), true);
+  assert.equal(acc2.status().mode, 'account');
+  assert.equal(acc2.canAccess(), false, 'phải đăng nhập lại');
+  assert.throws(() => acc2.enable('nhanvien', 'x'), /đang dùng tài khoản/);
+  acc2.login('quantri', 'mat-khau-1');
+  assert.equal(acc2.isAdmin(), true);
+  // bản sao hỏng / không phải chế độ tài khoản: không khôi phục
+  const dir3 = tmpDir(), acc3 = openAccount(dir3);
+  assert.equal(acc3.khoiPhucTuKho({ mode: 'account', users: [{ username: 'x' }] }), false);
+  assert.equal(acc3.khoiPhucTuKho({ mode: 'single' }), false);
+  assert.ok(MAIN.includes("onSave: bs => { if (store) store.setMeta('taiKhoanBanSao', JSON.stringify(bs)); }"));
+  assert.ok(MAIN.includes('ganTaiKhoanVoiKho();\n  // sao lưu lỗi'));
+});
+
+// ===== #25 Giấy phép theo hồ sơ công ty =====
+test('[3.8.3] Cổng giấy phép lúc khởi động dùng thư mục giấy phép của hồ sơ công ty (giống Launcher)', () => {
+  assert.ok(MAIN.includes('await chuyenGiayPhepCu();\n  const passed = await License.gate({ app, BrowserWindow, ipcMain, dialog, shell, dir: licenseDir(),'));
+  const L = fs.readFileSync(path.join(ROOT, 'src/license/index.js'), 'utf8');
+  assert.ok(L.includes("dir: dir || path.join(app.getPath('userData'), 'license')"));
+  const chuyen = MAIN.slice(MAIN.indexOf('async function chuyenGiayPhepCu()'), MAIN.indexOf('const licenseService ='));
+  assert.ok(chuyen.includes('COPYFILE_EXCL') && chuyen.includes("v.code === 'company-mismatch'"), 'không ghi đè; giấy phép công ty khác thì bỏ bản chép');
+});
+
+// ===== #26 Sao lưu phản chiếu =====
+test('[3.8.3] Sao lưu phản chiếu: tệp không đổi thì không đọc / băm lại; vẫn phát hiện bản phản chiếu bị sửa', () => {
+  const SL = require('../src/saoluu');
+  const d = tmpDir(), src = path.join(d, 'src'), dst = path.join(d, 'dst'), man = path.join(d, 'm.json');
+  fs.mkdirSync(src); fs.writeFileSync(path.join(src, 'a.pdf'), '%PDF-a'); fs.writeFileSync(path.join(src, 'b.pdf'), '%PDF-b');
+  let r = SL.mirrorWithManifest(src, dst, man);
+  assert.equal(r.copied, 2); assert.equal(r.verified, 2);
+  r = SL.mirrorWithManifest(src, dst, man);
+  assert.equal(r.boQuaBam, 2, 'lần hai không băm lại'); assert.equal(r.verified, 2); assert.equal(r.copied, 0);
+  // nguồn đổi: chép lại
+  fs.writeFileSync(path.join(src, 'a.pdf'), '%PDF-a2');
+  r = SL.mirrorWithManifest(src, dst, man);
+  assert.equal(r.copied, 1); assert.equal(fs.readFileSync(path.join(dst, 'a.pdf'), 'utf8'), '%PDF-a2');
+  // bản phản chiếu bị sửa (đổi dấu tệp): lần sau phát hiện và chép đè từ nguồn
+  fs.writeFileSync(path.join(dst, 'b.pdf'), '%PDF-X');
+  r = SL.mirrorWithManifest(src, dst, man);
+  assert.equal(r.copied, 1); assert.equal(fs.readFileSync(path.join(dst, 'b.pdf'), 'utf8'), '%PDF-b');
+  // kiểm đầy đủ: băm lại toàn bộ
+  r = SL.mirrorWithManifest(src, dst, man, { kiemDayDu: true });
+  assert.equal(r.verified, 2); assert.deepEqual(r.bad, []);
+});

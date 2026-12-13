@@ -1961,17 +1961,27 @@
     const t = raw.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D');
     const NUM = '(\\d{1,3}(?:[.,\' ]\\d{3})+(?:[.,]\\d+)?|\\d+(?:[.,]\\d+)?)';
     // đọc số: VN 20.279,64 · Anh 20,279.64 · 20279.64 · 46,6141
-    const vi = s => {
+    // Kiểu số của cả chứng thư: VN (20.279,64) hay Anh (20,279.64). Chứng thư tiếng Việt không có số kiểu Anh thì
+    // "826,470" là 826,47 (dấu phẩy thập phân), không phải 826.470.
+    const soVN = (raw.match(/\d{1,3}(?:\.\d{3})+,\d+/g) || []).length, soEN = (raw.match(/\d{1,3}(?:,\d{3})+\.\d+/g) || []).length;
+    const tiengViet = /\b(?:tan|khoi\s*luong|do\s*am|tuoi|chung\s*thu|giam\s*dinh)\b/i.test(t);
+    const kieuSo = soVN > soEN ? 'vn' : soEN > soVN ? 'en' : tiengViet ? 'vn' : null;
+    const vi = (s, kieu = kieuSo) => {
       if (s == null) return null; s = String(s).replace(/[\s']/g, '');
       const c = s.lastIndexOf(','), d = s.lastIndexOf('.');
       let v;
       if (c >= 0 && d >= 0) v = c > d ? +s.replace(/\./g, '').replace(',', '.') : +s.replace(/,/g, '');
       else if (c >= 0 || d >= 0) {
         const sep = c >= 0 ? ',' : '.', parts = s.split(sep);
-        v = parts.length > 2 || (parts.length === 2 && parts[1].length === 3 && parts[0].length <= 3 && +parts[0] > 0 && parts[0] !== '0') ? +parts.join('') : +(parts[0] + '.' + parts[1]);
+        const nghin = parts.length > 2 || (parts.length === 2 && parts[1].length === 3 && parts[0].length <= 3 && +parts[0] > 0 && parts[0] !== '0');
+        // số mơ hồ "826,470" / "5.000": theo kiểu số của chứng thư (VN: phẩy = thập phân, chấm = nghìn; Anh: ngược lại)
+        const thapPhan = parts.length === 2 && kieu ? (kieu === 'vn' ? sep === ',' : sep === '.') : !nghin;
+        v = parts.length > 2 ? +parts.join('') : thapPhan ? +(parts[0] + '.' + parts[1]) : +parts.join('');
       } else v = +s;
       return isFinite(v) ? v : null;
     };
+    // phần trăm luôn < 100: "53,399 %" là 53,399 dù chứng thư kiểu nào
+    const viPT = s => { let v = vi(s); if (v != null && v >= 100) { const v2 = vi(s, /,/.test(String(s)) ? 'vn' : 'en'); if (v2 != null && v2 < 100) v = v2; } return v; };
     const grab = re => { const m = raw.match(re); return m ? m[1].trim() : null; };
     const gt = re => { const m = t.match(re); return m ? m[1].trim() : null; };
     const tau = grab(/T[eêế]n\s*t[aàâ]u\s*:\s*([^\r\n]+)/i) || gt(/(?:ten\s*tau|vessel(?:\s*name)?|name\s*of\s*vessel|m\.?v\.?\s*name)\s*[:=]\s*([^\r\n]+)/i);
@@ -1998,7 +2008,7 @@
     // độ ẩm (MC% trên khối lượng ướt)
     const doAmRaw = gt(new RegExp('(?:\\bdo\\s*am|\\bam\\b|moisture(?:\\s*content)?|\\bmc\\b)[^0-9\\r\\n%]{0,18}' + NUM + '\\s*%', 'i'))
       || gt(new RegExp('\\b(?:a|o)m\\s*:\\s*' + NUM + '\\s*%', 'i'));
-    const doAm = doAmRaw == null ? null : vi(doAmRaw);
+    const doAm = doAmRaw == null ? null : viPT(doAmRaw);
     // chữ nhận dạng từ ảnh (OCR) hay sai 1 chữ số: nhiều số ướt/khô thì chọn cặp khớp với độ ẩm
     if (doAm != null && doAm >= 0 && doAm < 100 && wets.length && dries.length) {
       let bp = null, be = 0.002;
@@ -2007,7 +2017,7 @@
     }
     // độ khô ghi thẳng trên chứng thư (nếu có)
     const dkRaw = gt(new RegExp('(?:\\bdo\\s*kho|dry\\s*(?:matter|content|ratio|solid)s?)[^0-9\\r\\n]{0,18}' + NUM + '\\s*(%)?', 'i'));
-    let doKhoGhi = null; if (dkRaw != null) { const v = vi(dkRaw); if (v != null) doKhoGhi = v > 1 ? v / 100 : v; }
+    let doKhoGhi = null; if (dkRaw != null) { const v = viPT(dkRaw); if (v != null) doKhoGhi = v > 1 ? v / 100 : v; }
     const doKhoKho = mtUot && klKho && klKho <= mtUot ? klKho / mtUot : null;   // độ khô = KL khô ÷ KL ướt
     const doKhoAm = doAm != null && doAm >= 0 && doAm < 100 ? 1 - doAm / 100 : null;   // độ khô = 1 − MC% (MC tính trên khối lượng ướt)
     const lechLon = doKhoKho != null && doKhoAm != null && Math.abs(doKhoKho - doKhoAm) > 0.002;   // hai cách lệch nhau nhiều: nhiều khả năng đọc sai một số khối lượng
@@ -2164,13 +2174,15 @@
   // danh sách phiếu, trả danh sách mới – nơi gọi lưu bền rồi mới báo thành công).
   const DCAM_HT = 'DCAM';
   // Điểm DUY NHẤT đổi kg ↔ tấn (lưu trữ bằng tấn): làm tròn tới gam, không cộng dồn sai số.
-  const dcamTan = kg => { const n = typeof kg === 'string' ? Number(kg.replace(',', '.')) : Number(kg); return Number.isFinite(n) ? Math.round(n * 1000) / 1e6 : NaN; };
+  // Ô kg kiểu Việt: dấu chấm là phân cách nghìn ("5.000" = 5000 kg), dấu phẩy là thập phân ("234,567" = 234,567 kg)
+  const dcamKgSo = s => { s = String(s).replace(/\s/g, ''); if (!s) return NaN; if (/^-?\d{1,3}(\.\d{3})+(,\d+)?$/.test(s)) s = s.replace(/\./g, ''); else if (/,/.test(s) && /\./.test(s)) s = s.lastIndexOf(',') > s.lastIndexOf('.') ? s.replace(/\./g, '') : s.replace(/,/g, ''); return /^-?\d+([.,]\d+)?$/.test(s) ? Number(s.replace(',', '.')) : NaN; };
+  const dcamTan = kg => { const n = typeof kg === 'string' ? dcamKgSo(kg) : Number(kg); return Number.isFinite(n) ? Math.round(n * 1000) / 1e6 : NaN; };
   const dcamKg = tan => Math.round(nz(tan) * 1e6) / 1e3;
   const dcamIdN = ma => 'DCAM-' + ma + '-N', dcamIdG = ma => 'DCAM-' + ma + '-G';
   const dcamNorm = s => String(s == null ? '' : s).trim().replace(/\s+/g, ' ').toUpperCase();
   const dcamIsVe = p => p && p.nguon === 'DCAM' && p.dcamId;
   // Mã chứng từ MỚI cho một phiếu (cấp một lần khi mở form; bấm Lưu nhiều lần / thử lại dùng lại mã này nên ra đúng một chứng từ).
-  const dcamMaMoi = (now) => { const d = (now ? new Date(now) : new Date()); return 'DCAM' + d.toISOString().slice(0, 10).replace(/-/g, '') + '-' + Math.random().toString(36).slice(2, 8).toUpperCase(); };
+  const dcamMaMoi = (now) => { const d = (now ? new Date(now) : new Date()); const p2 = x => String(x).padStart(2, '0'); return 'DCAM' + d.getFullYear() + p2(d.getMonth() + 1) + p2(d.getDate()) + '-' + Math.random().toString(36).slice(2, 8).toUpperCase(); };
   // (cũ) Mã chứng từ ổn định theo nội dung (ngày + cặp kho + chứng từ tham chiếu): bấm Lưu hai lần ra cùng một mã → không tạo cặp thứ hai.
   function dcamMa(f) { const k = [f.ngay, dcamNorm(f.khoNhan), dcamNorm(f.khoGiam), dcamNorm(f.chungTu)].join('|'); let h = 5381; for (let i = 0; i < k.length; i++) h = ((h << 5) + h + k.charCodeAt(i)) >>> 0; return 'DCAM' + String(f.ngay || '').replace(/-/g, '') + '-' + h.toString(36).toUpperCase(); }
   // Các vế của một chứng từ (đang hiệu lực hoặc không, theo cờ onlyActive)

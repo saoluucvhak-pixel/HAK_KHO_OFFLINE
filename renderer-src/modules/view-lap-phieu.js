@@ -62,7 +62,7 @@ function lapPhieu(kieu, pre) {
   const loMo = (S.danhMuc.lo || []).filter(l => l.trangThai !== 'DONG').map(l => l.ma), loDf = loMo[loMo.length - 1] || '';
   const khoDf = kieu === 'NHAP_SX' || K0.pair || kieu === 'XUAT_TRA' ? c.khoNhaMay : c.khoTrungChuyen;
   const hT = pre.ht && S.danhMuc.hinhThuc.find(x => x.ma === pre.ht), tieuDe = hT ? `${K0.loai === 'XK' ? 'Phiếu xuất' : 'Phiếu nhập'} ${hT.ma} – ${hT.ten}` : K0.ten;
-  const xk = K0.loai === 'XK'; let xvKey = null, luiKey = null, trungKey = null;
+  const xk = K0.loai === 'XK'; let xvKey = null, luiKey = null, trungKey = null, tlKey = null;
   modal(tieuDe, `<div class="msg ok" style="margin-bottom:12px"><b>Quy tắc độ khô:</b> ${K0.rule}</div><div class="form">
     <label for="lp_ht">Loại phiếu</label><select id="lp_ht">${hts.map(h => `<option value="${esc(h.ma)}" ${h.ma === (pre.ht || (hts[0] || {}).ma) ? 'selected' : ''}>${esc(h.ma)} — ${esc(h.ten)}</option>`).join('')}</select>
     <label for="lp_dot">Lô</label><select id="lp_dot">${loMo.map(l => `<option ${l === (pre.dot || loDf) ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>
@@ -126,6 +126,8 @@ function lapPhieu(kieu, pre) {
     if (K0.pair) { const dkn = v.theoXuat ? null : num('#lp_dktt');
       n = Object.assign({ id: uid('TT'), loai: 'TT', kho: khoN, mt: v.mt, doKho: dkn, bdmt: dkn != null ? v.mt * dkn : null, bdmtTay: false, doKhoTheo: v.theoXuat ? 'THEO_XUAT' : 'TAY', pairId: p.id }, base);
       p.pairId = n.id; }
+    // ngày tương lai (thường do gõ nhầm năm) làm sai thứ tự FIFO / bình quân: cảnh báo một lần, bấm Lưu lần nữa nếu đúng
+    if (v.ngay > todayISO() && tlKey !== v.ngay) { tlKey = v.ngay; g('#lp_err').innerHTML = `<div class="msg warn">Ngày ${esc(dVN(v.ngay))} ở sau hôm nay (${esc(dVN(todayISO()))}). Kiểm tra lại năm; nếu đúng là phiếu lập trước, bấm Lưu lần nữa.</div>`; return false; }
     { const key = JSON.stringify([v.ngay, v.kho, v.mt, v.dk, v.dkx, ht]), cb = canhBaoLuiNgay(S.phieu.concat([p, n].filter(Boolean)), v.ngay, null); if (cb && luiKey !== key) { luiKey = key; g('#lp_err').innerHTML = `<div class="msg warn">${cb}</div>`; return false; } }
     { const t = phieuNghiTrung(p), key = JSON.stringify(['trung', v.ngay, v.kho, ht, dot, v.mt, v.kl]); // nghi nhập hai lần: cảnh báo một lần, bấm Lưu lần nữa nếu đúng là phiếu khác
       if (t && trungKey !== key) { trungKey = key; g('#lp_err').innerHTML = `<div class="msg warn">Có thể trùng phiếu đã lập: <b>${esc(t.soCT || t.id)}</b> – ngày ${dVN(t.ngay)}, kho ${esc(t.kho)}, lô ${esc(t.dot || '')}, ${f2(t.loai === 'SX' ? t.klGo : t.mt)} ${t.loai === 'SX' ? 'tấn gỗ' : 'MT'}. Nếu đây là phiếu khác, bấm Lưu lần nữa để ghi.</div>`; return false; } }
