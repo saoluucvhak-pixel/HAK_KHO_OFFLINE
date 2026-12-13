@@ -1,6 +1,6 @@
 # CHANGELOG
 
-## Chưa phát hành (sửa lỗi rà soát sau 3.8.2)
+## 3.8.3 (Sửa lỗi rà soát sau 3.8.2, khóa fuse Electron, ký tệp đồng hồ)
 - **Nhập phiếu cân theo mẫu – khối lượng đơn vị tấn:** ô số định dạng 3 chữ số thập phân (VD 24,525 tấn) hoặc KL ghi dạng chữ ("25,480") trước đây bị đọc như kg rồi ×1000 lần nữa (24.525.000 kg). Nay ô số lấy giá trị gốc; quy tắc "1.234 = 1234 kg" chỉ áp dụng khi đơn vị là kg.
 - **Nhập phiếu cân theo mẫu – ngày cân:** ô ngày đọc theo giá trị ô thay vì chữ hiển thị (định dạng ngắn m/d/yy trước đây làm bỏ dòng, định dạng m/d/yyyy h:mm đảo ngày/tháng); tệp lưu theo hệ ngày 1904 (Excel Mac) không còn lệch 4 năm; giờ 23:59:30–23:59:59 không còn thành "24:00".
 - **Trùng số phiếu trong cùng tệp:** hai xe khác nhau cùng số phiếu trong một tệp – dòng sau không được ghi và nay được liệt kê riêng sau khi nhập (trước đây chỉ gộp vào số "phiếu trùng được bỏ qua", phiếu kho thiếu hàng mà không ai biết). Mẫu có cột Số phiếu: dòng trống số phiếu báo "Thiếu số phiếu".
