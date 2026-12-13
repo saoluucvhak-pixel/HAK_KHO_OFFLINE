@@ -391,9 +391,14 @@ VIEWS['phieu'] = {
     const fcl = $('#fclr'); if (fcl) fcl.onclick = () => { PF.q = ''; PF.from = ''; PF.to = ''; PF.dot = ''; PF.kho = ''; PF.ht = ''; PF.lv = ''; PF.del = false; PF.kieu = ''; PF.preset = ''; PF.sel.clear(); re(); };
     document.querySelectorAll('input[data-cf]').forEach(inp => inp.oninput = () => { PF.cf[inp.dataset.cf] = inp.value; clearTimeout(this.t2); const k = inp.dataset.cf; this.t2 = setTimeout(() => { re(); const x = document.querySelector(`input[data-cf="${k}"]`); if (x) { x.focus(); x.setSelectionRange(x.value.length, x.value.length); } }, 250); });
     document.querySelectorAll('th.sort').forEach(th => th.onclick = () => { const k = th.dataset.k; PF.dir = PF.sort === k ? -PF.dir : 1; PF.sort = k; re(); });
-    $('#bCols').onclick = e => { e.stopPropagation(); $('#colPop').hidden = !$('#colPop').hidden; };
+    // Bảng chọn cột: chỉ gắn lắng nghe "bấm ra ngoài để đóng" khi đang mở, gỡ ngay khi đóng (trước đây gắn một lần mỗi lần vẽ,
+    // bị tiêu mất ở cú bấm đầu tiên bất kỳ nên mở lần sau không tự đóng).
+    const dongColPop = () => { const p = $('#colPop'); if (p) p.hidden = true; document.removeEventListener('click', dongColPop); };
+    $('#bCols').onclick = e => {
+      e.stopPropagation(); const p = $('#colPop');
+      if (p.hidden) { p.hidden = false; document.addEventListener('click', dongColPop); } else dongColPop();
+    };
     $('#colPop').onclick = e => e.stopPropagation();
-    document.addEventListener('click', () => { const p = $('#colPop'); if (p) p.hidden = true; }, { once: true });
     document.querySelectorAll('#colPop input[data-col]').forEach(cb => cb.onchange = () => { const h = new Set(PF.hidden[PF.loai] || []); cb.checked ? h.delete(cb.dataset.col) : h.add(cb.dataset.col); PF.hidden[PF.loai] = [...h]; re(); });
     $('#bAdd').onclick = e => { e.stopPropagation(); menuThemPhieu(e.currentTarget); };
     $('#bDel').onclick = () => { const ps = selected(); if (ps.length) xoaPhieu(ps.map(p => p.id)).then(ok => { if (ok) PF.sel.clear(); }); };
@@ -430,7 +435,9 @@ function bulkDoKho(rows) {
   if (!target.length && nKhoa) return toast(`${nKhoa} phiếu chưa có độ khô thuộc kỳ đã khóa sổ / lô đã đóng – không gán hàng loạt được.`);
   if (!target.length) return toast('Không có phiếu nào cần gán: các phiếu đang lọc đã có độ khô hoặc đang tự tính (bình quân thời điểm / theo phiếu xuất).');
   const d1 = target.map(p => p.ngay).sort()[0], d2 = target.map(p => p.ngay).sort().pop();
-  modal('Gán độ khô', `<p>Gán cho <b>${target.length}</b> phiếu ${LOAI[PF.loai].toLowerCase()} đang lọc chưa có độ khô (từ ${d1} đến ${d2}). Phiếu đã có độ khô giữ nguyên.${nKhoa ? ` Bỏ qua ${nKhoa} phiếu thuộc kỳ đã khóa sổ / lô đã đóng.` : ''}</p>
+  const NHOM = { ALL: '', NHAP: 'nhập', SX: 'nhập sản xuất', XK: 'xuất', CD: 'cân đối' };   // nhãn theo tab lọc (LOAI chỉ có TT/SX/XK)
+  const nhom = NHOM[PF.loai] != null ? NHOM[PF.loai] : String(LOAI[PF.loai] || '').toLowerCase();
+  modal('Gán độ khô', `<p>Gán cho <b>${target.length}</b> phiếu ${nhom ? nhom + ' ' : ''}đang lọc chưa có độ khô (từ ${dVN(d1)} đến ${dVN(d2)}). Phiếu đã có độ khô giữ nguyên.${nKhoa ? ` Bỏ qua ${nKhoa} phiếu thuộc kỳ đã khóa sổ / lô đã đóng.` : ''}</p>
     <div class="form"><label for="bdk">Độ khô</label><input type="text" inputmode="decimal" autocomplete="off" step="0.0001" id="bdk" placeholder="VD 0,4773">
     <label for="bgc">Căn cứ</label><input id="bgc" placeholder="VD kết quả phân tích mẫu tháng 10"></div><div id="berr"></div>`,
     [{ label: 'Hủy' }, { label: 'Gán độ khô', cls: 'pri', fn: d => {
@@ -665,8 +672,7 @@ function editPhieu(id, loaiNew, tpl, preset) {
   const partnerSrc = p.loai === 'TT' ? (p.pairId && S.phieu.find(x => x.id === p.pairId)) || pairOf(p) : null;
   const dkt = p.doKhoTheo || 'TAY';
   const userSetDkt = { v: !!old };
-  const L = lists(), isSX = p.loai === 'SX';
-  const dl = (id, arr) => `<datalist id="${id}">${arr.map(v => `<option value="${esc(v)}" label="${esc(E.HINH_THUC[v] || '')}">`).join('')}</datalist>`;
+  const isSX = p.loai === 'SX';
   const iss = issues().filter(i => i.id === p.id);
   const lockKy = !!old && daKhoa(old.ngay), locked = !!old && (loDong(old.dot) || lockKy);
   const body = `${locked ? `<div class="msg err">${lockKy && !loDong(old.dot) ? `Đã khóa sổ đến ${dVN(khoaDen())} – phiếu chỉ xem. Muốn sửa phải mở khóa sổ (Cân đối kho định kỳ), hoặc điều chỉnh bằng phiếu DC ở kỳ đang mở.` : `Lô ${esc(old.dot)} đã đóng – phiếu chỉ xem, không sửa / hủy được. Sai sót xử lý bằng phiếu DC ở lô đang mở.`}</div>` : ''}${iss.map(i => `<div class="msg ${i.level === 'CAO' ? 'err' : 'warn'}">${esc(i.msg)}</div>`).join('')}
@@ -685,8 +691,7 @@ function editPhieu(id, loaiNew, tpl, preset) {
       : partnerSrc || dkt === 'THEO_XUAT' ? `<label for="e_dkt">Cách tính độ khô</label><select id="e_dkt"><option value="THEO_XUAT" ${dkt === 'THEO_XUAT' ? 'selected' : ''}>Theo độ khô phiếu xuất đối ứng${partnerSrc ? ` (${esc(partnerSrc.kho)} ${dVN(partnerSrc.ngay)})` : ''}</option><option value="TAY" ${dkt !== 'THEO_XUAT' ? 'selected' : ''}>Nhập tay</option></select>` : ''}
     <label for="e_dk">Độ khô</label><input type="text" inputmode="decimal" autocomplete="off" step="0.0001" id="e_dk" value="${(isAutoDk(dkt) || dkt === 'THEO_XUAT') && resolved ? vnIn(resolved.doKho) : vnIn(p.doKho)}" data-raw="${(isAutoDk(dkt) || dkt === 'THEO_XUAT') && resolved ? (resolved.doKho ?? '') : (p.doKho ?? '')}" data-goc="${(isAutoDk(dkt) || dkt === 'THEO_XUAT') && resolved ? vnIn(resolved.doKho) : vnIn(p.doKho)}" placeholder="VD 0,4773">
     <label for="e_bd">BDMT</label><div style="display:flex;gap:10px;align-items:center"><input type="text" inputmode="decimal" autocomplete="off" step="0.000001" id="e_bd" value="${vnIn(p.bdmt, 4)}" data-raw="${p.bdmt ?? ''}" data-goc="${vnIn(p.bdmt, 4)}" ${p.bdmtTay ? '' : 'readonly'} style="flex:1"><label><input type="checkbox" id="e_tay" ${p.bdmtTay ? 'checked' : ''}> Nhập tay</label></div>`}
-    ${p.loai !== 'SX' ? `<label for="e_dt" class="dtf">Đối tác</label><select id="e_dt" class="dtf"><option value="">— Không —</option>${(S.danhMuc.doiTac || []).filter(d => d.active || d.ma === p.doiTac).map(d => `<option value="${esc(d.ma)}" ${d.ma === (p.doiTac || (dtOfHt(p.hinhThuc) || {}).ma) ? 'selected' : ''}>${esc(d.ma)} — ${esc(d.ten)}</option>`).join('')}</select>
-    <label for="e_cm" class="mf">Chiều mượn / trả</label><select id="e_cm" class="mf"><option value="">— Chưa xác định —</option>${Object.entries(CHIEU).filter(([k]) => p.loai === 'XK' ? ['CHO_MUON', 'DI_TRA'].includes(k) : ['NHAN_MUON', 'NHAN_TRA'].includes(k)).map(([k, t]) => `<option value="${k}" ${p.chieuMuon === k ? 'selected' : ''}>${t}</option>`).join('')}</select>` : ''}
+    ${p.loai !== 'SX' ? `<label for="e_dt" class="dtf">Đối tác</label><select id="e_dt" class="dtf"><option value="">— Không —</option>${(S.danhMuc.doiTac || []).filter(d => d.active || d.ma === p.doiTac).map(d => `<option value="${esc(d.ma)}" ${d.ma === (p.doiTac || (dtOfHt(p.hinhThuc) || {}).ma) ? 'selected' : ''}>${esc(d.ma)} — ${esc(d.ten)}</option>`).join('')}</select>` : ''}
     ${p.loai === 'XK' ? `<label for="e_dktt" class="mtt">Độ khô thực tế (giao dịch, chứng thư)</label><div class="mtt"><div style="display:flex;gap:10px;align-items:center"><input type="text" inputmode="decimal" autocomplete="off" id="e_dktt" value="${vnIn(p.dkThucTe)}" data-raw="${p.dkThucTe ?? ''}" data-goc="${vnIn(p.dkThucTe)}" placeholder="${p.dkTraTheoXuat ? 'theo độ khô xuất – không phát sinh chênh lệch' : 'độ khô đối tác xác nhận – để trống nếu bằng độ khô xuất'}" style="flex:1" ${p.dkTraTheoXuat ? 'disabled' : ''}><label style="white-space:nowrap;font-size:12.5px"><input type="checkbox" id="e_dkttx" ${p.dkTraTheoXuat ? 'checked' : ''}> Lấy độ khô xuất</label></div><div class="muted" style="font-size:12px;margin-top:3px">Có giá trị: lưu phiếu là có phiếu chênh lệch tại kho xuất (BDMT ghi sổ − MT × độ khô thực tế); trả mượn: sổ mượn tính theo độ khô này.</div></div>` : ''}
     ${p.loai === 'XK' && !locked && !p.tuDong ? cttHtml() : ''}
     ${p.loai === 'XK' && old && !old.tuDong ? ctFileHtml(p, locked) : ''}
@@ -696,7 +701,7 @@ function editPhieu(id, loaiNew, tpl, preset) {
     <label for="e_gc">Ghi chú</label><textarea id="e_gc" rows="2">${esc(p.ghiChu)}</textarea>
     <div class="full calc" id="e_calc"></div>
     <div class="full" id="e_err"></div>
-  </div>${dl('l_dot', L.dot)}${dl('l_ht', L.hinhThuc)}${dl('l_kho', L.kho)}
+  </div>
   ${fm && fm.mode === 'FIFO' ? fifoHtml(fm) : ''}
   ${old && old.loai === 'XK' && E.DEFAULT_CFG.chuyenCodes.concat(cfg().chuyenCodes || []).includes(old.hinhThuc) && !pairOf(old) && !old.pairId && !S.phieu.some(x => x.pairId === old.id && !x.deleted) ? `<div class="msg warn" style="margin-top:10px">Phiếu chuyển kho chưa có phiếu nhập đối ứng. <button class="btn sm" id="e_pair">Tạo phiếu nhập đối ứng</button> <button class="btn sm pri" id="e_ghep">Ghép với phiếu nhập có sẵn…</button></div>` : ''}
   ${old && old.loai === 'TT' && !old.pairId && !pairOf(old) && !S.phieu.some(x => x.pairId === old.id && !x.deleted) && (cfg().chuyenCodes || []).includes(old.hinhThuc) ? `<div class="msg warn" style="margin-top:10px">Phiếu nhập trung chuyển / trao đổi chưa ghép với phiếu xuất. <button class="btn sm" id="e_pair">Tạo phiếu xuất đối ứng</button> <button class="btn sm pri" id="e_ghep">Ghép với phiếu xuất có sẵn…</button></div>` : ''}
@@ -707,7 +712,7 @@ function editPhieu(id, loaiNew, tpl, preset) {
     const g = s => d.querySelector(s);
     const q = Object.assign({}, p, {
       ngay: g('#e_ngay').value, dot: g('#e_dot').value.trim(), hinhThuc: g('#e_ht').value.trim().toUpperCase(), kho: g('#e_kho').value.trim().toUpperCase(),
-      doKho: numKeep(g('#e_dk')), trangThai: g('#e_tt').value, ghiChu: g('#e_gc').value.trim(), slTay: g('#e_sltay') ? g('#e_sltay').checked : p.slTay, doiTac: g('#e_dt') ? g('#e_dt').value : p.doiTac, dkThucTe: g('#e_dktt') && ['MUON', 'XUAT_BAN'].includes((S.danhMuc.hinhThuc.find(h => h.ma === g('#e_ht').value) || {}).nhom) ? (g('#e_dkttx') && g('#e_dkttx').checked ? null : numKeep(g('#e_dktt'))) : p.dkThucTe, dkTraTheoXuat: g('#e_dkttx') ? g('#e_dkttx').checked : p.dkTraTheoXuat, chieuMuon: g('#e_cm') ? g('#e_cm').value : p.chieuMuon, lyDo: g('#e_ld').value, thamChieu: g('#e_tc').value.trim(),
+      doKho: numKeep(g('#e_dk')), trangThai: g('#e_tt').value, ghiChu: g('#e_gc').value.trim(), slTay: g('#e_sltay') ? g('#e_sltay').checked : p.slTay, doiTac: g('#e_dt') ? g('#e_dt').value : p.doiTac, dkThucTe: (() => { const nh = (S.danhMuc.hinhThuc.find(h => h.ma === g('#e_ht').value.trim().toUpperCase()) || {}).nhom; if (!['MUON', 'XUAT_BAN'].includes(nh)) return null; /* đổi khỏi XB / mượn: bỏ độ khô chứng thư cũ */ return g('#e_dktt') ? (g('#e_dkttx') && g('#e_dkttx').checked ? null : numKeep(g('#e_dktt'))) : p.dkThucTe; })(), dkTraTheoXuat: g('#e_dkttx') ? g('#e_dkttx').checked : p.dkTraTheoXuat, chieuMuon: g('#e_cm') ? g('#e_cm').value : p.chieuMuon, lyDo: g('#e_ld').value, thamChieu: g('#e_tc').value.trim(),
     });
     q.ky = E.kyOf(q.ngay);
     if (isSX) { q.klGo = numKeep(g('#e_kl')); q.mauDN = E.toNum(g('#e_mdn').value); q.mauDH = E.toNum(g('#e_mdh').value); if (q.mauDN != null || q.mauDH != null) q.doKho = null; }
@@ -732,7 +737,7 @@ function editPhieu(id, loaiNew, tpl, preset) {
       ? (old.tuDong ? { label: 'Phiếu tự động', cls: '', fn: () => false }
         : ['CDXB', 'CDTC', 'DGL', 'CDTD'].includes(old.nguon)
         ? { label: 'Xóa phiếu cân đối', cls: 'danger', fn: async () => { const ok = await xoaCanDoi(old); return ok ? undefined : false; } }
-        : { label: 'Xóa phiếu', cls: 'danger', fn: async () => { const ok = await xoaPhieu([old.id]); return ok ? undefined : false; }, _dao: async () => { if (dcamChanDao(old)) return false; const r = await confirmReason('Hủy phiếu đã ghi sổ', 'Phiếu đã ghi sổ không bị xóa: phần mềm lập <b>phiếu đảo</b> (số âm, cùng lô) ghi sổ ngay; phiếu gốc giữ nguyên và gắn nhãn đã hủy. Phiếu đi cặp (trung chuyển) cũng được đảo. Lý do hủy:'); if (!r) return false; snapshotUndo(); const n = taoPhieuDao(old, r); save(); render(); toast(`Đã hủy bằng ${n} phiếu đảo.`); } })
+        : { label: 'Xóa phiếu', cls: 'danger', fn: async () => { const ok = await xoaPhieu([old.id]); return ok ? undefined : false; }, _dao: async () => { if (dcamChanDao(old)) return false; if (!assertWritable(phieuDaoDs(old), 'hủy phiếu')) return false; const r = await confirmReason('Hủy phiếu đã ghi sổ', 'Phiếu đã ghi sổ không bị xóa: phần mềm lập <b>phiếu đảo</b> (số âm, cùng lô) ghi sổ ngay; phiếu gốc giữ nguyên và gắn nhãn đã hủy. Phiếu đi cặp (trung chuyển) cũng được đảo. Lý do hủy:'); if (!r) return false; snapshotUndo(); const n = taoPhieuDao(old, r); save(); render(); toast(`Đã hủy bằng ${n} phiếu đảo.`); } })
       : { label: 'Xóa phiếu', cls: 'danger', fn: async () => { const r = await confirmReason('Xóa phiếu nháp', 'Phiếu được xóa, vẫn giữ trong lịch sử và khôi phục được. Lý do xóa:'); if (!r) return false; snapshotUndo(); const before = JSON.parse(JSON.stringify(old)); old.deleted = true; old.deletedReason = r; bump(old); log('HUY', old.id, r, { before }); save(); render(); toast('Đã hủy phiếu.'); } });
   let trungOk = null, ackLocked = false, xvOk = false, luiOk = null, tlOk = null; // cảnh báo sửa phiếu đã cân đối / bù trừ: bấm Lưu lần 2 để xác nhận
   if (old) btns.push({ label: 'In phiếu', fn: () => { inPhieu([old.id], false); return false; } }, { label: 'Lưu PDF', fn: () => { inPhieu([old.id], true); return false; } });
@@ -744,8 +749,9 @@ function editPhieu(id, loaiNew, tpl, preset) {
     if (!q.kho) err.push('Chưa nhập kho.');
     if (!q.hinhThuc) err.push('Chưa nhập hình thức.');
     if (!q.dot) err.push('Chưa nhập đợt.');
-    if (isSX ? (q.klGo == null || q.klGo < 0) : (q.mt == null && q.bdmt == null)) err.push(isSX ? 'KL gỗ keo phải là số ≥ 0.' : 'Cần ít nhất MT hoặc BDMT.');
+    if (isSX ? (q.klGo == null || q.klGo <= 0) : (q.mt == null && q.bdmt == null)) err.push(isSX ? 'KL gỗ keo phải lớn hơn 0.' : 'Cần ít nhất MT hoặc BDMT.');
     if (q.mt != null && q.mt < 0) err.push('MT không được âm.');
+    else if (!isSX && q.mt === 0 && !(q.bdmt > 0)) err.push('MT phải lớn hơn 0.');
     if (q.bdmt != null && q.bdmt < 0) err.push('BDMT không được âm.');
     if (q.doKhoTheo === 'THEO_XUAT' && !partnerSrc) err.push('Chưa có phiếu xuất đối ứng để lấy độ khô.');
     if (loDong(q.dot)) err.push(`Lô ${q.dot} đã đóng, không ghi thêm được.`);
@@ -763,8 +769,8 @@ function editPhieu(id, loaiNew, tpl, preset) {
     if (old && (old.canDoiId || (old.canDoiTcId && !String(old.canDoiTcId).startsWith('CDTCA-')) || (S.buTruMuon || []).some(b => b.phieuIds.includes(old.id))) && (E.r6(q.mt || 0) !== E.r6(old.mt || 0) || q.doKho !== old.doKho || q.kho !== old.kho) && !ackLocked) {
       ackLocked = true; err.push('Phiếu này đã nằm trong phiếu cân đối / phiếu bù trừ. Sửa số lượng, độ khô hoặc kho sẽ làm phiếu cân đối / bù trừ đó không còn đúng – bấm Lưu lần nữa để xác nhận, sau đó vào màn hình cân đối hoặc sổ mượn để làm lại.');
     }
-    if (isDC && !old && !q.lyDo) err.push('Phiếu điều chỉnh phải chọn lý do.');
-    if (isDC && !old && !q.thamChieu) err.push('Phiếu điều chỉnh phải có tham chiếu chứng từ.');
+    if (isDC && !q.lyDo) err.push('Phiếu điều chỉnh phải chọn lý do.');
+    if (isDC && !q.thamChieu) err.push('Phiếu điều chỉnh phải có tham chiếu chứng từ.');
     if (old && old.nguon !== 'DCAM') { // phiếu cặp (trung chuyển / trao đổi) nằm ở kỳ đã khóa hoặc lô đã đóng: không sửa phía này làm hai phía lệch nhau
       const ptn = [old.pairId && S.phieu.find(x => x.id === old.pairId && !x.deleted), S.phieu.find(x => x.pairId === old.id && !x.deleted && x.nguon !== 'CAN')].find(Boolean);
       if (ptn && (daKhoa(ptn.ngay) || loDong(ptn.dot)) && (Math.abs((q.mt || 0) - (old.mt || 0)) > 1e-9 || q.ngay !== old.ngay || q.doKho !== old.doKho)) err.push(`Phiếu đối ứng (${LOAI[ptn.loai]} kho ${ptn.kho}, ${dVN(ptn.ngay)}) thuộc ${daKhoa(ptn.ngay) ? 'kỳ đã khóa sổ' : 'lô ' + ptn.dot + ' đã đóng'}: đổi MT / ngày / độ khô ở phiếu này sẽ làm hai phiếu cặp lệch nhau và không cập nhật được phiếu đối ứng. Mở khóa / mở lại lô trước.`);
@@ -784,30 +790,14 @@ function editPhieu(id, loaiNew, tpl, preset) {
       const before = JSON.parse(JSON.stringify(old)); Object.assign(old, q); bump(old);
       log('SUA', old.id, changedText(before, old), { before });
       if (!['CDXB', 'DGL'].includes(old.nguon) && old.nguon !== 'CAN' && old.pairId) { const pr = S.phieu.find(x => x.id === old.pairId && !x.deleted); if (pr && !daKhoa(pr.ngay) && !loDong(pr.dot)) { let ch = false; if (Math.abs((pr.mt || 0) - (before.mt || 0)) < 1e-9 && pr.mt !== old.mt) { pr.mt = old.mt; if (pr.doKho != null && !pr.bdmtTay) pr.bdmt = pr.mt * pr.doKho; ch = true; } if (pr.ngay === before.ngay && pr.ngay !== old.ngay) { pr.ngay = old.ngay; pr.ky = old.ky; ch = true; } if (pr.dot === before.dot && pr.dot !== old.dot) { pr.dot = old.dot; ch = true; } if (ch) { bump(pr); log('SUA', pr.id, 'Đồng bộ theo phiếu đi cặp'); } } }
-      // Đồng bộ 2 vế trung chuyển (XK <-> TT): Ngày, Đợt, Độ khô
-      const tcPair = pairOf(old);
+      // Đồng bộ 2 vế trung chuyển (XK <-> TT): chỉ Ngày, Đợt. Độ khô đi một luồng duy nhất qua syncPairDoKho (bên dưới):
+      // không ghi ngược độ khô thực tế phiếu nhập sang phiếu xuất (chênh lệch do phiếu CL tự sinh), không đè vế đang tự tính độ khô.
+      const tcPair = ['CDXB', 'DGL'].includes(old.nguon) ? null : pairOf(old);
       if (tcPair && !tcPair.deleted && !daKhoa(tcPair.ngay) && !loDong(tcPair.dot)) {
         let tcChanged = false;
-        if (before.ngay !== old.ngay && tcPair.ngay === before.ngay) {
-          tcPair.ngay = old.ngay;
-          tcPair.ky = old.ky;
-          tcChanged = true;
-        }
-        if (before.dot !== old.dot && tcPair.dot === before.dot) {
-          tcPair.dot = old.dot;
-          tcChanged = true;
-        }
-        if (before.doKho !== old.doKho && !tcPair.bdmtTay) {
-          tcPair.doKho = old.doKho;
-          if (tcPair.mt != null && tcPair.doKho != null) {
-            tcPair.bdmt = tcPair.mt * tcPair.doKho;
-          }
-          tcChanged = true;
-        }
-        if (tcChanged) {
-          bump(tcPair);
-          log('SUA', tcPair.id, `Tự động đồng bộ vế trung chuyển đối ứng (${LOAI[tcPair.loai]} ${tcPair.kho})`);
-        }
+        if (before.ngay !== old.ngay && tcPair.ngay === before.ngay) { tcPair.ngay = old.ngay; tcPair.ky = old.ky; tcChanged = true; }
+        if (before.dot !== old.dot && tcPair.dot === before.dot) { tcPair.dot = old.dot; tcChanged = true; }
+        if (tcChanged) { bump(tcPair); log('SUA', tcPair.id, `Tự động đồng bộ vế trung chuyển đối ứng (${LOAI[tcPair.loai]} ${tcPair.kho})`); }
       }
       if (['CDXB', 'DGL'].includes(old.nguon) && old.pairId) { const pr = S.phieu.find(x => x.id === old.pairId && !x.deleted); if (pr) { Object.assign(pr, { ngay: old.ngay, ky: old.ky, dot: old.dot, ghiChu: old.ghiChu }); bump(pr); } }
       if (before.doKho !== old.doKho && old.doKhoTheo === 'TAY') { const pq = syncPairDoKho(old, before.doKho); if (pq) toast(`Đã cập nhật độ khô cho phiếu đi cặp (${LOAI[pq.loai]} ${pq.kho}).`); }
@@ -835,7 +825,7 @@ function editPhieu(id, loaiNew, tpl, preset) {
     bx.querySelector('#e_ctcd').onclick = () => { d.close(); CD.tab = 'ds'; CD.openCd = old.nguon === 'CDXB' && old.loai !== 'XK' && old.pairId ? old.pairId : old.id; location.hash = 'can-doi'; render(); };
   }
   const dcToggle = () => { const ht = d.querySelector('#e_ht').value, h = S.danhMuc.hinhThuc.find(x => x.ma === ht) || {}; const on = (cfg().dcCodes || []).includes(ht); d.querySelectorAll('.dcf').forEach(x => (x.style.display = on ? '' : 'none'));
-    d.querySelectorAll('.mf').forEach(x => (x.style.display = 'none')); d.querySelectorAll('.mtt').forEach(x => (x.style.display = h.nhom === 'MUON' || h.nhom === 'XUAT_BAN' ? '' : 'none')); d.querySelectorAll('.dtf').forEach(x => (x.style.display = ['MUON', 'TRAO_DOI', 'XUAT_BAN'].includes(h.nhom) ? '' : 'none'));
+    d.querySelectorAll('.mtt').forEach(x => (x.style.display = h.nhom === 'MUON' || h.nhom === 'XUAT_BAN' ? '' : 'none')); d.querySelectorAll('.dtf').forEach(x => (x.style.display = ['MUON', 'TRAO_DOI', 'XUAT_BAN'].includes(h.nhom) ? '' : 'none'));
     const dt = dtOfHt(ht), sel = d.querySelector('#e_dt'); if (dt && sel && !sel.value) sel.value = dt.ma;
     // phiếu mới nhận hàng trao đổi / mượn: gợi ý kho đối tác (nếu đã tạo)
     if (!old && p.loai !== 'XK' && ['MUON', 'TRAO_DOI'].includes(h.nhom)) { const kd = khoCuaDT((sel && sel.value) || (dt && dt.ma)); const ks = d.querySelector('#e_kho'); if (kd && ks && !ks.dataset.userSet) { ks.value = kd.ma; ks.dispatchEvent(new Event('change')); } } };
@@ -911,6 +901,8 @@ function pairOf(p) {
 function syncPairDoKho(p, oldDk) {
   const q = pairOf(p); if (!q || q.bdmtTay) return null;
   if (daKhoa(q.ngay) || loDong(q.dot)) return null;   // phiếu đi cặp ở kỳ đã khóa / lô đã đóng: không sửa ngầm
+  if (p.loai === 'TT' && q.loai === 'XK') return null;  // độ khô thực tế phiếu nhập không ghi ngược sang phiếu xuất (chênh lệch đi phiếu CL)
+  if (isAutoDk(q.doKhoTheo) || q.doKhoTheo === 'THEO_XUAT') return null;   // vế kia đang tự tính độ khô: giữ nguyên cách tính của vế đó
   if (q.doKho == null || q.doKho === oldDk) {
     const before = JSON.parse(JSON.stringify(q)); q.doKho = p.doKho;
     if (q.loai !== 'SX' && q.mt != null) q.bdmt = q.doKho != null ? q.mt * q.doKho : null;

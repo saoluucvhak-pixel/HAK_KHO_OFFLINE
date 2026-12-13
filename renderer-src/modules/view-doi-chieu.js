@@ -341,7 +341,7 @@ function lkCapSectionHtml() {
       <td class="num ${r.coLechMT ? 'neg' : ''}">${r.lechMT == null ? '' : f2(r.lechMT)}</td>
       <td class="num ${r.chenh != null && Math.abs(r.chenh) >= 0.005 ? 'neg' : ''}">${r.chenh == null ? '' : f2(r.chenh)}</td><td class="num">${r.cl ? f2(r.clBdmt) : ''}</td>
       <td><span class="lv ${lkXau(r.status) === 'err' ? 'CAO' : lkXau(r.status) === 'warn' ? 'TRUNG_BINH' : 'THAP'}">${LK_ST[r.status]}</span>${r.ghiChu.length ? `<br><span class="muted">${esc(r.ghiChu.join(' '))}</span>` : ''}</td>
-      <td style="white-space:nowrap" onclick="event.stopPropagation()">${actBtns}</td></tr>`;
+      <td style="white-space:nowrap" data-lkstop>${actBtns}</td></tr>`;
     }).join('') || '<tr><td colspan="15" class="empty">Không có cặp nào.</td></tr>'}</tbody></table></div>
     ${rows.length > 1000 ? `<p class="muted">Đang hiện 1.000 / ${rows.length} dòng; lọc hoặc xuất Excel để xem đủ.</p>` : ''}`;
 }
@@ -355,6 +355,7 @@ function lkCapSectionBind() {
   document.querySelectorAll('[data-lktao]').forEach(b => b.onclick = e => { e.stopPropagation(); lkTaoDoiUngModal(b.dataset.lktao); });
   document.querySelectorAll('[data-lkxl]').forEach(b => b.onclick = e => { e.stopPropagation(); const [ix, in0] = b.dataset.lkxl.split('|'); lkXuLyCapModal(ix, in0); });
   document.querySelectorAll('[data-lkx]').forEach(b => b.onclick = () => exportExcel('lk_' + b.dataset.lkx));
+  document.querySelectorAll('[data-lkstop]').forEach(td => td.onclick = e => e.stopPropagation()); // ô nút thao tác: không mở chi tiết dòng (thay onclick nội tuyến)
 }
 
 VIEWS['doi-chieu-lk'] = {

@@ -112,6 +112,13 @@ function chotKho() {
   const up2 = () => { const k = d.querySelector('#ck_kho').value, t = d.querySelector('#ck_dich').value; d.querySelector('#ck_dichm').textContent = t === k ? `Kết quả ghi ngay tại ${k} (thừa / hao hụt của ${k}).` : `Chênh BDMT chuyển về ${t} (như cân đối tàu cũ): ${k} về đúng thực tế, ${t} gánh phần chênh và xác nhận khi kiểm kê ${t}. Chênh MT (cân – giám định) xử lý tại ${k}.`; };
   ['#ck_kho', '#ck_ngay', '#ck_mt', '#ck_bd', '#ck_dich'].forEach(id => { d.querySelector(id).addEventListener('input', up); d.querySelector(id).addEventListener('change', up); d.querySelector(id).addEventListener('change', up2); }); up(); up2();
 }
+// Độ khô quy đổi cho phiếu kết quả lô: độ khô kiểm kê nếu hợp lệ; không có thì tỷ lệ sổ BDMT / MT, chỉ khi cả hai dương và trong (0, 1)
+// (tồn sổ âm từng cho tỷ lệ âm → phiếu MT âm); cuối cùng mới dùng 0,47 như trước.
+function dkKetQuaLo(r) {
+  if (r.dk > 0 && r.dk < 1) return r.dk;
+  const tl = r.smt > 0 && r.sbd > 0 ? r.sbd / r.smt : null;
+  return tl > 0 && tl < 1 ? tl : 0.47;
+}
 // Tính lại kết quả lô đã đóng, giữ nguyên số thực tế đã kiểm kê (dùng khi số liệu trong lô được sửa / dọn sau khi đóng)
 function tinhLaiKetQuaLo(ma, lyDo) {
   { const l0 = loOf(ma); if (l0 && l0.luuTru) return toast(`Lô ${ma} đã lưu trữ – Khôi phục lô trước.`); }
@@ -125,7 +132,7 @@ function tinhLaiKetQuaLo(ma, lyDo) {
   donCanDoiCu(); resolvedCache = null; issuesCache = null; dataVer++; syncDieuChinh();
   const list = RP(), thm = E.thMap(S.tieuHao);
   const rows = kk.rows.map(r => { let mt = 0, bd = 0; list.filter(p => E.isActive(p) && p.dot === ma && p.kho === r.kho && p.ngay <= kk.ngay).forEach(p => { const c = E.calc(p, thm); mt += c.nMT + c.sMT - c.xMT; bd += c.nBD + c.sBD - c.xBD; }); return Object.assign({}, r, { sbd: bd, smt: mt }); });
-  for (const r of rows) { const diff = r.bd - r.sbd, dk = r.dk || (r.smt > 0 ? r.sbd / r.smt : null) || 0.47; if (Math.abs(diff) < 0.005) continue;
+  for (const r of rows) { const diff = r.bd - r.sbd, dk = dkKetQuaLo(r); if (Math.abs(diff) < 0.005) continue;
     S.phieu.push({ id: uid('KQL'), loai: diff >= 0 ? 'TT' : 'XK', ngay: kk.ngay, ky: E.kyOf(kk.ngay), dot: ma, hinhThuc: 'KQL', kho: r.kho, mt: Math.abs(diff) / dk, doKho: dk, bdmt: Math.abs(diff), bdmtTay: true, doKhoTheo: 'TAY', nguon: 'KQL', kqlLo: ma, trangThai: 'THUC_TE', deleted: false, ghiChu: `Kết quả lô ${ma} kho ${r.kho}: thực tế ${f2(r.bd)} − sổ ${f2(r.sbd)} = ${f2(diff)} BDMT (tính lại). ${r.gt || ''}`, createdAt: nowStr(), createdBy: curUser(), version: 1 }); }
   lo.kiemKe = Object.assign({}, kk, { rows: rows.map(r => ({ kho: r.kho, bd: r.bd, dk: r.dk, gt: r.gt, sbd: r.sbd })) }); lo.trangThai = 'KIEM_KE';
   finalizeLo(ma); save(); render();

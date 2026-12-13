@@ -8,6 +8,9 @@ function modal(title, body, buttons) {
   const NHAN_HUY = /^(Hủy|Hu\u1ef7|Đóng|Bỏ qua|Không)$/;   // \u1ef7: cách viết cũ (y có dấu hỏi trên chữ y)
   const d = $('#dlg');
   let xong = false;
+  // Gọi modal() khi hộp thoại đang mở (VD cảnh báo xuất vượt tồn mở từ nút của hộp phiếu trùng): thay nội dung tại chỗ,
+  // bỏ trạng thái "đang xử lý" của hộp cũ để nút hộp mới bấm được, không gọi showModal() lần hai (InvalidStateError).
+  if (d.open) delete d.dataset.busy;
   const tok = Math.random().toString(36).slice(2); d.dataset.tok = tok; d.style.width = '';
   d.innerHTML = `<header>${esc(title)}</header><div class="body">${body}</div><footer></footer>`;
   const ft = d.querySelector('footer');
@@ -32,7 +35,8 @@ function modal(title, body, buttons) {
         }
         if (d.dataset.tok === tok) { xong = true; d.close(); }
       } finally {
-        delete d.dataset.busy; delete el.dataset.busy;
+        if (d.dataset.tok === tok) delete d.dataset.busy;
+        delete el.dataset.busy;
         if (khoa) {
           for (let i = 0; i < allBtns.length; i++) allBtns[i].disabled = wasDisabled[i];
           el.textContent = nhan; delete el.dataset.loading;
@@ -44,7 +48,7 @@ function modal(title, body, buttons) {
   d.oncancel = e => { if (d.dataset.busy) e.preventDefault(); };
   const nutHuy = (buttons || []).find(b => b && b.fn && NHAN_HUY.test(String(b.label || '').trim()));
   d.onclose = () => { if (d.dataset.tok !== tok || xong) return; xong = true; if (nutHuy) { try { const r = nutHuy.fn(d); if (r && typeof r.catch === 'function') r.catch(() => {}); } catch (e) { /* hộp thoại đã đóng */ } } };
-  d.showModal();
+  if (!d.open) d.showModal();
   const first = d.querySelector('input,select,textarea'); if (first) first.focus();
   return d;
 }

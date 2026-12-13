@@ -50,29 +50,13 @@ function maDungKyKhoa(field, ma) {
   return S.phieu.filter(p => !p.deleted && (daKhoa(p.ngay) || loDong(p.dot))
     && (p[field] === ma || (field === 'kho' && (p.ckKho === ma || p.ckDich === ma)))).length;
 }
+// Đổi mã danh mục: dùng hàm chung E.renameEntityCode (cập nhật mọi khóa phụ, tăng version phiếu). Người gọi đã chặn kỳ khóa / lô đóng;
+// ở đây chặn thêm một lần (mọi điểm gọi đều không đi vòng được): có phiếu bị khóa → không đổi gì, trả -1.
 function renameCode(field, from, to) {
-  let n = 0;
-  S.phieu.forEach(p => {
-    let doi = false;
-    if (p[field] === from) { p[field] = to; doi = true; }
-    if (field === 'kho') { if (p.ckKho === from) { p.ckKho = to; doi = true; } if (p.ckDich === from) { p.ckDich = to; doi = true; } }
-    if (doi) { bump(p); n++; }
-  });
-  if (field === 'kho') {
-    // KHÔNG đổi canXe.tram: đó là mã trạm cân in trên tệp cân (khóa chống trùng "trạm|số phiếu"). Đổi tram làm lần nhập lại cùng tệp
-    // bị nhận thành phiếu mới (nhập trùng). Thay vào đó trạm cân trỏ sang mã kho mới qua danh mục Trạm cân.
-    const dm = S.danhMuc; dm.tramCan = dm.tramCan || [];
-    if (S.canXe.some(t => t.tram === from) && !dm.tramCan.some(t => t.ma === from)) dm.tramCan.push({ ma: from, ten: 'Trạm cân ' + from, kho: from, ghiChu: '', active: true });
-    dm.tramCan.forEach(t => { if (t.kho === from) t.kho = to; });
-    (S.kiemKe || []).forEach(k => { if (k.kho === from) k.kho = to; });
-    const c = S.cfg || {};
-    ['khoNhaMay', 'khoTrungChuyen'].forEach(k => { if (c[k] === from) c[k] = to; });
-    if (c.chotKhoTruoc && typeof c.chotKhoTruoc === 'object') {
-      const m = {}; Object.entries(c.chotKhoTruoc).forEach(([k, v]) => { m[k === from ? to : k] = Array.isArray(v) ? v.map(x => x === from ? to : x) : v; }); c.chotKhoTruoc = m;
-    }
-  }
-  Object.values(S.canMap || {}).forEach(m => { if (field === 'kho') { if (m.kho === from) m.kho = to; if (m.khoDen === from) m.khoDen = to; } else if (m.hinhThuc === from) m.hinhThuc = to; });
-  return n;
+  const opt = { locked: p => daKhoa(p.ngay) || loDong(p.dot) };
+  const thu = E.renameEntityCode(S, field, from, to, Object.assign({ dryRun: true }, opt));
+  if (thu.khoa.length) { toast(`${thu.khoa.length} phiếu thuộc kỳ đã khóa sổ / lô đã đóng dùng mã ${from} – không đổi mã.`); return -1; }
+  return E.renameEntityCode(S, field, from, to, Object.assign({ bump }, opt)).n;
 }
 function editLo(i) {
   const l0 = (S.danhMuc.lo || [])[i]; if (!l0) return;
@@ -97,12 +81,7 @@ function editLo(i) {
       snapshotUndo();
       let n = 0;
       if (ma !== l0.ma) {
-        n = renameCode('dot', l0.ma, ma);
-        (S.tieuHao || []).forEach(t => { if (t.dot === l0.ma) t.dot = ma; });
-        Object.values(S.canMap || {}).forEach(m => { if (m.dot === l0.ma) m.dot = ma; });
-        S.phieu.forEach(p => { if (p.kqlLo === l0.ma) p.kqlLo = ma; });
-        (S.danhMuc.lo || []).forEach(x => { if (x.kiemKe && x.kiemKe.loSau === l0.ma) x.kiemKe.loSau = ma; });
-        (S.kiemKe || []).forEach(k => { if (k.dot === l0.ma) k.dot = ma; });
+        n = renameCode('dot', l0.ma, ma); if (n < 0) return false;   // tiêu hao, canMap, kết quả lô, lô kế tiếp, kiểm kê, chốt kho, lưu trữ: trong E.renameEntityCode
         if (TQ.lo === l0.ma) TQ.lo = ma; if (TL.lo === l0.ma) TL.lo = ma;
       }
       const cu = l0.ma; Object.assign(l0, { ma, ten, ngayMo: ngay });
@@ -180,7 +159,7 @@ function editKho(i) {
       if (vt === 'NHA_MAY') S.danhMuc.kho.forEach((x, j) => { if (j !== i && x.vaiTro === vt) x.vaiTro = 'KHAC'; });
       const nk = { ma, ten, vaiTro: vt, dkMethod: d.querySelector('#k_dk').value, doiTac: vt === 'DOI_TAC' ? d.querySelector('#k_dt').value : '', canBangXB: d.querySelector('#k_cb').value || undefined, ghiChu: d.querySelector('#k_gc').value.trim(), active: d.querySelector('#k_act').checked };
       if (i >= 0 && (k.dkMethod || 'BQ_TT') !== nk.dkMethod) setTimeout(() => toastAction('Phiếu mới của kho sẽ theo cách tính mới. Phiếu đã có: Cài đặt → "Áp dụng cách tính độ khô cho phiếu đã có".', 'Mở Cài đặt', () => moCaiDat('quytac')), 400);
-      let n = 0; if (i >= 0 && k.ma !== ma) n = renameCode('kho', k.ma, ma);
+      let n = 0; if (i >= 0 && k.ma !== ma) { n = renameCode('kho', k.ma, ma); if (n < 0) return false; }
       if (i >= 0) S.danhMuc.kho[i] = nk; else S.danhMuc.kho.push(nk);
       log('DANH_MUC', null, `${i >= 0 ? 'Sửa' : 'Thêm'} kho ${ma} – ${ten}${n ? ` (đổi mã từ ${k.ma}, cập nhật ${n} phiếu)` : ''}`); save(); render(); toast('Đã lưu danh mục kho.');
     } }]);
@@ -205,7 +184,7 @@ function editHT(i) {
       if (i >= 0 && h.ma !== ma) { const nk0 = maDungKyKhoa('hinhThuc', h.ma); if (nk0) { d.querySelector('#h_err').innerHTML = `<div class="msg err">${nk0} phiếu của kỳ đã khóa sổ / lô đã đóng dùng hình thức ${esc(h.ma)} – không đổi mã được. Chỉ sửa tên, hoặc thêm hình thức mới và ngưng dùng mã cũ.</div>`; return false; } }
       snapshotUndo();
       const nh = { ma, ten, huong: d.querySelector('#h_hg').value, nhom: d.querySelector('#h_nh').value, doiUng: d.querySelector('#h_du').checked, active: d.querySelector('#h_act').checked };
-      let n = 0; if (i >= 0 && h.ma !== ma) n = renameCode('hinhThuc', h.ma, ma);
+      let n = 0; if (i >= 0 && h.ma !== ma) { n = renameCode('hinhThuc', h.ma, ma); if (n < 0) return false; }
       if (i >= 0) S.danhMuc.hinhThuc[i] = nh; else S.danhMuc.hinhThuc.push(nh);
       log('DANH_MUC', null, `${i >= 0 ? 'Sửa' : 'Thêm'} hình thức ${ma} – ${ten}${n ? ` (đổi mã từ ${h.ma}, cập nhật ${n} phiếu)` : ''}`); save(); render(); toast('Đã lưu danh mục hình thức.');
     } }]);

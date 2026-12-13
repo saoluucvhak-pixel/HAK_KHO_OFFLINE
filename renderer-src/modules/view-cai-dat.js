@@ -108,7 +108,13 @@ VIEWS['cai-dat'] = {
       const n = s => E.toNum($(s).value);
       const vcRate = E.toNum($('#c_hhvc').value) || 0, vcHt = [...document.querySelectorAll('.c_vcht:checked')].map(e => e.value), vcCd = 'TU_DONG';
       if (vcRate > 0 && !vcHt.length) { toast('Chọn ít nhất một hình thức phiếu áp dụng định mức hao hụt vận chuyển.'); return; }
-      S.cfg = Object.assign({}, S.cfg, { doKhoMin: n('#c_min'), doKhoMax: n('#c_max'), dkTol: n('#c_dk'), pairDayTol: n('#c_day'), diffTol: n('#c_tol'), dkChenhLo: n('#c_dkcl'), dcNguong: (n('#c_dcn') || 0) / 100, muonDungSai: n('#c_mds'), tonLauNgay: n('#c_tl'), chanLoiCao: $('#c_clc').checked, xuatVuot: $('#c_cxa').value, haoHutDinhMuc: E.toNum($('#c_hhdm').value) ?? 0.3, haoHutVanChuyen: E.toNum($('#c_hhvc').value) ?? 0, vcCheDo: vcCd, vcHinhThuc: vcHt, tuDongChenhLech: $('#c_tdcl').checked, tuDongTuNgay: $('#c_tdtn').value || todayISO() });
+      { const mn = n('#c_min'), mx = n('#c_max');
+        if ((mn != null && (mn <= 0 || mn >= 1)) || (mx != null && (mx <= 0 || mx >= 1))) { toast('Ngưỡng độ khô phải trong khoảng 0–1 (VD 0,35 và 0,60).'); return; }
+        const mn1 = mn != null ? mn : E.DEFAULT_CFG.doKhoMin, mx1 = mx != null ? mx : E.DEFAULT_CFG.doKhoMax;
+        if (mn1 != null && mx1 != null && !(mn1 < mx1)) { toast('Độ khô tối thiểu phải nhỏ hơn độ khô tối đa.'); return; } }
+      const moi = { doKhoMin: n('#c_min'), doKhoMax: n('#c_max'), dkTol: n('#c_dk'), pairDayTol: n('#c_day'), diffTol: n('#c_tol'), dkChenhLo: n('#c_dkcl'), dcNguong: (n('#c_dcn') || 0) / 100, muonDungSai: n('#c_mds'), tonLauNgay: n('#c_tl'), chanLoiCao: $('#c_clc').checked, xuatVuot: $('#c_cxa').value, haoHutDinhMuc: E.toNum($('#c_hhdm').value) ?? 0.3, haoHutVanChuyen: E.toNum($('#c_hhvc').value) ?? 0, vcCheDo: vcCd, vcHinhThuc: vcHt, tuDongChenhLech: $('#c_tdcl').checked, tuDongTuNgay: $('#c_tdtn').value || todayISO() };
+      // Ô để trống: bỏ khóa khỏi cấu hình để dùng mặc định, không lưu null đè lên giá trị mặc định
+      S.cfg = Object.assign({}, S.cfg); Object.entries(moi).forEach(([k, v]) => { if (v == null || (typeof v === 'number' && !isFinite(v))) delete S.cfg[k]; else S.cfg[k] = v; });
       log('CAU_HINH', null, JSON.stringify(S.cfg)); save(); render(); toast('Đã lưu quy tắc.');
     };
     gbcCaiDatBind();
@@ -124,12 +130,15 @@ VIEWS['cai-dat'] = {
     { const lr = $('#lic_renew'); if (lr) lr.onclick = () => modal('Cập nhật giấy phép', '<p>Ứng dụng sẽ khởi động lại và mở màn kích hoạt: gửi mã yêu cầu mới cho HAK, rồi nhập mã phản hồi và nạp file <code>.haksetup</code> mới.</p><p>Giấy phép phải cấp đúng công ty (cùng mã số thuế) của dữ liệu trên máy. Đóng màn kích hoạt để giữ giấy phép hiện tại.</p>', [{ label: 'Hủy' }, { label: 'Khởi động lại để cập nhật', cls: 'pri', fn: async () => { await saveNow(); await window.native.licenseRenew(); } }]); }
     $('#co_save').onclick = () => { const khoa = licInfo && licInfo.enforced && licInfo.company; S.company = Object.assign({}, S.company); CO_FIELDS.forEach(([k]) => { if (khoa && CO_LICENSED.includes(k)) return; S.company[k] = $('#co_' + k).value.trim(); }); log('CAU_HINH', null, 'Thông tin đơn vị'); save(); brand(); render(); toast('Đã lưu thông tin đơn vị.'); };
     { const ct = $('#c_tinhlai'); if (ct) ct.onclick = () => tinhLaiChenhLech(); }
-    { const cx = $('#c_donxoa'); if (cx) cx.onclick = async () => { const n = S.phieu.filter(p => p.deleted).length; if (!n) return toast('Không có phiếu đã xóa.'); const r = await confirmReason('Dọn phiếu đã xóa', `Xóa hẳn ${n} phiếu đã xóa (xóa mềm) khỏi dữ liệu – không khôi phục lại được từ trong phần mềm (nhật ký thao tác vẫn giữ). Nên sao lưu ra file trước. Lý do:`); if (!r) return; S.phieu = S.phieu.filter(p => !p.deleted || (p.chotKho && /^Chốt kho:/.test(p.deletedReason || ''))); log('DON_PHIEU_XOA', null, `Xóa hẳn ${n} phiếu đã xóa: ${r}`); dataVer++; resolvedCache = null; issuesCache = null; save(); render(); toast(`Đã dọn ${n} phiếu đã xóa.`); }; }
+    { const cx = $('#c_donxoa'); if (cx) cx.onclick = async () => { const giuChot = p => p.chotKho && /^Chốt kho:/.test(p.deletedReason || ''), n = S.phieu.filter(p => p.deleted && !giuChot(p)).length; if (!n) return toast('Không có phiếu đã xóa cần dọn.'); const r = await confirmReason('Dọn phiếu đã xóa', `Xóa hẳn ${n} phiếu đã xóa (xóa mềm) khỏi dữ liệu – không khôi phục lại được từ trong phần mềm (nhật ký thao tác vẫn giữ). Nên sao lưu ra file trước. Lý do:`); if (!r) return; S.phieu = S.phieu.filter(p => !p.deleted || giuChot(p)); log('DON_PHIEU_XOA', null, `Xóa hẳn ${n} phiếu đã xóa: ${r}`); dataVer++; resolvedCache = null; issuesCache = null; save(); render(); toast(`Đã dọn ${n} phiếu đã xóa.`); }; }
     $('#c_fifo').onclick = () => convertFifo();
     if (NATIVE) loadNativePanel();
     $('#c_reset').onclick = async () => {
       const r = await confirmReason('Xóa toàn bộ dữ liệu', 'Thao tác không hoàn tác được. Gõ lý do để xác nhận:'); if (!r) return;
-      S = { phieu: [], tieuHao: [], kiemKe: [], snapshots: [], log: [], reviewed: {}, cfg: {}, source: null, theme: S.theme, canXe: [], canMap: {} };
+      // Xóa số liệu nghiệp vụ; giữ thông tin đơn vị và mẫu phiếu cân (cấu hình trạm cân) để không phải khai báo lại
+      S = { phieu: [], tieuHao: [], kiemKe: [], snapshots: [], log: [], reviewed: {}, cfg: {}, source: null, theme: S.theme, canXe: [], canMap: {},
+        company: S.company, canTemplates: S.canTemplates || [], canDefaultTemplate: S.canDefaultTemplate || 'auto', canImportBatches: {} };
+      undo.length = 0;   // không hoàn tác ngược về dữ liệu đã xóa
       log('XOA_TOAN_BO', null, r); save(); render();
     };
   },

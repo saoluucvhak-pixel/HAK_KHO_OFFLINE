@@ -103,6 +103,7 @@ async function openLauncherWindow({ app, BrowserWindow, ipcMain, dialog, registr
     webPreferences: {
       preload: path.join(__dirname, 'launcher-preload.js'),
       contextIsolation: true, nodeIntegration: false, sandbox: true, spellcheck: false,
+      ...require('../bao-ve-cua-so').webPrefsBaoVe(app),
     },
   });
   win.setMenuBarVisibility(false);

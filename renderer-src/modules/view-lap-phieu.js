@@ -212,33 +212,43 @@ function suaCanDoi(p0) {
   { const k = khoaCanDoi(grp); if (k) return toast(k + ', không sửa được phiếu cân đối – mở khóa sổ nếu cần sửa.'); }
   const ids = new Set(grp.map(x => x.id));
   const chon = S.phieu.filter(q => !q.deleted && ((q.canDoiId && ids.has(q.canDoiId)) || (q.canDoiTcId && ids.has(q.canDoiTcId))));
-  snapshotUndo();
-  grp.forEach(x => { const before = JSON.parse(JSON.stringify(x)); x.deleted = true; x.deletedReason = 'Sửa cân đối (chọn lại phiếu)'; bump(x); log('SUA_CAN_DOI', x.id, 'Mở lại để chọn lại phiếu', { before }); });
-  chon.forEach(q => { delete q.canDoiId; delete q.canDoiTcId; });
-  if (p.nguon === 'CDXB') { Object.assign(CD, { tab: 'kho', kho: p.cdxbKho || p.kho, tu: '', den: '' }); CD.selN = new Set(chon.filter(q => q.loai !== 'XK').map(q => q.id)); CD.selX = new Set(chon.filter(q => q.loai === 'XK').map(q => q.id)); location.hash = 'can-doi'; }
-
-  else { DG.thang = p.dglThang || p.ngay.slice(0, 7); location.hash = 'danh-gia'; }
-  save(); render();
-  toast(p.nguon === 'DGL' ? 'Đã mở lại cân đối kho định kỳ của kho – nhập lại độ khô giám định rồi ghi.' : `Đã mở lại ${chon.length} phiếu đã chọn – chỉnh lựa chọn rồi ghi lại phiếu cân đối.`);
+  // Không xóa phiếu cân đối cũ ở bước này: chỉ thay khi người dùng ghi bản mới (Thôi sửa / đóng màn hình thì giữ nguyên).
+  if (p.nguon === 'CDXB') {
+    Object.assign(CD, { tab: 'kho', kho: p.cdxbKho || p.kho, tu: '', den: '', thay: { ids: [...ids], ten: `${p.soCT || p.id} ngày ${dVN(p.ngay)}` } });
+    CD.selN = new Set(chon.filter(q => q.loai !== 'XK').map(q => q.id)); CD.selX = new Set(chon.filter(q => q.loai === 'XK').map(q => q.id));
+    location.hash = 'can-doi'; render();
+    return toast(`Đã chọn sẵn ${chon.length} phiếu của lần cân đối cũ – chỉnh lựa chọn rồi bấm Ghi phiếu cân đối để thay phiếu cũ.`);
+  }
+  // Cân đối kho định kỳ: ghi phiếu DGL mới ở màn Cân đối kho định kỳ tự hủy phiếu DGL cũ cùng kho / tháng
+  DG.thang = p.dglThang || p.ngay.slice(0, 7); location.hash = 'danh-gia'; render();
+  toast('Nhập lại độ khô giám định rồi ghi – phiếu cân đối kho định kỳ cũ chỉ được thay khi ghi phiếu mới.');
 }
 function boKhop(id) {
   const k = (S.canDoiKhop || []).find(x => x.id === id); if (!k) return;
+  if (!assertWritable(S.phieu.filter(q => q.canDoiId === id && !q.deleted), 'bỏ đánh dấu khớp')) return;
   snapshotUndo(); let n = 0; S.phieu.forEach(q => { if (q.canDoiId === id) { delete q.canDoiId; n++; } });
   S.canDoiKhop = S.canDoiKhop.filter(x => x.id !== id); log('BO_KHOP', null, `Kho ${k.kho}: bỏ đánh dấu khớp ${n} phiếu`); save(); render(); toast(`Đã bỏ đánh dấu khớp, mở lại ${n} phiếu.`);
 }
 // Phiếu điều chỉnh âm kho luôn gồm 2 vế: không đảo / hủy riêng một vế (chặn tại hàm xử lý để mọi điểm gọi đều không đi vòng được)
 const dcamChanDao = p => { if (p && p.nguon === 'DCAM') { toast('Vế của phiếu điều chỉnh âm kho không hủy riêng được – hủy cả chứng từ ở Kiểm soát → Điều chỉnh âm kho.'); return true; } return false; };
+// Phiếu sẽ bị đảo: phiếu gốc + phiếu đi cặp (trung chuyển) nếu còn ghi sổ và chưa đảo
+function phieuDaoDs(orig) {
+  const list = [orig];
+  const pr = (orig.pairId && S.phieu.find(x => x.id === orig.pairId)) || pairOf(orig);
+  if (pr && pr.nguon !== 'DCAM' && !pr.deleted && !pr.daHuy && (pr.trangThai || 'THUC_TE') === 'THUC_TE' && !S.phieu.some(x => !x.deleted && x.nguon === 'DAO' && x.daoCua === pr.id)) list.push(pr);
+  return list;
+}
 async function huyDao(old) {
   if (dcamChanDao(old)) return;
+  if (!assertWritable(phieuDaoDs(old), 'hủy phiếu')) return;   // phiếu đảo cùng ngày / lô với phiếu gốc và phiếu đi cặp
   const r = await confirmReason('Hủy phiếu đã ghi sổ bằng phiếu đảo', 'Phiếu gốc giữ nguyên và gắn nhãn đã hủy; phần mềm lập phiếu số âm cùng lô (kèm phiếu đi cặp nếu là trung chuyển). Lý do hủy:'); if (!r) return;
   snapshotUndo(); const n = taoPhieuDao(old, r); save(); render(); toast(`Đã hủy bằng ${n} phiếu đảo.`);
 }
 function taoPhieuDao(orig, reason) {
   if (dcamChanDao(orig)) return 0;
   const R = new Map(RP().map(x => [x.id, x]));
-  const list = [orig];
-  const pr = (orig.pairId && S.phieu.find(x => x.id === orig.pairId)) || pairOf(orig);
-  if (pr && pr.nguon !== 'DCAM' && !pr.deleted && !pr.daHuy && (pr.trangThai || 'THUC_TE') === 'THUC_TE' && !S.phieu.some(x => !x.deleted && x.nguon === 'DAO' && x.daoCua === pr.id)) list.push(pr);
+  const list = phieuDaoDs(orig);
+  if (list.some(o => daKhoa(o.ngay) || loDong(o.dot))) return 0;   // chặn ở hàm ghi: mọi điểm gọi đều không đi vòng được
   for (const o of list) {
     const r = R.get(o.id) || o;
     const d = { id: uid('DAO'), loai: o.loai, ngay: o.ngay, ky: o.ky, dot: o.dot, hinhThuc: o.hinhThuc, kho: o.kho, doiTac: o.doiTac, chieuMuon: o.chieuMuon, doKho: r.doKho, bdmtTay: true, doKhoTheo: 'TAY', nguon: 'DAO', daoCua: o.id, trangThai: 'THUC_TE', deleted: false,

@@ -72,11 +72,9 @@ VIEWS['dong-lo'] = {
     document.querySelectorAll('[data-tlkq]').forEach(b => b.onclick = async () => { const r = await confirmReason('Tính lại kết quả lô ' + b.dataset.tlkq, 'Phần mềm mở lại lô, dọn phiếu cân đối kiểu cũ, tính lại phiếu chênh lệch, rồi đóng lô lại với đúng số thực tế đã kiểm kê. Lý do:'); if (r) tinhLaiKetQuaLo(b.dataset.tlkq, r); });
     bindRowOpen();
     const dlx = $('#dl_x'); if (dlx) dlx.onclick = () => xuatBaoCaoLo('kql', { dot: DL.lo });
-    document.querySelectorAll('tr[data-k]').forEach(tr => {
-      const sbd = +tr.dataset.bd;
-      const up = () => { const v = E.toNum(tr.querySelector('.dl_bd').value); tr.querySelector('.dl_kq').innerHTML = v == null ? '—' : `<b class="${sgn(v - sbd)}">${f2(v - sbd)}</b>`; };
-      tr.querySelector('.dl_bd').addEventListener('input', up);
-    });
+    // Cột Chênh lệch: đọc tồn sổ mới nhất trên dòng (đổi ngày kiểm kê ghi lại data-bd), không giữ số lúc vẽ trang
+    const upKq = tr => { const sbd = +tr.dataset.bd || 0, v = E.toNum(tr.querySelector('.dl_bd').value); tr.querySelector('.dl_kq').innerHTML = v == null ? '—' : `<b class="${sgn(v - sbd)}">${f2(v - sbd)}</b>`; };
+    document.querySelectorAll('tr[data-k]').forEach(tr => { if (tr.querySelector('.dl_bd')) tr.querySelector('.dl_bd').addEventListener('input', () => upKq(tr)); });
     const fin = $('#dl_fin'); if (fin) fin.onclick = () => {
       if (fin.dataset.busy) return;
       fin.dataset.busy = '1';
@@ -88,7 +86,7 @@ VIEWS['dong-lo'] = {
     };
     const go = $('#dl_go'); if (!go) return;
     const tinhLai = () => { const lo = loOf(DL.lo), ngay = $('#dl_ngay').value; if (!lo || !ngay) return null; const tl = tonLoDen(lo, ngay);
-      document.querySelectorAll('tr[data-k]').forEach(tr => { const r = tl.m.get(tr.dataset.k) || { mt: 0, bd: 0 }; tr.dataset.mt = r.mt; tr.dataset.bd = r.bd; tr.children[1].textContent = f2(r.mt); tr.children[2].textContent = f2(r.bd); });
+      document.querySelectorAll('tr[data-k]').forEach(tr => { const r = tl.m.get(tr.dataset.k) || { mt: 0, bd: 0 }; tr.dataset.mt = r.mt; tr.dataset.bd = r.bd; tr.children[1].textContent = f2(r.mt); tr.children[2].textContent = f2(r.bd); if (tr.querySelector('.dl_bd') && tr.querySelector('.dl_kq')) upKq(tr); });
       $('#dl_canh').innerHTML = dlCanhSau(tl, ngay); return tl; };
     $('#dl_ngay').onchange = tinhLai; $('#dl_ngay').oninput = tinhLai;
     go.onclick = () => {
@@ -128,7 +126,7 @@ VIEWS['dong-lo'] = {
           if (goiY.length && DL.goiYAck !== key) { DL.goiYAck = key; return modal('Cần kiểm tra trước khi đóng lô', goiY.map(e => `<div class="msg warn">${esc(e)}</div>`).join('') + '<p class="muted">Bấm "Đóng lô" lần nữa để tiếp tục nếu đây không phải chênh đã xử lý bằng DCAM.</p>'); } }
         snapshotUndo();
         for (const r of rows) {
-          const diff = r.bd - r.sbd, dk = r.dk || (r.smt > 0 ? r.sbd / r.smt : null) || 0.47;
+          const diff = r.bd - r.sbd, dk = dkKetQuaLo(r); if (Math.abs(diff) < 0.005) continue;   // không ghi phiếu kết quả 0
           S.phieu.push({ id: uid('KQL'), loai: diff >= 0 ? 'TT' : 'XK', ngay, ky: E.kyOf(ngay), dot: lo.ma, hinhThuc: 'KQL', kho: r.kho, mt: Math.abs(diff) / dk, doKho: dk, bdmt: Math.abs(diff), bdmtTay: true, doKhoTheo: 'TAY', nguon: 'KQL', kqlLo: lo.ma, trangThai: 'THUC_TE', deleted: false, ghiChu: `Kết quả lô ${lo.ma} kho ${r.kho}: thực tế ${f2(r.bd)} − sổ ${f2(r.sbd)} = ${f2(diff)} BDMT. ${r.gtDcam || ''}${r.gt}`, createdAt: nowStr(), createdBy: curUser(), version: 1 });
         }
         delete lo.kiemKeCu; lo.trangThai = 'KIEM_KE'; lo.kiemKe = { ngay, loSau, rows: rows.map(r => ({ kho: r.kho, bd: r.bd, dk: r.dk, gt: r.gt, sbd: r.sbd })) };

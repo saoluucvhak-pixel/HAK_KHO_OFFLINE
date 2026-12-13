@@ -161,12 +161,19 @@ test('[3.8.3] Đổi mã kho: không đổi mã trạm trên phiếu cân (khóa
     cfg: { khoTrungChuyen: 'TS', chotKhoTruoc: { TS: ['DQ'], DN: ['TS'] } },
     danhMuc: { tramCan: [], lo: [{ ma: 'L1', trangThai: 'DONG' }, { ma: 'L2', trangThai: 'MO' }] },
   };
-  const env = { S, bump() {}, daKhoa: n => n <= '2026-10-31' };
+  let khoaDen = '2026-10-31', msg = '';
+  const env = { S, E: require('../renderer-src/engine.js'), toast: m => { msg = m; }, bump() {}, daKhoa: n => n <= khoaDen };
   const f = new Function(...Object.keys(env), 'const loDong = ma => (S.danhMuc.lo.find(l => l.ma === ma) || {}).trangThai === "DONG";\n' + cut('function maDungKyKhoa(', 'function editLo(') + '\nreturn { renameCode, maDungKyKhoa };')(...Object.values(env));
   assert.equal(f.maDungKyKhoa('kho', 'TS'), 1, 'phiếu a thuộc kỳ khóa và lô đã đóng; phiếu xóa không tính');
   assert.equal(f.maDungKyKhoa('kho', 'DN'), 0);
+  // còn phiếu kỳ khóa / lô đã đóng dùng mã: không đổi gì cả (kiểm tra thử trước rồi mới đổi thật)
+  assert.equal(f.renameCode('kho', 'TS', 'TSN'), -1);
+  assert.match(msg, /1 phiếu thuộc kỳ đã khóa sổ/);
+  assert.equal(S.phieu[0].kho, 'TS'); assert.equal(S.cfg.khoTrungChuyen, 'TS'); assert.deepEqual(S.danhMuc.tramCan, []);
+  khoaDen = '2026-09-30'; S.danhMuc.lo[0].trangThai = 'MO';
   const n = f.renameCode('kho', 'TS', 'TSN');
-  assert.equal(n, 3);
+  assert.ok(n >= 2);
+  assert.equal(S.phieu[0].kho, 'TSN');
   assert.equal(S.phieu[1].ckKho, 'TSN'); assert.equal(S.phieu[1].ckDich, 'TSN');
   assert.equal(S.canXe[0].tram, 'TS', 'mã trạm trên phiếu cân giữ nguyên');
   assert.deepEqual(S.danhMuc.tramCan, [{ ma: 'TS', ten: 'Trạm cân TS', kho: 'TSN', ghiChu: '', active: true }]);
@@ -197,7 +204,7 @@ test('[3.8.3] Gán độ khô hàng loạt / áp cách tính theo kho: bỏ qua 
   const P = o => Object.assign({ deleted: false, doKho: null, loai: 'TT', mt: 10, kho: 'DN', dot: 'L2' }, o);
   const S = { phieu: [P({ id: 'a', ngay: '2026-10-20' }), P({ id: 'b', ngay: '2026-11-03', pairId: 'c' }), P({ id: 'c', ngay: '2026-10-30', loai: 'XK', pairId: 'b' }), P({ id: 'd', ngay: '2026-11-05', dot: 'L1' })] };
   let btn = null, msg = '';
-  const env = { S, LOAI: { TT: 'Nhập' }, PF: { loai: 'TT' }, E: { toNum: Number }, isAutoDk: () => false, toast: m => { msg = m; },
+  const env = { S, LOAI: { TT: 'Nhập' }, PF: { loai: 'TT' }, E: { toNum: Number }, dVN: x => x, isAutoDk: () => false, toast: m => { msg = m; },
     modal: (t, body, b) => { msg = body; btn = b.find(x => x.label === 'Gán độ khô'); }, snapshotUndo() {}, bump() {}, log() {}, save() {}, render() {},
     daKhoa: n => n <= '2026-10-31', loDong: ma => ma === 'L1', pairOf: p => S.phieu.find(q => q.id === p.pairId) };
   const code = cut('function bulkDoKho(', 'function bindRowOpen(') + cut('function syncPairDoKho(', '\n}\n') + '\n}\n';

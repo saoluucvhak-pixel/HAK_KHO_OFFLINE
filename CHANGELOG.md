@@ -57,6 +57,21 @@
 - SheetJS 0.20.3 đóng gói cố định ở `vendor/sheetjs` (lấy đúng bản đang nhúng trong 3.8.2) và khai báo `"xlsx": "file:vendor/sheetjs"`; dựng giao diện kiểm SHA-256, sai / thiếu thì dừng. Không còn nguy cơ `npm i xlsx` kéo bản 0.18.5 có lỗ hổng.
 - `npm audit fix` (không nâng bản chính): gỡ lỗ hổng mức nghiêm trọng của `cross-spawn` và một số gói của công cụ dựng. Còn 18 cảnh báo nằm trong electron-builder và exceljs (đã là bản mới nhất); npm chỉ đề xuất hạ bản chính nên không áp dụng.
 
+### Đợt 7 – P0 / P1 / P2 theo yêu cầu rà soát bổ sung
+- **Hộp thoại lồng nhau:** mở hộp thoại cảnh báo từ nút của một hộp thoại khác (VD cảnh báo xuất vượt tồn khi nhập phiếu cân) không còn lỗi `InvalidStateError`.
+- **Gán độ khô hàng loạt:** chạy được ở tab Tất cả / Nhập / Cân đối (trước đây lỗi), ngày hiện dd/mm/yyyy.
+- **Cặp phiếu trung chuyển:** sửa phiếu nhập không còn ép độ khô ngược về phiếu xuất; độ khô đi một chiều qua đồng bộ cặp, BDMT tính lại; phiếu đối ứng đang tự tính không bị gán.
+- **Cân đối xuất bán:** chặn chia cho 0 khi BDMT nền bằng 0 / độ khô không hợp lệ; sửa cân đối không xóa bản cũ trước khi người dùng xác nhận bản mới ("Thôi sửa" giữ nguyên bản cũ).
+- **Kết quả lô:** độ khô suy từ BDMT/MT chỉ khi cả hai dương và tỷ lệ trong (0, 1); cột chênh lệch khi đóng lô cập nhật theo số mới.
+- **Khóa sổ / lô đóng / xem lưu trữ:** kiểm tra tập trung trước khi hủy phiếu, tạo phiếu đảo, bỏ đánh dấu khớp, lưu biên bản kiểm kê, nhập dữ liệu trao đổi; Hoàn tác bị chặn khi xem lưu trữ và bị xóa sau lưu trữ lô / đặt lại dữ liệu.
+- **Đổi mã danh mục:** đổi mã kho / lô / hình thức đi qua một hàm của engine, đổi đủ các trường liên quan (phiếu, trạm cân, kiểm kê, chốt kho, cấu hình, quy tắc trạm cân); chạy thử trước và không đổi gì nếu có phiếu kỳ khóa.
+- **Nhập phiếu cân:** phiếu không có số phiếu được nhận diện theo ngày + giờ + biển số + khối lượng (trước đây dòng thứ hai bị coi là trùng); dòng "Tổng công ty…" không còn bị coi là dòng tổng; cặp chuyển kho được ghép pairId; mặc định cách tính độ khô là bình quân thời điểm.
+- **Cài đặt:** độ khô tối thiểu / tối đa phải trong (0, 1) và nhỏ hơn lớn; ô để trống quay về mặc định thay vì lưu giá trị rỗng; đặt lại dữ liệu giữ thông tin công ty, mẫu phiếu cân và giao diện.
+- **Giao diện:** bỏ ô "Nhập 1 chạm (Fast-Track)" chưa có chức năng, ô chiều mượn ẩn không lưu, datalist thừa; bỏ onclick nội tuyến; bảng chọn cột tự đóng đúng khi bấm ra ngoài; gộp 2 bộ theo dõi DOM thành 1; Kính Đêm chỉ lưu trên máy, không ghi vào dữ liệu.
+- **Sao lưu:** dòng trạng thái lấy bản sao lưu thật gần nhất, đọc lại sau mỗi lần sao lưu, không còn dòng giả "Sao lưu an toàn … · 1 bản".
+- **Cảnh báo chưa lưu khi chuyển công ty:** nhận biết cả nội dung đang nhập dở trong hộp thoại.
+- **Bảo mật cửa sổ (bản phát hành):** tắt DevTools, cấm thẻ `<webview>`, chặn F12 / Ctrl+Shift+I; Launcher bỏ `unsafe-inline` cho script (mã tách ra `launcher-ui.js`).
+
 ## 3.8.2 (Giao diện đồng bộ và cảnh báo độ khô xuất nhập tay)
 - **Nghi vấn mới `DK_XUAT_TAY_LECH`:** phiếu xuất (trung chuyển, mượn…) NHẬP TAY độ khô lệch bình quân tồn kho quá 3 điểm (cấu hình `dkXuatTayLech`) bị cảnh báo mức CAO kèm số BDMT rút thiếu / dư. Nguyên nhân: BDMT rút khỏi kho sai làm độ khô / độ ẩm phần tồn còn lại và số gửi Web App bị lệch.
 - **Giao diện đồng bộ:** các màn Mẫu Excel, Báo cáo cân hàng, Tất cả phiếu, Nhập phiếu cân, Tổng quan, Thống kê độ khô dùng màu theo bảng màu (đúng chế độ tối / Kính); tài khoản hiện "1 người sử dụng" thay cho "None"; bỏ nút "Xóa bộ lọc" trùng và nhãn lọc kỹ thuật; số thập phân trong Cài đặt và tỷ trọng % dùng dấu phẩy.

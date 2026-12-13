@@ -232,7 +232,7 @@ async function gate({ app, BrowserWindow, ipcMain, dialog, shell, dataCompany, r
   const win = new BrowserWindow({
     width: 760, height: 880, minWidth: 560, minHeight: 640, show: false, title: APP_NAME + ' – Kích hoạt giấy phép', backgroundColor: '#EEF1EE',
     icon: path.join(__dirname, '..', '..', 'build', 'icon.png'), autoHideMenuBar: true,
-    webPreferences: { preload: path.join(__dirname, 'activate-preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true, spellcheck: false },
+    webPreferences: { preload: path.join(__dirname, 'activate-preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true, spellcheck: false, ...require('../bao-ve-cua-so').webPrefsBaoVe(app) },
   });
   win.setMenuBarVisibility(false);
   win.on('page-title-updated', e => e.preventDefault()); // giữ tên cửa sổ bắt đầu bằng "Kho…" (CI Windows nhận diện cửa sổ theo tên)

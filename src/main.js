@@ -14,6 +14,8 @@ const { TaskRegistry } = require('./task-registry');
 const SL = require('./saoluu');
 const License = require('./license');
 const Launcher = require('./license/launcher');
+const { apDungBaoVeCuaSo, webPrefsBaoVe } = require('./bao-ve-cua-so');
+apDungBaoVeCuaSo(app); // bản phát hành: tắt DevTools, cấm <webview>, chặn F12 / Ctrl+Shift+I…
 app.on('before-quit', () => {
   try { require('./ocr').shutdown(); } catch (e) { /* chưa dùng OCR */ }
   try { dataLock && dataLock.release(); dataLock = null; } catch (_) {}
@@ -83,7 +85,7 @@ function createWindow() {
     width: 1440, height: 900, minWidth: 1024, minHeight: 640, show: false,
     title: APP_NAME, backgroundColor: '#EEF1EE',
     icon: path.join(__dirname, '..', 'build', 'icon.png'),
-    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true, spellcheck: false },
+    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true, spellcheck: false, ...webPrefsBaoVe(app) },
   });
   win.webContents.on('did-start-navigation', ({ isMainFrame, isSameDocument }) => {
     if (isMainFrame && !isSameDocument) account.lock();
@@ -481,7 +483,7 @@ ipcMain.handle('ct:restore', (e, map) => {
 });
 ipcMain.handle('file:reveal', (e, p) => { chk(e); if (typeof p !== 'string' || !path.isAbsolute(p) || !fs.existsSync(p)) return false; shell.showItemInFolder(p); return true; });
 function reportWindow(html) {
-  const w = new BrowserWindow({ show: false, width: 1123, height: 794, webPreferences: { sandbox: true, javascript: false } });
+  const w = new BrowserWindow({ show: false, width: 1123, height: 794, webPreferences: { sandbox: true, javascript: false, ...webPrefsBaoVe(app) } });
   return w.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent(html)).then(() => w);
 }
 ipcMain.handle('report:pdf', async (e, { html, landscape, defaultName }) => {

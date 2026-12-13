@@ -801,7 +801,7 @@ async function handleCanImport(files, opts = {}) {
   <div class="form"><label for="w_tram">Trạm cân</label><div><select id="w_tram">${tramOptions(tramGuess, { blank: '— Chọn trạm cân —' })}</select> <button class="btn sm" type="button" id="w_tadd">+ Trạm mới</button> <span class="muted">dùng để nhận ra phiếu đã nhập (trạm + số phiếu)</span>
       <div id="w_tnew" hidden style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap;align-items:center"><input id="w_tma" placeholder="Mã trạm (VD QS)" style="width:130px"><input id="w_tten" placeholder="Tên trạm" style="width:200px"><select id="w_tkho">${khoOptions('', { blank: '— Kho gắn với trạm —' })}</select><button class="btn sm pri" type="button" id="w_tok">Thêm trạm</button></div></div>
   <label>Ngày ghi sổ theo</label><div><label><input type="radio" name="w_basis" value="1" checked> Ngày cân lần 1</label> &nbsp; <label><input type="radio" name="w_basis" value="2"> Ngày cân lần 2</label> &nbsp; <label><input type="radio" name="w_basis" value="fx"> Ngày tự chọn: <input type="date" id="w_ngayBasis" value="${todayISO()}"></label></div>
-  <label for="w_fast">Nhập 1 chạm (Fast-Track)</label><div><label><input type="checkbox" id="w_fast" ${S.cfg && S.cfg.fastTrackImport ? 'checked' : ''}> Ghi nhớ quy tắc trạm + kiểu cân, tự động ghi sổ nhanh khi không có trùng lặp</label></div></div>
+  </div>
   <h3 style="font:600 14.5px var(--f-num);margin:14px 0 6px">Ghi từng kiểu cân vào kho như thế nào</h3>
   <div style="overflow:auto"><table class="g compact" id="w_map"><thead><tr><th>Kiểu cân</th><th>Ghi vào</th><th>Hình thức</th><th>Kho</th><th>Đợt</th><th>Độ khô</th></tr></thead><tbody>${rowsHtml(tramGuess)}</tbody></table></div>
   <p class="muted" style="font-size:12.5px">Phiếu cân cùng ngày, cùng kiểu cân được gom thành một phiếu kho (MT = tổng KL / 1000). Độ khô theo cách tính của từng kho trong danh mục: kho <b>bình quân thời điểm</b> tự tính phiếu xuất, phiếu nhập trung chuyển lấy theo phiếu xuất; kho <b>thực tế</b> để trống rồi ghi độ khô đo tại kho. Phiếu nhập khác để trống thì nhập sau bằng "Gán độ khô". Lựa chọn được nhớ cho lần nhập sau.</p>
@@ -829,8 +829,9 @@ async function handleCanImport(files, opts = {}) {
     const fxDate = basis === 'fx' ? d.querySelector('#w_ngayBasis').value : '';
     if (basis === 'fx' && !fxDate) { d.querySelector('#w_err').innerHTML = '<div class="msg err">Chọn ngày ghi sổ tự chọn.</div>'; return false; }
     const ngayRow = r0 => (fxDate || (basis === '2' ? (r0.ngay2 || r0.ngay1) : (r0.ngay1 || r0.ngay2)));
-    let nKhoa = 0; for (let i = all.length - 1; i >= 0; i--) if (daKhoa(ngayRow(all[i]))) { all.splice(i, 1); nKhoa++; }
-    if (nKhoa && !all.length) { toast(`Tất cả phiếu cân có ngày trong kỳ đã khóa sổ (đến ${dVN(khoaDen())}) – không nhập.`); return false; }
+    // Lọc kỳ khóa sổ sang mảng mới (không cắt mảng xem trước): đổi cách lấy ngày rồi bấm Nhập lại vẫn còn đủ dòng
+    const allLoc = all.filter(r0 => !daKhoa(ngayRow(r0))), nKhoa = all.length - allLoc.length;
+    if (nKhoa && !allLoc.length) { toast(`Tất cả phiếu cân có ngày trong kỳ đã khóa sổ (đến ${dVN(khoaDen())}) – không nhập.`); return false; }
     const soK = v => String(v == null ? '' : v).trim();
     const oldsBySo = new Map();
     for (const t of S.canXe) {
@@ -840,7 +841,7 @@ async function handleCanImport(files, opts = {}) {
         oldsBySo.get(k).push(t);
       }
     }
-    const chiMucGoc = E.chiMucSoGoc(S.canXe), dups = all.filter(r0 => oldsBySo.has(soK(r0.soPhieu)) && !E.daNhapDuoiSoKhac(chiMucGoc, tram, r0)); // dòng đã nhập dưới số khác (đã đổi số) tự bỏ qua, không hỏi
+    const chiMucGoc = E.chiMucSoGoc(S.canXe), dups = allLoc.filter(r0 => oldsBySo.has(soK(r0.soPhieu)) && !E.daNhapDuoiSoKhac(chiMucGoc, tram, r0)); // dòng đã nhập dưới số khác (đã đổi số) tự bỏ qua, không hỏi
     const doImport = async dec => {
       if (dangGhiPhieuCan || doImport.xong) return false; // một bản xem trước chỉ nhập một lần
       dangGhiPhieuCan = true;
@@ -868,13 +869,13 @@ async function handleCanImport(files, opts = {}) {
             replaceSo.add(so);
           });
         }
-        if ([...replaceSo].some(so => all.filter(row => soK(row.soPhieu) === so).length !== 1)) {
+        if ([...replaceSo].some(so => allLoc.filter(row => soK(row.soPhieu) === so).length !== 1)) {
           throw new Error('Có nhiều dòng cùng số trong tệp. Hãy tách lượt để chọn chính xác dòng thay thế.');
         }
         const dkMethod = Object.fromEntries(S.danhMuc.kho.map(k => [k.ma, k.dkMethod || 'BQ_TT']));
-        let doiSo = [], rowsNhap = all;
+        let doiSo = [], rowsNhap = allLoc;
         if (dec.mode === 'suffix' && dec.keys.size) {
-          const kq = E.doiSoPhieuHauTo(all, S.canXe.filter(t => t.tram === tram).map(t => t.soPhieu), dec.keys, dec.hauTo, S.canXe.filter(t => t.tram === tram));
+          const kq = E.doiSoPhieuHauTo(allLoc, S.canXe.filter(t => t.tram === tram).map(t => t.soPhieu), dec.keys, dec.hauTo, S.canXe.filter(t => t.tram === tram));
           rowsNhap = kq.rows; doiSo = kq.doi;
         }
         const batchImportId = uid('IMP');
@@ -909,8 +910,7 @@ async function handleCanImport(files, opts = {}) {
             delete S.canMap[tram + '|' + k].doKho;
           }
         });
-        const fastChecked = d && d.querySelector ? !!d.querySelector('#w_fast')?.checked : (S.cfg && S.cfg.fastTrackImport);
-        S.cfg = Object.assign({}, S.cfg, { fastTrackImport: fastChecked });
+        // Ô "Nhập 1 chạm (Fast-Track)" đã bỏ: tùy chọn được lưu nhưng chưa từng có luồng tự ghi sổ dùng tới (dễ gây hiểu nhầm).
         if (!S.canImportBatches) S.canImportBatches = {};
         S.canImportBatches[batchImportId] = {
           importId: batchImportId,
@@ -977,7 +977,7 @@ async function handleCanImport(files, opts = {}) {
         const compHtml = matching.length > 1 ? '<span class="muted">Chọn phiếu thay thế</span>' : (same ? '<span class="muted">Giống hệt</span>' : '<span class="neg">Khác KL ' + E.fmt((r0.kl || 0) - (o0.kl || 0), 0) + ' kg</span>');
         return `<tr><td><input type="checkbox" class="dchk" value="${esc(so)}"></td><td><b>${esc(so)}</b></td><td>${daNhapHtml}</td><td>${dVN(r0.ngay1 || r0.ngay2 || '')} · ${esc(r0.bienSo || '')} · ${E.fmt(r0.kl, 0)} kg</td><td>${compHtml}</td></tr>`;
       }).join('')}
-      </tbody></table></div><p class="muted">${all.length - dups.length} phiếu không trùng sẽ được nhập bình thường.</p>`, [{ label: 'Hủy nhập' }, { label: 'Bỏ qua tất cả phiếu trùng', fn: () => doImport({ mode: 'skip', keys: new Set() }) },
+      </tbody></table></div><p class="muted">${allLoc.length - dups.length} phiếu không trùng sẽ được nhập bình thường.</p>`, [{ label: 'Hủy nhập' }, { label: 'Bỏ qua tất cả phiếu trùng', fn: () => doImport({ mode: 'skip', keys: new Set() }) },
       { label: 'Nhập', cls: 'pri', fn: x => {
         const keys = new Set([...x.querySelectorAll('.dchk:checked')].map(c => c.value));
         const mode = keys.size ? x.querySelector('input[name=dmode]:checked').value : 'skip';
@@ -1098,7 +1098,7 @@ async function loadNativePanel() {
     restartNote();
   };
   if ($('#d_reset')) $('#d_reset').onclick = async () => { if (!(await xacNhan('Về thư mục mặc định', '<p>Quay về thư mục dữ liệu mặc định? Dữ liệu ở thư mục đang chọn vẫn được giữ nguyên.</p>', 'Về mặc định'))) return; await saveNow(); try { await window.native.dirReset(); } catch (err) { toastLong(String(err.message || err).replace(/^Error invoking remote method '[^']+': (Error: )?/, ''), 'warn'); return; } restartNote(); };
-  $('#n_bk').onclick = async () => { await saveNow(); try { const n = await window.native.backupNow(); toast('Đã sao lưu: ' + n); } catch (e) { toastLong('Sao lưu thất bại: ' + (e.message || e), 'warn'); } loadNativePanel(); };
+  $('#n_bk').onclick = async () => { await saveNow(); try { const n = await window.native.backupNow(); lamMoiBackupMeta(); toast('Đã sao lưu: ' + n); } catch (e) { toastLong('Sao lưu thất bại: ' + (e.message || e), 'warn'); } loadNativePanel(); };
   $('#n_rb').onclick = async () => {
     const ten = $('#n_sel').value; if (!ten) return;
     const r = await confirmReason('Khôi phục bản sao lưu', `Dữ liệu hiện tại sẽ được sao lưu lại rồi thay bằng bản <b>${esc(ten)}</b>. Lý do khôi phục:`); if (!r) return;
