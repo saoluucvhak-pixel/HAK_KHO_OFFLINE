@@ -51,38 +51,26 @@ function qaReader({ packaged, env = process.env }) {
 const enforced = ({ packaged, env = process.env }) => !!packaged || env.HAK_LICENSE_ENFORCE === '1';
 
 /** Đánh giá trạng thái đồng hồ fail-closed (LC-48): phân biệt cài mới vs hồ sơ đã kích hoạt; chỉ cần 1 nguồn tin cậy để phục hồi; mất/hỏng cả 2 nguồn trên hồ sơ đã kích hoạt -> clock_anomaly. */
-function assessClock({ clockFilePath, dbClock, activatedAt, hasLicense = false, now = Math.floor(Date.now() / 1000) } = {}) {
-  let fileStatus = 'missing';
-  let fileT = null;
-  if (clockFilePath && fs.existsSync(clockFilePath)) {
-    try {
-      const parsed = JSON.parse(fs.readFileSync(clockFilePath, 'utf8'));
-      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed) && typeof parsed.t === 'number' && Number.isFinite(parsed.t) && parsed.t > 0) {
-        fileStatus = 'ok';
-        fileT = parsed.t;
-      } else {
-        fileStatus = 'corrupt';
-      }
-    } catch (_) {
-      fileStatus = 'corrupt';
-    }
-  }
-  let dbStatus = 'missing';
-  let dbT = null;
-  if (dbClock !== null && dbClock !== undefined && String(dbClock).trim() !== '') {
-    const v = Number(dbClock);
-    if (Number.isFinite(v) && v > 0) {
-      dbStatus = 'ok';
-      dbT = v;
-    } else {
-      dbStatus = 'corrupt';
-    }
-  }
+function assessClock({ clockFilePath, dbClock, dbSig, activatedAt, hasLicense = false, now = Math.floor(Date.now() / 1000) } = {}) {
+  // clock.json và dongHoCuoi có chữ ký (xem clock-sign.js). Nguồn sửa tay (chữ ký sai) hoặc quay về dạng chưa ký sau khi đã ký
+  // bị BỎ QUA (không dùng để kéo dài giấy phép); vẫn chỉ cần một nguồn tin cậy để mở, mất cả hai mới khóa như trước.
+  const CS = require('./clock-sign');
+  const f = clockFilePath ? CS.docTep(clockFilePath) : { status: 'missing' };
+  const d = CS.phanLoaiDb(dbClock, dbSig);
+  // Đã sang chế độ ký khi có nguồn ký đúng HOẶC có nguồn mang chữ ký sai: lúc đó nguồn chưa ký cũng không còn được tin.
+  const daKy = f.status === 'ok' || d.status === 'ok' || f.status === 'tampered' || d.status === 'tampered';
+  if (daKy && f.status === 'legacy_unsigned') f.status = 'tampered';
+  if (daKy && d.status === 'legacy_unsigned') d.status = 'tampered';
+  const dung = r => r.status === 'ok' || r.status === 'legacy_unsigned';
+  const fileStatus = dung(f) ? 'ok' : f.status, dbStatus = dung(d) ? 'ok' : d.status;
+  const fileT = dung(f) ? f.t : null, dbT = dung(d) ? d.t : null;
+  const tampered = f.status === 'tampered' || d.status === 'tampered';
+  const legacy = f.status === 'legacy_unsigned' || d.status === 'legacy_unsigned';
   const act = Number(activatedAt);
   const actFloor = Number.isFinite(act) && act > 0 ? act : 0;
   if (fileStatus === 'ok' || dbStatus === 'ok') {
     const t = Math.max(fileT || 0, dbT || 0, actFloor);
-    return { ok: true, anomaly: false, t, recovered: fileStatus !== 'ok' || dbStatus !== 'ok', fileStatus, dbStatus, activatedAtFloor: actFloor };
+    return { ok: true, anomaly: false, t, recovered: fileStatus !== 'ok' || dbStatus !== 'ok', fileStatus, dbStatus, activatedAtFloor: actFloor, tampered, legacy };
   }
   if (hasLicense || actFloor > 0) {
     return {
@@ -92,6 +80,7 @@ function assessClock({ clockFilePath, dbClock, activatedAt, hasLicense = false, 
       t: actFloor,
       fileStatus,
       dbStatus,
+      tampered,
       activatedAtFloor: actFloor,
       message: 'Phát hiện bất thường đồng hồ (thiếu hoặc hỏng cả clock.json và dongHoCuoi trên hồ sơ đã kích hoạt). Hệ thống khóa nghiệp vụ (fail-closed) để bảo toàn dữ liệu; vui lòng khôi phục nguồn đồng hồ hợp lệ hoặc cấp lại giấy phép HAK.',
     };

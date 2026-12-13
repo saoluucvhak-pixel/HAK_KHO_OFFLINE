@@ -32,10 +32,12 @@ function inspectProfileMetadata(c, { userDataDir, now = Math.floor(Date.now() / 
   let mst = c.mst || '';
 
   if (rec) {
-    let clockT = 0;
+    let clockT = 0, clockSuaTay = false;
     try {
-      const clk = readJson(clockFilePath);
-      if (clk && typeof clk.t === 'number' && Number.isFinite(clk.t) && clk.t > 0) clockT = clk.t;
+      // cùng quy tắc với assessClock: chữ ký đúng hoặc tệp cũ chưa ký thì dùng; chữ ký sai (sửa tay) thì bỏ qua giá trị
+      const clk = require('./clock-sign').docTep(clockFilePath);
+      if (clk.status === 'ok' || clk.status === 'legacy_unsigned') clockT = clk.t;
+      else if (clk.status === 'tampered') clockSuaTay = true;
     } catch (_) {}
     const effNow = Math.max(now, clockT, Number(rec.activatedAt) || 0);
     try {
@@ -45,7 +47,7 @@ function inspectProfileMetadata(c, { userDataDir, now = Math.floor(Date.now() / 
         if (Number.isSafeInteger(body.expiresAt)) expiresAt = body.expiresAt;
       }
     } catch (_) {}
-    if (!clockT && !fs.existsSync(clockFilePath)) {
+    if (!clockT && (clockSuaTay || !fs.existsSync(clockFilePath))) {
       // Nếu thiếu clock.json ở Launcher, ghi nhận nghi ngờ; kiểm tra đầy đủ (kèm dongHoCuoi) diễn ra khi mở hồ sơ
       licenseStatus = expiresAt && effNow >= expiresAt ? 'license_expired' : 'clock_anomaly';
     } else if (expiresAt !== null) {

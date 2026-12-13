@@ -208,3 +208,61 @@ test('[Bảo mật] Bản phát hành: tắt DevTools, cấm <webview>, chặn F
   assert.match(main, /apDungBaoVeCuaSo\(app\);/);
   for (const f of ['src/license/index.js', 'src/license/launcher.js']) assert.match(fs.readFileSync(path.join(ROOT, f), 'utf8'), /webPrefsBaoVe\(app\)/, f);
 });
+
+test('[Bảo mật] clock.json + dongHoCuoi có chữ ký: sửa tay bị bỏ qua, tệp cũ chưa ký chuyển đổi một lần, mất hết nguồn tin cậy mới khóa', () => {
+  const fs = require('fs'), os = require('os');
+  const CS = require('../src/license/clock-sign');
+  const L = require('../src/license');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'clk-')), f = path.join(dir, 'clock.json');
+  const act = 1700000000, T = 1800000000;
+  // 1. tệp cũ { t } (bản ≤ 3.8.2), dữ liệu chưa ký: vẫn mở được, đánh dấu legacy
+  fs.writeFileSync(f, JSON.stringify({ t: T }));
+  let r = L.assessClock({ clockFilePath: f, dbClock: null, activatedAt: act, hasLicense: true });
+  assert.equal(r.ok, true); assert.equal(r.t, T); assert.equal(r.legacy, true); assert.equal(r.tampered, false);
+  // 2. lần ghi kế tiếp chuyển sang dạng ký, seq tăng dần
+  CS.ghiTep(f, T + 10); let o = JSON.parse(fs.readFileSync(f, 'utf8'));
+  assert.equal(o.v, 1); assert.equal(o.seq, 1); assert.equal(CS.phanLoaiTep(o).status, 'ok');
+  CS.ghiTep(f, T + 20); o = JSON.parse(fs.readFileSync(f, 'utf8')); assert.equal(o.seq, 2);
+  r = L.assessClock({ clockFilePath: f, dbClock: String(T + 20), dbSig: CS.kyDb(T + 20), activatedAt: act, hasLicense: true });
+  assert.equal(r.ok, true); assert.equal(r.t, T + 20); assert.equal(r.tampered, false); assert.equal(r.legacy, false);
+  // 3. sửa tay t trong tệp (lùi mốc giờ): chữ ký sai -> bỏ qua tệp, dùng dongHoCuoi còn đúng, ghi nhận tampered
+  fs.writeFileSync(f, JSON.stringify(Object.assign({}, o, { t: act + 5 })));
+  r = L.assessClock({ clockFilePath: f, dbClock: String(T + 20), dbSig: CS.kyDb(T + 20), activatedAt: act, hasLicense: true });
+  assert.equal(r.ok, true); assert.equal(r.t, T + 20); assert.equal(r.fileStatus, 'tampered'); assert.equal(r.tampered, true);
+  // 4. thay bằng tệp cũ chưa ký khi dữ liệu đã ở chế độ ký: coi là sửa tay
+  fs.writeFileSync(f, JSON.stringify({ t: act + 5 }));
+  r = L.assessClock({ clockFilePath: f, dbClock: String(T + 20), dbSig: CS.kyDb(T + 20), activatedAt: act, hasLicense: true });
+  assert.equal(r.fileStatus, 'tampered'); assert.equal(r.t, T + 20);
+  // 5. sửa cả dongHoCuoi (chữ ký không khớp) và tệp: không còn nguồn tin cậy trên hồ sơ đã kích hoạt -> khóa (như khi mất cả hai)
+  r = L.assessClock({ clockFilePath: f, dbClock: String(act + 5), dbSig: CS.kyDb(T + 20), activatedAt: act, hasLicense: true });
+  assert.equal(r.ok, false); assert.equal(r.code, 'clock_anomaly'); assert.equal(r.tampered, true);
+  // 6. chưa có giấy phép (cài mới): không khóa
+  r = L.assessClock({ clockFilePath: f, dbClock: null, hasLicense: false });
+  assert.equal(r.ok, true);
+  // 7. khóa ký cố định theo sản phẩm: không phụ thuộc mã lần cài / đường dẫn, nên cập nhật hay chuyển thư mục không làm hỏng chữ ký
+  const f2 = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'clk2-')), 'clock.json');
+  CS.ghiTep(f2, T); fs.copyFileSync(f2, f);
+  assert.equal(CS.docTep(f).status, 'ok');
+  // main.js ghi cả chữ ký dongHoCuoiSig; Launcher dùng cùng quy tắc đọc
+  const main = fs.readFileSync(path.join(ROOT, 'src/main.js'), 'utf8');
+  assert.match(main, /store\.setMeta\('dongHoCuoiSig', require\('\.\/license\/clock-sign'\)\.kyDb\(t\)\)/);
+  assert.match(main, /dbSig = store \? store\.getMeta\('dongHoCuoiSig'\) : null/);
+  assert.match(fs.readFileSync(path.join(ROOT, 'src/license/launcher.js'), 'utf8'), /require\('\.\/clock-sign'\)\.docTep\(clockFilePath\)/);
+});
+
+test('[Bảo mật] Khóa fuse Electron khi đóng gói (afterPack): tắt RunAsNode / NODE_OPTIONS / --inspect, bật mã hóa cookie, chỉ nạp app.asar', async () => {
+  const pkg = require('../package.json');
+  assert.equal(pkg.build.afterPack, 'scripts/afterPack.js');
+  assert.ok(pkg.devDependencies['@electron/fuses'], '@electron/fuses trong devDependencies');
+  assert.equal(pkg.build.asar, true, 'OnlyLoadAppFromAsar cần app.asar');
+  const ap = require('../scripts/afterPack.js');
+  assert.deepEqual(ap.FUSE_CAN_KHOA, { RunAsNode: false, EnableNodeOptionsEnvironmentVariable: false, EnableNodeCliInspectArguments: false, EnableCookieEncryption: true, OnlyLoadAppFromAsar: true });
+  const { FuseV1Options, FuseVersion } = await import('@electron/fuses');
+  const cfg = await ap.cauHinhFuse();
+  assert.equal(cfg.version, FuseVersion.V1);
+  assert.equal(cfg[FuseV1Options.RunAsNode], false); assert.equal(cfg[FuseV1Options.OnlyLoadAppFromAsar], true);
+  assert.equal(cfg[FuseV1Options.EnableEmbeddedAsarIntegrityValidation], undefined, 'chưa bật kiểm tra toàn vẹn asar');
+  const ctx = { electronPlatformName: 'win32', appOutDir: 'D:/out', packager: { appInfo: { productFilename: 'Kho Dam Keo HAK' } } };
+  assert.equal(ap.duongDanExe(ctx).replace(/\\/g, '/'), 'D:/out/Kho Dam Keo HAK.exe');
+  await assert.rejects(() => ap(Object.assign({}, ctx, { appOutDir: path.join(require('os').tmpdir(), 'khong-co-' + Date.now()) })), /không thấy file chạy/);
+});

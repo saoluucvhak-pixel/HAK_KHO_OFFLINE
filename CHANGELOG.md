@@ -484,3 +484,10 @@ Rà soát logic nhập – xuất kho (bộ tính độ khô FIFO / bình quân)
 * Nút "Đọc số liệu từ file PDF…" (pdfjs-dist), người dùng xác nhận trước khi điền.
 ## 3.1.31
 * Đính kèm file PDF chứng thư; cài đặt thư mục lưu dữ liệu; THEO_XUAT dùng dkThucTe làm chuẩn.
+
+#### Đợt 7b – Khóa cấu hình Electron và ký tệp đồng hồ
+
+- **Electron fuses (`scripts/afterPack.js`, `build.afterPack`):** sau khi electron-builder đóng gói, file chạy được khóa: tắt `RunAsNode` (biến `ELECTRON_RUN_AS_NODE`), tắt `NODE_OPTIONS`, tắt `--inspect`/`--inspect-brk`, bật mã hóa cookie, chỉ nạp mã từ `app.asar`. Thêm `@electron/fuses` 2.1.3 vào devDependencies (chủ dự án đồng ý cài). Chưa bật kiểm tra toàn vẹn asar nhúng (`EnableEmbeddedAsarIntegrityValidation`) vì chưa thử với bản nsis/portable không ký số.
+- **Ký `clock.json` và `dongHoCuoi` (`src/license/clock-sign.js`):** tệp mới có dạng `{v, t, seq, sig}` (HMAC-SHA256), `dongHoCuoi` có thêm `dongHoCuoiSig`. Khóa ký cố định theo sản phẩm, không theo mã cài đặt / đường dẫn / phần cứng, nên cập nhật bản hay chuyển thư mục không làm hỏng chữ ký. Tệp cũ `{t}` vẫn đọc được và chuyển sang dạng ký ở lần ghi kế tiếp.
+- **Quy tắc đọc (`assessClock`, Launcher):** nguồn có chữ ký sai bị **bỏ qua** (không dùng để kéo dài giấy phép), ghi nhật ký `CLOCK_TAMPERED` một lần mỗi phiên; khi đã có nguồn ký (đúng hoặc sai), nguồn chưa ký cũng không còn được tin. Vẫn chỉ khóa (`clock_anomaly`) khi hồ sơ đã kích hoạt không còn nguồn tin cậy nào, như trước. Đây là phát hiện sửa tay, không phải bảo vệ tuyệt đối: khóa nằm trong mã nguồn.
+- Kiểm thử: thêm 2 tình huống vào `tests/ra-soat-dot-7-3-8-3.test.js` (ký đồng hồ 7 bước, cấu hình fuse).

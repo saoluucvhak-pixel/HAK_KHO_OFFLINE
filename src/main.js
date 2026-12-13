@@ -573,31 +573,32 @@ function consumeFlag(file) {
 // ---- Mốc giờ lớn nhất đã thấy (chống lùi đồng hồ kéo dài giấy phép): file userData/license/clock.json + meta 'dongHoCuoi' trong dữ liệu.
 const clockFile = () => path.join(app.getPath('userData'), 'license', 'clock.json');
 function assessMainClock(record = null) {
-  let dbClock = null;
-  try { dbClock = store ? store.getMeta('dongHoCuoi') : null; } catch (_) {}
-  return License.assessClock({
+  let dbClock = null, dbSig = null;
+  try { dbClock = store ? store.getMeta('dongHoCuoi') : null; dbSig = store ? store.getMeta('dongHoCuoiSig') : null; } catch (_) {}
+  const r = License.assessClock({
     clockFilePath: clockFile(),
     dbClock,
+    dbSig,
     activatedAt: record && record.activatedAt,
     hasLicense: !!record,
     now: Math.floor(Date.now() / 1000),
   });
+  if (r.tampered && !assessMainClock.daGhiNhan) { // mốc giờ bị sửa tay: bỏ qua nguồn đó, ghi nhật ký một lần mỗi phiên
+    assessMainClock.daGhiNhan = true;
+    try { store && store.appendAudit({ at: new Date().toLocaleString('vi-VN'), action: 'CLOCK_TAMPERED', id: null, detail: `clock.json: ${r.fileStatus} · dongHoCuoi: ${r.dbStatus}` }); } catch (e) { ghiLoi(e); }
+  }
+  return r;
 }
 function readClock() {
-  let t = 0;
-  try { const v = Number(JSON.parse(fs.readFileSync(clockFile(), 'utf8')).t); if (Number.isFinite(v) && v > 0) t = v; } catch (e) { /* chưa có */ }
-  try { const v = Number(store && store.getMeta('dongHoCuoi')); if (Number.isFinite(v) && v > 0) t = Math.max(t, v); } catch (e) { /* chưa có */ }
-  return t;
+  // chỉ lấy nguồn có chữ ký đúng hoặc dạng cũ chưa ký (chưa chuyển đổi); nguồn sửa tay bị bỏ qua (cùng quy tắc với assessClock)
+  const r = assessMainClock(null);
+  return Math.max(0, r.ok ? r.t : 0);
 }
 function writeClock(t) {
   try {
-    const f = clockFile();
-    fs.mkdirSync(path.dirname(f), { recursive: true });
-    const tmp = f + '.tmp';
-    fs.writeFileSync(tmp, JSON.stringify({ t }), 'utf8');
-    fs.renameSync(tmp, f);
+    require('./license/clock-sign').ghiTep(clockFile(), t); // { v:1, t, seq, sig }; tệp cũ { t } được chuyển sang dạng ký ở lần ghi này
   } catch (e) { ghiLoi(e); }
-  try { if (store) store.setMeta('dongHoCuoi', String(t)); } catch (e) { ghiLoi(e); }
+  try { if (store) { store.setMeta('dongHoCuoi', String(t)); store.setMeta('dongHoCuoiSig', require('./license/clock-sign').kyDb(t)); } } catch (e) { ghiLoi(e); }
 }
 const expiryWarnedFile = () => path.join(app.getPath('userData'), 'license', 'expiry-warned.txt');
 const modeUsedFile = () => path.join(app.getPath('userData'), 'license', 'install-mode-used.txt');
