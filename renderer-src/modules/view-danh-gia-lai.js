@@ -55,8 +55,9 @@ VIEWS['danh-gia'] = {
     </tbody></table></div></div>`;
   },
   bind() {
-    const kb = $('#ks_khoa'); if (kb) kb.onclick = () => { const den = kb.dataset.den;
-      modal('Khóa sổ', `<p>Khóa sổ đến hết ngày <b>${dVN(den)}</b>. Sau khi khóa, mọi phiếu ngày ≤ ${dVN(den)} chỉ xem được.</p><p class="muted">Nên làm sau khi đã cân đối kho định kỳ, bù trừ mượn và in báo cáo tháng.</p>`, [{ label: 'Hủy' }, { label: 'Khóa sổ', cls: 'pri', fn: () => {
+    const kb = $('#ks_khoa'); if (kb) kb.onclick = () => { const den = kb.dataset.den, ct = ksChuaTinh(den);
+      const canhCT = ct.length ? `<div class="msg warn"><b>${ct.length} phiếu tự tính chưa có độ khô</b> trong kỳ sẽ khóa (sau khi khóa vẫn trống độ khô, không cố định được): ${ct.slice(0, 10).map(p => `${esc(p.soCT || p.id)} (${LOAI[p.loai]} kho ${esc(p.kho)}, ${dVN(p.ngay)})`).join('; ')}${ct.length > 10 ? '…' : ''}. Nên xử lý (nhập độ khô / tiêu hao) trước khi khóa sổ.</div>` : '';
+      modal('Khóa sổ', `<p>Khóa sổ đến hết ngày <b>${dVN(den)}</b>. Sau khi khóa, mọi phiếu ngày ≤ ${dVN(den)} chỉ xem được.</p>${canhCT}<p class="muted">Nên làm sau khi đã cân đối kho định kỳ, bù trừ mượn và in báo cáo tháng.</p>`, [{ label: 'Hủy' }, { label: 'Khóa sổ', cls: 'pri', fn: () => {
         snapshotUndo(); const ks = S.khoaSo || { den: '', lichSu: [] }; ks.lichSu = ks.lichSu || []; ks.lichSu.push({ loai: 'KHOA', tu: ks.den || '', den, nguoi: curUser(), luc: nowStr() }); const nCD = ksCoDinh(den); ks.den = den; ks.coDinh = true; S.khoaSo = ks;
         log('KHOA_SO', null, `Khóa sổ đến ${den}${nCD ? `; cố định độ khô ${nCD} phiếu tự tính` : ''}`); save(); render(); toast(`Đã khóa sổ đến ${dVN(den)}${nCD ? ` – cố định độ khô ${nCD} phiếu tự tính` : ''}.`); } }]); };
     const mb = $('#ks_mo'); if (mb) mb.onclick = () => modal('Mở khóa sổ', `<div class="form"><label for="ks_den">Khóa lại đến ngày</label><input type="date" id="ks_den" value=""><label></label><span class="muted">Để trống = mở toàn bộ. Chỉ chọn được ngày trước ngày khóa hiện tại (${dVN(khoaDen())}).</span><label for="ks_ld">Lý do mở khóa</label><input id="ks_ld" placeholder="Bắt buộc"></div>`, [{ label: 'Hủy' }, { label: 'Mở khóa', cls: 'danger', fn: d => {

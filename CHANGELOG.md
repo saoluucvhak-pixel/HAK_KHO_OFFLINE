@@ -1,5 +1,17 @@
 # CHANGELOG
 
+## Chưa phát hành (sửa tồn kho, đánh giá lại, đóng lô)
+- **Cân bằng MT về 0 khi kho còn BDMT:** lô hết MT mà còn BDMT không còn nằm lại trong hàng đợi lô (độ khô lô = BDMT ÷ 0 làm phiếu xuất FIFO sau đó ra NaN); BDMT chuyển vào phần dư của kho. Nhánh giảm MT vượt tồn ghi BDMT chênh (cbBD) vào phần xuất vượt như nhánh kho trống.
+- **Xuất vượt rồi nhập bù:** phiếu nhập "lấy độ khô xuất" đi cặp nay nhận lại BDMT của phiếu xuất sau khi tính lại theo độ khô hàng bù (trước đây lệch khi phiếu nhập ghi trước phiếu xuất); phiếu xuất vượt khi kho chưa từng có độ khô được tính lại theo hàng bù thay vì để trống BDMT.
+- **Báo cáo dòng chảy hàng hóa:** dùng mã chuyển kho và danh sách kho xuất bán trong cấu hình (không đoán theo tên kho); bỏ phiếu đảo và phiếu đã bị đảo.
+- **Đánh giá lại (DGL):** phiếu nhận chênh lệch của kho nhà máy (OFFSET) luôn tính trước phiếu đánh giá chính cùng ngày, nên kho nhà máy giữ đúng độ khô giám định dù kho cảng được đánh giá trước hay sau. Đánh giá không chênh (MT = 0) không làm lệch MT sổ – lô.
+- **Phiếu chênh lệch độ khô:** cập nhật khi MT hoặc độ khô đổi (trước đây chỉ khi BDMT đổi); phiếu đã xóa mềm được khôi phục không còn mang lý do xóa cũ.
+- **Cân đối xuất bán theo tàu:** phiếu sản xuất trong cân đối tính đúng MT / BDMT như sổ kho (trước đây tính BDMT = 0); khi mọi phiếu xuất bán gốc đã có chứng thư, độ khô xuất bán của phiếu cân đối tính lại theo chứng thư (chỉ trong lô mở và kỳ chưa khóa).
+- **Mở lại lô / tính lại kết quả lô:** bị chặn khi lô kế tiếp đã đóng hoặc đã lưu trữ (trước đây xóa mất phiếu tồn đầu của lô đã chốt).
+- **Đóng lô:** kho đã ngưng dùng mà còn tồn (hoặc có phiếu) trong lô vẫn có trong bảng kiểm kê và được chuyển tồn sang lô sau; lô được khóa trước khi đồng bộ để đồng bộ không sửa phiếu của lô vừa kiểm kê. "Hoàn tất đóng lô" kiểm tra quyền ghi và tăng phiên bản phiếu kết quả lô.
+- **Khóa sổ:** hộp thoại liệt kê phiếu tự tính độ khô trong kỳ chưa tính được độ khô (sau khi khóa sẽ vẫn trống).
+- Kiểm thử: `tests/ton-kho-dong-lo-3-8-4.test.js` (12 ca).
+
 ## 3.8.3 (Sửa lỗi rà soát sau 3.8.2, khóa fuse Electron, ký tệp đồng hồ)
 - **Nhập phiếu cân theo mẫu – khối lượng đơn vị tấn:** ô số định dạng 3 chữ số thập phân (VD 24,525 tấn) hoặc KL ghi dạng chữ ("25,480") trước đây bị đọc như kg rồi ×1000 lần nữa (24.525.000 kg). Nay ô số lấy giá trị gốc; quy tắc "1.234 = 1234 kg" chỉ áp dụng khi đơn vị là kg.
 - **Nhập phiếu cân theo mẫu – ngày cân:** ô ngày đọc theo giá trị ô thay vì chữ hiển thị (định dạng ngắn m/d/yy trước đây làm bỏ dòng, định dạng m/d/yyyy h:mm đảo ngày/tháng); tệp lưu theo hệ ngày 1904 (Excel Mac) không còn lệch 4 năm; giờ 23:59:30–23:59:59 không còn thành "24:00".

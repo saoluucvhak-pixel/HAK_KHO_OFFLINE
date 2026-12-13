@@ -128,6 +128,7 @@ function moLaiLo(ma, lyDo) {
   { const l0 = loOf(ma); if (l0 && l0.luuTru) return toastAction(`Lô ${ma} đã lưu trữ – Khôi phục lô trước (Cài đặt & sao lưu → Lưu trữ).`, 'Mở Lưu trữ', () => moCaiDat('luutru')); }
   const lo = loOf(ma); if (!lo || lo.trangThai !== 'DONG') return toast('Lô chưa đóng.');
   const kk = lo.kiemKe || {}; if (kk.ngay && daKhoa(kk.ngay)) return toast(`Ngày kiểm kê ${dVN(kk.ngay)} thuộc kỳ đã khóa sổ – mở khóa sổ trước.`);
+  { const ls = loSauDaChot(kk); if (ls) return toastLong(`Không mở lại được lô ${ma}: lô kế tiếp ${ls.ma} (nhận tồn đầu từ kiểm kê lô ${ma}) đã ${ls.luuTru ? 'lưu trữ' : 'đóng'}. Mở lại lô ${ls.ma} trước, nếu không tồn đầu lô ${ls.ma} sẽ bị xóa khỏi số liệu đã chốt.`, 'warn'); }
   snapshotUndo();
   const bo = S.phieu.filter(p => !p.deleted && ((p.nguon === 'KQL' && p.kqlLo === ma) || (p.nguon === 'TON_DAU' && ((p.loai === 'XK' && p.dot === ma) || (p.loai === 'TT' && p.dot === kk.loSau && p.ngay === kk.ngay && /từ kiểm kê lô/.test(p.ghiChu || ''))))));
   bo.forEach(p => { p.deleted = true; p.deletedReason = 'Mở lại lô ' + ma + ': ' + lyDo; bump(p); });

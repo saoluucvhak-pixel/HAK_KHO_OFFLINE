@@ -11,6 +11,12 @@ function tonLoDen(lo, ngay) {
   });
   return { m, sau, dcam };
 }
+function dlKhoKiemKe(tl) {
+  const kq = S.danhMuc.kho.filter(k => k.active).map(k => k.ma), co = new Set(kq);
+  S.danhMuc.kho.forEach(k => { if (!co.has(k.ma) && tl.m.has(k.ma)) { kq.push(k.ma); co.add(k.ma); } });
+  tl.m.forEach((v, kho) => { if (!co.has(kho)) { kq.push(kho); co.add(kho); } }); // phiếu ghi kho không còn trong danh mục
+  return kq;
+}
 const dlCanhSau = (tl, ngay) => tl.sau.length ? `<div class="msg err">Lô còn ${tl.sau.length} phiếu có ngày SAU ngày kiểm kê ${dVN(ngay)} (không được tính vào tồn kiểm kê): ${tl.sau.slice(0, 8).map(p => `${esc(p.soCT || p.id)} (kho ${esc(p.kho)}, ${dVN(p.ngay)})`).join('; ')}${tl.sau.length > 8 ? '…' : ''}. Đổi ngày kiểm kê hoặc chuyển các phiếu này sang lô kế tiếp trước khi đóng lô.</div>` : '';
 const dlGhiChuDcam = (tl, kho) => tl.dcam.has(kho) && Math.abs(tl.dcam.get(kho)) > 1e-9 ? `Tồn sổ đã gồm điều chỉnh âm kho ${E.fmt(E.dcamKg(tl.dcam.get(kho)), 3)} kg khô (ghi một lần ở phiếu DCAM, không ghi lại ở kết quả lô). ` : '';
 VIEWS['dong-lo'] = {
@@ -21,8 +27,9 @@ VIEWS['dong-lo'] = {
     const closed = (S.danhMuc.lo || []).filter(l => l.trangThai === 'DONG');
     if (!lo) return `<div class="panel"><div class="empty"><b>Không có lô đang mở</b>Thêm lô ở mục Danh mục.</div></div>`;
     const kk = lo.kiemKe;
-    const khos = S.danhMuc.kho.filter(k => k.active).map(k => k.ma);
     const ngayKK = (lo.kiemKeCu && lo.kiemKeCu.ngay) || todayISO(), tlKK = tonLoDen(lo, ngayKK);
+    // kho đang dùng + mọi kho (kể cả đã ngưng dùng) còn tồn hoặc có phiếu trong lô đến ngày kiểm kê – không để tồn kho ngưng dùng bị bỏ khỏi kiểm kê và không chuyển sang lô sau
+    const khos = dlKhoKiemKe(tlKK);
     const rows = khos.map(k => ({ kho: k, mt: (tlKK.m.get(k) || { mt: 0 }).mt, bd: (tlKK.m.get(k) || { bd: 0 }).bd }));
     const pIds = new Set(list.filter(p => p.dot === lo.ma).map(p => p.id));
     const nv = issues().filter(i => i.id && pIds.has(i.id) && i.level !== 'THAP');
@@ -79,7 +86,9 @@ VIEWS['dong-lo'] = {
       if (fin.dataset.busy) return;
       fin.dataset.busy = '1';
       try {
-        snapshotUndo(); S.phieu.filter(p => !p.deleted && p.nguon === 'KQL' && p.kqlLo === DL.lo).forEach(p => (p.trangThai = 'THUC_TE')); finalizeLo(DL.lo); save(); render();
+        const kq = S.phieu.filter(p => !p.deleted && p.nguon === 'KQL' && p.kqlLo === DL.lo);
+        if (!assertWritable(kq, 'hoàn tất đóng lô')) return;
+        snapshotUndo(); kq.forEach(p => { if (p.trangThai !== 'THUC_TE') { p.trangThai = 'THUC_TE'; bump(p); } }); finalizeLo(DL.lo); save(); render();
       } finally {
         delete fin.dataset.busy;
       }

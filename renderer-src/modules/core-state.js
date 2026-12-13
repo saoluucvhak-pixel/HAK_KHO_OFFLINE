@@ -106,6 +106,15 @@ function ksCoDinh(den) {
   if (n) { dataVer++; resolvedCache = null; issuesCache = null; }
   return n;
 }
+// Phiếu tự tính độ khô trong kỳ sắp khóa mà CHƯA tính được độ khô (ksCoDinh bỏ qua, sau khi khóa sẽ nằm lại không có độ khô)
+function ksChuaTinh(den) {
+  if (XEM_LT || !den) return []; const M = new Map(RP().map(r => [r.id, r]));
+  return S.phieu.filter(p => {
+    if (p.deleted || p._goc || p._ks || p.tuDong || p.nguon === 'DAO' || !p.ngay || p.ngay > den || !E.isActive(p)) return false;
+    const tuTinh = p.loai === 'SX' ? p.mauDN == null && p.mauDH == null && p.doKho == null : !!p.doKhoTheo && p.doKhoTheo !== 'TAY'; if (!tuTinh) return false;
+    const r = M.get(p.id); return !r || r.doKho == null;
+  }).sort((a, b) => a.ngay.localeCompare(b.ngay));
+}
 function ksBoCoDinh(denMoi) { // mở khóa: phiếu sau ngày khóa mới trở lại tự tính
   let n = 0; S.phieu.forEach(p => { if (!p._ks || (denMoi && p.ngay <= denMoi)) return; KS_DK.forEach(k => { if (p._ks[k] == null) delete p[k]; else p[k] = p._ks[k]; }); delete p._ks; n++; });
   if (n) { dataVer++; resolvedCache = null; issuesCache = null; }

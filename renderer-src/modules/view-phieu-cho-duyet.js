@@ -17,8 +17,9 @@ function finalizeLo(ma) {
   { dataVer++; resolvedCache = null; issuesCache = null; const thm = E.thMap(S.tieuHao), du = new Map();
     RP().filter(p => E.isActive(p) && p.dot === ma && p.ngay <= kk.ngay).forEach(p => { const c = E.calc(p, thm); du.set(p.kho, (du.get(p.kho) || 0) + c.nMT + c.sMT - c.xMT); });
     du.forEach((m, kho) => { if (Math.abs(m) < 0.005) return; S.phieu.push({ id: uid('KQL'), loai: m > 0 ? 'XK' : 'TT', ngay: kk.ngay, ky: E.kyOf(kk.ngay), dot: ma, kho, hinhThuc: 'KQL', nguon: 'KQL', kqlLo: ma, mt: Math.abs(m), bdmt: 0, doKho: null, canBang: true, cbBD: 0, bdmtTay: true, doKhoTheo: 'TAY', trangThai: 'THUC_TE', deleted: false, ghiChu: `Đóng lô ${ma} kho ${kho}: MT còn lại ${f2(m)} (chênh cân – giám định, BDMT 0) đưa về 0`, createdAt: nowStr(), createdBy: curUser(), version: 1 }); }); }
-  syncDieuChinh(); // đồng bộ chốt kho trước khi khóa lô: sau khi khóa, chốt của lô này không còn tự cập nhật
-  lo.trangThai = 'DONG'; lo.ngayDong = kk.ngay; lo.dongBoi = curUser();
+  // khóa lô TRƯỚC khi đồng bộ: kết quả lô đã tính theo tồn sổ lúc kiểm kê, đồng bộ (chốt kho, chênh lệch…) không được sửa phiếu của lô này nữa – chỉ đồng bộ lô kế tiếp với phiếu tồn đầu mới
+  lo.trangThai = 'DONG'; lo.ngayDong = kk.ngay; lo.dongBoi = curUser(); dataVer++; resolvedCache = null; issuesCache = null;
+  syncDieuChinh();
   log('DONG_LO', null, `Đóng lô ${ma} ngày ${dVN(kk.ngay)}, chuyển tồn kiểm kê sang lô ${loSau}`);
   toast(`Đã đóng lô ${ma}. Tồn kiểm kê đã chuyển sang lô ${loSau}.`);
 }
