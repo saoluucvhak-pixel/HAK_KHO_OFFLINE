@@ -1,5 +1,17 @@
 # CHANGELOG
 
+## Chưa phát hành (sửa lỗi rà soát sau 3.8.2)
+- **Nhập phiếu cân theo mẫu – khối lượng đơn vị tấn:** ô số định dạng 3 chữ số thập phân (VD 24,525 tấn) hoặc KL ghi dạng chữ ("25,480") trước đây bị đọc như kg rồi ×1000 lần nữa (24.525.000 kg). Nay ô số lấy giá trị gốc; quy tắc "1.234 = 1234 kg" chỉ áp dụng khi đơn vị là kg.
+- **Nhập phiếu cân theo mẫu – ngày cân:** ô ngày đọc theo giá trị ô thay vì chữ hiển thị (định dạng ngắn m/d/yy trước đây làm bỏ dòng, định dạng m/d/yyyy h:mm đảo ngày/tháng); tệp lưu theo hệ ngày 1904 (Excel Mac) không còn lệch 4 năm; giờ 23:59:30–23:59:59 không còn thành "24:00".
+- **Trùng số phiếu trong cùng tệp:** hai xe khác nhau cùng số phiếu trong một tệp – dòng sau không được ghi và nay được liệt kê riêng sau khi nhập (trước đây chỉ gộp vào số "phiếu trùng được bỏ qua", phiếu kho thiếu hàng mà không ai biết). Mẫu có cột Số phiếu: dòng trống số phiếu báo "Thiếu số phiếu".
+- **Ngày không có thật:** "31/02/2026", "10/13/2026" bị từ chối thay vì thành "2026-02-31" / "2026-13-10"; cho phép ngày kèm giờ dạng chữ ("01/10/2026 08:30").
+- **Phiếu cân đối thuộc kỳ đã khóa sổ:** không xóa / không mở lại để sửa được nữa (trước đây chỉ chặn lô đã đóng).
+- **Sửa phiếu – độ khô thực tế (chứng thư):** chặn giá trị ngoài 0–1 như độ khô thường (gõ "47,73" làm BDMT xuất bán / trả mượn lớn ~100 lần).
+- **Chốt kho:** danh sách kho đã chốt (`chotDa`) được lưu bền, không còn cảnh báo "chưa chốt kho trước" sai sau khi mở lại phần mềm.
+- **Báo cáo dòng chảy hàng hóa:** phiếu cân đối CDXB không còn bị tính là xuất tàu; hao hụt vận chuyển lấy MT thật thay vì giả định độ khô 50%.
+- **An toàn hiển thị:** hộp thoại "không xóa được phiếu cân" thoát ký tự HTML của số phiếu / lô lấy từ tệp nhập.
+- Kiểm thử: `tests/ra-soat-3-8-3.test.js` (14 ca).
+
 ## 3.8.2 (Giao diện đồng bộ và cảnh báo độ khô xuất nhập tay)
 - **Nghi vấn mới `DK_XUAT_TAY_LECH`:** phiếu xuất (trung chuyển, mượn…) NHẬP TAY độ khô lệch bình quân tồn kho quá 3 điểm (cấu hình `dkXuatTayLech`) bị cảnh báo mức CAO kèm số BDMT rút thiếu / dư. Nguyên nhân: BDMT rút khỏi kho sai làm độ khô / độ ẩm phần tồn còn lại và số gửi Web App bị lệch.
 - **Giao diện đồng bộ:** các màn Mẫu Excel, Báo cáo cân hàng, Tất cả phiếu, Nhập phiếu cân, Tổng quan, Thống kê độ khô dùng màu theo bảng màu (đúng chế độ tối / Kính); tài khoản hiện "1 người sử dụng" thay cho "None"; bỏ nút "Xóa bộ lọc" trùng và nhãn lọc kỹ thuật; số thập phân trong Cài đặt và tỷ trọng % dùng dấu phẩy.

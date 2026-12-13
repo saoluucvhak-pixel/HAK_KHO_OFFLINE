@@ -175,11 +175,22 @@ async function xoaPhieu(ids) {
   all.forEach(p => { const before = JSON.parse(JSON.stringify(p)); p.deleted = true; p.deletedReason = r; bump(p); log('XOA', p.id, r, { before }); });
   save(); render(); toast(`Đã xóa ${all.length} phiếu.`); return true;
 }
+// Phiếu cân đối (và các phiếu nó mở lại) thuộc kỳ đã khóa sổ / lô đã đóng thì không được xóa hay mở lại để sửa.
+// Trước đây chỉ kiểm tra lô của phiếu chính nên phiếu DGL / CDXB ngày cuối tháng đã khóa sổ vẫn xóa / sửa được.
+function khoaCanDoi(grp) {
+  const ids = new Set(grp.map(x => x.id));
+  const moLai = S.phieu.filter(q => !q.deleted && ((q.canDoiId && ids.has(q.canDoiId)) || (q.canDoiTcId && ids.has(q.canDoiTcId))));
+  const ds = grp.concat(moLai);
+  const k = ds.find(x => daKhoa(x.ngay)); if (k) return `Phiếu ngày ${dVN(k.ngay)} thuộc kỳ đã khóa sổ (đến ${dVN(khoaDen())})`;
+  const l = ds.find(x => loDong(x.dot)); if (l) return `Phiếu thuộc lô ${l.dot} đã đóng`;
+  return '';
+}
 async function xoaCanDoi(p0) {
   const p = S.phieu.find(x => x.id === p0.id) || p0;
   if (loDong(p.dot)) { toast('Lô đã đóng, không xóa được phiếu cân đối.'); return false; }
   const grp = [p]; const pr = p.pairId && S.phieu.find(x => x.id === p.pairId && !x.deleted); if (pr) grp.push(pr);
   S.phieu.filter(x => !x.deleted && x.cdxbMain && grp.some(g => g.id === x.cdxbMain)).forEach(x => grp.push(x));
+  { const k = khoaCanDoi(grp); if (k) { toast(k + ', không xóa được phiếu cân đối – mở khóa sổ nếu cần sửa.'); return false; } }
   const ten = p.nguon === 'CDXB' ? 'cân đối kho' : p.nguon === 'CDTC' ? 'cân đối trung chuyển' : p.nguon === 'CDTD' ? 'cân đối trao đổi' : 'cân đối kho định kỳ';
   const r = await confirmReason(`Xóa phiếu ${ten}`, `Xóa ${grp.length} phiếu ${ten} ngày ${dVN(p.ngay)} (${f2(Math.abs(p.bdmt || 0))} BDMT). Các phiếu nhập / xuất đã đưa vào cân đối được mở lại để cân đối lại. Phiếu vẫn giữ trong lịch sử. Lý do:`);
   if (!r) return false;
@@ -196,6 +207,7 @@ function suaCanDoi(p0) {
   if (p.nguon === 'CDTC' || p.nguon === 'CDTD') return toast('Phiếu cân đối kiểu cũ (trung chuyển / trao đổi / trả mượn) – chênh lệch nay tính bằng phiếu chênh lệch theo phiếu xuất; nếu không cần thì xóa phiếu này.');
   const grp = [p]; const pr = p.pairId && S.phieu.find(x => x.id === p.pairId && !x.deleted); if (pr) grp.push(pr);
   S.phieu.filter(x => !x.deleted && x.cdxbMain && grp.some(g => g.id === x.cdxbMain)).forEach(x => grp.push(x));
+  { const k = khoaCanDoi(grp); if (k) return toast(k + ', không sửa được phiếu cân đối – mở khóa sổ nếu cần sửa.'); }
   const ids = new Set(grp.map(x => x.id));
   const chon = S.phieu.filter(q => !q.deleted && ((q.canDoiId && ids.has(q.canDoiId)) || (q.canDoiTcId && ids.has(q.canDoiTcId))));
   snapshotUndo();

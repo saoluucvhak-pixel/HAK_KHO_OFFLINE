@@ -766,6 +766,8 @@ function editPhieu(id, loaiNew, tpl, preset) {
       if (ptn && (daKhoa(ptn.ngay) || loDong(ptn.dot)) && (Math.abs((q.mt || 0) - (old.mt || 0)) > 1e-9 || q.ngay !== old.ngay || q.doKho !== old.doKho)) err.push(`Phiếu đối ứng (${LOAI[ptn.loai]} kho ${ptn.kho}, ${dVN(ptn.ngay)}) thuộc ${daKhoa(ptn.ngay) ? 'kỳ đã khóa sổ' : 'lô ' + ptn.dot + ' đã đóng'}: đổi MT / ngày / độ khô ở phiếu này sẽ làm hai phiếu cặp lệch nhau và không cập nhật được phiếu đối ứng. Mở khóa / mở lại lô trước.`);
     }
     [q.mauDN, q.mauDH].forEach(v => { if (v != null && (v <= 0 || v >= 1)) err.push('Mẫu độ khô phải trong khoảng 0–1.'); });
+    // Độ khô thực tế / chứng thư: trước đây không kiểm tra nên gõ "47,73" (thay vì 0,4773) làm BDMT phiếu xuất bán / trả mượn lớn gấp ~100 lần
+    if (q.dkThucTe != null && (q.dkThucTe <= 0 || q.dkThucTe >= 1)) err.push('Độ khô thực tế (chứng thư) phải trong khoảng 0–1 (VD 0,4773).');
     
     if (q.doKho != null && (q.doKho <= 0 || q.doKho >= 1)) err.push('Độ khô phải nằm trong khoảng 0–1 (VD 0,4773). Nếu số liệu gốc ghi khác, kiểm tra lại cột MT/BDMT.');
     if (!old && !err.length && !q.nguon) { // thêm tay: nghi nhập hai lần -> cảnh báo một lần, bấm lại nếu đúng là phiếu khác (giống màn Lập phiếu)

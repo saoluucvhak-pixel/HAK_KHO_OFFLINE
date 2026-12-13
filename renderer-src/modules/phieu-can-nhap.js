@@ -25,8 +25,8 @@ function xoaPhieuCan(ids, nhan) {
   const set = new Set(ids), ts = S.canXe.filter(t => set.has(t.id)); if (!ts.length) return toast('Chưa chọn phiếu cân nào.');
   const ps = phieuKhoCuaPhieuCan(ts);
   const khoa = ps.filter(khoaPhieuKhoTuCan);
-  if (khoa.length) return modal('Không xóa được', `<div class="msg err">${khoa.length} phiếu kho tạo từ các phiếu cân này thuộc lô đã đóng hoặc kỳ đã khóa sổ (${[...new Set(khoa.map(p => p.dot + ' ' + dVN(p.ngay)))].slice(0, 5).join(', ')}). Phiếu cân của kỳ / lô đã khóa không xóa được.</div>`);
-  { const tk = ts.filter(t => daKhoa(t.ngay)); if (tk.length) return modal('Không xóa được', `<div class="msg err">${tk.length} phiếu cân có ngày thuộc kỳ đã khóa sổ (đến ${dVN(khoaDen())}): ${[...new Set(tk.map(t => t.tram + '/' + t.soPhieu + ' ' + dVN(t.ngay)))].slice(0, 5).join(', ')}. Phiếu cân của kỳ đã khóa (kể cả phiếu chưa ghi sang kho hoặc bị bỏ qua) không xóa được – mở khóa sổ nếu cần sửa.</div>`); }
+  if (khoa.length) return modal('Không xóa được', `<div class="msg err">${khoa.length} phiếu kho tạo từ các phiếu cân này thuộc lô đã đóng hoặc kỳ đã khóa sổ (${esc([...new Set(khoa.map(p => p.dot + ' ' + dVN(p.ngay)))].slice(0, 5).join(', '))}). Phiếu cân của kỳ / lô đã khóa không xóa được.</div>`);
+  { const tk = ts.filter(t => daKhoa(t.ngay)); if (tk.length) return modal('Không xóa được', `<div class="msg err">${tk.length} phiếu cân có ngày thuộc kỳ đã khóa sổ (đến ${dVN(khoaDen())}): ${esc([...new Set(tk.map(t => t.tram + '/' + t.soPhieu + ' ' + dVN(t.ngay)))].slice(0, 5).join(', '))}. Phiếu cân của kỳ đã khóa (kể cả phiếu chưa ghi sang kho hoặc bị bỏ qua) không xóa được – mở khóa sổ nếu cần sửa.</div>`); }
   const remain = new Map(S.canXe.filter(t => !set.has(t.id)).map(t => [t.id, t]));
   const plan = ps.map(p => { const left = (p.canIds || []).filter(id => !set.has(id)); const kg = left.reduce((a, id) => a + ((remain.get(id) || {}).kl || 0), 0); return { p, left, sau: kg / 1000, truoc: p.loai === 'SX' ? p.klGo : p.mt }; });
   const kg = ts.reduce((a, t) => a + (t.kl || 0), 0), cd = ps.filter(p => p.canDoiId || p.canDoiTcId);
@@ -937,9 +937,12 @@ async function handleCanImport(files, opts = {}) {
         if (r.forced) msg.push(`${r.forced} phiếu trùng được nhập thêm (đánh dấu cảnh báo).`);
         if (doiSo.length) msg.push(`${doiSo.length} phiếu trùng số được nhập với số mới (${doiSo.slice(0, 3).map(x => x.cu + ' → ' + x.moi).join(', ')}${doiSo.length > 3 ? ', …' : ''}).`);
         if (r.dup.length + r.changed.length) msg.push(`${r.dup.length + r.changed.length} phiếu trùng được bỏ qua.`);
+        if (r.trongTep.length) msg.push(`${r.trongTep.length} dòng trùng số phiếu trong cùng tệp chưa được ghi.`);
         if (r.ignored) msg.push(`${r.ignored} phiếu thuộc kiểu cân "không ghi vào kho".`);
-        if (r.changed.length && dec.mode === 'skip' && false) modal('Phiếu cân trùng số nhưng khác khối lượng', `<p>${msg.join(' ')}</p><div class="msg warn">${r.changed.length} phiếu có số phiếu đã tồn tại nhưng KL khác — <b>chưa ghi</b>, cần kiểm tra phiếu gốc:</div>
-          <table class="g"><thead><tr><th>Số phiếu</th><th>Đã nhập</th><th>File mới</th></tr></thead><tbody>${r.changed.map(c => `<tr><td>${esc(c.now.soPhieu)}</td><td>${c.old.ngay} · ${esc(c.old.bienSo)} · ${E.fmt(c.old.kl, 0)} kg</td><td>${c.now.ngay1 || ''} · ${esc(c.now.bienSo)} · ${E.fmt(c.now.kl, 0)} kg</td></tr>`).join('')}</tbody></table>`);
+        // Hai xe khác nhau cùng số phiếu trong CHÍNH tệp này: dòng sau không được ghi. Trước đây chỉ gộp vào số "phiếu trùng được bỏ qua"
+        // nên thủ kho không biết phiếu kho thiếu hàng – nay liệt kê rõ để kiểm tra phiếu gốc.
+        if (r.trongTep.length) modal('Phiếu cân trùng số trong cùng tệp', `<p>${esc(msg.join(' '))}</p><div class="msg warn">${r.trongTep.length} dòng có số phiếu trùng với một dòng khác trong cùng tệp nhưng là lượt cân khác (biển số / KL / giờ khác) — <b>chưa ghi vào kho</b>. Kiểm tra phiếu gốc, sửa số phiếu trong tệp rồi nhập lại các dòng này:</div>
+          <table class="g compact"><thead><tr><th>Số phiếu</th><th>Đã ghi (dòng trước)</th><th>Chưa ghi (dòng sau)</th></tr></thead><tbody>${r.trongTep.map(c => `<tr><td>${esc(c.now.soPhieu)}</td><td>${dVN(c.old.ngay1 || c.old.ngay)} · ${esc(c.old.bienSo)} · ${E.fmt(c.old.kl, 0)} kg</td><td>${dVN(c.now.ngay1 || '')} · ${esc(c.now.bienSo)} · ${E.fmt(c.now.kl, 0)} kg</td></tr>`).join('')}</tbody></table>`);
         else toast(msg.join(' '));
       } catch (error) {
         if (before) rollback();
