@@ -36,7 +36,8 @@
     "electron-builder": "^26.15.3",
     "exceljs": "^4.4.0",
     "marked": "^12.0.0",
-    "playwright-core": "1.49.1"
+    "playwright-core": "1.49.1",
+    "xlsx": "file:vendor/sheetjs"
   },
   "build": {
     "appId": "vn.hak.khodamkeo",

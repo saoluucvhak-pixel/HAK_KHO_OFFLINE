@@ -256,3 +256,16 @@ test('[3.8.3] Hộp xác nhận cùng kiểu; bảng danh mục trống có dòn
     assert.ok(!fs.existsSync(path.join(ROOT, '.github/workflows/publish-installer.yml')), 'gỡ workflow phát hành 3.1.49 cũ');
   });
 });
+
+test('[3.8.3] SheetJS 0.20.3 khai báo cố định (file:vendor/sheetjs), dựng bản kiểm SHA-256, không lấy xlsx 0.18.5 từ npm', () => {
+  const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
+  assert.equal(pkg.devDependencies.xlsx, 'file:vendor/sheetjs');
+  const buf = fs.readFileSync(path.join(ROOT, 'vendor/sheetjs/xlsx.full.min.js'));
+  const hash = require('crypto').createHash('sha256').update(buf).digest('hex');
+  const br = fs.readFileSync(path.join(ROOT, 'scripts/build-renderer.js'), 'utf8');
+  assert.ok(br.includes(`'${hash}'`), 'build-renderer kiểm đúng SHA-256 của tệp đóng gói');
+  assert.ok(!/require\.resolve\('xlsx/.test(br) && !/curHtml/.test(br), 'không còn lấy SheetJS từ node_modules hay index.html cũ');
+  assert.equal(require(path.join(ROOT, 'vendor/sheetjs/xlsx.full.min.js')).version, '0.20.3');
+  const html = fs.readFileSync(path.join(ROOT, 'src/renderer/index.html'), 'utf8');
+  assert.ok(html.includes(buf.toString('utf8').slice(0, 2000)), 'giao diện nhúng đúng bản đóng gói');
+});

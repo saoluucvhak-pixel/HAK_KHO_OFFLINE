@@ -54,7 +54,8 @@
 ### Giai đoạn 3 – thư viện (phần đầu)
 - Electron 45.0.0 → 45.7.0 (bản vá bảo mật mới nhất cùng dòng 45, không đổi API).
 - exceljs 3.4.0 → 4.4.0 (thư viện xuất Excel định dạng, nhúng lại vào `src/renderer/index.html`). Các kiểm thử xuất Excel, mẫu Excel và số liệu vàng đều đạt.
-- Chưa làm: khai báo / đóng gói cố định SheetJS, `npm audit fix` cho công cụ dựng.
+- SheetJS 0.20.3 đóng gói cố định ở `vendor/sheetjs` (lấy đúng bản đang nhúng trong 3.8.2) và khai báo `"xlsx": "file:vendor/sheetjs"`; dựng giao diện kiểm SHA-256, sai / thiếu thì dừng. Không còn nguy cơ `npm i xlsx` kéo bản 0.18.5 có lỗ hổng.
+- `npm audit fix` (không nâng bản chính): gỡ lỗ hổng mức nghiêm trọng của `cross-spawn` và một số gói của công cụ dựng. Còn 18 cảnh báo nằm trong electron-builder và exceljs (đã là bản mới nhất); npm chỉ đề xuất hạ bản chính nên không áp dụng.
 
 ## 3.8.2 (Giao diện đồng bộ và cảnh báo độ khô xuất nhập tay)
 - **Nghi vấn mới `DK_XUAT_TAY_LECH`:** phiếu xuất (trung chuyển, mượn…) NHẬP TAY độ khô lệch bình quân tồn kho quá 3 điểm (cấu hình `dkXuatTayLech`) bị cảnh báo mức CAO kèm số BDMT rút thiếu / dư. Nguyên nhân: BDMT rút khỏi kho sai làm độ khô / độ ẩm phần tồn còn lại và số gửi Web App bị lệch.
