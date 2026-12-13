@@ -266,6 +266,6 @@ test('[3.8.3] SheetJS 0.20.3 khai báo cố định (file:vendor/sheetjs), dựn
   assert.ok(br.includes(`'${hash}'`), 'build-renderer kiểm đúng SHA-256 của tệp đóng gói');
   assert.ok(!/require\.resolve\('xlsx/.test(br) && !/curHtml/.test(br), 'không còn lấy SheetJS từ node_modules hay index.html cũ');
   assert.equal(require(path.join(ROOT, 'vendor/sheetjs/xlsx.full.min.js')).version, '0.20.3');
-  const html = fs.readFileSync(path.join(ROOT, 'src/renderer/index.html'), 'utf8');
-  assert.ok(html.includes(buf.toString('utf8').slice(0, 2000)), 'giao diện nhúng đúng bản đóng gói');
+  const html = fs.readFileSync(path.join(ROOT, 'src/renderer/index.html'), 'utf8').replace(/\r\n/g, '\n'); // Windows checkout CRLF
+  assert.ok(html.includes(buf.toString('utf8').replace(/\r\n/g, '\n').slice(0, 2000)), 'giao diện nhúng đúng bản đóng gói');
 });
