@@ -1,6 +1,7 @@
 # CHANGELOG
 
-## Chưa phát hành (hoàn thiện đóng lô, đồng bộ giao diện)
+## 3.8.5 (Hoàn thiện đóng lô, đồng bộ giao diện)
+Bản này gồm cả các thay đổi của 3.8.4 (mục bên dưới; 3.8.4 không phát hành riêng). Nâng cấp thẳng từ 3.8.3.
 - **Hoàn tất đóng lô:** chặn khi lô kế tiếp đã đóng, đang chờ duyệt đóng (đã kiểm kê) hoặc đã lưu trữ, và khi ngày kiểm kê thuộc kỳ đã khóa sổ – áp dụng ở nút "Hoàn tất đóng lô", khi duyệt phiếu kết quả lô và khi tính lại kết quả lô (trước đây có thể đổ thêm phiếu tồn đầu vào lô sau đã kiểm kê). Mở lại lô / tính lại kết quả lô cũng chặn khi lô kế tiếp đang chờ duyệt đóng; thông báo nói rõ lô kế tiếp đang ở trạng thái nào.
 - **Báo cáo dòng chảy hàng hóa:** kho nhà máy (cấu hình) luôn là kho nhà máy; kho trung chuyển trong cấu hình (VD TS) và danh sách kho cảng truyền vào được tính là kho cảng trước khi đoán theo tên kho.
 - **Hàm định dạng chung** `fmtTan` (2 số lẻ), `fmtKg` (số nguyên), `fmtPct` (1 số lẻ), `fmtSize` (B / KB / MB) trong `core-tien-ich.js`, ô trống hiện "—". Dùng ở Báo cáo cân hàng, tỷ lệ tiêu hao trong Đối chiếu hai bản dữ liệu (trước đây "45.12%" dấu chấm), dung lượng tệp sao lưu / lưu trữ.
