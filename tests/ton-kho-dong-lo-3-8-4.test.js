@@ -167,7 +167,7 @@ test('[3.8.4] Mở lại lô / tính lại kết quả lô bị chặn khi lô k
     const msgs = [], goi = [];
     const env = { S, E, toast: m => msgs.push(m), toastLong: m => msgs.push(m), toastAction: m => msgs.push(m), daKhoa: () => false, dVN: x => x, snapshotUndo: () => goi.push('undo'), bump() {}, log() {}, save() {}, render() {}, moCaiDat() {}, DL: {},
       syncDieuChinh: () => goi.push('sync'), donCanDoiCu() {}, RP: () => S.phieu, f2: x => String(x), curUser: () => 'u', nowStr: () => '', uid: x => x, finalizeLo() {}, modal() {}, esc: x => x };
-    const code = 'let resolvedCache = null, issuesCache = null, dataVer = 0;\n' + cut('const loOf =', '\n') + '\n' + cut('const loDong =', '\n') + '\n' + cut('const loSauDaChot =', '\n') + '\n'
+    const code = 'let resolvedCache = null, issuesCache = null, dataVer = 0;\n' + cut('const loOf =', '\n') + '\n' + cut('const loDong =', '\n') + '\n' + cut('const loSauDaChot =', '\n') + '\n' + cut('const loSauTrangThai =', '\n') + '\n'
       + cut('function moLaiLo(', '\n}\n') + '\n}\n' + cut('function tinhLaiKetQuaLo(', '\n}\n') + '\n}\nreturn { moLaiLo, tinhLaiKetQuaLo };';
     const f = new Function(...Object.keys(env), code)(...Object.values(env));
     f.moLaiLo('L1', 'sửa phiếu'); f.tinhLaiKetQuaLo('L1', 'sửa phiếu');
@@ -184,8 +184,8 @@ test('[3.8.4] Đóng lô: kho đã ngưng dùng nhưng còn tồn vẫn có tron
     P({ id: 'b', loai: 'TT', kho: 'CU', ngay: '2026-10-01', hinhThuc: 'MUON_QS', mt: 40, doKho: 0.5, bdmt: 20 }),
   ] };
   const goi = [];
-  const env = { S, E, RP: () => E.resolve(S.phieu, S.tieuHao, E.DEFAULT_CFG).list, syncHHPhieu() {}, syncDieuChinh: () => goi.push(S.danhMuc.lo[0].trangThai), uid: x => x + S.phieu.length, curUser: () => 'u', nowStr: () => '', log() {}, toast() {}, dVN: x => x };
-  const code = 'let resolvedCache = null, issuesCache = null, dataVer = 0;\nconst loOf = ma => S.danhMuc.lo.find(l => l.ma === ma);\n' + cut('function tonLoDen(', '\nconst dlCanhSau') + '\n' + cut('function finalizeLo(', "VIEWS['duyet']")
+  const env = { S, E, RP: () => E.resolve(S.phieu, S.tieuHao, E.DEFAULT_CFG).list, syncHHPhieu() {}, syncDieuChinh: () => goi.push(S.danhMuc.lo[0].trangThai), uid: x => x + S.phieu.length, curUser: () => 'u', nowStr: () => '', log() {}, toast() {}, toastLong() {}, daKhoa: () => false, dVN: x => x };
+  const code = 'let resolvedCache = null, issuesCache = null, dataVer = 0;\nconst loOf = ma => S.danhMuc.lo.find(l => l.ma === ma);\n' + cut('const loSauTrangThai =', '\n') + '\n' + cut('function tonLoDen(', '\nconst dlCanhSau') + '\n' + cut('function chanHoanTatLo(', "VIEWS['duyet']")
     + '\nreturn { tonLoDen, dlKhoKiemKe, finalizeLo };';
   const f = new Function(...Object.keys(env), code)(...Object.values(env));
   const lo = S.danhMuc.lo[0], tl = f.tonLoDen(lo, '2026-10-31');

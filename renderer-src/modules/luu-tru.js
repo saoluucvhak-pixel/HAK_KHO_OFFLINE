@@ -124,7 +124,7 @@ async function thucHienLuuTru(ma, quiet) { // quiet: dùng khi lưu trữ cả n
     render();
     if (quiet) return { ok, msg: ok ? '' : 'Kiểm tra sau khi tách không khớp (tồn theo sổ ' + f2(truoc.so) + ' → ' + f2(sau.so) + ').' };
     modal('Đã lưu trữ lô ' + ma, `<div class="msg ${ok ? 'ok' : 'err'}">${ok ? '✓ Kiểm tra sau khi tách khớp' : '✗ Kiểm tra sau khi tách KHÔNG khớp – hãy Khôi phục lô và báo lại'}: tồn theo sổ ${f2(truoc.so)} → ${f2(sau.so)} BDMT; lệch bảo toàn ${f2(truoc.lech)} → ${f2(sau.lech)}.</div>
-      <p>Tệp: <b>LuuTru\\${esc(name)}</b> (${(r.size / 1048576).toFixed(2)} MB, ${r.check.phieu} phiếu). Dữ liệu đang dùng còn ${S.phieu.length} phiếu.</p>`);
+      <p>Tệp: <b>LuuTru\\${esc(name)}</b> (${fmtSize(r.size)}, ${r.check.phieu} phiếu). Dữ liệu đang dùng còn ${S.phieu.length} phiếu.</p>`);
     void dsTruoc;
     return { ok, msg: '' };
   } catch (e) { if (!quiet) toast('Không lưu trữ được: ' + e.message); return { ok: false, msg: e.message }; }

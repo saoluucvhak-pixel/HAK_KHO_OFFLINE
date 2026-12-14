@@ -183,7 +183,7 @@ async function bccExportExcel() {
   ws1.addRow([cty.diaChi + ' · MST: ' + cty.mst]);
   ws1.addRow([`BẢNG TỔNG HỢP CÂN HÀNG (${BCC_GROUP_LABELS[BCC.groupBy] || 'TỔNG HỢP'}). Đơn vị tính: kg & tấn`]);
   const timeDesc = ((BCC.from && BCC.to) ? `Từ ngày ${dVN(BCC.from)} đến ngày ${dVN(BCC.to)}` : (BCC.from ? `Từ ngày ${dVN(BCC.from)}` : (BCC.to ? `Đến ngày ${dVN(BCC.to)}` : 'Toàn bộ thời gian'))) + ' · Lọc theo ngày cân lần 1 (thiếu thì dùng ngày cân lần 2, rồi ngày ghi sổ)';
-  ws1.addRow([timeDesc + ` · Tổng cộng: ${E.fmt(agg.grandXe, 0)} lượt cân · ${E.fmt(agg.grandTan, 2)} tấn`]);
+  ws1.addRow([timeDesc + ` · Tổng cộng: ${E.fmt(agg.grandXe, 0)} lượt cân · ${fmtTan(agg.grandTan)} tấn`]);
   ws1.addRow([]);
 
   ws1.getRow(1).font = { name: 'Arial', size: 11, bold: true };
@@ -376,9 +376,9 @@ VIEWS['bc-can-hang'] = {
     const kpiHtml = `
     <div class="kpis">
       <div class="kpi"><div class="kpi-t">Tổng lượt cân</div><div class="kpi-v">${E.fmt(agg.grandXe, 0)} <small>lượt</small></div><div class="kpi-s">Biển số riêng: <b>${E.fmt(agg.uniqueXe, 0)}</b> xe</div></div>
-      <div class="kpi pri"><div class="kpi-t">Tổng KL hàng</div><div class="kpi-v" style="color:var(--info)">${E.fmt(agg.grandTan, 2)} <small>tấn</small></div><div class="kpi-s">Bằng: <b>${E.fmt(agg.grandKg, 0)}</b> kg</div></div>
-      <div class="kpi pos"><div class="kpi-t">Bình quân / lượt xe</div><div class="kpi-v" style="color:var(--pos)">${E.fmt(agg.avgTan, 2)} <small>tấn/xe</small></div><div class="kpi-s">Bình quân: <b>${E.fmt(agg.avgKg, 0)}</b> kg</div></div>
-      <div class="kpi"><div class="kpi-t">Tổng Cân 1 (Xe + Hàng)</div><div class="kpi-v">${E.fmt(agg.grandCan1 / 1000, 2)} <small>tấn</small></div><div class="kpi-s">Cân 2 (Tự trọng): <b>${E.fmt(agg.grandCan2 / 1000, 2)}</b> tấn</div></div>
+      <div class="kpi pri"><div class="kpi-t">Tổng KL hàng</div><div class="kpi-v c-info">${fmtTan(agg.grandTan)} <small>tấn</small></div><div class="kpi-s">Bằng: <b>${fmtKg(agg.grandKg)}</b> kg</div></div>
+      <div class="kpi pos"><div class="kpi-t">Bình quân / lượt xe</div><div class="kpi-v" style="color:var(--pos)">${fmtTan(agg.avgTan)} <small>tấn/xe</small></div><div class="kpi-s">Bình quân: <b>${fmtKg(agg.avgKg)}</b> kg</div></div>
+      <div class="kpi"><div class="kpi-t">Tổng Cân 1 (Xe + Hàng)</div><div class="kpi-v">${fmtTan(agg.grandCan1 / 1000)} <small>tấn</small></div><div class="kpi-s">Cân 2 (Tự trọng): <b>${fmtTan(agg.grandCan2 / 1000)}</b> tấn</div></div>
     </div>`;
 
     // Thanh điều hướng chế độ xem (Tổng hợp gom nhóm vs Chi tiết từng xe)
@@ -391,7 +391,7 @@ VIEWS['bc-can-hang'] = {
 
       ${BCC.viewMode === 'tonghop' ? `
       <div style="display:flex;align-items:center;gap:6px">
-        <span class="muted" style="font-size:13px;font-weight:600">Gom nhóm theo:</span>
+        <span class="muted fs-13 fw-6">Gom nhóm theo:</span>
         <select id="bcc_group_by" style="padding:5px 10px;border-radius:6px;border:1px solid var(--border,#cbd5e1);font-weight:600">
           <option value="ngay" ${BCC.groupBy === 'ngay' ? 'selected' : ''}>Theo ngày cân lần 1</option>
           <option value="khachHang" ${BCC.groupBy === 'khachHang' ? 'selected' : ''}>Theo Khách hàng / Đối tác</option>
@@ -405,7 +405,7 @@ VIEWS['bc-can-hang'] = {
 
       <div style="display:flex;gap:8px">
         <button class="btn sm" id="bcc_btn_excel" title="Xuất toàn bộ bảng tổng hợp và chi tiết ra file Excel chuyên nghiệp">📥 Xuất Excel</button>
-        <button class="btn sm" id="bcc_btn_print" title="In báo cáo chuẩn A4 khổ ngang">🖨️ In / PDF</button>
+        <button class="btn sm" id="bcc_btn_print" title="In báo cáo chuẩn A4 khổ ngang (máy in hoặc Microsoft Print to PDF)">In…</button>
       </div>
     </div>`;
 
@@ -414,21 +414,21 @@ VIEWS['bc-can-hang'] = {
     if (BCC.viewMode === 'tonghop') {
       const rowsHtml = agg.list.map((item, idx) => {
         return `<tr>
-          <td style="text-align:center">${idx + 1}</td>
+          <td class="ta-c">${idx + 1}</td>
           <td><b>${esc(item.key)}</b></td>
           <td class="num">${E.fmt(item.n, 0)}</td>
           <td class="num">${E.fmt(item.soXe, 0)}</td>
-          <td class="num font-semibold">${E.fmt(item.kg, 0)}</td>
-          <td class="num font-semibold" style="color:var(--info)">${E.fmt(item.tan, 2)}</td>
+          <td class="num font-semibold">${fmtKg(item.kg)}</td>
+          <td class="num font-semibold c-info">${fmtTan(item.tan)}</td>
           <td class="num" style="min-width:140px">
             <div style="display:flex;align-items:center;justify-content:flex-end;gap:8px">
               <div style="flex:1;height:8px;background:var(--line);border-radius:4px;overflow:hidden;max-width:80px">
-                <div style="width:${item.pct.toFixed(1)}%;height:100%;background:var(--pri);border-radius:4px"></div>
+                <div style="width:${cssPct(item.pct)};height:100%;background:var(--pri);border-radius:4px"></div>
               </div>
-              <span style="font-weight:600;font-size:12px;min-width:40px">${E.fmt(item.pct, 1)}%</span>
+              <span style="font-weight:600;font-size:12px;min-width:40px">${fmtPct(item.pct)}</span>
             </div>
           </td>
-          <td class="num">${E.fmt(item.avgTan, 2)}</td>
+          <td class="num">${fmtTan(item.avgTan)}</td>
         </tr>`;
       }).join('');
 
@@ -442,8 +442,8 @@ VIEWS['bc-can-hang'] = {
               <th class="num">Lượt cân</th>
               <th class="num">Số xe</th>
               <th class="num">Tổng KL (kg)</th>
-              <th class="num" style="color:var(--info)">Tổng KL (tấn)</th>
-              <th class="num" style="text-align:center">Tỷ trọng (%)</th>
+              <th class="num c-info">Tổng KL (tấn)</th>
+              <th class="num ta-c">Tỷ trọng (%)</th>
               <th class="num">BQ (tấn/xe)</th>
             </tr>
           </thead>
@@ -452,13 +452,13 @@ VIEWS['bc-can-hang'] = {
           </tbody>
           <tfoot>
             <tr style="font-weight:bold;background:var(--bg-subtle,#f1f5f9)">
-              <td colspan="2" style="text-align:center">TỔNG CỘNG</td>
+              <td colspan="2" class="ta-c">TỔNG CỘNG</td>
               <td class="num">${E.fmt(agg.grandXe, 0)}</td>
               <td class="num">${E.fmt(agg.uniqueXe, 0)}</td>
-              <td class="num font-semibold">${E.fmt(agg.grandKg, 0)}</td>
-              <td class="num font-semibold" style="color:var(--info)">${E.fmt(agg.grandTan, 2)}</td>
-              <td class="num" style="text-align:center">100,0%</td>
-              <td class="num">${E.fmt(agg.avgTan, 2)}</td>
+              <td class="num font-semibold">${fmtKg(agg.grandKg)}</td>
+              <td class="num font-semibold c-info">${fmtTan(agg.grandTan)}</td>
+              <td class="num ta-c">100,0%</td>
+              <td class="num">${fmtTan(agg.avgTan)}</td>
             </tr>
           </tfoot>
         </table>
@@ -469,23 +469,23 @@ VIEWS['bc-can-hang'] = {
         const destStr = t.boQua ? '<span class="muted" style="color:var(--neg)">Bỏ qua</span>' : (canDest(t) || t.khoHang || '—');
         const gioStr = t.gio1 ? `${t.gio1}${t.gio2 ? '–' + t.gio2 : ''}` : (t.gio2 || '—');
         return `<tr>
-          <td style="text-align:center">${idx + 1}</td>
+          <td class="ta-c">${idx + 1}</td>
           <td>${esc(t.tram || '—')}</td>
-          <td><b>${esc(t.soPhieu || '—')}</b>${t.soPhieuGoc ? ` <span class="muted" style="font-size:11px">(gốc ${esc(t.soPhieuGoc)})</span>` : ''}</td>
-          <td style="text-align:center">${t.ngay || '—'}</td>
-          <td style="text-align:center">${t.ngay1 || '—'}</td>
-          <td style="text-align:center">${t.ngay2 || '—'}</td>
-          <td style="text-align:center">${esc(gioStr)}</td>
+          <td><b>${esc(t.soPhieu || '—')}</b>${t.soPhieuGoc ? ` <span class="muted fs-11">(gốc ${esc(t.soPhieuGoc)})</span>` : ''}</td>
+          <td class="ta-c">${t.ngay || '—'}</td>
+          <td class="ta-c">${t.ngay1 || '—'}</td>
+          <td class="ta-c">${t.ngay2 || '—'}</td>
+          <td class="ta-c">${esc(gioStr)}</td>
           <td><b>${esc(t.bienSo || '—')}</b></td>
-          <td class="num">${t.can1 ? E.fmt(t.can1, 0) : '—'}</td>
-          <td class="num">${t.can2 ? E.fmt(t.can2, 0) : '—'}</td>
-          <td class="num font-semibold">${t.kl ? E.fmt(t.kl, 0) : '—'}</td>
-          <td class="num font-semibold" style="color:var(--info)">${t.kl ? E.fmt(t.kl / 1000, 2) : '—'}</td>
+          <td class="num">${t.can1 ? fmtKg(t.can1) : '—'}</td>
+          <td class="num">${t.can2 ? fmtKg(t.can2) : '—'}</td>
+          <td class="num font-semibold">${t.kl ? fmtKg(t.kl) : '—'}</td>
+          <td class="num font-semibold c-info">${t.kl ? fmtTan(t.kl / 1000) : '—'}</td>
           <td>${esc(t.kieuCan || t.nhom || '—')}</td>
           <td>${esc(t.loaiHang || '—')}</td>
           <td>${esc(t.khachHang || '—')}</td>
           <td>${destStr}</td>
-          <td class="muted" style="font-size:12px">${esc(t.ghiChu || '')}</td>
+          <td class="muted fs-12">${esc(t.ghiChu || '')}</td>
         </tr>`;
       }).join('');
 
@@ -505,7 +505,7 @@ VIEWS['bc-can-hang'] = {
               <th class="num">Cân 1 (kg)</th>
               <th class="num">Cân 2 (kg)</th>
               <th class="num">KL hàng (kg)</th>
-              <th class="num" style="color:var(--info)">KL hàng (tấn)</th>
+              <th class="num c-info">KL hàng (tấn)</th>
               <th>Kiểu cân</th>
               <th>Loại hàng</th>
               <th>Khách hàng</th>
@@ -518,11 +518,11 @@ VIEWS['bc-can-hang'] = {
           </tbody>
           <tfoot>
             <tr style="font-weight:bold;background:var(--bg-subtle,#f1f5f9)">
-              <td colspan="8" style="text-align:center">TỔNG CỘNG (${E.fmt(rows.length, 0)} PHIẾU)</td>
-              <td class="num">${agg.grandCan1 ? E.fmt(agg.grandCan1, 0) : '—'}</td>
-              <td class="num">${agg.grandCan2 ? E.fmt(agg.grandCan2, 0) : '—'}</td>
-              <td class="num font-semibold">${E.fmt(agg.grandKg, 0)}</td>
-              <td class="num font-semibold" style="color:var(--info)">${E.fmt(agg.grandTan, 2)}</td>
+              <td colspan="8" class="ta-c">TỔNG CỘNG (${E.fmt(rows.length, 0)} PHIẾU)</td>
+              <td class="num">${agg.grandCan1 ? fmtKg(agg.grandCan1) : '—'}</td>
+              <td class="num">${agg.grandCan2 ? fmtKg(agg.grandCan2) : '—'}</td>
+              <td class="num font-semibold">${fmtKg(agg.grandKg)}</td>
+              <td class="num font-semibold c-info">${fmtTan(agg.grandTan)}</td>
               <td colspan="5"></td>
             </tr>
           </tfoot>

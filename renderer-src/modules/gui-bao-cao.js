@@ -150,9 +150,9 @@ function gbcCaiDatHtml() {
         <label for="gb_cx">Web App đã vá làm tròn</label><div><label><input type="checkbox" id="gb_cx" ${cf.webChinhXac ? 'checked' : ''}> Web App nhận trực tiếp BDMT thực tế và độ ẩm đủ độ chính xác (mặc định bật khớp 100%; tắt nếu Web App chưa nâng cấp để theo dõi cảnh báo vênh)</label></div>
         <div class="full"><button class="btn sm" id="gb_luu">Lưu cài đặt</button></div>
       </div></details></div>
-      <div class="panel" style="margin-top:16px"><header><h2>Mã nguồn Web App đồng bộ (Apps Script)</h2><span class="hint">Bản chuẩn chính thức từ saoluucvhak-pixel/TH_NHAPKHO_HAK (nhánh main)</span></header>
+      <div class="panel mt-16"><header><h2>Mã nguồn Web App đồng bộ (Apps Script)</h2><span class="hint">Bản chuẩn chính thức từ saoluucvhak-pixel/TH_NHAPKHO_HAK (nhánh main)</span></header>
         <div class="pad">
-          <p class="muted" style="margin-bottom:12px">Để đồng bộ báo cáo chuẩn xác từng kg khô giữa phần mềm kho và Web App Google Sheet, bạn chỉ cần mở dự án <b>Google Apps Script</b> của Web App, sao chép mã nguồn bên dưới và dán đè vào 2 tệp tương ứng:</p>
+          <p class="muted mb-12">Để đồng bộ báo cáo chuẩn xác từng kg khô giữa phần mềm kho và Web App Google Sheet, bạn chỉ cần mở dự án <b>Google Apps Script</b> của Web App, sao chép mã nguồn bên dưới và dán đè vào 2 tệp tương ứng:</p>
           <div style="display:flex;gap:10px;margin-bottom:12px;flex-wrap:wrap">
             <button class="btn sm pri" id="gbc_cp_cgs" type="button">📋 Sao chép Code.gs (Apps Script)</button>
             <button class="btn sm pri" id="gbc_cp_html" type="button">📋 Sao chép Index.html (Giao diện Web App)</button>
@@ -165,7 +165,7 @@ function gbcCaiDatHtml() {
             2. Bấm nút <b>Triển khai</b> → <b>Quản lý triển khai</b> → bấm biểu tượng cây bút (Chỉnh sửa) → chọn <b>Phiên bản mới</b> → <b>Triển khai</b>.<br>
             3. Sao chép URL kết thúc bằng <code>/exec</code> dán vào ô <b>Địa chỉ Web App</b> ở trên và bấm <b>Lưu cài đặt</b>.
           </div>
-          <div id="gbc_code_box" hidden style="margin-top:12px">
+          <div id="gbc_code_box" hidden class="mt-12">
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
               <b id="gbc_code_title">Xem mã</b>
               <button class="btn sm" type="button" id="gbc_code_close">Đóng khung xem</button>
@@ -288,7 +288,7 @@ VIEWS['gui-bao-cao'] = {
     const am = GBC_COT.filter(([k]) => k && v.dung.has(k) && (v.cot[k].mt < -0.005 || v.cot[k].bd < -0.005)).map(([k, t]) => t);
     const urlOk = /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/(exec|dev)$/.test(cf.url.replace(/[?#].*$/, ''));
     const lanTr = gbcLanTruoc(ngay, cf.donVi), khacTr = lanTr.length ? gbcKhac(lanTr[lanTr.length - 1].thamSo, gbcThamSo(cf, ngay, v)) : null;
-    const row = (t, mt, bd, note) => `<tr><td>${t}</td><td class="num">${mt == null ? '' : f2(mt)}</td><td class="num">${bd == null ? '' : f2(bd)}</td><td class="muted" style="font-size:12.5px">${note || ''}</td></tr>`;
+    const row = (t, mt, bd, note) => `<tr><td>${t}</td><td class="num">${mt == null ? '' : f2(mt)}</td><td class="num">${bd == null ? '' : f2(bd)}</td><td class="muted fs-125">${note || ''}</td></tr>`;
     return `
     <div class="panel"><header><h2>Gửi báo cáo tồn kho ngày lên Web App</h2><span class="hint">Số liệu điền vào trang "Nhập Tồn Kho" của Web App Quản lý tồn kho dăm (sheet Form Responses 1). Bạn đăng nhập Google, xem lại rồi bấm Lưu trên Web App.</span></header>
       <div class="bar-f"><label>Ngày tồn kho <input type="date" id="gb_ngay" value="${esc(ngay)}"></label><span class="muted">Đơn vị: <b>${esc(cf.donVi)}</b> · ${v.soPhieu} phiếu trong ngày${lanTr.length ? ` · đã mở gửi ${lanTr.length} lần, gần nhất lúc ${esc(lanTr[lanTr.length - 1].luc)}` : ''}</span></div>
@@ -308,8 +308,8 @@ VIEWS['gui-bao-cao'] = {
       ${v.candoi ? `<table class="g compact"><tbody>
         ${row('Kho xuất hàng cần cân đối', null, null, esc(v.candoi.kho) + ` – ${v.candoi.n} phiếu xuất bán trong ngày`)}
         ${row('Khối lượng thực tế', v.candoi.mtThucTe, v.candoi.bdThucTe, 'Tổng phiếu xuất bán (XB) trong ngày – Web App nhận trực tiếp candoiBDMTThucTe khớp 100%')}
-        <tr><td>Độ ẩm cân đối (%)</td><td class="num">${f2(v.candoi.doAm)}</td><td></td><td class="muted" style="font-size:12.5px">= 100% − độ khô xuất bán (${f4(v.candoi.bdThucTe / v.candoi.mtThucTe)})</td></tr>
-        <tr><td>Điều chỉnh MT / BDMT</td><td class="num">0,00</td><td class="num">0,00</td><td class="muted" style="font-size:12.5px">Đã tất toán trong phần mềm – Web App không tính lại. ${v.candoi.tatToan.length ? 'Phiếu tất toán: ' + esc(v.candoi.tatToan.map(p => p.soCT || p.hinhThuc).join(', ')) : 'Ngày này không có phiếu CDXB/KQL tại kho xuất hàng.'}</td></tr>
+        <tr><td>Độ ẩm cân đối (%)</td><td class="num">${f2(v.candoi.doAm)}</td><td></td><td class="muted fs-125">= 100% − độ khô xuất bán (${f4(v.candoi.bdThucTe / v.candoi.mtThucTe)})</td></tr>
+        <tr><td>Điều chỉnh MT / BDMT</td><td class="num">0,00</td><td class="num">0,00</td><td class="muted fs-125">Đã tất toán trong phần mềm – Web App không tính lại. ${v.candoi.tatToan.length ? 'Phiếu tất toán: ' + esc(v.candoi.tatToan.map(p => p.soCT || p.hinhThuc).join(', ')) : 'Ngày này không có phiếu CDXB/KQL tại kho xuất hàng.'}</td></tr>
         </tbody></table>${v.xbKhoKhac.length ? `<div class="msg warn">Ngày này còn xuất bán ở ${esc(v.xbKhoKhac.map(k => k === 'tienSa' ? 'Kho Tiên Sa' : 'Kho Dung Quất').join(', '))} – Web App mỗi lần chỉ cân đối 1 kho, kho còn lại nhập tay trên Web App.</div>` : ''}`
       : '<p class="muted">Không có phiếu xuất bán tại kho xuất hàng trong ngày – không gửi cân đối.</p>'}
       <h3 style="margin:16px 0 6px">Kiểm kê vét bãi</h3>
@@ -318,7 +318,7 @@ VIEWS['gui-bao-cao'] = {
         ${row('KL ước tính còn lại ở kho', v.vetBai.mt, v.vetBai.bd, 'Tồn thực tế theo biên bản (MT = BDMT ÷ độ khô kiểm kê) – Web App nhận cột MT')}
         ${row('Chênh lệch sau vét bãi', v.vetBai.clMt, v.vetBai.clBd, 'Thực tế − sổ sách lúc kiểm kê – Web App nhận cột MT')}
         </tbody></table>` : '<p class="muted">Không có biên bản kiểm kê lô đúng ngày này – không gửi vét bãi.</p>'}
-      <div class="bar-f" style="margin-top:12px"><button class="btn pri" id="gb_gui" ${urlOk && !am.length ? '' : 'disabled'}>Mở Web App để gửi</button>${urlOk ? '' : '<span class="muted">Chưa có địa chỉ Web App – nhập ở <a href="#cai-dat?tab=dongbo">Cài đặt &amp; sao lưu → Cài đặt gửi báo cáo</a>.</span>'}</div>
+      <div class="bar-f mt-12"><button class="btn pri" id="gb_gui" ${urlOk && !am.length ? '' : 'disabled'}>Mở Web App để gửi</button>${urlOk ? '' : '<span class="muted">Chưa có địa chỉ Web App – nhập ở <a href="#cai-dat?tab=dongbo">Cài đặt &amp; sao lưu → Cài đặt gửi báo cáo</a>.</span>'}</div>
     </div>
     <div class="panel"><header><h2>Lịch sử đã mở gửi</h2></header><div class="muted" style="font-size:12.5px;padding:8px 16px 0">Mỗi lần bấm "Mở Web App để gửi", phần mềm lưu lại đúng số liệu đã điền sang Web App. Phần mềm không biết bạn có bấm Lưu trên Web App hay không – bấm "Đã lưu" sau khi lưu xong để đánh dấu.</div>
       ${gbcLichSu().length ? `<div class="tw"><table class="g compact"><thead><tr><th>Ngày tồn kho</th><th>Lần</th><th>Đơn vị</th><th>Mở lúc</th><th class="num">Nhập gỗ</th><th class="num">Mượn / trả</th><th class="num">Điều chỉnh</th><th class="num">Số phiếu</th><th>Đã lưu trên Web App</th><th></th></tr></thead><tbody>
@@ -389,7 +389,7 @@ VIEWS['so-nhat-ky'] = {
       <input type="search" id="nk_q" placeholder="Tìm số phiếu, diễn giải…" value="${esc(NKK.q)}" style="min-width:200px">
       <label>Từ <input type="date" id="nk_f" value="${NKK.from}"></label><label>đến <input type="date" id="nk_t" value="${NKK.to}"></label>
       ${sel2('nk_k', L.kho, NKK.kho, 'Mọi kho')}${sel2('nk_d', L.dot, NKK.dot, 'Mọi lô')}${sel2('nk_h', L.hinhThuc, NKK.ht, 'Mọi hình thức')}${sel2('nk_ki', kieus, NKK.kieu, 'Mọi kiểu phiếu')}
-      <span style="flex:1"></span><span class="muted">${n} phiếu</span><button class="btn sm" id="nk_in">In / PDF</button><button class="btn sm pri" id="nk_x">Xuất Excel</button></div>
+      <span class="grow"></span><span class="muted">${n} phiếu</span><button class="btn sm" id="nk_in" title="Mở trang Báo cáo in ấn để in hoặc xuất PDF">Xuất PDF</button><button class="btn sm pri" id="nk_x">Xuất Excel</button></div>
       <div class="ledger" style="grid-template-columns:repeat(4,minmax(0,1fr));margin:12px 16px">
         <div><small>Tồn đầu kỳ</small><strong class="${sgn(oB)}">${f2(oB)}</strong><em>BDMT${NKK.kho ? ' · kho ' + esc(NKK.kho) : ' · mọi kho'}</em></div>
         <div><small>Nhập trong kỳ</small><strong>${f2(tot[1])}</strong><em>BDMT · ${f2(tot[0])} MT</em></div>
@@ -427,8 +427,8 @@ VIEWS['bao-cao'] = {
       ${BC.kind === 'nkk' ? sel('bht', L.hinhThuc, BC.ht, 'Mọi hình thức') + `<select id="bloai"><option value="">Nhập và xuất</option><option value="N" ${BC.loai === 'N' ? 'selected' : ''}>Chỉ nhập</option><option value="X" ${BC.loai === 'X' ? 'selected' : ''}>Chỉ xuất</option></select>` : ''}
       ${BC.kind === 'ct' ? sel('bht', L.hinhThuc, BC.ht, 'Mọi hình thức') + `<select id="bloai"><option value="">Nhập và xuất</option><option value="N" ${BC.loai === 'N' ? 'selected' : ''}>Chỉ nhập</option><option value="X" ${BC.loai === 'X' ? 'selected' : ''}>Chỉ xuất</option></select>` : ''}
       ${BC.kind === 'muonCT' ? sel('bht', S.danhMuc.hinhThuc.filter(h => h.nhom === 'MUON' || h.nhom === 'TRAO_DOI').map(h => h.ma), BC.ht, 'Mọi đối tác') : ''}
-      <span style="flex:1"></span>
-      <button class="btn" id="bprint">In…</button><button class="btn" id="bpdf">Lưu PDF</button><button class="btn pri" id="bxls">Xuất Excel</button></div>
+      <span class="grow"></span>
+      <button class="btn" id="bprint">In…</button><button class="btn" id="bpdf">Xuất PDF</button><button class="btn pri" id="bxls">Xuất Excel</button></div>
       <div style="background:var(--preview);padding:18px;overflow:auto;height:calc(100vh - 200px)"><iframe id="bframe" title="Xem trước báo cáo" style="display:block;margin:0 auto;background:#fff;border:0;box-shadow:0 2px 14px rgba(0,0,0,.35)"></iframe></div></div>`;
   },
   bind() {

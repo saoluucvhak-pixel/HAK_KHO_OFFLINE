@@ -146,7 +146,7 @@ Hộp thoại lập phiếu có ô **Quy tắc độ khô**, ghi rõ độ khô 
 
 **Cảnh báo phiếu lùi ngày:** thêm hoặc sửa phiếu có ngày trước các phiếu đã ghi thì phần mềm tính trước và báo số phiếu xuất phía sau bị đổi độ khô, tồn thay đổi, số dư mượn / trao đổi thay đổi. Bấm **Lưu** lần nữa mới ghi.
 
-**Số phiếu và in phiếu:** số chứng từ tự cấp theo ngày: **PN-YYMM-####** (nhập), **PX-YYMM-####** (xuất), **PSX-YYMM-####** (nhập sản xuất). Trong phiếu bấm **In phiếu** / **Lưu PDF** (khổ A5 ngang). Trên lưới chọn nhiều phiếu → chuột phải → **In … phiếu**.
+**Số phiếu và in phiếu:** số chứng từ tự cấp theo ngày: **PN-YYMM-####** (nhập), **PX-YYMM-####** (xuất), **PSX-YYMM-####** (nhập sản xuất). Trong phiếu bấm **In phiếu** / **Xuất PDF** (khổ A5 ngang). Trên lưới chọn nhiều phiếu → chuột phải → **In … phiếu**.
 
 **Thao tác trên lưới (Tất cả phiếu, bảng của từng khối):**
 
@@ -409,7 +409,7 @@ Ví dụ thử trên dữ liệu HAK: lưu trữ lô 12026 chuyển 1.046 phiế
 | Tra cứu nhiều cấp | Chọn thứ tự (Kho → Lô → Hình thức…), bấm dòng để đào sâu đến từng phiếu. Dùng để tìm nguồn gốc tồn âm, chênh lệch |
 | Sổ nhật ký kho | Mọi phiếu đã ghi sổ theo thứ tự ngày với **tồn BDMT lũy kế**; lọc kỳ, kho, lô, hình thức; bấm dòng mở phiếu |
 | Thống kê độ khô | So sánh độ khô nhập và xuất bán (chứng thư) theo tháng / quý / năm: bình quân gia quyền, thấp – cao nhất, chênh, diễn giải tự động, biểu đồ |
-| So sánh nhiều năm | So sánh các năm với nhau. **Chỉ số chính theo năm**: nhập, xuất, **độ khô nhập / xuất bình quân**, chênh độ khô, **hao hụt bãi** (kết quả kiểm kê lô) và **hao hụt vận chuyển** (phiếu HH), kèm tỷ lệ hao hụt % so với nhập từ ngoài. Bảng và biểu đồ theo từng chỉ tiêu, chia **theo tháng hoặc theo 4 mùa** (xuân T1–3, hạ T4–6, thu T7–9, đông T10–12); bảng **So sánh theo mùa** cho thấy độ khô nhập / xuất và tỷ lệ hao hụt từng mùa giữa các năm. Lọc theo kho, khoảng tháng, chọn năm; ô **Chỉ tháng có số ở mọi năm** để so cùng kỳ. Hao hụt bãi tính vào tháng kiểm kê lô nên theo mùa chỉ để tham khảo. Các bảng có cột **Bình quân các năm** (gia quyền), và bảng **Hao hụt so với mức bình quân các năm** tự ước tính hao hụt từng năm theo tỷ lệ bình quân để thấy năm nào hao nhiều hơn mức thường – **chỉ để tham khảo, không tạo phiếu và không đổi số liệu đang quản lý**. Có biểu đồ, In / PDF, Xuất Excel (gồm cả ba phần). Số liệu gồm dữ liệu đang dùng và tổng theo tháng của lô đã lưu trữ. Lô lưu trữ cũ chưa có số theo kho / hao hụt theo kho: bấm **Tự bổ sung số theo kho** khi lọc kho (chỉ ghi khi số tính lại khớp số đã lưu) |
+| So sánh nhiều năm | So sánh các năm với nhau. **Chỉ số chính theo năm**: nhập, xuất, **độ khô nhập / xuất bình quân**, chênh độ khô, **hao hụt bãi** (kết quả kiểm kê lô) và **hao hụt vận chuyển** (phiếu HH), kèm tỷ lệ hao hụt % so với nhập từ ngoài. Bảng và biểu đồ theo từng chỉ tiêu, chia **theo tháng hoặc theo 4 mùa** (xuân T1–3, hạ T4–6, thu T7–9, đông T10–12); bảng **So sánh theo mùa** cho thấy độ khô nhập / xuất và tỷ lệ hao hụt từng mùa giữa các năm. Lọc theo kho, khoảng tháng, chọn năm; ô **Chỉ tháng có số ở mọi năm** để so cùng kỳ. Hao hụt bãi tính vào tháng kiểm kê lô nên theo mùa chỉ để tham khảo. Các bảng có cột **Bình quân các năm** (gia quyền), và bảng **Hao hụt so với mức bình quân các năm** tự ước tính hao hụt từng năm theo tỷ lệ bình quân để thấy năm nào hao nhiều hơn mức thường – **chỉ để tham khảo, không tạo phiếu và không đổi số liệu đang quản lý**. Có biểu đồ, Xuất PDF, Xuất Excel (gồm cả ba phần). Số liệu gồm dữ liệu đang dùng và tổng theo tháng của lô đã lưu trữ. Lô lưu trữ cũ chưa có số theo kho / hao hụt theo kho: bấm **Tự bổ sung số theo kho** khi lọc kho (chỉ ghi khi số tính lại khớp số đã lưu) |
 | Báo cáo pivot tùy biến | Thay 3 pivot BCKK, NXT\_HTNX, TH\_NXT của file Excel cũ (xem dưới) |
 | Báo cáo in ấn | Mẫu in A4 có chỗ ký (xem dưới) |
 
@@ -418,7 +418,7 @@ Ví dụ thử trên dữ liệu HAK: lưu trữ lô 12026 chuyển 1.046 phiế
 2. Đổi **Hàng** (tối đa 3 cấp) và **Cột**: kho, lô, hình thức, nhóm, loại phiếu, năm, quý, tháng, ngày, đối tác…
 3. **Chỉ tiêu ▾**: tồn đầu, nhập, xuất, chênh lệch, tồn cuối (MT, BDMT), độ khô, số phiếu.
 4. **Lọc** kỳ và các giá trị; **Ẩn dòng bằng 0**.
-5. **Lưu mẫu…** để dùng lại; **Xuất Excel**, **In / PDF**.
+5. **Lưu mẫu…** để dùng lại; **Xuất Excel**, **Xuất PDF**.
 
 ### Gửi báo cáo tồn kho ngày lên Web App
 
@@ -448,7 +448,7 @@ Báo cáo tồn kho hằng ngày của công ty nằm trên Web App **Quản lý
 
 > Máy cần có mạng lúc mở Web App. Ngày chưa có phiếu hoặc kho đang tồn âm thì phần mềm cảnh báo (Web App không nhận số âm). Mỗi lần Web App chỉ cân đối được **một** kho xuất hàng; ngày xuất bán ở cả hai kho thì kho còn lại nhập tay trên Web App.
 
-**Báo cáo in ấn:** chọn mẫu và bộ lọc → xem trước A4 → **In…**, **Lưu PDF** hoặc **Xuất Excel**.
+**Báo cáo in ấn:** chọn mẫu và bộ lọc → xem trước A4 → **In…**, **Xuất PDF** hoặc **Xuất Excel**.
 
 | Mẫu | Dùng khi |
 | --- | --- |

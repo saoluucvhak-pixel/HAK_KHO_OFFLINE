@@ -1,7 +1,16 @@
 // Mô-đun: view-phieu-cho-duyet. Build ghép vào app.js tại dấu «MODULE:view-phieu-cho-duyet» (cùng phạm vi IIFE của app.js, đúng vị trí cũ nên thứ tự nạp không đổi).
 // ---------- Phiếu chờ duyệt ----------
+// Lý do không hoàn tất đóng lô được (null = được): lô sau đã đóng / đang chờ duyệt đóng / đã lưu trữ – không đổ tồn đầu vào lô đã chốt; ngày kiểm kê thuộc kỳ đã khóa sổ
+function chanHoanTatLo(lo) {
+  const kk = lo && lo.kiemKe; if (!kk) return 'Lô chưa có số kiểm kê.';
+  if (kk.ngay && daKhoa(kk.ngay)) return `Ngày kiểm kê ${dVN(kk.ngay)} thuộc kỳ đã khóa sổ – mở khóa sổ trước khi hoàn tất đóng lô ${lo.ma}.`;
+  const ls = kk.loSau && kk.loSau !== lo.ma ? loOf(kk.loSau) : null;
+  if (ls && (ls.trangThai === 'DONG' || ls.trangThai === 'KIEM_KE' || ls.luuTru)) return `Không hoàn tất đóng lô ${lo.ma} được: lô kế tiếp ${ls.ma} ${loSauTrangThai(ls)}, không đổ thêm tồn đầu vào lô này. Mở lại lô ${ls.ma}, hoặc kiểm kê lại lô ${lo.ma} với lô kế tiếp đang mở.`;
+  return null;
+}
 function finalizeLo(ma) {
-  const lo = loOf(ma); if (!lo || !lo.kiemKe) return;
+  const lo = loOf(ma); if (!lo || !lo.kiemKe) return false;
+  { const ly = chanHoanTatLo(lo); if (ly) { toastLong(ly, 'warn'); return false; } }
   const kq = S.phieu.filter(p => !p.deleted && p.nguon === 'KQL' && p.kqlLo === ma);
   if (kq.some(p => p.trangThai !== 'THUC_TE')) return;
   syncHHPhieu({ lo: ma }); // trước khi khóa: hao hụt vận chuyển của các phiếu xuất trong lô được đồng bộ
@@ -37,6 +46,8 @@ VIEWS['duyet'] = {
     document.querySelectorAll('[data-open]').forEach(b => b.onclick = () => editPhieu(b.dataset.open));
     document.querySelectorAll('[data-ok]').forEach(b => b.onclick = () => {
       const p = S.phieu.find(x => x.id === b.dataset.ok); if (!p) return;
+      // Phiếu kết quả lô: duyệt xong là hoàn tất đóng lô – chặn ngay từ đầu nếu lô kế tiếp đã đóng / chờ duyệt / lưu trữ hoặc kỳ kiểm kê đã khóa.
+      if (p.nguon === 'KQL') { const lo = loOf(p.kqlLo), ly = lo && lo.kiemKe ? chanHoanTatLo(lo) : null; if (ly) return toastLong(ly, 'warn'); }
       snapshotUndo(); const before = JSON.parse(JSON.stringify(p));
       p.trangThai = 'THUC_TE'; p.duyetBoi = curUser(); p.duyetLuc = nowStr(); bump(p); log('DUYET', p.id, `${p.hinhThuc} ${f2(p.mt)} MT – duyệt bởi ${curUser()}`, { before });
       if (p.nguon === 'KQL') finalizeLo(p.kqlLo);

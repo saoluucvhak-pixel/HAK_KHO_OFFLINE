@@ -45,37 +45,37 @@ VIEWS['tong-quan'] = {
     const top = iss.slice(0, 6), m = byId();
     const flow = E.dongChayHangHoa ? E.dongChayHangHoa(RPf, S.tieuHao, { dot: TQ.lo, cfg: cfg() }) : null;
     const flowHtml = flow ? `
-      <div class="panel" style="margin-top:16px"><header><h2>Dòng chảy hàng hóa & Cân đối chuỗi cung ứng (Sankey Flow)</h2><span class="hint">Toàn bộ đường đi từ Gỗ nguyên liệu → Sản xuất dăm → Kho Nhà Máy → Trung chuyển → Cảng & Xuất bán tàu</span></header>
+      <div class="panel mt-16"><header><h2>Dòng chảy hàng hóa & Cân đối chuỗi cung ứng (Sankey Flow)</h2><span class="hint">Toàn bộ đường đi từ Gỗ nguyên liệu → Sản xuất dăm → Kho Nhà Máy → Trung chuyển → Cảng & Xuất bán tàu</span></header>
         <div class="pad" style="overflow-x:auto">
           <div style="display:flex;align-items:center;gap:12px;min-width:780px;padding:12px 6px">
-            <div style="flex:1;background:var(--bg-box);border:1px solid var(--border);border-radius:6px;padding:10px;text-align:center">
-              <span class="muted" style="font-size:12px;display:block">1. Gỗ nhập bãi</span>
+            <div class="o-chi-so">
+              <span class="muted fs-12" style="display:block">1. Gỗ nhập bãi</span>
               <b style="font-size:16px;color:var(--pri)">${f2(flow.summary.goNhap)}</b> <small>tấn tươi</small>
-              <div class="muted" style="font-size:11px;margin-top:4px">Tiêu hao bãi: -${f2(flow.summary.haoBai)} t</div>
+              <div class="muted fs-11 mt-4">Tiêu hao bãi: -${f2(flow.summary.haoBai)} t</div>
             </div>
             <div style="font-size:20px;color:var(--text-muted)">➔</div>
-            <div style="flex:1;background:var(--bg-box);border:1px solid var(--border);border-radius:6px;padding:10px;text-align:center">
-              <span class="muted" style="font-size:12px;display:block">2. Sản xuất Dăm</span>
+            <div class="o-chi-so">
+              <span class="muted fs-12" style="display:block">2. Sản xuất Dăm</span>
               <b style="font-size:16px">${f2(flow.summary.damSanXuatMT)}</b> <small>MT</small>
-              <div class="muted" style="font-size:11px;margin-top:4px">${f2(flow.summary.damSanXuatBD)} BDMT</div>
+              <div class="muted fs-11 mt-4">${f2(flow.summary.damSanXuatBD)} BDMT</div>
             </div>
             <div style="font-size:20px;color:var(--text-muted)">➔</div>
-            <div style="flex:1;background:var(--bg-box);border:1px solid var(--border);border-radius:6px;padding:10px;text-align:center">
-              <span class="muted" style="font-size:12px;display:block">3. Kho Nhà Máy</span>
+            <div class="o-chi-so">
+              <span class="muted fs-12" style="display:block">3. Kho Nhà Máy</span>
               <b style="font-size:16px;color:var(--pos)">Tồn: ${f2(flow.summary.tonKhoNhaMayMT)}</b> <small>MT</small>
-              <div class="muted" style="font-size:11px;margin-top:4px">Đã chuyển đi: ${f2(flow.summary.ttNhaMayDenCangMT)} MT</div>
+              <div class="muted fs-11 mt-4">Đã chuyển đi: ${f2(flow.summary.ttNhaMayDenCangMT)} MT</div>
             </div>
             <div style="font-size:20px;color:var(--text-muted)">➔</div>
-            <div style="flex:1;background:var(--bg-box);border:1px solid var(--border);border-radius:6px;padding:10px;text-align:center">
-              <span class="muted" style="font-size:12px;display:block">4. Kho Cảng (TS/DQ)</span>
+            <div class="o-chi-so">
+              <span class="muted fs-12" style="display:block">4. Kho Cảng (TS/DQ)</span>
               <b style="font-size:16px;color:var(--info)">Tồn: ${f2(flow.summary.tonKhoCangMT)}</b> <small>MT</small>
-              <div class="muted" style="font-size:11px;margin-top:4px">Hao VC: -${f2(flow.summary.haoVanChuyenBD)} BDMT</div>
+              <div class="muted fs-11 mt-4">Hao VC: -${f2(flow.summary.haoVanChuyenBD)} BDMT</div>
             </div>
             <div style="font-size:20px;color:var(--text-muted)">➔</div>
-            <div style="flex:1;background:var(--bg-box);border:1px solid var(--border);border-radius:6px;padding:10px;text-align:center">
-              <span class="muted" style="font-size:12px;display:block">5. Xuất bán tàu</span>
+            <div class="o-chi-so">
+              <span class="muted fs-12" style="display:block">5. Xuất bán tàu</span>
               <b style="font-size:16px;color:var(--neg)">${f2(flow.summary.xuatBanTauMT)}</b> <small>MT</small>
-              <div class="muted" style="font-size:11px;margin-top:4px">${f2(flow.summary.xuatBanTauBD)} BDMT</div>
+              <div class="muted fs-11 mt-4">${f2(flow.summary.xuatBanTauBD)} BDMT</div>
             </div>
           </div>
         </div>
@@ -83,7 +83,7 @@ VIEWS['tong-quan'] = {
     ` : '';
 
     return `
-    <div class="panel"><div class="bar-f"><label>Lô <select id="tq_lo"><option value="">Mọi lô</option>${loChoices().map(l => `<option ${l === TQ.lo ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></label><label>Kỳ <select id="tq_ky" ${kyKhoa ? 'disabled title="Lô đã chốt: kỳ là tháng chốt lô"' : ''}>${kyOpts.map(k => `<option value="${k}" ${k === TQ.ky ? 'selected' : ''}>${k.slice(5)}/${k.slice(0, 4)}</option>`).join('')}<option value="" ${TQ.ky === '' ? 'selected' : ''}>Mọi kỳ</option></select></label><span class="muted" style="font-size:12.5px">${TQ.lo ? `Đang xem riêng lô ${esc(TQ.lo)}: tồn, cân kho, tồn lũy kế, hàng tồn lâu và nghi vấn chỉ tính phiếu của lô này.` : 'Chọn một lô để xem tổng quan riêng cho lô đó.'}</span><button class="btn pri sm" id="btn_xuat_executive" style="margin-left:auto" title="Xuất trọn gói Báo cáo Quản trị (Tổng quan KPI, NXT Kho, Dòng chảy Sankey và Radar đối soát)">📦 Xuất gói Báo cáo Quản trị (Excel)</button></div></div>
+    <div class="panel"><div class="bar-f"><label>Lô <select id="tq_lo"><option value="">Mọi lô</option>${loChoices().map(l => `<option ${l === TQ.lo ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></label><label>Kỳ <select id="tq_ky" ${kyKhoa ? 'disabled title="Lô đã chốt: kỳ là tháng chốt lô"' : ''}>${kyOpts.map(k => `<option value="${k}" ${k === TQ.ky ? 'selected' : ''}>${k.slice(5)}/${k.slice(0, 4)}</option>`).join('')}<option value="" ${TQ.ky === '' ? 'selected' : ''}>Mọi kỳ</option></select></label><span class="muted fs-125">${TQ.lo ? `Đang xem riêng lô ${esc(TQ.lo)}: tồn, cân kho, tồn lũy kế, hàng tồn lâu và nghi vấn chỉ tính phiếu của lô này.` : 'Chọn một lô để xem tổng quan riêng cho lô đó.'}</span><button class="btn pri sm" id="btn_xuat_executive" style="margin-left:auto" title="Xuất trọn gói Báo cáo Quản trị (Tổng quan KPI, NXT Kho, Dòng chảy Sankey và Radar đối soát)">📦 Xuất gói Báo cáo Quản trị (Excel)</button></div></div>
     <div class="ledger">
       <div><small>Tồn sổ BDMT</small><strong class="${sgn(g.clBD)}">${f2(g.clBD)}</strong><em>Nhập ${f2(g.tnBD)} · Xuất ${f2(g.xBD)}</em></div>
       <div><small>Tồn sổ MT</small><strong class="${sgn(g.clMT)}">${f2(g.clMT)}</strong><em>Nhập ${f2(g.tnMT)} · Xuất ${f2(g.xMT)}</em></div>

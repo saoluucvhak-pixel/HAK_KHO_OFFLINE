@@ -41,8 +41,8 @@ function tkChart(rows) {
   const step = Math.ceil(pts.length / 12);
   return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto" role="img" aria-label="Biểu đồ độ khô nhập và xuất bán">${ticks.map(v => `<line x1="${L}" x2="${W - 12}" y1="${ys(v)}" y2="${ys(v)}" stroke="var(--line)"/><text x="${L - 6}" y="${ys(v) + 4}" text-anchor="end" font-size="11" fill="var(--ink2)">${E.fmt(v, 3)}</text>`).join('')}
     ${pts.map((r, i) => (i % step ? '' : `<text x="${xs(i)}" y="${H - 10}" text-anchor="middle" font-size="11" fill="var(--ink2)">${esc(r.ten.replace('Quý ', 'Q').replace('Năm ', ''))}</text>`)).join('')}
-    ${line('dkN', 'var(--pri)')}${line('dkX', 'var(--warn)')}</svg>
-    <div class="muted" style="font-size:12.5px;display:flex;gap:16px;margin-top:4px"><span><b style="color:var(--pri)">━</b> Độ khô nhập (${esc(TKD_NHOM[TKD.nhom])})</span><span><b style="color:var(--warn)">━</b> Độ khô xuất bán (chứng thư)</span></div>`;
+    ${line('dkN', 'var(--series-1)')}${line('dkX', 'var(--series-2)')}</svg>
+    <div class="muted chu-giai"><span><b style="color:var(--series-1)">━</b> Độ khô nhập (${esc(TKD_NHOM[TKD.nhom])})</span><span><b style="color:var(--series-2)">━</b> Độ khô xuất bán (chứng thư)</span></div>`;
 }
 function tkModel(d) {
   const cty = company();
@@ -62,7 +62,7 @@ VIEWS['tk-do-kho'] = {
     return `${sfTopBar('tk-do-kho')}<div class="panel"><div class="bar-f">${sel('tk_ky', [['thang', 'Theo tháng'], ['quy', 'Theo quý'], ['nam', 'Theo năm']], TKD.ky)}${sel('tk_nh', Object.entries(TKD_NHOM), TKD.nhom)}
       <select id="tk_kho"><option value="">Mọi kho</option>${lists().kho.map(k => `<option ${k === TKD.kho ? 'selected' : ''}>${esc(k)}</option>`).join('')}</select>
       <label>Từ <input type="date" id="tk_f" value="${TKD.from}"></label><label>đến <input type="date" id="tk_t" value="${TKD.to}"></label>
-      <span style="flex:1"></span><button class="btn sm" id="tk_in">In / PDF</button><button class="btn sm pri" id="tk_x">Xuất Excel</button></div>
+      <span style="flex:1"></span><button class="btn sm" id="tk_in">Xuất PDF</button><button class="btn sm pri" id="tk_x">Xuất Excel</button></div>
       <div class="ledger" style="grid-template-columns:repeat(4,minmax(0,1fr));margin:12px 16px">
         <div><small>Độ khô nhập bình quân</small><strong>${f4(dn)}</strong><em>${f2(d.tN[0])} MT · ${d.tN[2]} phiếu</em></div>
         <div><small>Độ khô xuất bán bình quân</small><strong>${f4(dx)}</strong><em>${f2(d.tX[0])} MT · ${d.tX[2]} phiếu</em></div>

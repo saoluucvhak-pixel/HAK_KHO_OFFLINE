@@ -5,7 +5,7 @@ const SSN = { chi: 'nBD', nam: [], kho: '', tu: 1, den: 12, chung: false, gop: '
 const SSN_CHI = { nBD: ['Nhập (BDMT)', 'n2'], xBD: ['Xuất (BDMT)', 'n2'], nMT: ['Nhập (MT)', 'n2'], xMT: ['Xuất (MT)', 'n2'], vao: ['Nhập ngoài (BDMT)', 'n2'], ra: ['Xuất ngoài (BDMT)', 'n2'], so: ['Nhập − xuất (BDMT)', 'n2'], dkN: ['Độ khô nhập bình quân', 'n4'], dkX: ['Độ khô xuất bình quân', 'n4'], dkC: ['Chênh độ khô (xuất − nhập)', 'n4'],
   hhBai: ['Hao hụt bãi (BDMT)', 'n2'], tlBai: ['Tỷ lệ hao hụt bãi (% nhập ngoài)', 'n2'], hhVC: ['Hao hụt vận chuyển (BDMT)', 'n2'], tlVC: ['Tỷ lệ hao hụt vận chuyển (% nhập ngoài)', 'n2'], tlHH: ['Tổng hao hụt (% nhập ngoài)', 'n2'] };
 const SSN_FT = { n2: x => f2(x), n4: x => f4(x) };
-const SSN_MAU = ['var(--pri)', '#d97706', '#059669', '#9333ea', '#dc2626', '#0891b2', '#65a30d', '#be185d'];
+const SSN_MAU = [1, 2, 3, 4, 5, 6, 7, 8].map(i => `var(--series-${i})`); // màu biểu đồ theo theme (sáng / tối / Kính), khai báo ở shell.html
 function ssNam() {
   const R = RP(), PM = new Map(R.map(r => [r.id, r]));
   const nguon = [{ thang: ltTongThang(R.filter(r => !SSN.kho || r.kho === SSN.kho), PM), daLoc: true }].concat((S.luuTru || []).map(e => ({ thang: e.thang, lo: e.lo })));
@@ -27,7 +27,7 @@ function ssnChart(d) {
   return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto" role="img" aria-label="Biểu đồ so sánh các năm theo tháng">${ticks.map(v => `<line x1="${Lm}" x2="${W - 14}" y1="${ys(v)}" y2="${ys(v)}" stroke="var(--line)"/><text x="${Lm - 6}" y="${ys(v) + 4}" text-anchor="end" font-size="11" fill="var(--ink2)">${d.dk ? E.fmt(v, 3) : E.fmt(v, 0)}</text>`).join('')}
     ${d.rows.map((r, i) => `<text x="${xs(i)}" y="${H - 10}" text-anchor="middle" font-size="11" fill="var(--ink2)">${r.nhan}</text>`).join('')}
     ${d.chon.map((n, j) => line(j, SSN_MAU[j % SSN_MAU.length])).join('')}</svg>
-    <div class="muted" style="font-size:12.5px;display:flex;gap:16px;flex-wrap:wrap;margin-top:4px">${d.chon.map((n, j) => `<span><b style="color:${SSN_MAU[j % SSN_MAU.length]}">━</b> ${esc(n)}</span>`).join('')}</div>`;
+    <div class="muted chu-giai">${d.chon.map((n, j) => `<span><b style="color:${SSN_MAU[j % SSN_MAU.length]}">━</b> ${esc(n)}</span>`).join('')}</div>`;
 }
 // Dòng chỉ tiêu × năm (+ chênh, % hai năm cuối) dùng chung cho màn hình và xuất báo cáo
 const ssnSg = (v, f) => (v == null ? '' : (v >= 0 ? '+' : '') + f(v));
@@ -82,7 +82,7 @@ VIEWS['so-sanh-nam'] = {
       <label>Từ tháng <select id="ss_tu">${Array.from({ length: 12 }, (_, i) => `<option ${i + 1 === d.tu ? 'selected' : ''}>${i + 1}</option>`).join('')}</select></label><label>đến <select id="ss_den">${Array.from({ length: 12 }, (_, i) => `<option ${i + 1 === d.den ? 'selected' : ''}>${i + 1}</option>`).join('')}</select></label>
       <label title="Bỏ các tháng mà một trong các năm đã chọn chưa có số (VD năm đang chạy) để so cùng kỳ"><input type="checkbox" id="ss_chung" ${SSN.chung ? 'checked' : ''}> Chỉ tháng có số ở mọi năm</label>
       ${d.nams.map(n => `<label><input type="checkbox" data-ssn="${n}" ${d.chon.includes(n) ? 'checked' : ''}> ${n}</label>`).join(' ')}
-      <span style="flex:1"></span><button class="btn sm" id="ss_in">In / PDF</button><button class="btn sm pri" id="ss_x">Xuất Excel</button></div>
+      <span style="flex:1"></span><button class="btn sm" id="ss_in">Xuất PDF</button><button class="btn sm pri" id="ss_x">Xuất Excel</button></div>
       ${d.thieu.length ? `<div class="msg warn" style="margin:12px 16px">Lô ${d.thieu.map(esc).join(', ')} đã lưu trữ từ bản cũ, chưa có số liệu tách theo kho (hoặc chưa có hao hụt theo kho) nên không tính vào kết quả lọc kho. ${NATIVE && window.native.archiveRead ? '<button class="btn sm pri" id="ss_tk">Tự bổ sung số theo kho</button>' : 'Muốn có đủ số: Khôi phục lô rồi Lưu trữ lại.'}</div>` : ''}</div>
     ${d.nams.length ? `<div class="panel"><header><h2>Chỉ số chính theo năm</h2><span class="hint">${ngay} · ${SSN.kho ? 'kho ' + esc(SSN.kho) : 'mọi kho'}</span></header><div class="tw"><table class="g compact">${head('Chỉ số')}<tbody>
       ${tt.rows.map(r => `<tr><td>${esc(r.ten)}</td>${r.v.map(v => `<td class="num">${v == null ? '' : SSN_FT[r.f](v)}</td>`).join('')}${tail(SSN_FT[r.f], r)}</tr>`).join('')}</tbody></table></div>
@@ -90,7 +90,7 @@ VIEWS['so-sanh-nam'] = {
     <div class="panel"><header><h2>${esc(SSN_CHI[SSN.chi][0])} – ${SSN.gop === 'mua' ? 'theo mùa' : 'theo tháng'}</h2></header><div class="pad">${ssnChart(d)}</div>
       <div class="tw"><table class="g compact">${head(SSN.gop === 'mua' ? 'Mùa' : 'Tháng')}<tbody>
       ${d.rows.map(r => `<tr><td><b>${esc(r.ten)}</b></td>${r.v.map(v => `<td class="num">${v == null ? '' : ft(v)}</td>`).join('')}${L >= 2 ? tail(ft, r) : ''}</tr>`).join('')}
-      <tr class="tot"><td><b>${d.dk ? 'Bình quân' : 'Cộng'}${SSN.chung ? ' (tháng chung)' : d.tu === 1 && d.den === 12 ? '' : ` T${d.tu}–${d.den}`}</b></td>${d.tong.map(v => `<td class="num"><b>${v == null ? '' : ft(v)}</b></td>`).join('')}${L >= 2 ? `<td class="num muted">${d.tongBq == null ? '' : ft(d.tongBq)}</td><td class="num ${cl(d.td)}"><b>${sg(d.td, ft)}</b></td><td class="num ${cl(d.tp)}"><b>${sg(d.tp, f2)}</b></td>` : ''}</tr>
+      <tr class="sub"><td><b>${d.dk ? 'Bình quân' : 'Cộng'}${SSN.chung ? ' (tháng chung)' : d.tu === 1 && d.den === 12 ? '' : ` T${d.tu}–${d.den}`}</b></td>${d.tong.map(v => `<td class="num"><b>${v == null ? '' : ft(v)}</b></td>`).join('')}${L >= 2 ? `<td class="num muted">${d.tongBq == null ? '' : ft(d.tongBq)}</td><td class="num ${cl(d.td)}"><b>${sg(d.td, ft)}</b></td><td class="num ${cl(d.tp)}"><b>${sg(d.tp, f2)}</b></td>` : ''}</tr>
       </tbody></table></div></div>
     <div class="panel"><header><h2>So sánh theo mùa giữa các năm</h2><span class="hint">Xuân T1–3 · Hạ T4–6 · Thu T7–9 · Đông T10–12 · độ khô nhập / xuất và tỷ lệ hao hụt</span></header><div class="tw"><table class="g compact">${head('Mùa')}<tbody>
       ${mua.map(m => `<tr class="group"><td colspan="${d.chon.length + (L >= 2 ? 4 : 1)}"><b>${esc(m.ten)}</b></td></tr>${m.d.rows.map(r => `<tr><td>${esc(r.ten)}</td>${r.v.map(v => `<td class="num">${v == null ? '' : SSN_FT[m.f](v)}</td>`).join('')}${tail(SSN_FT[m.f], r)}</tr>`).join('')}`).join('')}</tbody></table></div>

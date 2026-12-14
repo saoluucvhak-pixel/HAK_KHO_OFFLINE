@@ -124,7 +124,7 @@ function tinhLaiKetQuaLo(ma, lyDo) {
   { const l0 = loOf(ma); if (l0 && l0.luuTru) return toast(`Lô ${ma} đã lưu trữ – Khôi phục lô trước.`); }
   const lo = loOf(ma); if (!lo || lo.trangThai !== 'DONG' || !lo.kiemKe) return toast('Lô chưa đóng hoặc không có số kiểm kê.');
   const kk = lo.kiemKe; if (daKhoa(kk.ngay)) return toast('Ngày kiểm kê thuộc kỳ đã khóa sổ.');
-  { const ls = loSauDaChot(kk); if (ls) return toastLong(`Không tính lại được kết quả lô ${ma}: lô kế tiếp ${ls.ma} (nhận tồn đầu từ kiểm kê lô ${ma}) đã ${ls.luuTru ? 'lưu trữ' : 'đóng'}. Mở lại lô ${ls.ma} trước, nếu không tồn đầu lô ${ls.ma} sẽ bị xóa khỏi số liệu đã chốt.`, 'warn'); }
+  { const ls = loSauDaChot(kk); if (ls) return toastLong(`Không tính lại được kết quả lô ${ma}: lô kế tiếp ${ls.ma} (nhận tồn đầu từ kiểm kê lô ${ma}) ${loSauTrangThai(ls)}. Mở lại lô ${ls.ma} trước, nếu không tồn đầu lô ${ls.ma} sẽ bị xóa khỏi số liệu đã chốt.`, 'warn'); }
   snapshotUndo();
   const kqTruoc = S.phieu.filter(p => !p.deleted && p.nguon === 'KQL' && p.kqlLo === ma).reduce((a, p) => a + (p.loai === 'TT' ? 1 : -1) * (p.bdmt || 0), 0);
   const bo = S.phieu.filter(p => !p.deleted && ((p.nguon === 'KQL' && p.kqlLo === ma) || (p.nguon === 'TON_DAU' && ((p.loai === 'XK' && p.dot === ma) || (p.loai === 'TT' && p.dot === kk.loSau && p.ngay === kk.ngay && /từ kiểm kê lô/.test(p.ghiChu || ''))))));

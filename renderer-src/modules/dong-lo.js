@@ -88,6 +88,7 @@ VIEWS['dong-lo'] = {
       try {
         const kq = S.phieu.filter(p => !p.deleted && p.nguon === 'KQL' && p.kqlLo === DL.lo);
         if (!assertWritable(kq, 'hoàn tất đóng lô')) return;
+        { const ly = chanHoanTatLo(loOf(DL.lo)); if (ly) return toastLong(ly, 'warn'); }
         snapshotUndo(); kq.forEach(p => { if (p.trangThai !== 'THUC_TE') { p.trangThai = 'THUC_TE'; bump(p); } }); finalizeLo(DL.lo); save(); render();
       } finally {
         delete fin.dataset.busy;

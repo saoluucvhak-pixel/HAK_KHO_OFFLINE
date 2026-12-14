@@ -449,6 +449,28 @@ html[data-theme]:is([data-skin="suong"],[data-skin="luc"],[data-skin="dem"]) mai
 .skin-opt .sw i{flex:1}
 .skin-opt b{display:block;font-weight:600;color:var(--ink)}
 .skin-opt small{display:block;color:var(--ink2);font-size:12px;line-height:1.3}
+/* ===== 3.8.5: màu biểu đồ & khối nghiệp vụ theo theme (sáng / tối / Kính) ===== */
+:root{--series-1:var(--pri);--series-2:#D97706;--series-3:#059669;--series-4:#9333EA;--series-5:#DC2626;--series-6:#0891B2;--series-7:#65A30D;--series-8:#BE185D;--block-nhap:#0E7C86;--block-xuat:#D97706;--block-hh:#B45309}
+:root[data-theme="dark"]{--series-2:#F5A524;--series-3:#34D399;--series-4:#C084FC;--series-5:#F87171;--series-6:#22D3EE;--series-7:#A3E635;--series-8:#F472B6;--block-nhap:#2CC5CF;--block-xuat:#F5A524;--block-hh:#E9B45A}
+html[data-skin="suong"]:not([data-theme="dark"]),html[data-skin="luc"]:not([data-theme="dark"]){--series-2:#B45309;--series-3:#047857;--series-4:#7E22CE;--series-5:#B91C1C;--series-6:#0E7490;--series-7:#4D7C0F;--series-8:#9D174D;--block-nhap:#0B6670;--block-xuat:#B45309;--block-hh:#92400E}
+/* ===== 3.8.5: lớp tiện ích thay style nội tuyến lặp lại (giữ đúng số đo cũ; !important để thắng quy tắc thành phần như style nội tuyến trước đây) ===== */
+.fs-11{font-size:11px!important} .fs-12{font-size:var(--fs-sm)!important} .fs-125{font-size:12.5px!important} .fs-13{font-size:var(--fs-md)!important} .fs-15{font-size:var(--fs-lg)!important}
+.ta-c{text-align:center!important} .fw-6{font-weight:600!important} .fw-7{font-weight:700!important} .d-block{display:block!important} .d-none{display:none!important}
+.mt-0{margin-top:0!important} .mt-4{margin-top:4px!important} .mt-6{margin-top:6px!important} .mt-8{margin-top:8px!important} .mt-10{margin-top:10px!important} .mt-12{margin-top:12px!important} .mt-16{margin-top:16px!important}
+.mb-8{margin-bottom:8px!important} .mb-12{margin-bottom:12px!important} .mb-16{margin-bottom:16px!important}
+.grow{flex:1!important} .w-full{width:100%!important} .ovf-a{overflow:auto!important} .c-info{color:var(--info)!important} .c-muted{color:var(--ink2)!important}
+.hang{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.hang-giua{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:8px}
+.chu-giai{font-size:12.5px;display:flex;gap:16px;flex-wrap:wrap;margin-top:4px}
+.o-chi-so{flex:1;background:var(--bg-box);border:1px solid var(--border);border-radius:6px;padding:10px;text-align:center}
+.so-buoc{background:var(--pri);color:var(--on-pri,#fff);width:24px;height:24px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;flex:none}
+.the-buoc{border:1px solid var(--border);border-radius:8px;padding:14px;margin-bottom:16px;background:var(--bg-card)}
+.tieu-de-buoc{margin-top:0;font-size:15px;display:flex;align-items:center;gap:8px}
+.badge{display:inline-block;font-size:11px;line-height:16px;padding:1px 6px;border-radius:4px;font-weight:600;white-space:nowrap}
+.badge.warn{background:var(--warn-bg);color:var(--warn)} .badge.pri{background:var(--pri);color:var(--on-pri,#fff)}
+.badge.neg{background:var(--neg);color:var(--on-pri,#fff);border-radius:10px;margin-left:4px}
+.backup-status-widget{margin-top:4px;font-size:11.5px;font-weight:600;display:flex;align-items:center;gap:4px;color:var(--pos)}
+.backup-status-widget.warn{color:var(--warn)}
 </style>
 </head>
 <body>

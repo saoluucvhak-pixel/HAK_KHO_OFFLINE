@@ -72,11 +72,11 @@ function mauExcelPanelHtml() {
     const isDef = t.id === defId;
     const mappedCount = Object.values(t.mapping || {}).filter(Boolean).length;
     return `<tr>
-      <td><b>${esc(t.name)}</b>${isDef ? ' <span class="badge" style="background:var(--pri);color:var(--on-pri,#fff);padding:2px 7px;border-radius:4px;font-size:11px;font-weight:600">Đang dùng mặc định</span>' : ''}</td>
+      <td><b>${esc(t.name)}</b>${isDef ? ' <span class="badge pri">Đang dùng mặc định</span>' : ''}</td>
       <td>Dòng ${t.headerRow || 1}${t.isTwoRowHeader ? ' (2 dòng)' : ''}</td>
       <td>${esc(t.fallbackUnit || 'kg')}</td>
       <td>${mappedCount} trường</td>
-      <td class="muted" style="font-size:12px">${esc(t.updatedAt || '—')}</td>
+      <td class="muted fs-12">${esc(t.updatedAt || '—')}</td>
       <td style="white-space:nowrap;text-align:right">
         <button class="btn sm me-btn-dl-tpl" data-id="${esc(t.id)}" title="Tải file Excel mẫu theo cấu trúc của mẫu này">📥 Tải file mẫu</button>
         ${!isDef ? `<button class="btn sm me-btn-setdef" data-id="${esc(t.id)}">Đặt mặc định</button> ` : ''}
@@ -165,15 +165,15 @@ function mauExcelPanelHtml() {
       </div>`;
 
       if (tr.warnings.length) {
-        testHtml += `<details style="margin-bottom:12px"><summary style="cursor:pointer;color:var(--warn);font-weight:600">Xem ${tr.warnings.length} cảnh báo kèm số dòng Excel</summary>
+        testHtml += `<details class="mb-12"><summary style="cursor:pointer;color:var(--warn);font-weight:600">Xem ${tr.warnings.length} cảnh báo kèm số dòng Excel</summary>
           <div style="max-height:160px;overflow:auto;margin-top:6px;border:1px solid var(--border,#e2e8f0);border-radius:4px;padding:6px 10px;font-size:12.5px">
-            ${tr.warnings.map(w => `<div style="padding:2px 0"><span class="badge" style="background:var(--warn-bg);color:var(--warn);padding:1px 5px;border-radius:3px">Dòng Excel ${w.excelRow}</span> ${esc(w.msg)}</div>`).join('')}
+            ${tr.warnings.map(w => `<div style="padding:2px 0"><span class="badge warn">Dòng Excel ${w.excelRow}</span> ${esc(w.msg)}</div>`).join('')}
           </div>
         </details>`;
       }
 
       const previewRows = tr.rows.slice(0, 6);
-      testHtml += `<div style="overflow:auto"><table class="g compact" style="font-size:12.5px">
+      testHtml += `<div class="ovf-a"><table class="g compact fs-125">
         <thead>
           <tr>
             <th>Số phiếu</th><th>Biển số</th><th>Ngày cân</th><th>Giờ</th>
@@ -195,7 +195,7 @@ function mauExcelPanelHtml() {
           </tr>`).join('')}
         </tbody>
       </table></div>
-      ${tr.rows.length > 6 ? `<div class="muted" style="font-size:12px;margin-top:4px">Hiển thị 6 / ${tr.rows.length} phiếu đã chuẩn hóa.</div>` : ''}`;
+      ${tr.rows.length > 6 ? `<div class="muted fs-12 mt-4">Hiển thị 6 / ${tr.rows.length} phiếu đã chuẩn hóa.</div>` : ''}`;
     }
   }
 
@@ -238,7 +238,7 @@ function mauExcelPanelHtml() {
         badgeHtml = `<span style="background:var(--pri-h);color:var(--on-pri,#fff);padding:2px 6px;border-radius:4px;font-size:11px;display:inline-block">📌 DÒNG TIÊU ĐỀ 2</span>`;
         rowStyle = 'background:var(--pri-bg);font-weight:600;';
       } else if (rowNum > currentHRow && rowNum <= currentHRow + 3) {
-        badgeHtml = `<span style="color:var(--ink2);font-size:11px">Dữ liệu xe ${rowNum - currentHRow}</span>`;
+        badgeHtml = `<span class="c-muted fs-11">Dữ liệu xe ${rowNum - currentHRow}</span>`;
         rowStyle = 'background:var(--panel);';
       } else {
         badgeHtml = `<button class="btn xs me-btn-pick-hrow" data-row="${rowNum}" style="font-size:11px;padding:2px 7px;cursor:pointer">Chọn dòng này</button>`;
@@ -303,7 +303,7 @@ function mauExcelPanelHtml() {
     if (realHeaders.length > 0) {
       liveHeaderPreviewHtml = `
       <div id="me_live_header_preview" style="margin-top:12px;padding:12px 14px;background:var(--pos-bg);border:1px solid color-mix(in srgb,var(--pos) 35%,transparent);border-radius:8px;box-shadow:0 1px 3px rgba(0,0,0,0.04)">
-        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:8px">
+        <div class="hang-giua">
           <div style="font-size:13px;font-weight:700;color:var(--pos);display:flex;align-items:center;gap:6px">
             <span>✅ Tiêu đề phát hiện tại Dòng ${curHRow} (${realHeaders.length} cột có chữ):</span>
           </div>
@@ -314,7 +314,7 @@ function mauExcelPanelHtml() {
             <span style="display:inline-flex;align-items:center;gap:5px;background:var(--panel);border:1px solid color-mix(in srgb,var(--pos) 25%,transparent);color:var(--ink);padding:4px 9px;border-radius:6px;font-size:12px;box-shadow:0 1px 2px rgba(0,0,0,0.03)">
               <b style="color:var(--pri-ink)">Cột ${cd.letter}:</b>
               <span style="font-weight:700;color:var(--ink)">${esc(cd.rawHeader)}</span>
-              ${cd.sampleStr ? `<span class="muted" style="font-size:11px;color:var(--ink2)" title="Dữ liệu mẫu xe">[VD: ${esc(cd.sampleStr.length > 22 ? cd.sampleStr.slice(0, 22) + '…' : cd.sampleStr)}]</span>` : ''}
+              ${cd.sampleStr ? `<span class="muted fs-11 c-muted" title="Dữ liệu mẫu xe">[VD: ${esc(cd.sampleStr.length > 22 ? cd.sampleStr.slice(0, 22) + '…' : cd.sampleStr)}]</span>` : ''}
             </span>
           `).join('')}
         </div>
@@ -341,7 +341,7 @@ function mauExcelPanelHtml() {
   <div class="panel">
     <header>
       <h2>Mẫu nhập Excel phiếu cân</h2>
-      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+      <div class="hang">
         <button class="btn sm" id="me_btn_download_sample" title="Tải file Excel mẫu chuẩn HAK để tham khảo hoặc dùng thử">📥 Tải file mẫu chuẩn</button>
         <button class="btn sm ${defId === 'auto' ? 'pri' : ''}" id="me_btn_auto_def">Tự nhận diện (Mặc định)</button>
         <button class="btn sm pri" id="me_btn_new">+ Tạo mẫu mới</button>
@@ -357,12 +357,12 @@ function mauExcelPanelHtml() {
         ${defId !== 'auto' ? `<button class="btn sm" id="me_btn_reset_auto">Chuyển về Tự nhận diện</button>` : ''}
       </div>
 
-      <p class="muted" style="font-size:13px">
+      <p class="muted fs-13">
         Khi nhà cung cấp đổi mẫu phiếu cân (tiêu đề nằm ở dòng khác, đổi thứ tự cột, hoặc cách ghi đơn vị thay đổi),
         bạn có thể tạo mẫu để app luôn nhập đúng. Chỉ lưu cấu hình (tên mẫu, dòng tiêu đề, ghép cột, đơn vị); file mẫu luôn giữ trên máy bạn.
       </p>
 
-      <div style="overflow:auto">
+      <div class="ovf-a">
         <table class="g compact">
           <thead>
             <tr>
@@ -391,16 +391,16 @@ function mauExcelPanelHtml() {
       <p class="hint">Thực hiện theo các bước theo thứ tự dưới đây để hoàn thiện mẫu:</p>
 
       <!-- BƯỚC 1: CHỌN FILE MẪU -->
-      <div style="border:1px solid var(--border,#cbd5e1);border-radius:8px;padding:14px;margin-bottom:16px;background:var(--bg-card,#fff)">
-        <h3 style="margin-top:0;font-size:15px;display:flex;align-items:center;gap:8px">
-          <span style="background:var(--pri,#0284c7);color:var(--on-pri,#fff);width:24px;height:24px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:13px;font-weight:700">1</span>
+      <div class="the-buoc">
+        <h3 class="tieu-de-buoc">
+          <span class="so-buoc">1</span>
           Bước 1: Chọn file mẫu & Dòng tiêu đề
         </h3>
-        <p class="muted" style="font-size:12.5px">Mở file Excel phiếu cân mẫu từ máy để đọc cấu trúc cột. File được xử lý ngay trong app và không lưu lên cơ sở dữ liệu.</p>
+        <p class="muted fs-125">Mở file Excel phiếu cân mẫu từ máy để đọc cấu trúc cột. File được xử lý ngay trong app và không lưu lên cơ sở dữ liệu.</p>
         
         <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:12px;padding:8px 12px;background:var(--bg-subtle,#f8fafc);border:1px solid var(--border,#e2e8f0);border-radius:6px">
           <input type="file" id="me_file_input" accept=".xlsx,.xls" style="display:none">
-          <button class="btn pri sm" id="me_btn_pick_file" style="font-weight:600">Chọn file Excel mẫu…</button>
+          <button class="btn pri sm fw-6" id="me_btn_pick_file">Chọn file Excel mẫu…</button>
           <button class="btn sm" id="me_btn_download_sample_b1" title="Tải file Excel mẫu chuẩn HAK (.xlsx) để tham khảo hoặc dùng thử">📥 Tải file mẫu chuẩn (.xlsx)</button>
           <span id="me_file_name_display" style="font-weight:600;padding:3px 8px;background:var(--bg-card,#fff);border:1px solid var(--border,#cbd5e1);border-radius:4px;font-size:12.5px">📄 ${esc(ME_STATE.fileName || 'Chưa chọn file mẫu')}</span>
           ${ME_STATE.wb ? `<span style="font-size:12px;color:var(--pos);font-weight:600">✓ Đã đọc ${ME_STATE.sheets.length} Sheet, phát hiện ${ME_STATE.headers.length} cột</span>` : ''}
@@ -426,7 +426,7 @@ function mauExcelPanelHtml() {
           </div>
           <div>
             <label for="me_fallback_unit">Đơn vị dự phòng</label>
-            <select id="me_fallback_unit" style="width:100%">
+            <select id="me_fallback_unit" class="w-full">
               <option value="kg" ${ME_STATE.fallbackUnit === 'kg' ? 'selected' : ''}>kg (Kilôgam)</option>
               <option value="tấn" ${ME_STATE.fallbackUnit === 'tấn' ? 'selected' : ''}>tấn</option>
             </select>
@@ -435,7 +435,7 @@ function mauExcelPanelHtml() {
 
         ${liveHeaderPreviewHtml}
 
-        <div style="margin-top:10px">
+        <div class="mt-10">
           <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer">
             <input type="checkbox" id="me_two_row_header" ${ME_STATE.isTwoRowHeader ? 'checked' : ''}>
             <span>Tiêu đề 2 dòng (gộp nội dung dòng N và dòng N+1)</span>
@@ -451,19 +451,19 @@ function mauExcelPanelHtml() {
       </div>
 
       <!-- BƯỚC 2: GHÉP CỘT -->
-      <div style="border:1px solid var(--border,#cbd5e1);border-radius:8px;padding:14px;margin-bottom:16px;background:var(--bg-card,#fff)">
-        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:8px">
+      <div class="the-buoc">
+        <div class="hang-giua">
           <h3 style="margin:0;font-size:15px;display:flex;align-items:center;gap:8px">
-            <span style="background:var(--pri,#0284c7);color:var(--on-pri,#fff);width:24px;height:24px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:13px;font-weight:700">2</span>
+            <span class="so-buoc">2</span>
             Bước 2: Ghép cột
           </h3>
           <span style="font-size:12px;background:var(--pos-bg);color:var(--pos);border:1px solid color-mix(in srgb,var(--pos) 30%,transparent);padding:2px 8px;border-radius:12px;font-weight:600">
             ✓ Đã ghép ${mappedTotalCount} / ${fields.length} trường
           </span>
         </div>
-        <p class="muted" style="font-size:12.5px;margin-top:0">Ghép các trường dữ liệu chuẩn với cột trong file Excel (theo đúng thứ tự bảng Phiếu cân). Yêu cầu tối thiểu: <b>Biển số</b>, <b>Ngày cân 1</b> (hoặc Ngày cân) và <b>KL hàng (kg)</b> (hoặc cả <b>Cân 1</b> và <b>Cân 2</b>).</p>
+        <p class="muted fs-125 mt-0">Ghép các trường dữ liệu chuẩn với cột trong file Excel (theo đúng thứ tự bảng Phiếu cân). Yêu cầu tối thiểu: <b>Biển số</b>, <b>Ngày cân 1</b> (hoặc Ngày cân) và <b>KL hàng (kg)</b> (hoặc cả <b>Cân 1</b> và <b>Cân 2</b>).</p>
 
-        <div style="overflow:auto">
+        <div class="ovf-a">
           <table class="g compact">
             <thead>
               <tr>
@@ -480,14 +480,14 @@ function mauExcelPanelHtml() {
       </div>
 
       <!-- BƯỚC 3: ĐỌC THỬ -->
-      <div style="border:1px solid var(--border,#cbd5e1);border-radius:8px;padding:14px;margin-bottom:16px;background:var(--bg-card,#fff)">
-        <h3 style="margin-top:0;font-size:15px;display:flex;align-items:center;gap:8px">
-          <span style="background:var(--pri,#0284c7);color:var(--on-pri,#fff);width:24px;height:24px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:13px;font-weight:700">3</span>
+      <div class="the-buoc">
+        <h3 class="tieu-de-buoc">
+          <span class="so-buoc">3</span>
           Bước 3: Đọc thử dữ liệu
         </h3>
-        <p class="muted" style="font-size:12.5px">Kiểm tra kết quả chuẩn hóa dữ liệu, đối chiếu tổng kg và các cảnh báo dòng trước khi lưu mẫu.</p>
+        <p class="muted fs-125">Kiểm tra kết quả chuẩn hóa dữ liệu, đối chiếu tổng kg và các cảnh báo dòng trước khi lưu mẫu.</p>
 
-        <div style="margin-bottom:12px">
+        <div class="mb-12">
           <button class="btn pri sm" id="me_btn_test_read" ${ME_STATE.wb ? '' : 'disabled'}>Đọc thử dữ liệu từ file mẫu</button>
         </div>
 
@@ -498,8 +498,8 @@ function mauExcelPanelHtml() {
 
       <!-- BƯỚC 4 & 5: LƯU MẪU & ĐẶT MẶC ĐỊNH -->
       <div style="border:1px solid var(--border,#cbd5e1);border-radius:8px;padding:14px;background:var(--bg-card,#fff)">
-        <h3 style="margin-top:0;font-size:15px;display:flex;align-items:center;gap:8px">
-          <span style="background:var(--pri,#0284c7);color:var(--on-pri,#fff);width:24px;height:24px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:13px;font-weight:700">4 & 5</span>
+        <h3 class="tieu-de-buoc">
+          <span class="so-buoc">4 & 5</span>
           Bước 4 & 5: Lưu mẫu và Đặt làm mặc định
         </h3>
         

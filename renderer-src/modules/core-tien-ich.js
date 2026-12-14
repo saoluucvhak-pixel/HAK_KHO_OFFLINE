@@ -46,12 +46,34 @@ function modal(title, body, buttons) {
     ft.appendChild(el);
   });
   d.oncancel = e => { if (d.dataset.busy) e.preventDefault(); };
+  // Enter = bấm nút chính (.pri) của hộp thoại, giống Ctrl+S. Không áp dụng khi: đang gõ bộ gõ tiếng Việt (isComposing),
+  // con trỏ ở <textarea> / nút / liên kết / ô có gợi ý (list=) / vùng soạn thảo, ô tự xử lý Enter (preventDefault),
+  // ô gắn data-no-enter, hộp đang xử lý, hoặc hộp có 0 hay từ 2 nút chính trở lên (không đoán nút nào).
+  d.onkeydown = e => {
+    if (e.key !== 'Enter' || e.isComposing || e.keyCode === 229 || e.defaultPrevented || e.shiftKey || e.altKey || e.ctrlKey || e.metaKey) return;
+    if (d.dataset.tok !== tok || d.dataset.busy) return;
+    const t = e.target;
+    if (!t || !t.closest || t.closest('[data-no-enter]') || t.isContentEditable) return;
+    const tag = String(t.tagName || '').toUpperCase();
+    if (tag === 'TEXTAREA' || tag === 'BUTTON' || tag === 'A' || (tag === 'INPUT' && (t.hasAttribute('list') || /^(button|submit|reset|checkbox|radio|file)$/i.test(t.type || '')))) return;
+    const pri = Array.from(ft.querySelectorAll('button.pri'));
+    if (pri.length !== 1 || pri[0].disabled) return;
+    e.preventDefault();
+    pri[0].click();
+  };
   const nutHuy = (buttons || []).find(b => b && b.fn && NHAN_HUY.test(String(b.label || '').trim()));
   d.onclose = () => { if (d.dataset.tok !== tok || xong) return; xong = true; if (nutHuy) { try { const r = nutHuy.fn(d); if (r && typeof r.catch === 'function') r.catch(() => {}); } catch (e) { /* hộp thoại đã đóng */ } } };
   if (!d.open) d.showModal();
   const first = d.querySelector('input,select,textarea'); if (first) first.focus();
   return d;
 }
+// Định dạng số dùng chung (vi-VN qua E.fmt: dấu chấm ngăn nghìn, dấu phẩy thập phân). Trống / không phải số → '—'.
+const laSo = x => x !== null && x !== '' && x !== undefined && isFinite(+x);
+const fmtTan = (x, nd) => (laSo(x) ? E.fmt(+x, nd == null ? 2 : nd) : '—');            // tấn, mặc định 2 số lẻ
+const fmtKg = x => (laSo(x) ? E.fmt(+x, 0) : '—');                                    // kg, số nguyên
+const fmtPct = (x, nd) => (laSo(x) ? E.fmt(+x, nd == null ? 1 : nd) + '%' : '—');    // phần trăm, mặc định 1 số lẻ
+const cssPct = x => (laSo(x) ? Math.max(0, Math.min(100, +x)).toFixed(1) : '0') + '%'; // độ rộng thanh % trong style (luôn dấu chấm)
+const fmtSize = b => { if (!laSo(b) || +b < 0) return '—'; b = +b; const u = ['B', 'KB', 'MB', 'GB']; let i = 0; while (b >= 1024 && i < u.length - 1) { b /= 1024; i++; } return E.fmt(b, i ? 1 : 0) + ' ' + u[i]; };
 // Dòng "chưa có dữ liệu" dùng chung cho bảng trống; cols = 0 → trải hết bảng (colspan lớn).
 function emptyRow(cols, text) { return `<tr><td colspan="${cols || 99}" class="empty">${esc(text || 'Chưa có dữ liệu.')}</td></tr>`; }
 // Hộp xác nhận cùng kiểu giao diện (thay hộp xác nhận mặc định của trình duyệt): Hủy / Esc → false, nút chính → true.
@@ -128,7 +150,7 @@ function moLaiLo(ma, lyDo) {
   { const l0 = loOf(ma); if (l0 && l0.luuTru) return toastAction(`Lô ${ma} đã lưu trữ – Khôi phục lô trước (Cài đặt & sao lưu → Lưu trữ).`, 'Mở Lưu trữ', () => moCaiDat('luutru')); }
   const lo = loOf(ma); if (!lo || lo.trangThai !== 'DONG') return toast('Lô chưa đóng.');
   const kk = lo.kiemKe || {}; if (kk.ngay && daKhoa(kk.ngay)) return toast(`Ngày kiểm kê ${dVN(kk.ngay)} thuộc kỳ đã khóa sổ – mở khóa sổ trước.`);
-  { const ls = loSauDaChot(kk); if (ls) return toastLong(`Không mở lại được lô ${ma}: lô kế tiếp ${ls.ma} (nhận tồn đầu từ kiểm kê lô ${ma}) đã ${ls.luuTru ? 'lưu trữ' : 'đóng'}. Mở lại lô ${ls.ma} trước, nếu không tồn đầu lô ${ls.ma} sẽ bị xóa khỏi số liệu đã chốt.`, 'warn'); }
+  { const ls = loSauDaChot(kk); if (ls) return toastLong(`Không mở lại được lô ${ma}: lô kế tiếp ${ls.ma} (nhận tồn đầu từ kiểm kê lô ${ma}) ${loSauTrangThai(ls)}. Mở lại lô ${ls.ma} trước, nếu không tồn đầu lô ${ls.ma} sẽ bị xóa khỏi số liệu đã chốt.`, 'warn'); }
   snapshotUndo();
   const bo = S.phieu.filter(p => !p.deleted && ((p.nguon === 'KQL' && p.kqlLo === ma) || (p.nguon === 'TON_DAU' && ((p.loai === 'XK' && p.dot === ma) || (p.loai === 'TT' && p.dot === kk.loSau && p.ngay === kk.ngay && /từ kiểm kê lô/.test(p.ghiChu || ''))))));
   bo.forEach(p => { p.deleted = true; p.deletedReason = 'Mở lại lô ' + ma + ': ' + lyDo; bump(p); });

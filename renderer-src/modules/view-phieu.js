@@ -107,8 +107,8 @@ function fChipsHtml() {
   if (PF.lv) c.push(['lv', PF.lv === 'any' ? 'Có nghi vấn' : 'Nghi vấn cao']);
   if (PF.del) c.push(['del', 'Có phiếu đã hủy']);
   if (PF.kieu) c.push(['kieu', `Kiểu: ${PF.kieu}`]);
-  if (!c.length) return '<span class="muted" style="font-size:12.5px">Đang xem toàn bộ phiếu (không có điều kiện lọc)</span>';
-  return c.map(([k, t]) => `<span class="fchip">${esc(t)}<button data-chip="${k}" aria-label="Bỏ điều kiện ${esc(t)}" title="Bỏ điều kiện">✕</button></span>`).join('') + `<button class="btn sm danger fclear" id="fclr" title="Xóa toàn bộ điều kiện lọc">✕ Xóa bộ lọc <span class="badge" style="background:var(--neg);color:var(--on-pri,#fff);border-radius:10px;padding:1px 6px;font-size:11px;margin-left:4px">${c.length}</span></button>`;
+  if (!c.length) return '<span class="muted fs-125">Đang xem toàn bộ phiếu (không có điều kiện lọc)</span>';
+  return c.map(([k, t]) => `<span class="fchip">${esc(t)}<button data-chip="${k}" aria-label="Bỏ điều kiện ${esc(t)}" title="Bỏ điều kiện">✕</button></span>`).join('') + `<button class="btn sm danger fclear" id="fclr" title="Xóa toàn bộ điều kiện lọc">✕ Xóa bộ lọc <span class="badge neg">${c.length}</span></button>`;
 }
 function fChipsCount() {
   return [PF.q, PF.from || PF.to, PF.dot, PF.kho, PF.ht, PF.lv, PF.del, PF.kieu].filter(Boolean).length;
@@ -209,14 +209,14 @@ function sfTopBar(id) {
   const c = SF_SCREENS[id], chips = sfChips(id), cur = SF_CUR[id] || '';
   const opts = SF_PRESET.list(id).map(n => `<option ${n === cur ? 'selected' : ''}>${esc(n)}</option>`).join('');
   const dateRangeSel = c && c.dates ? `<select data-sfdate="${id}" title="Chọn nhanh khoảng ngày" style="max-width:130px"><option value="">Khoảng ngày…</option><option value="today">Hôm nay</option><option value="yesterday">Hôm qua</option><option value="7days">7 ngày qua</option><option value="this_month">Tháng này</option><option value="last_month">Tháng trước</option></select>` : '';
-  const clrBtn = chips.length ? `<button class="btn sm danger fclear" data-sfclr="${id}" title="Xóa toàn bộ điều kiện lọc">✕ Xóa bộ lọc <span class="badge" style="background:var(--neg);color:var(--on-pri,#fff);border-radius:10px;padding:1px 6px;font-size:11px;margin-left:4px">${chips.length}</span></button>` : '';
+  const clrBtn = chips.length ? `<button class="btn sm danger fclear" data-sfclr="${id}" title="Xóa toàn bộ điều kiện lọc">✕ Xóa bộ lọc <span class="badge neg">${chips.length}</span></button>` : '';
 
   return `<div class="fbar" role="search" aria-label="Bộ lọc" style="margin-bottom:10px;border:1px solid var(--line2);border-radius:10px">
     <div class="fbar-row">${dateRangeSel}<select data-sfpre="${id}" aria-label="Bộ lọc đã lưu"><option value="">Bộ lọc đã lưu…</option>${opts}</select>
       <button class="btn sm" data-sfsave="${id}" title="Lưu các điều kiện đang lọc thành bộ lọc dùng lại">Lưu bộ lọc</button>
       ${cur ? `<button class="btn sm danger" data-sfdel="${id}" title="Xóa bộ lọc đã lưu đang chọn">Xóa bộ lọc đã lưu</button>` : ''}
     </div>
-    <div class="fchips">${chips.length ? chips.map(([k, t]) => `<span class="fchip">${esc(t)}<button data-sfchip="${id}|${k}" aria-label="Bỏ điều kiện" title="Bỏ điều kiện">✕</button></span>`).join('') + clrBtn : '<span class="muted" style="font-size:12.5px">Không có điều kiện lọc riêng</span>'}</div></div>`;
+    <div class="fchips">${chips.length ? chips.map(([k, t]) => `<span class="fchip">${esc(t)}<button data-sfchip="${id}|${k}" aria-label="Bỏ điều kiện" title="Bỏ điều kiện">✕</button></span>`).join('') + clrBtn : '<span class="muted fs-125">Không có điều kiện lọc riêng</span>'}</div></div>`;
 }
 function sfBind(id) {
   const c = SF_SCREENS[id], o = c.obj(), root = $('#main');
@@ -234,7 +234,7 @@ function sfBind(id) {
   const sv = root.querySelector(`button[data-sfsave="${id}"]`);
   if (sv) sv.onclick = () => {
     if (!sfChips(id).length) return toast('Chưa có điều kiện lọc nào để lưu.');
-    modal('Lưu bộ lọc', `<label class="full">Tên bộ lọc <input id="sfpname" placeholder="VD: Tháng này – TS" maxlength="60" style="width:100%"></label>`, [{ label: 'Hủy' }, { label: 'Lưu', cls: 'pri', fn: d => {
+    modal('Lưu bộ lọc', `<label class="full">Tên bộ lọc <input id="sfpname" placeholder="VD: Tháng này – TS" maxlength="60" class="w-full"></label>`, [{ label: 'Hủy' }, { label: 'Lưu', cls: 'pri', fn: d => {
       const name = d.querySelector('#sfpname').value.trim(); if (!name) { toast('Nhập tên bộ lọc.'); return false; }
       const r = SF_PRESET.save(id, name, sfToState(id)); if (!r.ok) { toast(r.msg || 'Không lưu được bộ lọc.'); return false; }
       SF_CUR[id] = name; toast(`Đã lưu bộ lọc "${name}".`); render(); return true; } }]);
@@ -285,7 +285,7 @@ VIEWS['phieu'] = {
           <select id="flv" aria-label="Nghi vấn"><option value="">Mọi dòng</option><option value="any" ${PF.lv === 'any' ? 'selected' : ''}>Có nghi vấn</option><option value="CAO" ${PF.lv === 'CAO' ? 'selected' : ''}>Nghi vấn cao</option></select>
           <label>Nhóm theo <select id="fgr">${Object.entries(GROUPS).map(([k, t]) => `<option value="${k}" ${PF.group === k ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
           <label><input type="checkbox" id="fdel" ${PF.del ? 'checked' : ''}> Phiếu đã hủy</label>
-          <span style="flex:1"></span>
+          <span class="grow"></span>
           <span class="muted" id="gsel">${rows.length} dòng${nSel ? ` · <b>${nSel} đang chọn</b>` : ''}</span>
           <div style="position:relative"><button class="btn" id="bCols">Cột ▾</button><div id="colPop" class="pop" hidden>${all.map(c => `<label><input type="checkbox" data-col="${c.k}" ${hid.includes(c.k) ? '' : 'checked'}> ${c.t}</label>`).join('')}</div></div>
           <button class="btn danger" id="bDel" ${nSel ? '' : 'disabled'}>Xóa ${nSel || ''} phiếu</button>
@@ -352,7 +352,7 @@ VIEWS['phieu'] = {
       const id = tr.dataset.id; if (!PF.sel.has(id)) { PF.sel.clear(); PF.sel.add(id); paint(); selInfo(); }
       const ps = selected(), one = ps.length === 1 ? S.phieu.find(x => x.id === ps[0].id) : null;
       const items = [['Mở phiếu', () => editPhieu(id)], [`Sao chép ${ps.length} dòng (dán Excel)`, () => copy(ps)], [`Xuất Excel ${ps.length} dòng đã chọn`, () => { const f0 = CUR_REPORT; const rows0 = st.rows; st.rows = ps; const m = CUR_REPORT(); st.rows = rows0; reportExcel(m); }], [`Gán độ khô cho ${ps.length} dòng`, () => bulkDoKho(ps)]];
-      items.push([`In ${ps.length} phiếu nhập / xuất kho`, () => inPhieu(ps.map(p => p.id), false)], [`Lưu PDF ${ps.length} phiếu`, () => inPhieu(ps.map(p => p.id), true)]);
+      items.push([`In ${ps.length} phiếu nhập / xuất kho`, () => inPhieu(ps.map(p => p.id), false)], [`Xuất PDF ${ps.length} phiếu`, () => inPhieu(ps.map(p => p.id), true)]);
       items.push([`Đổi kho ${ps.length} phiếu…`, () => doiKho(ps.map(p => p.id))]);
       items.push([`Xóa ${ps.length} phiếu…`, () => xoaPhieu(ps.map(p => p.id)).then(ok => { if (ok) PF.sel.clear(); })]);
       if (one && (one.trangThai || 'THUC_TE') === 'THUC_TE' && !one.daHuy && one.nguon !== 'DAO' && one.nguon !== 'DCAM' && !loDong(one.dot) && !daKhoa(one.ngay)) items.push(['Hủy bằng phiếu đảo (giữ phiếu gốc)…', () => huyDao(one)]);
@@ -380,7 +380,7 @@ VIEWS['phieu'] = {
     $('#fpre').onchange = e => { const r = e.target.value ? SF_PRESET.get('phieu', e.target.value) : null; if (r) { sfToPf(r.state); PF.preset = e.target.value; } else PF.preset = ''; re(); };
     $('#fsave').onclick = () => {
       if (!(PF.q || PF.from || PF.to || PF.dot || PF.kho || PF.ht || PF.lv || PF.del || PF.kieu || PF.loai !== 'ALL')) return toast('Chưa có điều kiện lọc nào để lưu.');
-      modal('Lưu bộ lọc', `<label class="full">Tên bộ lọc <input id="fpname" placeholder="VD: Lô 3.2025 – TS" maxlength="60" style="width:100%"></label>`, [{ label: 'Hủy' }, { label: 'Lưu', cls: 'pri', fn: d => {
+      modal('Lưu bộ lọc', `<label class="full">Tên bộ lọc <input id="fpname" placeholder="VD: Lô 3.2025 – TS" maxlength="60" class="w-full"></label>`, [{ label: 'Hủy' }, { label: 'Lưu', cls: 'pri', fn: d => {
         const name = d.querySelector('#fpname').value.trim(); if (!name) { toast('Nhập tên bộ lọc.'); return false; }
         const r = SF_PRESET.save('phieu', name, pfToSf());
         if (!r.ok) { toast(r.msg || 'Không lưu được bộ lọc.'); return false; }
@@ -470,16 +470,16 @@ function nhanBanTu(src) {
 // ---- Đọc chứng thư giám định (dán nội dung PDF): điền độ khô thực tế, tham chiếu, ghi chú tàu ----
 function cttHtml() {
   return `<div class="full" style="border:1px dashed var(--line3);border-radius:8px;padding:8px 10px;margin:4px 0">
-    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b>Chứng thư giám định</b> <button type="button" class="btn sm" id="e_ctt_open">Đọc chứng thư…</button> ${NATIVE ? '<button type="button" class="btn sm" id="e_ctt_pdf">Đọc số liệu từ file PDF…</button>' : ''} <span class="muted" style="font-size:12px">Mở PDF, bôi đen toàn bộ, Ctrl+C rồi dán vào ô bên dưới.</span></div>
-    <div id="e_ctt_box" hidden style="margin-top:8px">
-      <textarea id="e_ctt_txt" rows="5" style="width:100%" placeholder="Dán nội dung chứng thư vào đây"></textarea>
+    <div class="hang"><b>Chứng thư giám định</b> <button type="button" class="btn sm" id="e_ctt_open">Đọc chứng thư…</button> ${NATIVE ? '<button type="button" class="btn sm" id="e_ctt_pdf">Đọc số liệu từ file PDF…</button>' : ''} <span class="muted fs-12">Mở PDF, bôi đen toàn bộ, Ctrl+C rồi dán vào ô bên dưới.</span></div>
+    <div id="e_ctt_box" hidden class="mt-8">
+      <textarea id="e_ctt_txt" rows="5" class="w-full" placeholder="Dán nội dung chứng thư vào đây"></textarea>
       <div style="display:flex;gap:8px;margin-top:6px"><button type="button" class="btn sm" id="e_ctt_doc">Phân tích</button></div>
-      <div id="e_ctt_kq" class="muted" style="margin-top:8px;font-size:13px"></div>
+      <div id="e_ctt_kq" class="muted mt-8 fs-13"></div>
     </div></div>`;
 }
 function ctFileHtml(p, locked) {
   if (!NATIVE) return '';
-  return `<div class="full" id="e_ctf_box" style="border:1px solid var(--line3);border-radius:8px;padding:8px 10px;margin:4px 0;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b>File chứng thư (PDF)</b> <span class="muted" style="font-size:13px">${p.chungThuFile ? esc(p.chungThuTen || p.chungThuFile.split('/').pop()) : 'Chưa đính kèm'}</span>${p.chungThuFile ? ' <button type="button" class="btn sm" id="e_ctf_open">Mở</button>' : ''}${locked ? '' : ` <button type="button" class="btn sm" id="e_ctf_add">${p.chungThuFile ? 'Thay file' : 'Đính kèm PDF…'}</button>${p.chungThuFile ? ' <button type="button" class="btn sm danger" id="e_ctf_del">Gỡ</button>' : ''}`}</div>`;
+  return `<div class="full" id="e_ctf_box" style="border:1px solid var(--line3);border-radius:8px;padding:8px 10px;margin:4px 0;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b>File chứng thư (PDF)</b> <span class="muted fs-13">${p.chungThuFile ? esc(p.chungThuTen || p.chungThuFile.split('/').pop()) : 'Chưa đính kèm'}</span>${p.chungThuFile ? ' <button type="button" class="btn sm" id="e_ctf_open">Mở</button>' : ''}${locked ? '' : ` <button type="button" class="btn sm" id="e_ctf_add">${p.chungThuFile ? 'Thay file' : 'Đính kèm PDF…'}</button>${p.chungThuFile ? ' <button type="button" class="btn sm danger" id="e_ctf_del">Gỡ</button>' : ''}`}</div>`;
 }
 function wireCtFile(d, p, old, locked) {
   if (!NATIVE || !d.querySelector('#e_ctf_box')) return;
@@ -556,7 +556,7 @@ function ctThemDTChoNay(box, ten, onAdded) {
 }
 
 // khối cảnh báo thiếu đối tác + nút thêm; root = phần tử chứa danh sách mục (có ô tích data-ctm="dt")
-const ctDTHtml = (x, dtMa) => dtMa ? '' : `<div class="msg warn ctdt_warn" style="margin-top:6px">${x.muaHang ? `Người mua trên chứng thư “${esc(x.muaHang)}” chưa có trong danh mục đối tác.` : 'Chứng thư không ghi người mua – chưa xác định được đối tác.'} <button type="button" class="btn sm ctdt_new">➕ Thêm đối tác…</button></div><div class="ctdt_box" hidden></div>`;
+const ctDTHtml = (x, dtMa) => dtMa ? '' : `<div class="msg warn ctdt_warn mt-6">${x.muaHang ? `Người mua trên chứng thư “${esc(x.muaHang)}” chưa có trong danh mục đối tác.` : 'Chứng thư không ghi người mua – chưa xác định được đối tác.'} <button type="button" class="btn sm ctdt_new">➕ Thêm đối tác…</button></div><div class="ctdt_box" hidden></div>`;
 function ctGanThemDT(root, x, onPicked) {
   const nb = root.querySelector('.ctdt_new'); if (!nb) return;
   nb.onclick = () => ctThemDTChoNay(root.querySelector('.ctdt_box'), x.muaHang, (ma, tn) => {
@@ -606,9 +606,9 @@ function wireChungThu(d, p, old) {
     kq.innerHTML = `Tàu: <b>${esc(x.tau || '—')}</b> · Số chứng thư: <b>${esc(x.soCT || '—')}</b> · B/L: <b>${esc(x.blSo || '—')}</b> · Ngày: <b>${esc(x.ngayCT || '—')}</b><br>
       Người mua: <b>${esc(x.muaHang || '—')}</b><br>
       MT ướt: <b>${f2(x.mtUot)}</b> · KL khô: <b>${f2(x.klKho)}</b> · Độ ẩm: <b>${f4(x.doAm)} %</b> → <b>độ khô ${f6(x.doKho)}</b>
-      ${canh.map(c => `<div class="msg warn" style="margin-top:6px">${esc(c)}</div>`).join('')}${ctDTHtml(x, dtMa)}
-      <div style="margin-top:8px"><b>Chọn nội dung điền vào phiếu:</b></div>${ctMucHtml(ms)}
-      <div style="margin-top:8px"><button type="button" class="btn sm pri" id="e_ctt_apply">Điền vào phiếu</button> <span class="muted" style="font-size:12px">chỉ điền các mục đã tích · chưa ghi sổ, bấm Lưu để ghi</span></div>`;
+      ${canh.map(c => `<div class="msg warn mt-6">${esc(c)}</div>`).join('')}${ctDTHtml(x, dtMa)}
+      <div class="mt-8"><b>Chọn nội dung điền vào phiếu:</b></div>${ctMucHtml(ms)}
+      <div class="mt-8"><button type="button" class="btn sm pri" id="e_ctt_apply">Điền vào phiếu</button> <span class="muted fs-12">chỉ điền các mục đã tích · chưa ghi sổ, bấm Lưu để ghi</span></div>`;
     ctGanThemDT(kq, x, (ma, tn) => { dtMa = ma; const ds = d.querySelector('#e_dt'); if (ds) { if (![...ds.options].some(o => o.value === ma)) ds.insertAdjacentHTML('beforeend', `<option value="${esc(ma)}">${esc(ma)} — ${esc(tn)}</option>`); } });
     kq.querySelector('#e_ctt_apply').onclick = async () => {
       const on = k => { const c = kq.querySelector(`[data-ctm="${k}"]`); return !!c && c.checked && !c.disabled; }, did = [];
@@ -642,10 +642,10 @@ async function taoPhieuTuChungThu() {
   const body = `<div class="muted" style="font-size:13px;margin-bottom:6px">Tệp: <b>${esc(r.name)}</b>${r.ocr ? ' · đọc bằng nhận dạng chữ (file ảnh scan)' : ''}</div>
     <div>Tàu: <b>${esc(x.tau || '—')}</b> · Số chứng thư: <b>${esc(x.soCT || '—')}</b> · B/L: <b>${esc(x.blSo || '—')}</b> · Ngày: <b>${esc(x.ngayCT || '—')}</b><br>
     Người mua: <b>${esc(x.muaHang || '—')}</b><br>MT ướt: <b>${f2(x.mtUot)}</b> · KL khô: <b>${f2(x.klKho)}</b> · Độ ẩm: <b>${f4(x.doAm)} %</b> → <b>độ khô ${f6(x.doKho)}</b></div>
-    ${canh.map(c => `<div class="msg warn" style="margin-top:6px">${esc(c)}</div>`).join('')}<div id="tp_dt">${ctDTHtml(x, dtMa)}</div>
-    <div style="margin-top:10px"><b>Chọn nội dung điền vào phiếu xuất bán:</b></div><div id="tp_m">${ctMucHtml(ms)}</div>
-    ${hs.length > 1 ? `<div style="margin-top:10px">Hình thức xuất bán: <select id="tp_ht">${hs.map(h => `<option value="${esc(h.ma)}">${esc(h.ma)} – ${esc(h.ten)}</option>`).join('')}</select></div>` : ''}
-    <div class="muted" style="margin-top:10px;font-size:12.5px">Kho xuất và lô chọn ở bước sau (chứng thư không ghi). Phiếu chưa ghi sổ cho tới khi bấm Thêm phiếu.</div>`;
+    ${canh.map(c => `<div class="msg warn mt-6">${esc(c)}</div>`).join('')}<div id="tp_dt">${ctDTHtml(x, dtMa)}</div>
+    <div class="mt-10"><b>Chọn nội dung điền vào phiếu xuất bán:</b></div><div id="tp_m">${ctMucHtml(ms)}</div>
+    ${hs.length > 1 ? `<div class="mt-10">Hình thức xuất bán: <select id="tp_ht">${hs.map(h => `<option value="${esc(h.ma)}">${esc(h.ma)} – ${esc(h.ten)}</option>`).join('')}</select></div>` : ''}
+    <div class="muted mt-10 fs-125">Kho xuất và lô chọn ở bước sau (chứng thư không ghi). Phiếu chưa ghi sổ cho tới khi bấm Thêm phiếu.</div>`;
   modal('Tạo phiếu xuất bán từ chứng thư', body, [{ label: 'Hủy' }, { label: 'Tạo phiếu', cls: 'pri', fn: d => {
     const on = k => { const c = d.querySelector(`[data-ctm="${k}"]`); return !!c && c.checked && !c.disabled; };
     const iso = ctIso(x.ngayCT), ht = (d.querySelector('#tp_ht') || {}).value || hs[0].ma;
@@ -681,7 +681,7 @@ function editPhieu(id, loaiNew, tpl, preset) {
     <label for="e_ngay">Ngày</label><input type="date" id="e_ngay" value="${p.ngay || ''}" required>
     <label for="e_dot">Lô (đợt vét bãi)</label><select id="e_dot"><option value="">— Chọn lô —</option>${loMoList(p.dot).map(m => `<option ${m === p.dot ? 'selected' : ''}>${esc(m)}</option>`).join('')}</select>
     <label for="e_ht">Hình thức N/X</label><select id="e_ht">${htOptions(p.hinhThuc, p.loai, { blank: '— Chọn hình thức —' })}</select>
-    <label for="e_kho">${p.loai === 'XK' ? 'Kho xuất' : 'Kho nhập'}</label><div><select id="e_kho" style="width:100%">${khoOptions(p.kho, { blank: '— Chọn kho —' })}</select>${p.loai !== 'SX' ? '<div class="muted" id="e_kmh" style="font-size:12px"></div>' : ''}</div>
+    <label for="e_kho">${p.loai === 'XK' ? 'Kho xuất' : 'Kho nhập'}</label><div><select id="e_kho" class="w-full">${khoOptions(p.kho, { blank: '— Chọn kho —' })}</select>${p.loai !== 'SX' ? '<div class="muted fs-12" id="e_kmh"></div>' : ''}</div>
     ${isSX ? `<label for="e_kl">KL gỗ keo nhập (tấn)</label><input type="text" inputmode="decimal" autocomplete="off" step="0.01" id="e_kl" value="${vnIn(p.klGo, 4)}" data-raw="${p.klGo ?? ''}" data-goc="${vnIn(p.klGo, 4)}" ${p.nguon === 'CAN' && !p.slTay ? 'readonly title="Tính từ phiếu cân"' : ''}>${p.nguon === 'CAN' ? `<label class="full" style="grid-column:2;font-size:12.5px"><input type="checkbox" id="e_sltay" ${p.slTay ? 'checked' : ''}> Sửa tay số lượng (không lấy theo phiếu cân)</label>` : ''}
     <label for="e_mdn">Mẫu ĐN</label><input type="text" inputmode="decimal" autocomplete="off" step="0.0001" id="e_mdn" value="${p.mauDN ?? ''}" placeholder="ưu tiên 1">
     <label for="e_mdh">Mẫu ĐH</label><input type="text" inputmode="decimal" autocomplete="off" step="0.0001" id="e_mdh" value="${p.mauDH ?? ''}" placeholder="ưu tiên 2">
@@ -690,7 +690,7 @@ function editPhieu(id, loaiNew, tpl, preset) {
     ${p.loai === 'XK' ? `<label for="e_dkt">Cách tính độ khô</label><select id="e_dkt"><option value="BQ_TT" ${isAutoDk(dkt) ? 'selected' : ''}>Tự tính: bình quân thời điểm của kho</option><option value="TAY" ${!isAutoDk(dkt) ? 'selected' : ''}>Nhập tay</option></select>`
       : partnerSrc || dkt === 'THEO_XUAT' ? `<label for="e_dkt">Cách tính độ khô</label><select id="e_dkt"><option value="THEO_XUAT" ${dkt === 'THEO_XUAT' ? 'selected' : ''}>Theo độ khô phiếu xuất đối ứng${partnerSrc ? ` (${esc(partnerSrc.kho)} ${dVN(partnerSrc.ngay)})` : ''}</option><option value="TAY" ${dkt !== 'THEO_XUAT' ? 'selected' : ''}>Nhập tay</option></select>` : ''}
     <label for="e_dk">Độ khô</label><input type="text" inputmode="decimal" autocomplete="off" step="0.0001" id="e_dk" value="${(isAutoDk(dkt) || dkt === 'THEO_XUAT') && resolved ? vnIn(resolved.doKho) : vnIn(p.doKho)}" data-raw="${(isAutoDk(dkt) || dkt === 'THEO_XUAT') && resolved ? (resolved.doKho ?? '') : (p.doKho ?? '')}" data-goc="${(isAutoDk(dkt) || dkt === 'THEO_XUAT') && resolved ? vnIn(resolved.doKho) : vnIn(p.doKho)}" placeholder="VD 0,4773">
-    <label for="e_bd">BDMT</label><div style="display:flex;gap:10px;align-items:center"><input type="text" inputmode="decimal" autocomplete="off" step="0.000001" id="e_bd" value="${vnIn(p.bdmt, 4)}" data-raw="${p.bdmt ?? ''}" data-goc="${vnIn(p.bdmt, 4)}" ${p.bdmtTay ? '' : 'readonly'} style="flex:1"><label><input type="checkbox" id="e_tay" ${p.bdmtTay ? 'checked' : ''}> Nhập tay</label></div>`}
+    <label for="e_bd">BDMT</label><div style="display:flex;gap:10px;align-items:center"><input type="text" inputmode="decimal" autocomplete="off" step="0.000001" id="e_bd" value="${vnIn(p.bdmt, 4)}" data-raw="${p.bdmt ?? ''}" data-goc="${vnIn(p.bdmt, 4)}" ${p.bdmtTay ? '' : 'readonly'} class="grow"><label><input type="checkbox" id="e_tay" ${p.bdmtTay ? 'checked' : ''}> Nhập tay</label></div>`}
     ${p.loai !== 'SX' ? `<label for="e_dt" class="dtf">Đối tác</label><select id="e_dt" class="dtf"><option value="">— Không —</option>${(S.danhMuc.doiTac || []).filter(d => d.active || d.ma === p.doiTac).map(d => `<option value="${esc(d.ma)}" ${d.ma === (p.doiTac || (dtOfHt(p.hinhThuc) || {}).ma) ? 'selected' : ''}>${esc(d.ma)} — ${esc(d.ten)}</option>`).join('')}</select>` : ''}
     ${p.loai === 'XK' ? `<label for="e_dktt" class="mtt">Độ khô thực tế (giao dịch, chứng thư)</label><div class="mtt"><div style="display:flex;gap:10px;align-items:center"><input type="text" inputmode="decimal" autocomplete="off" id="e_dktt" value="${vnIn(p.dkThucTe)}" data-raw="${p.dkThucTe ?? ''}" data-goc="${vnIn(p.dkThucTe)}" placeholder="${p.dkTraTheoXuat ? 'theo độ khô xuất – không phát sinh chênh lệch' : 'độ khô đối tác xác nhận – để trống nếu bằng độ khô xuất'}" style="flex:1" ${p.dkTraTheoXuat ? 'disabled' : ''}><label style="white-space:nowrap;font-size:12.5px"><input type="checkbox" id="e_dkttx" ${p.dkTraTheoXuat ? 'checked' : ''}> Lấy độ khô xuất</label></div><div class="muted" style="font-size:12px;margin-top:3px">Có giá trị: lưu phiếu là có phiếu chênh lệch tại kho xuất (BDMT ghi sổ − MT × độ khô thực tế); trả mượn: sổ mượn tính theo độ khô này.</div></div>` : ''}
     ${p.loai === 'XK' && !locked && !p.tuDong ? cttHtml() : ''}
@@ -703,9 +703,9 @@ function editPhieu(id, loaiNew, tpl, preset) {
     <div class="full" id="e_err"></div>
   </div>
   ${fm && fm.mode === 'FIFO' ? fifoHtml(fm) : ''}
-  ${old && old.loai === 'XK' && E.DEFAULT_CFG.chuyenCodes.concat(cfg().chuyenCodes || []).includes(old.hinhThuc) && !pairOf(old) && !old.pairId && !S.phieu.some(x => x.pairId === old.id && !x.deleted) ? `<div class="msg warn" style="margin-top:10px">Phiếu chuyển kho chưa có phiếu nhập đối ứng. <button class="btn sm" id="e_pair">Tạo phiếu nhập đối ứng</button> <button class="btn sm pri" id="e_ghep">Ghép với phiếu nhập có sẵn…</button></div>` : ''}
-  ${old && old.loai === 'TT' && !old.pairId && !pairOf(old) && !S.phieu.some(x => x.pairId === old.id && !x.deleted) && (cfg().chuyenCodes || []).includes(old.hinhThuc) ? `<div class="msg warn" style="margin-top:10px">Phiếu nhập trung chuyển / trao đổi chưa ghép với phiếu xuất. <button class="btn sm" id="e_pair">Tạo phiếu xuất đối ứng</button> <button class="btn sm pri" id="e_ghep">Ghép với phiếu xuất có sẵn…</button></div>` : ''}
-  ${old && (old.pairId || pairOf(old) || S.phieu.some(x => x.pairId === old.id && !x.deleted)) && !old.tuDong && !['CDXB', 'DGL'].includes(old.nguon) && (cfg().chuyenCodes || []).includes(old.hinhThuc) ? (() => { const pr = (old.pairId && S.phieu.find(x => x.id === old.pairId && !x.deleted)) || pairOf(old) || S.phieu.find(x => x.pairId === old.id && !x.deleted); return pr ? `<div class="muted" style="margin-top:8px;font-size:12.5px">Đang ghép cặp với phiếu ${esc(pr.soCT || pr.id)} (${esc(pr.kho || '')}). <button class="btn sm pri" id="e_xlcl" data-x="${old.loai === 'XK' ? old.id : pr.id}" data-n="${old.loai === 'TT' ? old.id : pr.id}">Xử lý chênh lệch cặp…</button> ${old.nguon !== 'CAN' ? '<button class="btn sm" id="e_boghep">Bỏ ghép cặp</button>' : ''}</div>` : ''; })() : ''}
+  ${old && old.loai === 'XK' && E.DEFAULT_CFG.chuyenCodes.concat(cfg().chuyenCodes || []).includes(old.hinhThuc) && !pairOf(old) && !old.pairId && !S.phieu.some(x => x.pairId === old.id && !x.deleted) ? `<div class="msg warn mt-10">Phiếu chuyển kho chưa có phiếu nhập đối ứng. <button class="btn sm" id="e_pair">Tạo phiếu nhập đối ứng</button> <button class="btn sm pri" id="e_ghep">Ghép với phiếu nhập có sẵn…</button></div>` : ''}
+  ${old && old.loai === 'TT' && !old.pairId && !pairOf(old) && !S.phieu.some(x => x.pairId === old.id && !x.deleted) && (cfg().chuyenCodes || []).includes(old.hinhThuc) ? `<div class="msg warn mt-10">Phiếu nhập trung chuyển / trao đổi chưa ghép với phiếu xuất. <button class="btn sm" id="e_pair">Tạo phiếu xuất đối ứng</button> <button class="btn sm pri" id="e_ghep">Ghép với phiếu xuất có sẵn…</button></div>` : ''}
+  ${old && (old.pairId || pairOf(old) || S.phieu.some(x => x.pairId === old.id && !x.deleted)) && !old.tuDong && !['CDXB', 'DGL'].includes(old.nguon) && (cfg().chuyenCodes || []).includes(old.hinhThuc) ? (() => { const pr = (old.pairId && S.phieu.find(x => x.id === old.pairId && !x.deleted)) || pairOf(old) || S.phieu.find(x => x.pairId === old.id && !x.deleted); return pr ? `<div class="muted mt-8 fs-125">Đang ghép cặp với phiếu ${esc(pr.soCT || pr.id)} (${esc(pr.kho || '')}). <button class="btn sm pri" id="e_xlcl" data-x="${old.loai === 'XK' ? old.id : pr.id}" data-n="${old.loai === 'TT' ? old.id : pr.id}">Xử lý chênh lệch cặp…</button> ${old.nguon !== 'CAN' ? '<button class="btn sm" id="e_boghep">Bỏ ghép cặp</button>' : ''}</div>` : ''; })() : ''}
   ${p.nguon === 'CAN' ? canListHtml(p) : ''}
   ${old ? histHtml(old.id) : ''}`;
   const read = d => {
@@ -740,7 +740,7 @@ function editPhieu(id, loaiNew, tpl, preset) {
         : { label: 'Xóa phiếu', cls: 'danger', fn: async () => { const ok = await xoaPhieu([old.id]); return ok ? undefined : false; }, _dao: async () => { if (dcamChanDao(old)) return false; if (!assertWritable(phieuDaoDs(old), 'hủy phiếu')) return false; const r = await confirmReason('Hủy phiếu đã ghi sổ', 'Phiếu đã ghi sổ không bị xóa: phần mềm lập <b>phiếu đảo</b> (số âm, cùng lô) ghi sổ ngay; phiếu gốc giữ nguyên và gắn nhãn đã hủy. Phiếu đi cặp (trung chuyển) cũng được đảo. Lý do hủy:'); if (!r) return false; snapshotUndo(); const n = taoPhieuDao(old, r); save(); render(); toast(`Đã hủy bằng ${n} phiếu đảo.`); } })
       : { label: 'Xóa phiếu', cls: 'danger', fn: async () => { const r = await confirmReason('Xóa phiếu nháp', 'Phiếu được xóa, vẫn giữ trong lịch sử và khôi phục được. Lý do xóa:'); if (!r) return false; snapshotUndo(); const before = JSON.parse(JSON.stringify(old)); old.deleted = true; old.deletedReason = r; bump(old); log('HUY', old.id, r, { before }); save(); render(); toast('Đã hủy phiếu.'); } });
   let trungOk = null, ackLocked = false, xvOk = false, luiOk = null, tlOk = null; // cảnh báo sửa phiếu đã cân đối / bù trừ: bấm Lưu lần 2 để xác nhận
-  if (old) btns.push({ label: 'In phiếu', fn: () => { inPhieu([old.id], false); return false; } }, { label: 'Lưu PDF', fn: () => { inPhieu([old.id], true); return false; } });
+  if (old) btns.push({ label: 'In phiếu', fn: () => { inPhieu([old.id], false); return false; } }, { label: 'Xuất PDF', fn: () => { inPhieu([old.id], true); return false; } });
   if (old && canNhanBan(old)) btns.push({ label: 'Nhân bản', fn: () => { setTimeout(() => editPhieu(null, old.loai, old), 0); } });
   btns.push({ label: 'Đóng' });
   btns.push({ label: old ? 'Lưu thay đổi' : 'Thêm phiếu', cls: 'pri', fn: d => {
@@ -809,7 +809,7 @@ function editPhieu(id, loaiNew, tpl, preset) {
     }
     save(); render(); toast(old ? 'Đã lưu thay đổi.' : 'Đã thêm phiếu.');
   } });
-  const d = modal(old ? `${old.soCT ? old.soCT + ' · ' : ''}${kieuOf(old)} — ${dVN(p.ngay)}` : `Thêm phiếu ${LOAI[p.loai]}`, body, locked ? [{ label: 'In phiếu', fn: () => { inPhieu([old.id], false); return false; } }, { label: 'Lưu PDF', fn: () => { inPhieu([old.id], true); return false; } }, ...(canNhanBan(old) ? [{ label: 'Nhân bản', fn: () => { setTimeout(() => editPhieu(null, old.loai, old), 0); } }] : []), { label: 'Đóng' }] : btns);
+  const d = modal(old ? `${old.soCT ? old.soCT + ' · ' : ''}${kieuOf(old)} — ${dVN(p.ngay)}` : `Thêm phiếu ${LOAI[p.loai]}`, body, locked ? [{ label: 'In phiếu', fn: () => { inPhieu([old.id], false); return false; } }, { label: 'Xuất PDF', fn: () => { inPhieu([old.id], true); return false; } }, ...(canNhanBan(old) ? [{ label: 'Nhân bản', fn: () => { setTimeout(() => editPhieu(null, old.loai, old), 0); } }] : []), { label: 'Đóng' }] : btns);
   { const dd = document.querySelector('dialog[open]'); if (dd) { dd.style.width = 'min(920px,96vw)'; const fm = dd.querySelector('.body > .form'); if (fm) fm.classList.add('f2'); } }
   if (locked) d.querySelectorAll('.body input, .body select, .body textarea').forEach(x => (x.disabled = true));
   if (!locked && p.loai === 'XK' && !(old && old.tuDong)) wireChungThu(d, p, old);
@@ -879,7 +879,7 @@ function editPhieu(id, loaiNew, tpl, preset) {
 function canListHtml(p) {
   const m = new Map(S.canXe.map(t => [t.id, t]));
   const ts = (p.canIds || []).map(id => m.get(id)).filter(Boolean).sort((a, b) => (a.gio1 || '').localeCompare(b.gio1 || ''));
-  return `<details open style="margin-top:12px"><summary>${ts.length} phiếu cân tạo nên phiếu này — số lượng tự cập nhật theo phiếu cân, không sửa tay</summary>
+  return `<details open class="mt-12"><summary>${ts.length} phiếu cân tạo nên phiếu này — số lượng tự cập nhật theo phiếu cân, không sửa tay</summary>
   <table class="g"><thead><tr><th>Số phiếu</th><th>Giờ cân</th><th>Biển số</th><th class="num">KL hàng (kg)</th></tr></thead><tbody>
   ${ts.map(t => `<tr><td>${esc(t.soPhieu)}</td><td>${esc(t.gio1)}–${esc(t.gio2)}</td><td>${esc(t.bienSo)}</td><td class="num">${E.fmt(t.kl, 0)}</td></tr>`).join('')}</tbody></table></details>`;
 }
@@ -912,7 +912,7 @@ function syncPairDoKho(p, oldDk) {
 }
 function fifoHtml(m) {
   const pm = new Map(S.phieu.map(p => [p.id, p]));
-  return `<details open style="margin-top:12px"><summary>Lô nhập được xuất theo FIFO (${m.lots.length} lô${m.thieu > 0.005 ? `, vượt tồn ${f2(m.thieu)} MT` : ''})</summary>
+  return `<details open class="mt-12"><summary>Lô nhập được xuất theo FIFO (${m.lots.length} lô${m.thieu > 0.005 ? `, vượt tồn ${f2(m.thieu)} MT` : ''})</summary>
   <table class="g"><thead><tr><th>Ngày nhập</th><th>Hình thức</th><th>Đợt</th><th class="num">MT lấy</th><th class="num">Độ khô</th><th class="num">BDMT</th></tr></thead><tbody>
   ${m.lots.map(l => { const s = pm.get(l.id) || {}; return `<tr><td>${dVN(l.ngay)}</td><td>${esc(l.hinhThuc)}</td><td>${esc(s.dot || '')}</td><td class="num">${f2(l.mt)}</td><td class="num">${f4(l.dk)}</td><td class="num">${f2(l.mt * l.dk)}</td></tr>`; }).join('')}
   ${m.thieu > 0.005 ? `<tr><td colspan="3" class="muted">Phần vượt tồn (tạm theo lô gần nhất)</td><td class="num">${f2(m.thieu)}</td><td class="num">${f4(m.fallback)}</td><td class="num">${f2(m.thieu * (m.fallback || 0))}</td></tr>` : ''}</tbody></table></details>`;

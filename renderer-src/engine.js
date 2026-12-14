@@ -2534,7 +2534,14 @@
     // hình thức chuyển kho theo cấu hình (thêm mã cũ 'TC' của dữ liệu trước đây); kho cảng = kho xuất bán theo cấu hình, chỉ dò theo tên kho khi chưa cấu hình kho xuất bán
     const chuyen = new Set([...(cfg.chuyenCodes || []), 'TC']);
     const khoXB = cfg.khoXuatBan && cfg.khoXuatBan.length ? new Set(cfg.khoXuatBan) : null;
-    const laCang = k => (khoXB ? khoXB.has(k) : /TS|DQ|CANG|TIENSA|DUNGQUAT/i.test(k || ''));
+    // thứ tự: kho nhà máy (cấu hình) → kho xuất bán / kho trung chuyển (cấu hình) → danh sách kho cảng truyền vào (danh mục) → đoán theo tên kho
+    const khoCangDM = opt.khoCang ? new Set(opt.khoCang) : null;
+    const laCang = k => {
+      if (k && k === cfg.khoNhaMay) return false;
+      if ((khoXB && khoXB.has(k)) || (k && k === cfg.khoTrungChuyen) || (khoCangDM && khoCangDM.has(k))) return true;
+      if (khoXB || khoCangDM) return false;
+      return /TS|DQ|CANG|TIENSA|DUNGQUAT/i.test(k || '');
+    };
     const inRange = p => isActive(p) && (!filterDot || p.dot === filterDot) && (!fromDate || p.ngay >= fromDate) && (!toDate || p.ngay <= toDate);
     // phiếu đã hủy bằng phiếu đảo và chính phiếu đảo không phải lưu lượng hàng hóa: bỏ cả cặp
     const daDao = new Set(list.filter(p => isActive(p) && p.nguon === 'DAO' && p.daoCua).map(p => p.daoCua));
