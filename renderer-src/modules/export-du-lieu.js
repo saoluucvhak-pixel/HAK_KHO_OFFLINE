@@ -56,7 +56,7 @@ function exportExcel(what) {
 
     add('NXT_Kho', pivAoa(E.nxtHT(RP(), S.tieuHao), 'Hình thức', 'Đợt'), [15, 12, ...Array(10).fill(15)]);
 
-    const flow = E.dongChayHangHoa ? E.dongChayHangHoa(RP(), S.tieuHao) : null;
+    const flow = E.dongChayHangHoa ? E.dongChayHangHoa(RP(), S.tieuHao, { cfg: cfg() }) : null;
     const flowAoa = [
       ['BÁO CÁO DÒNG CHẢY HÀNG HÓA VÀ CÂN ĐỐI CHUỖI CUNG ỨNG (SANKEY MATERIAL FLOW)'],
       ['Chặng lưu chuyển', 'Chỉ tiêu', 'Khối lượng MT', 'Khối lượng BDMT', 'Tỷ lệ / Diễn giải'],

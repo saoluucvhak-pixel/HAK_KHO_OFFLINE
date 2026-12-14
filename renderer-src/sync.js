@@ -75,9 +75,9 @@
           if (Math.abs(ch) < 0.005) { if (cur) { cur.deleted = true; cur.deletedReason = 'Hết chênh lệch'; bump(cur); n0++; } continue; }
           const want = { loai: ch > 0 ? 'TT' : 'XK', kho: x.kho, ngay: x.ngay, ky: x.ky, dot: x.dot, mt: Math.abs(ch) / dk, doKho: dk, bdmt: Math.abs(ch) };
           const ghiChu = `Chênh lệch độ khô phiếu ${x.soCT || ''} (${x.hinhThuc}): BDMT ghi sổ ${f2(bx)} − BDMT thực tế ${f2(thuc)} = ${f2(ch)}`;
-          if (cur) { if (cur.loai !== want.loai || cur.kho !== want.kho || cur.ngay !== want.ngay || cur.dot !== want.dot || Math.abs(cur.bdmt - want.bdmt) >= 0.0001) { Object.assign(cur, want, { ghiChu }); bump(cur); n0++; } }
+          if (cur) { if (cur.loai !== want.loai || cur.kho !== want.kho || cur.ngay !== want.ngay || cur.dot !== want.dot || Math.abs(cur.bdmt - want.bdmt) >= 0.0001 || Math.abs((cur.mt || 0) - want.mt) >= 0.0001 || Math.abs((cur.doKho || 0) - want.doKho) >= 1e-6) { Object.assign(cur, want, { ghiChu }); bump(cur); n0++; } }
           else { const p = Object.assign({ id: 'CL-' + x.id, hinhThuc: 'CL', nguon: 'CL', tuDong: true, chenhCua: x.id, refX: x.id, refN: n ? n.id : undefined, bdmtTay: true, doKhoTheo: 'TAY', trangThai: 'THUC_TE', deleted: false, ghiChu, createdAt: nowStr(), createdBy: 'Theo phiếu xuất', version: 1 }, want);
-            const old = raw.get(p.id); if (old) { Object.assign(old, p); bump(old); } else S().phieu.push(p); n0++; }
+            const old = raw.get(p.id); if (old) { Object.assign(old, p); delete old.deletedReason; bump(old); } else S().phieu.push(p); n0++; }
         }
         conLai.forEach(id => { const p = raw.get(id); if (p && !daKhoa(p.ngay) && !loDong(p.dot)) { p.deleted = true; p.deletedReason = 'Phiếu xuất không còn chênh lệch / đã xóa'; bump(p); n0++; } });
         if (!n0) break; doi += n0; inval();
@@ -98,20 +98,25 @@
           if ((p.canDoiId || xb) && p.dkThucTe != null && !p.dkTraTheoXuat && (p.doKhoTheo !== 'TAY' || Math.abs((p.doKho || 0) - p.dkThucTe) > 1e-9)) { p.doKhoTheo = 'TAY'; p.doKho = p.dkThucTe; p.bdmt = (p.mt || 0) * p.dkThucTe; p.bdmtTay = false; if (xb) p.dkTheoCT = true; bump(p); n0++; }
           else if (xb && p.dkTheoCT && p.dkThucTe == null) { p.doKhoTheo = xuatMethod(p.kho); p.doKho = null; p.bdmt = null; delete p.dkTheoCT; bump(p); n0++; } });
         if (n0) { inval(); }
-        const R = new Map(RS().list.map(p => [p.id, p]));
+        const R = new Map(RS().list.map(p => [p.id, p])), thm = E.thMap(S().tieuHao);
         S().phieu.filter(x => !x.deleted && x.nguon === 'CDXB' && x.loai === 'XK' && !x.canBang && x.cdxbKho && (x.cdxbPhieuIds || []).length).forEach(x => {
           const n = S().phieu.find(q => q.id === x.pairId && !q.deleted); if (!n) return;
           const cb = S().phieu.find(q => !q.deleted && q.cdxbMain === x.id);
           if ([x, n, cb].some(q => q && (daKhoa(q.ngay) || loDong(q.dot)))) return;
           const ps = x.cdxbPhieuIds.map(id => R.get(id)).filter(p => p && E.isActive(p)); if (!ps.length) return;
-          const bd = p => (p.loai === 'SX' ? 0 : E.effBdmt(p) || 0), sn = ps.filter(p => p.loai !== 'XK'), sx = ps.filter(p => p.loai === 'XK');
-          const remain = sn.reduce((a, p) => a + bd(p), 0) - sx.reduce((a, p) => a + bd(p), 0), mtN = sn.reduce((a, p) => a + (p.mt || 0), 0), mtX = sx.reduce((a, p) => a + (p.mt || 0), 0);
-          const dk = x.doKho > 0 && x.doKho < 1 ? x.doKho : null; if (!dk) return;
+          // phiếu sản xuất: MT / BDMT đúng như sổ kho ghi nhận (khối lượng gỗ trừ tiêu hao × độ khô), không tính 0
+          const bd = p => (p.loai === 'SX' ? E.calc(p, thm).sBD : E.effBdmt(p) || 0), mtOf = p => (p.loai === 'SX' ? E.calc(p, thm).sMT : p.mt || 0);
+          const sn = ps.filter(p => p.loai !== 'XK'), sx = ps.filter(p => p.loai === 'XK');
+          const remain = sn.reduce((a, p) => a + bd(p), 0) - sx.reduce((a, p) => a + bd(p), 0), mtN = sn.reduce((a, p) => a + mtOf(p), 0), mtX = sx.reduce((a, p) => a + mtOf(p), 0);
+          // độ khô xuất bán lấy lại theo chứng thư mới khi mọi phiếu xuất bán gốc đều đã có độ khô thực tế (chứng thư); chưa đủ chứng thư thì giữ độ khô lúc lập cân đối
+          const xbG = sx.filter(p => p.hinhThuc === 'XB'), sMxb = xbG.reduce((a, p) => a + (p.mt || 0), 0);
+          const dkCT = xbG.length && xbG.every(p => p.dkThucTe != null && !p.dkTraTheoXuat) && sMxb > 0 ? E.r6(xbG.reduce((a, p) => a + bd(p), 0) / sMxb) : null;
+          const dk = dkCT > 0 && dkCT < 1 ? dkCT : x.doKho > 0 && x.doKho < 1 ? x.doKho : null; if (!dk) return;
           const kho = x.cdxbKho, khac = x.kho === kho ? n.kho : x.kho, pos = remain >= 0, mt = Math.abs(remain) / dk;
           const want = { mt, bdmt: Math.abs(remain), doKho: dk };
           const ghiChu = `Cân đối kho ${kho}: nhập ${f2(sn.reduce((a, p) => a + bd(p), 0))} − xuất ${f2(sx.reduce((a, p) => a + bd(p), 0))} = ${f2(remain)} BDMT (${ps.length} phiếu), độ khô XB ${f4(dk)}`;
           const khoX = pos ? kho : khac, khoN = pos ? khac : kho;
-          if (Math.abs(x.bdmt - want.bdmt) >= 0.005 || Math.abs(x.mt - mt) >= 0.005 || x.kho !== khoX) {
+          if (Math.abs(x.bdmt - want.bdmt) >= 0.005 || Math.abs(x.mt - mt) >= 0.005 || Math.abs((x.doKho || 0) - dk) >= 1e-6 || x.kho !== khoX) {
             Object.assign(x, want, { kho: khoX, ghiChu }); Object.assign(n, want, { kho: khoN, ghiChu }); bump(x); bump(n); n0++;
           }
           const mtCon = (mtN - mtX) - (pos ? 1 : -1) * mt;

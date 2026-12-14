@@ -43,7 +43,7 @@ VIEWS['tong-quan'] = {
     const bar = v => { const w = Math.min(50, Math.abs(v) / maxAbs * 50); return `<div class="bar"><i class="${v < 0 ? 'n' : 'p'}" style="width:${w}%"></i></div>`; };
     const rb = E.runningBalance(RPf, S.tieuHao);
     const top = iss.slice(0, 6), m = byId();
-    const flow = E.dongChayHangHoa ? E.dongChayHangHoa(RPf, S.tieuHao, { dot: TQ.lo }) : null;
+    const flow = E.dongChayHangHoa ? E.dongChayHangHoa(RPf, S.tieuHao, { dot: TQ.lo, cfg: cfg() }) : null;
     const flowHtml = flow ? `
       <div class="panel" style="margin-top:16px"><header><h2>Dòng chảy hàng hóa & Cân đối chuỗi cung ứng (Sankey Flow)</h2><span class="hint">Toàn bộ đường đi từ Gỗ nguyên liệu → Sản xuất dăm → Kho Nhà Máy → Trung chuyển → Cảng & Xuất bán tàu</span></header>
         <div class="pad" style="overflow-x:auto">
