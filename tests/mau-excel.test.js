@@ -496,7 +496,7 @@ test('10. Báo cáo bảng tổng hợp cân hàng chi tiết theo phiếu cân 
   assert.ok(src.includes('id="bcc_kh"'), 'Thiếu lọc khách hàng');
   assert.ok(src.includes('id="bcc_kho"'), 'Thiếu lọc kho nhận');
   assert.ok(src.includes('id="bcc_btn_excel"'), 'Thiếu nút xuất Excel');
-  assert.ok(src.includes('id="bcc_btn_print"'), 'Thiếu nút In / PDF');
+  assert.ok(src.includes('id="bcc_btn_print"'), 'Thiếu nút In báo cáo');
   assert.ok(src.includes('id="bcc_vm_tonghop"'), 'Thiếu nút chuyển bảng tổng hợp');
   assert.ok(src.includes('id="bcc_vm_chitiet"'), 'Thiếu nút chuyển bảng chi tiết');
 
@@ -642,8 +642,11 @@ test('báo cáo cân hàng và Excel lọc đúng mã kho, gom theo ngày cân',
   ] };
   const ExcelJS = require('exceljs');
   let exported;
+  // hàm định dạng dùng chung (core-tien-ich.js) mà Báo cáo cân hàng gọi
+  const tienIch = fs.readFileSync(path.join(__dirname, '../renderer-src/modules/core-tien-ich.js'), 'utf8').replace(/\r\n/g, '\n');
+  const dinhDang = ['const laSo =', 'const fmtTan =', 'const fmtKg =', 'const fmtPct =', 'const cssPct =', 'const fmtSize ='].map(k => { const i = tienIch.indexOf(k); return tienIch.slice(i, tienIch.indexOf('\n', i)); }).join('\n');
   const report = new Function('S', 'phieuMap', 'ExcelJS', 'company', 'dVN', 'todayISO', 'canDest', 'document', 'URL', 'toast', 'E',
-    src.slice(src.indexOf('const BCC'), src.indexOf("VIEWS['bc-can-hang']")) +
+    dinhDang + '\n' + src.slice(src.indexOf('const BCC'), src.indexOf("VIEWS['bc-can-hang']")) +
     'return { BCC, filter: bccGetFilteredRows, aggregate: bccAggregateData, exportExcel: bccExportExcel };')(
     S, () => phieu, ExcelJS, () => ({ ten: 'HAK', diaChi: '', mst: '' }), String, () => '2026-11-01', () => '',
     { createElement: () => ({ click() {} }), body: { appendChild() {}, removeChild() {} } },

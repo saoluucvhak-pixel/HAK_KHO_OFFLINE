@@ -66,8 +66,10 @@ const maKey = s => String(s == null ? '' : s).normalize('NFC').trim().toUpperCas
 const trungMa = (ds, ma, boQua) => (ds || []).some((x, j) => j !== boQua && maKey(x.ma) === maKey(ma));
 const loOf = ma => (S.danhMuc && S.danhMuc.lo || []).find(l => l.ma === ma);
 const loDong = ma => { const l = loOf(ma); return !!l && l.trangThai === 'DONG'; };
-// Lô kế tiếp (nhận tồn đầu từ kiểm kê) đã đóng hoặc lưu trữ: không được mở lại / tính lại lô trước – phiếu tồn đầu lô sau đã nằm trong số liệu đã chốt
-const loSauDaChot = kk => { const ls = kk && kk.loSau ? loOf(kk.loSau) : null; return ls && (ls.trangThai === 'DONG' || ls.luuTru) ? ls : null; };
+// Lô kế tiếp (nhận tồn đầu từ kiểm kê) đã đóng, đang chờ duyệt đóng (đã kiểm kê) hoặc đã lưu trữ: không được mở lại / tính lại / hoàn tất đóng lô trước –
+// phiếu tồn đầu lô sau đã nằm trong số liệu đã chốt (hoặc đã kiểm kê)
+const loSauDaChot = kk => { const ls = kk && kk.loSau ? loOf(kk.loSau) : null; return ls && (ls.trangThai === 'DONG' || ls.trangThai === 'KIEM_KE' || ls.luuTru) ? ls : null; };
+const loSauTrangThai = ls => (ls.luuTru ? 'đã lưu trữ' : ls.trangThai === 'KIEM_KE' ? 'đang chờ duyệt đóng (đã kiểm kê)' : 'đã đóng');
 // Lô gõ tay (ô có gợi ý nhưng cho gõ tự do): khớp mã danh mục không phân biệt hoa/thường, khoảng trắng.
 // Trước đây gõ "l01" khi danh mục có "L01" (đã đóng) thì loDong("l01") = false → phiếu vào lô "l01" mới, tự sinh trong danh mục.
 // Trả { ma } (mã đúng trong danh mục), { ma, moi: true } (lô mới, chỉ khi o.choMoi) hoặc { loi }.

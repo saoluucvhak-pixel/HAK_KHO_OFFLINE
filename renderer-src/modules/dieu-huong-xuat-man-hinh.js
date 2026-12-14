@@ -47,8 +47,8 @@ function renderFoot() {
   fetchBackupMeta();
   const n = S.phieu.filter(p => !p.deleted).length;
   const backupWidget = !NATIVE || !_backupMeta.loaded ? ''
-    : _backupMeta.count > 0 ? `<div class="backup-status-widget" style="margin-top:4px;font-size:11.5px;color:var(--pos);font-weight:600;display:flex;align-items:center;gap:4px">🛡️ Sao lưu gần nhất lúc ${_backupMeta.time} · ${_backupMeta.count} bản</div>`
-    : _backupMeta.count === 0 ? `<div class="backup-status-widget" style="margin-top:4px;font-size:11.5px;color:var(--warn,#b45309);font-weight:600">Chưa có bản sao lưu trên máy</div>`
+    : _backupMeta.count > 0 ? `<div class="backup-status-widget">🛡️ Sao lưu gần nhất lúc ${_backupMeta.time} · ${_backupMeta.count} bản</div>`
+    : _backupMeta.count === 0 ? `<div class="backup-status-widget warn">Chưa có bản sao lưu trên máy</div>`
     : '';
   $('#foot').innerHTML = (NATIVE
     ? `${n} phiếu · ${S.canXe.length} phiếu cân<br>${dirty ? 'Đang lưu…' : lastSavedAt ? 'Đã lưu lúc ' + lastSavedAt.toLocaleTimeString('vi-VN') : 'Dữ liệu SQLite trên máy'}${khoaDen() ? '<br>Khóa sổ đến ' + dVN(khoaDen()) : ''}`

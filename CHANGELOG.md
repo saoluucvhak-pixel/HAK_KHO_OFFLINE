@@ -1,5 +1,15 @@
 # CHANGELOG
 
+## Chưa phát hành (hoàn thiện đóng lô, đồng bộ giao diện)
+- **Hoàn tất đóng lô:** chặn khi lô kế tiếp đã đóng, đang chờ duyệt đóng (đã kiểm kê) hoặc đã lưu trữ, và khi ngày kiểm kê thuộc kỳ đã khóa sổ – áp dụng ở nút "Hoàn tất đóng lô", khi duyệt phiếu kết quả lô và khi tính lại kết quả lô (trước đây có thể đổ thêm phiếu tồn đầu vào lô sau đã kiểm kê). Mở lại lô / tính lại kết quả lô cũng chặn khi lô kế tiếp đang chờ duyệt đóng; thông báo nói rõ lô kế tiếp đang ở trạng thái nào.
+- **Báo cáo dòng chảy hàng hóa:** kho nhà máy (cấu hình) luôn là kho nhà máy; kho trung chuyển trong cấu hình (VD TS) và danh sách kho cảng truyền vào được tính là kho cảng trước khi đoán theo tên kho.
+- **Hàm định dạng chung** `fmtTan` (2 số lẻ), `fmtKg` (số nguyên), `fmtPct` (1 số lẻ), `fmtSize` (B / KB / MB) trong `core-tien-ich.js`, ô trống hiện "—". Dùng ở Báo cáo cân hàng, tỷ lệ tiêu hao trong Đối chiếu hai bản dữ liệu (trước đây "45.12%" dấu chấm), dung lượng tệp sao lưu / lưu trữ.
+- **Hộp thoại:** Enter bấm nút chính (giống Ctrl+S), trừ khi con trỏ ở ô nhiều dòng, nút, liên kết, ô có gợi ý, đang gõ dấu tiếng Việt, hoặc hộp có từ hai nút chính.
+- **Nhãn nút:** mọi nút tạo tệp PDF dùng một nhãn "Xuất PDF" (trước đây "In / PDF", "🖨️ In / PDF", "Lưu PDF", "Xuất PDF"); nút in ra máy in giữ "In…".
+- **Màu theo theme:** biến `--series-1..8` (biểu đồ so sánh nhiều năm, thống kê độ khô) và `--block-*` (khối phiếu theo nghiệp vụ) cho nền sáng, tối và Kính.
+- **CSS:** thêm lớp tiện ích và thành phần (`.badge`, `.o-chi-so`, `.so-buoc`, `.the-buoc`, `.hang`, `.fs-*`, `.mt-*`…) trong `shell.html`; style nội tuyến ở 6 màn nhiều nhất giảm từ 318 xuống 204. Giữ nguyên `'unsafe-inline'` trong CSP cho tới khi tách script / style ra tệp riêng.
+- Kiểm thử: `tests/cong-thuc-va-dong-lo-giao-dien-3-8-5.test.js` (10 ca, gồm quét lớp CSS không tồn tại trong mẫu HTML và kiểm tra `E.diff`).
+
 ## 3.8.4 (Sửa tồn kho, đánh giá lại, đóng lô)
 - **Cân bằng MT về 0 khi kho còn BDMT:** lô hết MT mà còn BDMT không còn nằm lại trong hàng đợi lô (độ khô lô = BDMT ÷ 0 làm phiếu xuất FIFO sau đó ra NaN); BDMT chuyển vào phần dư của kho. Nhánh giảm MT vượt tồn ghi BDMT chênh (cbBD) vào phần xuất vượt như nhánh kho trống.
 - **Xuất vượt rồi nhập bù:** phiếu nhập "lấy độ khô xuất" đi cặp nay nhận lại BDMT của phiếu xuất sau khi tính lại theo độ khô hàng bù (trước đây lệch khi phiếu nhập ghi trước phiếu xuất); phiếu xuất vượt khi kho chưa từng có độ khô được tính lại theo hàng bù thay vì để trống BDMT.

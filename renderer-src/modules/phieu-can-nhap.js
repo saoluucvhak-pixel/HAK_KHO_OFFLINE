@@ -443,7 +443,7 @@ VIEWS['phieu-can'] = {
       <select id="clan" title="Lọc theo thời điểm nhập file" style="max-width:290px"><option value="">Mọi lần nhập</option>${lanDs.slice(0, 300).map(r => `<option value="${esc(r.k)}" ${r.k === CF.lan ? 'selected' : ''}>${esc(r.at)} · ${esc([...r.trams].join(', '))}${S.canImportBatches && S.canImportBatches[r.k] && S.canImportBatches[r.k].template ? ' · [' + esc(S.canImportBatches[r.k].template.name) + ']' : ''} · ${r.n} phiếu · ${E.fmt(r.kg / 1000, 1)} tấn</option>`).join('')}</select>
       <label>Từ <input type="date" id="cfrom" value="${CF.from}"></label><label>đến <input type="date" id="cto" value="${CF.to}"></label>
       <select id="conly"><option value="">Tất cả</option><option value="loi" ${CF.only === 'loi' ? 'selected' : ''}>Có cảnh báo (${ci.length})</option><option value="boqua" ${CF.only === 'boqua' ? 'selected' : ''}>Không ghi vào kho</option></select>
-      <span style="flex:1"></span><span class="muted">${rows.length} phiếu · ${E.fmt(tong / 1000, 2)} tấn</span>
+      <span class="grow"></span><span class="muted">${rows.length} phiếu · ${E.fmt(tong / 1000, 2)} tấn</span>
       <button class="btn sm" id="cSuf" ${CF.sel.size ? '' : 'disabled'} title="Thêm hậu tố phía sau số phiếu của các phiếu cân đã tích chọn">Thêm hậu tố cho ${CF.sel.size || ''} phiếu đã chọn</button><button class="btn sm danger" id="cDel" ${CF.sel.size ? '' : 'disabled'}>Xóa ${CF.sel.size || ''} phiếu cân đã chọn</button><button class="btn sm" id="cDelLan">Xóa theo lần nhập…</button></div>
     ${batchBar}
     <div class="tw"><table class="g"><thead><tr><th><input type="checkbox" id="cAll" title="Chọn tất cả ${E.fmt(rows.length, 0)} phiếu đang lọc (kể cả phiếu chưa hiện)" ${rows.length && CF.sel.size === rows.length ? 'checked' : ''}></th><th></th><th>Trạm</th><th>Số phiếu</th><th>Ngày ghi sổ</th><th>Ngày cân 1</th><th>Ngày cân 2</th><th>Giờ cân</th><th>Biển số</th><th class="num">Cân lần 1</th><th class="num">Cân lần 2</th><th class="num">KL hàng (kg)</th><th>Kiểu cân</th><th>Loại hàng</th><th>Ghi vào kho</th></tr></thead><tbody>
@@ -500,7 +500,7 @@ VIEWS['phieu-can'] = {
           </div>
           <h4 style="margin:10px 0 4px">Cách ghép cột đã lưu cùng đợt:</h4>
           <ul>${mapHtml}</ul>
-          <p class="muted" style="font-size:12px">Cấu hình này được lưu cố định cùng đợt nhập, không thay đổi ngay cả khi mẫu mặc định hệ thống thay đổi sau này.</p>
+          <p class="muted fs-12">Cấu hình này được lưu cố định cùng đợt nhập, không thay đổi ngay cả khi mẫu mặc định hệ thống thay đổi sau này.</p>
         `, [{ label: 'Đóng' }]);
       };
     }
@@ -531,7 +531,7 @@ function openCanImportDialog(preselectedTram = '') {
 
   const body = `
   <div style="max-width:540px;margin:0 auto">
-    <p class="muted" style="font-size:13px;margin-top:0">
+    <p class="muted fs-13 mt-0">
       Chọn trạm cân để các phiếu cân tải lên được gắn đúng trạm ngay từ đầu (giúp chống trùng và gán đúng kho nhận).
     </p>
 
@@ -552,8 +552,8 @@ function openCanImportDialog(preselectedTram = '') {
       <label style="font-weight:700;font-size:13.5px;display:block;margin-bottom:6px">3. Tải file phiếu cân lên ứng dụng</label>
       <div id="dlg_imp_dropzone" style="border:2px dashed var(--pri);border-radius:8px;padding:24px 16px;text-align:center;background:var(--head);cursor:pointer;transition:all 0.2s">
         <div style="font-size:32px;margin-bottom:6px">📥</div>
-        <div style="font-size:15px;font-weight:700;color:var(--info)">Bấm vào đây để chọn file Excel phiếu cân</div>
-        <div class="muted" style="font-size:12px;margin-top:4px">Hỗ trợ các file .xlsx, .xls, .xlsm. Hoặc kéo thả file trực tiếp vào khung này.</div>
+        <div class="fs-15 fw-7 c-info">Bấm vào đây để chọn file Excel phiếu cân</div>
+        <div class="muted fs-12 mt-4">Hỗ trợ các file .xlsx, .xls, .xlsm. Hoặc kéo thả file trực tiếp vào khung này.</div>
       </div>
       <input type="file" id="dlg_imp_file" accept=".xlsx,.xlsm,.xls" multiple style="display:none">
     </div>
@@ -642,7 +642,7 @@ async function handleCanImport(files, opts = {}) {
                 ${tpls}
               </select>
             </div>
-            <p class="muted" style="font-size:12.5px">Bạn có thể chọn mẫu khác, chuyển sang "Tự nhận diện", hoặc sang mục "Cài đặt → Mẫu nhập Excel" để sửa cách ghép cột.</p>
+            <p class="muted fs-125">Bạn có thể chọn mẫu khác, chuyển sang "Tự nhận diện", hoặc sang mục "Cài đặt → Mẫu nhập Excel" để sửa cách ghép cột.</p>
           `, [
             { label: 'Hủy nhập file này', fn: () => resolve({ act: 'skip' }) },
             { label: 'Sửa cách ghép (Mở Cài đặt)', fn: () => { moCaiDat('mauexcel'); resolve({ act: 'cancel' }); } },
@@ -803,8 +803,8 @@ async function handleCanImport(files, opts = {}) {
   <label>Ngày ghi sổ theo</label><div><label><input type="radio" name="w_basis" value="1" checked> Ngày cân lần 1</label> &nbsp; <label><input type="radio" name="w_basis" value="2"> Ngày cân lần 2</label> &nbsp; <label><input type="radio" name="w_basis" value="fx"> Ngày tự chọn: <input type="date" id="w_ngayBasis" value="${todayISO()}"></label></div>
   </div>
   <h3 style="font:600 14.5px var(--f-num);margin:14px 0 6px">Ghi từng kiểu cân vào kho như thế nào</h3>
-  <div style="overflow:auto"><table class="g compact" id="w_map"><thead><tr><th>Kiểu cân</th><th>Ghi vào</th><th>Hình thức</th><th>Kho</th><th>Đợt</th><th>Độ khô</th></tr></thead><tbody>${rowsHtml(tramGuess)}</tbody></table></div>
-  <p class="muted" style="font-size:12.5px">Phiếu cân cùng ngày, cùng kiểu cân được gom thành một phiếu kho (MT = tổng KL / 1000). Độ khô theo cách tính của từng kho trong danh mục: kho <b>bình quân thời điểm</b> tự tính phiếu xuất, phiếu nhập trung chuyển lấy theo phiếu xuất; kho <b>thực tế</b> để trống rồi ghi độ khô đo tại kho. Phiếu nhập khác để trống thì nhập sau bằng "Gán độ khô". Lựa chọn được nhớ cho lần nhập sau.</p>
+  <div class="ovf-a"><table class="g compact" id="w_map"><thead><tr><th>Kiểu cân</th><th>Ghi vào</th><th>Hình thức</th><th>Kho</th><th>Đợt</th><th>Độ khô</th></tr></thead><tbody>${rowsHtml(tramGuess)}</tbody></table></div>
+  <p class="muted fs-125">Phiếu cân cùng ngày, cùng kiểu cân được gom thành một phiếu kho (MT = tổng KL / 1000). Độ khô theo cách tính của từng kho trong danh mục: kho <b>bình quân thời điểm</b> tự tính phiếu xuất, phiếu nhập trung chuyển lấy theo phiếu xuất; kho <b>thực tế</b> để trống rồi ghi độ khô đo tại kho. Phiếu nhập khác để trống thì nhập sau bằng "Gán độ khô". Lựa chọn được nhớ cho lần nhập sau.</p>
   <div id="w_dup"></div><div id="w_err"></div>${dl('w_ht', L.hinhThuc)}${dl('w_kho', khos)}${dl('w_dot', L.dot)}`;
   const d = modal(`Nhập ${all.length} phiếu cân`, body, [{ label: 'Hủy' }, { label: 'Nhập vào kho', cls: 'pri', id: 'ciOk', disabled: !tramGuess, fn: d => {
     const tram = d.querySelector('#w_tram').value.trim().toUpperCase();
@@ -955,7 +955,7 @@ async function handleCanImport(files, opts = {}) {
     if (!dups.length) return doImport({ mode: 'skip', keys: new Set() });
     const phieuKhoTheoId = new Map(phieuKhoCuaPhieuCan(S.canXe.filter(t => t.tram === tram)).map(p => [p.id, p]));
     const dd = modal(`Có ${dups.length} phiếu cân trùng số với phiếu đã nhập`, `<p>Các phiếu dưới đây đã có trong phần mềm (cùng trạm ${esc(tram)}, cùng số phiếu). Mặc định sẽ <b>bỏ qua</b>. Tích chọn phiếu muốn vẫn nhập và chọn cách xử lý:</p>
-      <div class="kv" style="margin-bottom:8px"><label><input type="radio" name="dmode" value="replace" checked> <b>Thay phiếu cũ</b> bằng phiếu mới (phiếu kho tự tính lại)</label><span></span><label><input type="radio" name="dmode" value="add"> <b>Nhập thêm</b>, giữ cả hai (đánh dấu cảnh báo trùng)</label><span></span>
+      <div class="kv mb-8"><label><input type="radio" name="dmode" value="replace" checked> <b>Thay phiếu cũ</b> bằng phiếu mới (phiếu kho tự tính lại)</label><span></span><label><input type="radio" name="dmode" value="add"> <b>Nhập thêm</b>, giữ cả hai (đánh dấu cảnh báo trùng)</label><span></span>
         <label><input type="radio" name="dmode" value="suffix"> <b>Đổi số phiếu</b>: thêm hậu tố phía sau số phiếu mới <input id="dsuf" value="-B" maxlength="12" style="width:84px" aria-label="Hậu tố"> <span class="muted">(VD 12345 → 12345-B; dòng giống hệt phiếu đã nhập – cùng biển số, KL – vẫn bị bỏ qua, không nhập đôi)</span></label><span></span></div>
       <div class="tw" style="max-height:340px"><table class="g compact nostick"><thead><tr><th><input type="checkbox" id="dall"></th><th>Số phiếu</th><th>Đã nhập</th><th>File mới</th><th>So sánh</th></tr></thead><tbody>
       ${dups.map(r0 => {
@@ -966,7 +966,7 @@ async function handleCanImport(files, opts = {}) {
           const o = matching[0];
           daNhapHtml = `${dVN(o.ngay)} · ${esc(o.bienSo || '')} · ${E.fmt(o.kl, 0)} kg${phieuCanBiKhoa(o, phieuKhoTheoId) ? ' <span class="tag">lô đã đóng hoặc kỳ đã khóa</span>' : ''}`;
         } else {
-          daNhapHtml = `<div style="display:flex;flex-direction:column;gap:3px"><span class="badge" style="background:var(--warn-bg);color:var(--warn);font-size:11px;align-self:flex-start">Có ${matching.length} phiếu cũ cùng số</span>
+          daNhapHtml = `<div style="display:flex;flex-direction:column;gap:3px"><span class="badge warn" style="align-self:flex-start">Có ${matching.length} phiếu cũ cùng số</span>
             <select class="d-pick-old" data-so="${esc(so)}" style="max-width:270px;font-size:12px;padding:3px 6px">
               <option value="">— Chọn phiếu cũ —</option>
               ${matching.map(o => `<option value="${esc(o.id)}">${dVN(o.ngay)} · ${esc(o.bienSo || '—')} · ${E.fmt(o.kl, 0)} kg${phieuCanBiKhoa(o, phieuKhoTheoId) ? ' (khóa)' : ''}</option>`).join('')}
@@ -1048,7 +1048,7 @@ function convertFifo() {
   const ht = [...new Set(plan.map(x => x.p.hinhThuc))].sort();
   modal('Áp dụng cách tính độ khô theo kho', `<p>${plan.length} phiếu xuất chưa theo cách tính của kho (phiếu nhập, phiếu điều chỉnh, phiếu cân đối không bị thay đổi${nKhoa ? `; ${nKhoa} phiếu thuộc kỳ đã khóa sổ / lô đã đóng được giữ nguyên` : ''}). Chọn hình thức cần áp dụng (phiếu XB mặc định không chọn). Sau khi áp dụng, phiếu điều chỉnh và cân đối tàu tự tính lại.</p>
     <div class="kv">${ht.map(h => `<label><input type="checkbox" class="fh" value="${esc(h)}" ${h === 'XB' || h === 'CDXB' ? '' : 'checked'}> ${esc(h)}</label><span class="muted">${plan.filter(x => x.p.hinhThuc === h).map(x => `${x.p.kho} → ${isAutoDk(x.to) ? DK_TEN[x.to] : x.to === 'THEO_XUAT' ? 'theo xuất' : 'thực tế'}`).filter((v, i, a) => a.indexOf(v) === i).join(', ')} · ${plan.filter(x => x.p.hinhThuc === h).length} phiếu</span>`).join('')}</div>
-    <div class="form" style="margin-top:10px"><label for="ff">Chỉ phiếu từ ngày</label><input type="date" id="ff"></div><div id="fprev"></div>`,
+    <div class="form mt-10"><label for="ff">Chỉ phiếu từ ngày</label><input type="date" id="ff"></div><div id="fprev"></div>`,
     [{ label: 'Hủy' }, { label: 'Xem trước', fn: d => { prev(d); return false; } }, { label: 'Áp dụng', cls: 'pri', fn: d => {
       const sel = pick(d); if (!sel.length) { toast('Chưa chọn phiếu nào.'); return false; }
       snapshotUndo();
@@ -1064,7 +1064,7 @@ function convertFifo() {
     const sel = new Map(pick(d).map(x => [x.p.id, x.to]));
     const sim = S.phieu.map(p => { if (!sel.has(p.id)) return p; const q = Object.assign({}, p, { doKhoTheo: sel.get(p.id) }); if (q.doKhoTheo === 'TAY') { const r = rmap.get(p.id); if (r && r.doKho != null) { q.doKho = r.doKho; q.bdmt = r.bdmt; } } return q; });
     const a = E.sumRows(E.thNxt(RP(), S.tieuHao)), b = E.sumRows(E.thNxt(E.resolve(sim, S.tieuHao, cfg()).list, S.tieuHao));
-    d.querySelector('#fprev').innerHTML = `<table class="g" style="margin-top:10px"><thead><tr><th></th><th class="num">Hiện tại</th><th class="num">Sau khi áp dụng</th><th class="num">Chênh lệch</th></tr></thead><tbody>
+    d.querySelector('#fprev').innerHTML = `<table class="g mt-10"><thead><tr><th></th><th class="num">Hiện tại</th><th class="num">Sau khi áp dụng</th><th class="num">Chênh lệch</th></tr></thead><tbody>
       <tr><td>Nhập BDMT</td><td class="num">${f2(a.tnBD)}</td><td class="num">${f2(b.tnBD)}</td><td class="num ${sgn(b.tnBD - a.tnBD)}">${f2(b.tnBD - a.tnBD)}</td></tr>
       <tr><td>Xuất BDMT</td><td class="num">${f2(a.xBD)}</td><td class="num">${f2(b.xBD)}</td><td class="num ${sgn(b.xBD - a.xBD)}">${f2(b.xBD - a.xBD)}</td></tr>
       <tr><td>Tồn BDMT</td><td class="num">${f2(a.clBD)}</td><td class="num">${f2(b.clBD)}</td><td class="num ${sgn(b.clBD - a.clBD)}">${f2(b.clBD - a.clBD)}</td></tr></tbody></table><p class="muted">${sel.size} phiếu sẽ áp dụng.</p>`;
@@ -1075,7 +1075,7 @@ async function loadNativePanel() {
   const el = $('#n_info'); if (!el) return;
   el.innerHTML = `<span>File dữ liệu</span><span>${esc(info.file)}</span><span>Phiên bản</span><span>${esc(info.version)}${info.portable ? ' · bản portable' : ''}</span>`;
   const list = await window.native.listBackups();
-  const kb = b => E.fmt(b.size / 1024, 0) + ' KB', lbl = b => `${dtVN(b.mtime)} · ${b.name} · ${kb(b)}`;
+  const kb = b => fmtSize(b.size), lbl = b => `${dtVN(b.mtime)} · ${b.name} · ${kb(b)}`;
   const sorted = list.slice().sort((x, y) => y.mtime - x.mtime), an = sorted.filter(b => /^kho-truoc-/.test(b.name)), nam = sorted.filter(b => /^kho-nam-/.test(b.name)), ngay = sorted.filter(b => !/^kho-truoc-|^kho-nam-/.test(b.name));
   const grp = (t, a) => (a.length ? `<optgroup label="${t} (${a.length})">${a.map(b => `<option value="${esc(b.name)}">${esc(lbl(b))}</option>`).join('')}</optgroup>` : '');
   $('#n_sel').innerHTML = sorted.length ? grp('Tự động theo ngày', ngay) + grp('Bản chốt cuối năm (không tự xóa)', nam) + grp('Sao lưu an toàn trước thao tác lớn / khôi phục / nâng cấp', an) : '<option value="">Chưa có bản sao lưu nào</option>';
