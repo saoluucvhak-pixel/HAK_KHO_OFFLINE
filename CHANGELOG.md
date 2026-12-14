@@ -1,6 +1,6 @@
 # CHANGELOG
 
-## Chưa phát hành (sửa tồn kho, đánh giá lại, đóng lô)
+## 3.8.4 (Sửa tồn kho, đánh giá lại, đóng lô)
 - **Cân bằng MT về 0 khi kho còn BDMT:** lô hết MT mà còn BDMT không còn nằm lại trong hàng đợi lô (độ khô lô = BDMT ÷ 0 làm phiếu xuất FIFO sau đó ra NaN); BDMT chuyển vào phần dư của kho. Nhánh giảm MT vượt tồn ghi BDMT chênh (cbBD) vào phần xuất vượt như nhánh kho trống.
 - **Xuất vượt rồi nhập bù:** phiếu nhập "lấy độ khô xuất" đi cặp nay nhận lại BDMT của phiếu xuất sau khi tính lại theo độ khô hàng bù (trước đây lệch khi phiếu nhập ghi trước phiếu xuất); phiếu xuất vượt khi kho chưa từng có độ khô được tính lại theo hàng bù thay vì để trống BDMT.
 - **Báo cáo dòng chảy hàng hóa:** dùng mã chuyển kho và danh sách kho xuất bán trong cấu hình (không đoán theo tên kho); bỏ phiếu đảo và phiếu đã bị đảo.
