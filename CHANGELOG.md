@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## 3.8.6 (Vá thư viện dựng, cột khối lượng, liên kết ngoài)
+Nâng cấp thẳng từ 3.8.5, không đổi cấu trúc dữ liệu.
+- **Thư viện dựng (dev):** thêm `overrides` (unzipper ^0.12.5, tar ^8.1.5, glob ^14.0.8, cross-spawn ^7.1.2, uuid ^11.1.1, minimatch ^11.0.11 cho app-builder-lib và @electron/universal). `npm audit` từ 18 lỗ hổng (3 cao) còn 0; phần chạy thật vẫn 0.
+- **Nhập phiếu cân:** tự nhận cột khối lượng đọc số bằng `toNum(v, true)` như lúc nhập, nên "12.340" (kiểu Việt Nam) được hiểu là 12.340 kg; "12,34" không còn bị nhận nhầm thành 1.234 kg.
+- **Liên kết ngoài:** chỉ mở `https://` bằng trình duyệt hệ thống; `http://`, `file:`, `javascript:` và giao thức khác bị từ chối và ghi vào loi.log (không ghi tham số truy vấn).
+
 ## 3.8.5 (Hoàn thiện đóng lô, đồng bộ giao diện)
 Bản này gồm cả các thay đổi của 3.8.4 (mục bên dưới; 3.8.4 không phát hành riêng). Nâng cấp thẳng từ 3.8.3.
 - **Hoàn tất đóng lô:** chặn khi lô kế tiếp đã đóng, đang chờ duyệt đóng (đã kiểm kê) hoặc đã lưu trữ, và khi ngày kiểm kê thuộc kỳ đã khóa sổ – áp dụng ở nút "Hoàn tất đóng lô", khi duyệt phiếu kết quả lô và khi tính lại kết quả lô (trước đây có thể đổ thêm phiếu tồn đầu vào lô sau đã kiểm kê). Mở lại lô / tính lại kết quả lô cũng chặn khi lô kế tiếp đang chờ duyệt đóng; thông báo nói rõ lô kế tiếp đang ở trạng thái nào.

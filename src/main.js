@@ -15,6 +15,7 @@ const SL = require('./saoluu');
 const License = require('./license');
 const Launcher = require('./license/launcher');
 const { apDungBaoVeCuaSo, webPrefsBaoVe } = require('./bao-ve-cua-so');
+const { xuLyMoCuaSo } = require('./lien-ket-ngoai');
 apDungBaoVeCuaSo(app); // bản phát hành: tắt DevTools, cấm <webview>, chặn F12 / Ctrl+Shift+I…
 app.on('before-quit', () => {
   try { require('./ocr').shutdown(); } catch (e) { /* chưa dùng OCR */ }
@@ -93,7 +94,7 @@ function createWindow() {
   win.webContents.on('render-process-gone', () => account.lock());
   win.loadFile(rendererFile);
   win.once('ready-to-show', () => { win.maximize(); win.show(); });
-  win.webContents.setWindowOpenHandler(({ url }) => { if (/^https?:/.test(url)) shell.openExternal(url); return { action: 'deny' }; });
+  win.webContents.setWindowOpenHandler(({ url }) => xuLyMoCuaSo(url, { openExternal: u => shell.openExternal(u), ghiLoi })); // chỉ https://, giao thức khác bị từ chối và ghi loi.log
   win.webContents.on('will-navigate', (e, url) => { if (!isRendererUrl(url)) e.preventDefault(); });
   win.on('close', e => {
     if (quitting) return;
