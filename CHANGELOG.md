@@ -1,6 +1,7 @@
 # CHANGELOG
 
-## Chưa phát hành (vá thư viện dựng, cột khối lượng, liên kết ngoài)
+## 3.8.6 (Vá thư viện dựng, cột khối lượng, liên kết ngoài)
+Nâng cấp thẳng từ 3.8.5, không đổi cấu trúc dữ liệu.
 - **Thư viện dựng (dev):** thêm `overrides` (unzipper ^0.12.5, tar ^8.1.5, glob ^14.0.8, cross-spawn ^7.1.2, uuid ^11.1.1, minimatch ^11.0.11 cho app-builder-lib và @electron/universal). `npm audit` từ 18 lỗ hổng (3 cao) còn 0; phần chạy thật vẫn 0.
 - **Nhập phiếu cân:** tự nhận cột khối lượng đọc số bằng `toNum(v, true)` như lúc nhập, nên "12.340" (kiểu Việt Nam) được hiểu là 12.340 kg; "12,34" không còn bị nhận nhầm thành 1.234 kg.
 - **Liên kết ngoài:** chỉ mở `https://` bằng trình duyệt hệ thống; `http://`, `file:`, `javascript:` và giao thức khác bị từ chối và ghi vào loi.log (không ghi tham số truy vấn).
