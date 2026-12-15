@@ -1367,11 +1367,12 @@
         const c = colDetails.find(cd => !isTaken(cd.header) && cd.samples.some(v => /^\d{1,2}:\d{2}(:\d{2})?$/.test(v)));
         if (c) m.gio = c.header;
       }
-      // Soi Khối lượng hàng (số nguyên từ 500 đến 150000)
+      // Soi Khối lượng hàng (kg, từ 500 đến 150000). Đọc số bằng toNum(v, true) như lúc nhập phiếu:
+      // "12.340" / "12,340" = 12.340 kg kiểu Việt Nam, "12,34" = 12,34 (không phải kg), "1.234.567" = 1.234.567.
       if (!m.kl && (!m.can1 || !m.can2)) {
         const numCols = colDetails.filter(cd => !isTaken(cd.header) && cd.samples.some(v => {
-          const n = Number(String(v).replace(/,/g, ''));
-          return !isNaN(n) && n >= 500 && n <= 150000;
+          const n = toNum(v, true);
+          return n != null && n >= 500 && n <= 150000;
         }));
         if (numCols.length === 1) {
           m.kl = numCols[0].header;
