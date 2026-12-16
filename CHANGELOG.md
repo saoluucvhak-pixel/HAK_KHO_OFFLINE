@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## 3.8.7 (Kho cảng ngừng dùng, phiên bản phiếu chênh lệch)
+Nâng cấp thẳng từ 3.8.6, không đổi cấu trúc dữ liệu.
+- **Báo cáo dòng chảy hàng hóa:** kho cảng (kho trung chuyển hoặc đối tác) đã đánh dấu ngừng dùng trong Danh mục vẫn được tính là kho cảng, nên tồn của kho đó nằm ở dòng tồn cảng thay vì bị cộng vào tồn nhà máy (ở Tổng quan và tệp xuất dữ liệu). Danh sách chọn kho xuất bán khi nhập liệu không đổi, vẫn chỉ có kho đang dùng.
+- **Đồng bộ chênh lệch độ khô:** khi dựng lại phiếu chênh lệch đã bị xóa, giữ số phiên bản và ngày tạo cũ (trước đây số phiên bản bị lùi lại).
+- Kiểm thử: thêm 1 ca vào `tests/ton-kho-dong-lo-3-8-4.test.js` (PR #58).
+
 ## 3.8.6 (Vá thư viện dựng, cột khối lượng, liên kết ngoài)
 Nâng cấp thẳng từ 3.8.5, không đổi cấu trúc dữ liệu.
 - **Thư viện dựng (dev):** thêm `overrides` (unzipper ^0.12.5, tar ^8.1.5, glob ^14.0.8, cross-spawn ^7.1.2, uuid ^11.1.1, minimatch ^11.0.11 cho app-builder-lib và @electron/universal). `npm audit` từ 18 lỗ hổng (3 cao) còn 0; phần chạy thật vẫn 0.
