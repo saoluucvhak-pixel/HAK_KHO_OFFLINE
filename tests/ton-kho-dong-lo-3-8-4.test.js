@@ -82,6 +82,13 @@ test('[3.8.4] Dòng chảy hàng hóa: theo mã chuyển kho và kho xuất bán
   assert.equal(r2.summary.xuatBanTauMT, 30);
 });
 
+test('Dòng chảy hàng hóa: kho cảng đã ngừng dùng (chỉ còn trong cfg.khoCang) vẫn tính là tồn cảng, không cộng vào tồn nhà máy', () => {
+  const ps = [P({ id: 'd', loai: 'TT', ngay: '2026-10-02', hinhThuc: 'CK', kho: 'CANG_CU', mt: 60, doKho: 0.5, bdmt: 30 })];
+  const r = E.dongChayHangHoa(ps, [], { cfg: { khoNhaMay: 'NM', chuyenCodes: ['CK'], khoXuatBan: ['CANG'], khoCang: ['CANG', 'CANG_CU'] } });
+  assert.equal(r.summary.tonKhoNhaMayMT, 0);
+  assert.equal(r.summary.tonKhoCangMT, 60);
+});
+
 // ===== Phần 2: đánh giá lại =====
 test('[3.8.4] Đánh giá lại: phiếu OFFSET kho cảng ghi SAU phiếu MAIN kho nhà máy cùng ngày cuối tháng – kho nhà máy vẫn giữ đúng độ khô giám định', () => {
   const D = o => P(Object.assign({ hinhThuc: 'DGL', nguon: 'DGL', ngay: '2026-10-31', bdmt: 0, doKho: null, bdmtTay: true, doKhoTheo: 'TAY' }, o));

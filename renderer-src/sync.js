@@ -77,7 +77,8 @@
           const ghiChu = `Chênh lệch độ khô phiếu ${x.soCT || ''} (${x.hinhThuc}): BDMT ghi sổ ${f2(bx)} − BDMT thực tế ${f2(thuc)} = ${f2(ch)}`;
           if (cur) { if (cur.loai !== want.loai || cur.kho !== want.kho || cur.ngay !== want.ngay || cur.dot !== want.dot || Math.abs(cur.bdmt - want.bdmt) >= 0.0001 || Math.abs((cur.mt || 0) - want.mt) >= 0.0001 || Math.abs((cur.doKho || 0) - want.doKho) >= 1e-6) { Object.assign(cur, want, { ghiChu }); bump(cur); n0++; } }
           else { const p = Object.assign({ id: 'CL-' + x.id, hinhThuc: 'CL', nguon: 'CL', tuDong: true, chenhCua: x.id, refX: x.id, refN: n ? n.id : undefined, bdmtTay: true, doKhoTheo: 'TAY', trangThai: 'THUC_TE', deleted: false, ghiChu, createdAt: nowStr(), createdBy: 'Theo phiếu xuất', version: 1 }, want);
-            const old = raw.get(p.id); if (old) { Object.assign(old, p); delete old.deletedReason; bump(old); } else S().phieu.push(p); n0++; }
+            // dựng lại phiếu chênh lệch đã xóa: giữ số phiên bản và ngày tạo cũ (không lùi version)
+            const old = raw.get(p.id); if (old) { Object.assign(old, p, { version: old.version || 1, createdAt: old.createdAt || p.createdAt }); delete old.deletedReason; bump(old); } else S().phieu.push(p); n0++; }
         }
         conLai.forEach(id => { const p = raw.get(id); if (p && !daKhoa(p.ngay) && !loDong(p.dot)) { p.deleted = true; p.deletedReason = 'Phiếu xuất không còn chênh lệch / đã xóa'; bump(p); n0++; } });
         if (!n0) break; doi += n0; inval();

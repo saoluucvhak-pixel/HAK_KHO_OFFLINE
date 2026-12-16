@@ -2536,7 +2536,10 @@
     const chuyen = new Set([...(cfg.chuyenCodes || []), 'TC']);
     const khoXB = cfg.khoXuatBan && cfg.khoXuatBan.length ? new Set(cfg.khoXuatBan) : null;
     // thứ tự: kho nhà máy (cấu hình) → kho xuất bán / kho trung chuyển (cấu hình) → danh sách kho cảng truyền vào (danh mục) → đoán theo tên kho
-    const khoCangDM = opt.khoCang ? new Set(opt.khoCang) : null;
+    // cfg.khoCang: mọi kho trung chuyển / đối tác trong danh mục, KỂ CẢ kho đã ngừng dùng — tồn và phiếu cũ ở kho cảng
+    // đã ngừng vẫn là hàng ở cảng, không được cộng sang tồn nhà máy.
+    const dsCang = [...(opt.khoCang || []), ...(cfg.khoCang || [])];
+    const khoCangDM = dsCang.length ? new Set(dsCang) : null;
     const laCang = k => {
       if (k && k === cfg.khoNhaMay) return false;
       if ((khoXB && khoXB.has(k)) || (k && k === cfg.khoTrungChuyen) || (khoCangDM && khoCangDM.has(k))) return true;
