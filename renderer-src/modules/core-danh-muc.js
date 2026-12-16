@@ -54,6 +54,8 @@ function catalogCfg() {
   const o = {}, nm = dm.kho.find(k => k.vaiTro === 'NHA_MAY'), tc = dm.kho.find(k => k.vaiTro === 'TRUNG_CHUYEN');
   if (nm) o.khoNhaMay = nm.ma; if (tc) o.khoTrungChuyen = tc.ma;
   o.khoXuatBan = dm.kho.filter(k => (k.vaiTro === 'TRUNG_CHUYEN' || k.vaiTro === 'DOI_TAC') && k.active !== false).map(k => k.ma);
+  // Kho cảng cho báo cáo dòng chảy hàng hóa: gồm cả kho đã ngừng dùng (khoXuatBan chỉ giữ kho đang dùng để chọn khi nhập).
+  o.khoCang = dm.kho.filter(k => k.vaiTro === 'TRUNG_CHUYEN' || k.vaiTro === 'DOI_TAC').map(k => k.ma);
   const by = f => dm.hinhThuc.filter(f).map(h => h.ma);
   o.ttxbCodes = by(h => h.nhom === 'TTXB');
   o.chuyenCodes = by(h => h.nhom === 'CHUYEN_KHO' || h.nhom === 'TTXB' || (h.nhom === 'TRAO_DOI' && h.doiUng));
