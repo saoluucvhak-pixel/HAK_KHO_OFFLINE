@@ -33,7 +33,7 @@
   "devDependencies": {
     "@electron/fuses": "2.1.3",
     "@tesseract.js-data/vie": "^1.0.0",
-    "electron": "^45.7.0",
+    "electron": "45.8.2",
     "electron-builder": "^26.15.3",
     "exceljs": "^4.4.0",
     "marked": "^12.0.0",
