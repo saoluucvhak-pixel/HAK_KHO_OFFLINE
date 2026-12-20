@@ -5,7 +5,8 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs'), path = require('path'), crypto = require('crypto');
 const ROOT = path.join(__dirname, '..');
-const sha = f => crypto.createHash('sha256').update(fs.readFileSync(f)).digest('hex');
+// Mã băm tính trên nội dung đổi CRLF về LF: git trên Windows (core.autocrlf) có thể chép tệp ra với CRLF.
+const sha = f => crypto.createHash('sha256').update(fs.readFileSync(f, 'utf8').replace(/\r\n/g, '\n')).digest('hex');
 
 test('HAK-CapPhep.html đúng bản gốc đã ghim, bản trong tests/fixtures trùng bản đóng gói', () => {
   const pin = JSON.parse(fs.readFileSync(path.join(ROOT, 'licensing', 'capphep-nguon.json'), 'utf8'));
