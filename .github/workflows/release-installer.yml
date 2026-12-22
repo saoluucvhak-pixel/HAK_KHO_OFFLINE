@@ -35,7 +35,7 @@ jobs:
           attempt=$(gh api "$run_api" | jq -er --arg commit "$BUILD_COMMIT" '
             select(.path == ".github/workflows/ci.yml" and .event == "push" and
                    .head_branch == "main" and .head_sha == $commit and .conclusion == "success") | .run_attempt')
-          gh api "$run_api/attempts/$attempt/jobs" --paginate --slurp | jq -e '
+          gh api "$run_api/attempts/$attempt/jobs" --paginate | jq -se '
             any(.[].jobs[]; .name == "test-build" and .conclusion == "success" and
               any(.steps[]; .name == "Verify Windows installation and upgrade" and .conclusion == "success"))' > /dev/null
           printf 'BUILD_RUN_ATTEMPT=%s\n' "$attempt" >> "$GITHUB_ENV"
