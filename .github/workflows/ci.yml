@@ -55,23 +55,31 @@ jobs:
           test -s "$PORTABLE"
           sha256sum "$SETUP" "$PORTABLE" > SHA256SUMS.txt
       - name: Verify Windows installation and upgrade
-        if: github.event_name == 'pull_request' || github.ref_type == 'tag' || github.event_name == 'workflow_dispatch'
+        if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main' || github.ref_type == 'tag' || github.event_name == 'workflow_dispatch'
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
-          # TC-66: bản production liền trước của dòng 3.8.7 (chặn script tự lùi về bản cũ khác)
-          KHO_PREVIOUS_PRODUCTION: '3.8.6'
         run: ./scripts/verify-windows-upgrade.ps1
+      - name: Record verified installer build attempt
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd dist
+          sha256sum --check --strict SHA256SUMS.txt
+          printf '%s %s\n' "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" > windows-upgrade-run.txt
       - uses: actions/upload-artifact@v4
         if: github.ref_type != 'tag' && github.event_name != 'workflow_dispatch'
-        continue-on-error: true
+        continue-on-error: ${{ github.ref != 'refs/heads/main' }}
         with:
           name: ban-cai
+          overwrite: true
           retention-days: 2
           if-no-files-found: error
           path: |
             dist/KhoDamKeoHAK-*.exe
             dist/SHA256SUMS.txt
+            dist/windows-upgrade-run.txt
             dist/acceptance/acceptance.json
             dist/acceptance/tests.tap
             dist/acceptance/perf.json
