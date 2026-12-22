@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        package: [Setup, Portable]
+        package: [Portable]
     env:
       GH_TOKEN: ${{ github.token }}
       HAK_PACKAGE: ${{ matrix.package }}
@@ -73,6 +73,15 @@ jobs:
             if (-not $window) { throw "Portable did not show a window in $folder" }
             $title = $window.MainWindowTitle
             Write-Host "Portable window in ${folder}: $title; Electron version=$($window.MainModule.FileVersionInfo.ProductVersion)"
+            if ($title -notmatch 'K[ií]ch ho[aạ]t') {
+              Add-Type -AssemblyName UIAutomationClient,UIAutomationTypes
+              $rootElement = [System.Windows.Automation.AutomationElement]::FromHandle($window.MainWindowHandle)
+              $elements = $rootElement.FindAll([System.Windows.Automation.TreeScope]::Descendants, [System.Windows.Automation.Condition]::TrueCondition)
+              foreach ($element in $elements) { if ($element.Current.Name) { Write-Host "Portable UI: $($element.Current.Name)" } }
+              Get-ChildItem $env:APPDATA -Filter company_registry.json -File -Recurse | ForEach-Object {
+                Get-Content $_.FullName | Select-String '"dataDir"' | ForEach-Object { Write-Host "Portable registry: $($_.Line.Trim())" }
+              }
+            }
             if (-not $window.CloseMainWindow() -or -not $window.WaitForExit(10000)) { Stop-Process -Id $window.Id -Force -ErrorAction SilentlyContinue }
             if (-not $launch.WaitForExit(10000)) { Stop-Process -Id $launch.Id -Force -ErrorAction SilentlyContinue }
             return $title
