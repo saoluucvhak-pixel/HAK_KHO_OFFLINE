@@ -56,6 +56,7 @@ jobs:
           portable="KhoDamKeoHAK-Portable-$VERSION.exe"
           test -s "$setup"
           test -s "$portable"
-          sha256sum "$setup" "$portable" | cmp - SHA256SUMS.txt
+          # Git Bash trên Windows có thể dùng dấu * trước tên tệp trong SHA256SUMS.txt.
+          sha256sum "$setup" "$portable" | cmp - <(sed -E 's/\r$//; s/^([0-9a-f]{64}) [*]/\1  /' SHA256SUMS.txt)
           run_url="$GITHUB_SERVER_URL/$GH_REPO/actions/runs/$BUILD_RUN_ID/attempts/$BUILD_RUN_ATTEMPT"
           gh release create "v$VERSION" "$setup" "$portable" SHA256SUMS.txt --repo "$GH_REPO" --target "$BUILD_COMMIT" --title "Kho Dam Keo HAK v$VERSION - Windows" --notes "Bộ cài Windows 64-bit và bản Portable từ commit $BUILD_COMMIT. Bộ cài Setup đã qua kiểm thử cài đặt và nâng cấp với dữ liệu kho giả lập trong lượt CI $run_url. Hai tệp tải về đã được đối chiếu SHA-256."
