@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## 3.8.8 (Electron và kiểm thử bộ cài Windows)
+Nâng cấp trực tiếp từ 3.8.7.
+- Nâng Electron từ 45.7.0 lên 45.8.2 và ghim phiên bản.
+- Đồng bộ công cụ cấp phép HAK với bản gốc trong HAK_BAOCAONGAY.
+- Quy trình phát hành dùng bộ cài từ lượt CI trên `main` đã thử nâng cấp Windows và đối chiếu SHA-256 của Setup và Portable.
+
 ## 3.8.7 (Kho cảng ngừng dùng, phiên bản phiếu chênh lệch)
 Nâng cấp thẳng từ 3.8.6, không đổi cấu trúc dữ liệu.
 - **Báo cáo dòng chảy hàng hóa:** kho cảng (kho trung chuyển hoặc đối tác) đã đánh dấu ngừng dùng trong Danh mục vẫn được tính là kho cảng, nên tồn của kho đó nằm ở dòng tồn cảng thay vì bị cộng vào tồn nhà máy (ở Tổng quan và tệp xuất dữ liệu). Danh sách chọn kho xuất bán khi nhập liệu không đổi, vẫn chỉ có kho đang dùng.
