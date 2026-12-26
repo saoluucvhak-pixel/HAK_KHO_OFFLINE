@@ -235,6 +235,21 @@ test('doiChieuCap: cặp TT chênh độ khô → THIEU_CL, có CL đúng → DA
   assert.equal(E.doiChieuCap([x, n2], {})[0].status, 'KHOP');
   assert.equal(E.doiChieuCap([x, n2, cl], {})[0].status, 'CL_THUA');
 });
+test('doiChieuCap: ghép đúng từng cặp trong danh sách lớn, nhiều phiếu nhập cùng trỏ một phiếu xuất thì lấy phiếu đứng trước', () => {
+  const ds = [], g = { ngay: '2026-08-01', dot: 'D1', hinhThuc: 'TT', mt: 29, trangThai: 'THUC_TE' };
+  for (let i = 0; i < 5000; i++) {
+    ds.push({ ...g, id: 'x' + i, loai: 'XK', kho: 'HAKDN', bdmt: 14.5, doKho: 0.5, pairId: i % 7 ? 'n' + i : undefined });
+    if (i % 7) ds.push({ ...g, id: 'n' + i, loai: 'TT', kho: 'TS', bdmt: 14.5, doKho: 0.5, pairId: 'x' + i });
+  }
+  ds.push({ ...g, id: 'nhap-sau', loai: 'TT', kho: 'TS', bdmt: 10, doKho: 0.4, pairId: 'x1' });
+  let lanDoc = 0; // đếm số lần đọc loại phiếu: tăng theo số phiếu, không theo bình phương
+  const theoDoi = ds.map(p => { const { loai, ...con } = p; return Object.defineProperty(con, 'loai', { enumerable: true, get() { lanDoc++; return loai; } }); });
+  const r = E.doiChieuCap(theoDoi, { chuyenCodes: ['TT'] }).filter(k => k.x);
+  assert.equal(r.length, 5000);
+  for (const k of r) assert.equal(k.n ? k.n.id : null, Number(k.x.id.slice(1)) % 7 ? 'n' + k.x.id.slice(1) : null);
+  assert.ok(lanDoc < ds.length * 20, 'số lần đọc: ' + lanDoc);
+});
+
 test('doiChieuCap: thiếu nhập, thiếu xuất, khác đợt, nhập chưa có độ khô', () => {
   const x = P({ id: 'x1', loai: 'XK', kho: 'A', ngay: '2026-10-05', hinhThuc: 'TT', mt: 100, doKho: 0.5, doKhoTheo: 'TAY', bdmt: 50 });
   assert.equal(E.doiChieuCap([x], {})[0].status, 'THIEU_NHAP');

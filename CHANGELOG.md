@@ -1,5 +1,8 @@
 # CHANGELOG
 
+## Chưa phát hành
+- **Đối chiếu liên kho:** ghép phiếu xuất với phiếu nhập bằng bảng tra thay vì quét lại toàn bộ danh sách cho từng phiếu, nên không chậm dần khi nhiều phiếu. Kết quả không đổi.
+
 ## 3.8.8 (Electron và kiểm thử bộ cài Windows)
 Nâng cấp trực tiếp từ 3.8.7.
 - Nâng Electron từ 45.7.0 lên 45.8.2 và ghim phiên bản.
