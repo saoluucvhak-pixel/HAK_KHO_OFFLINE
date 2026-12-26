@@ -546,11 +546,13 @@
     // phiếu đã hủy bằng phiếu đảo và chính phiếu đảo triệt tiêu nhau: không còn là cặp cần đối chiếu
     const daDao = new Set(list.filter(p => !p.deleted && p.nguon === 'DAO' && p.daoCua).map(p => p.daoCua));
     const ix = pairIndex(list), act = list.filter(p => !p.deleted && p.nguon !== 'DAO' && !daDao.has(p.id)), rows = [], daNhap = new Set();
+    // phiếu nhập đầu tiên của từng phiếu xuất: tra một lần, không quét lại cả danh sách cho mỗi phiếu xuất
+    const nhapCua = new Map(); act.forEach(q => { if (q.loai !== 'TT' || q.chenhCua) return; const s = ix.source(q); if (s && !nhapCua.has(s)) nhapCua.set(s, q); });
     const clOf = new Map(); act.forEach(p => { if (p.chenhCua) clOf.set(p.chenhCua, p); });
     act.forEach(x => {
       if (x.loai !== 'XK' || x.tuDong || x.chenhCua || !codes.includes(x.hinhThuc)) return;
       if (ids && !ids.has(x.id)) return;
-      const n = act.find(q => q.loai === 'TT' && !q.chenhCua && ix.source(q) === x) || null; if (n) daNhap.add(n.id);
+      const n = nhapCua.get(x) || null; if (n) daNhap.add(n.id);
       const bx = effBdmt(x), cl = clOf.get(x.id) || null, dkX = x.mt > 0 && bx != null ? r6(bx / x.mt) : (x.doKho != null ? x.doKho : null);
       const r = { x, n, cl, bdX: bx, bdN: null, dkX, dkN: null, lechDk: null, lechMT: null, lechNgay: null, coLechMT: false, nhapTruocXuat: false, chenh: null, clBdmt: cl ? (cl.loai === 'TT' ? 1 : -1) * (cl.bdmt || 0) : 0, status: 'KHOP', ghiChu: [] };
       if (!n) { r.status = 'THIEU_NHAP'; r.ghiChu.push('Phiếu xuất chưa có phiếu nhập đối ứng ở kho nhận.'); rows.push(r); return; }
