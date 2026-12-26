@@ -1342,11 +1342,13 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     // phiếu đã hủy bằng phiếu đảo và chính phiếu đảo triệt tiêu nhau: không còn là cặp cần đối chiếu
     const daDao = new Set(list.filter(p => !p.deleted && p.nguon === 'DAO' && p.daoCua).map(p => p.daoCua));
     const ix = pairIndex(list), act = list.filter(p => !p.deleted && p.nguon !== 'DAO' && !daDao.has(p.id)), rows = [], daNhap = new Set();
+    // phiếu nhập đầu tiên của từng phiếu xuất: tra một lần, không quét lại cả danh sách cho mỗi phiếu xuất
+    const nhapCua = new Map(); act.forEach(q => { if (q.loai !== 'TT' || q.chenhCua) return; const s = ix.source(q); if (s && !nhapCua.has(s)) nhapCua.set(s, q); });
     const clOf = new Map(); act.forEach(p => { if (p.chenhCua) clOf.set(p.chenhCua, p); });
     act.forEach(x => {
       if (x.loai !== 'XK' || x.tuDong || x.chenhCua || !codes.includes(x.hinhThuc)) return;
       if (ids && !ids.has(x.id)) return;
-      const n = act.find(q => q.loai === 'TT' && !q.chenhCua && ix.source(q) === x) || null; if (n) daNhap.add(n.id);
+      const n = nhapCua.get(x) || null; if (n) daNhap.add(n.id);
       const bx = effBdmt(x), cl = clOf.get(x.id) || null, dkX = x.mt > 0 && bx != null ? r6(bx / x.mt) : (x.doKho != null ? x.doKho : null);
       const r = { x, n, cl, bdX: bx, bdN: null, dkX, dkN: null, lechDk: null, lechMT: null, lechNgay: null, coLechMT: false, nhapTruocXuat: false, chenh: null, clBdmt: cl ? (cl.loai === 'TT' ? 1 : -1) * (cl.bdmt || 0) : 0, status: 'KHOP', ghiChu: [] };
       if (!n) { r.status = 'THIEU_NHAP'; r.ghiChu.push('Phiếu xuất chưa có phiếu nhập đối ứng ở kho nhận.'); rows.push(r); return; }
@@ -3332,7 +3334,10 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     const chuyen = new Set([...(cfg.chuyenCodes || []), 'TC']);
     const khoXB = cfg.khoXuatBan && cfg.khoXuatBan.length ? new Set(cfg.khoXuatBan) : null;
     // thứ tự: kho nhà máy (cấu hình) → kho xuất bán / kho trung chuyển (cấu hình) → danh sách kho cảng truyền vào (danh mục) → đoán theo tên kho
-    const khoCangDM = opt.khoCang ? new Set(opt.khoCang) : null;
+    // cfg.khoCang: mọi kho trung chuyển / đối tác trong danh mục, KỂ CẢ kho đã ngừng dùng — tồn và phiếu cũ ở kho cảng
+    // đã ngừng vẫn là hàng ở cảng, không được cộng sang tồn nhà máy.
+    const dsCang = [...(opt.khoCang || []), ...(cfg.khoCang || [])];
+    const khoCangDM = dsCang.length ? new Set(dsCang) : null;
     const laCang = k => {
       if (k && k === cfg.khoNhaMay) return false;
       if ((khoXB && khoXB.has(k)) || (k && k === cfg.khoTrungChuyen) || (khoCangDM && khoCangDM.has(k))) return true;
@@ -3667,7 +3672,8 @@ https://github.com/nodeca/pako/blob/main/LICENSE
           const ghiChu = `Chênh lệch độ khô phiếu ${x.soCT || ''} (${x.hinhThuc}): BDMT ghi sổ ${f2(bx)} − BDMT thực tế ${f2(thuc)} = ${f2(ch)}`;
           if (cur) { if (cur.loai !== want.loai || cur.kho !== want.kho || cur.ngay !== want.ngay || cur.dot !== want.dot || Math.abs(cur.bdmt - want.bdmt) >= 0.0001 || Math.abs((cur.mt || 0) - want.mt) >= 0.0001 || Math.abs((cur.doKho || 0) - want.doKho) >= 1e-6) { Object.assign(cur, want, { ghiChu }); bump(cur); n0++; } }
           else { const p = Object.assign({ id: 'CL-' + x.id, hinhThuc: 'CL', nguon: 'CL', tuDong: true, chenhCua: x.id, refX: x.id, refN: n ? n.id : undefined, bdmtTay: true, doKhoTheo: 'TAY', trangThai: 'THUC_TE', deleted: false, ghiChu, createdAt: nowStr(), createdBy: 'Theo phiếu xuất', version: 1 }, want);
-            const old = raw.get(p.id); if (old) { Object.assign(old, p); delete old.deletedReason; bump(old); } else S().phieu.push(p); n0++; }
+            // dựng lại phiếu chênh lệch đã xóa: giữ số phiên bản và ngày tạo cũ (không lùi version)
+            const old = raw.get(p.id); if (old) { Object.assign(old, p, { version: old.version || 1, createdAt: old.createdAt || p.createdAt }); delete old.deletedReason; bump(old); } else S().phieu.push(p); n0++; }
         }
         conLai.forEach(id => { const p = raw.get(id); if (p && !daKhoa(p.ngay) && !loDong(p.dot)) { p.deleted = true; p.deletedReason = 'Phiếu xuất không còn chênh lệch / đã xóa'; bump(p); n0++; } });
         if (!n0) break; doi += n0; inval();
@@ -4218,6 +4224,8 @@ function catalogCfg() {
   const o = {}, nm = dm.kho.find(k => k.vaiTro === 'NHA_MAY'), tc = dm.kho.find(k => k.vaiTro === 'TRUNG_CHUYEN');
   if (nm) o.khoNhaMay = nm.ma; if (tc) o.khoTrungChuyen = tc.ma;
   o.khoXuatBan = dm.kho.filter(k => (k.vaiTro === 'TRUNG_CHUYEN' || k.vaiTro === 'DOI_TAC') && k.active !== false).map(k => k.ma);
+  // Kho cảng cho báo cáo dòng chảy hàng hóa: gồm cả kho đã ngừng dùng (khoXuatBan chỉ giữ kho đang dùng để chọn khi nhập).
+  o.khoCang = dm.kho.filter(k => k.vaiTro === 'TRUNG_CHUYEN' || k.vaiTro === 'DOI_TAC').map(k => k.ma);
   const by = f => dm.hinhThuc.filter(f).map(h => h.ma);
   o.ttxbCodes = by(h => h.nhom === 'TTXB');
   o.chuyenCodes = by(h => h.nhom === 'CHUYEN_KHO' || h.nhom === 'TTXB' || (h.nhom === 'TRAO_DOI' && h.doiUng));
