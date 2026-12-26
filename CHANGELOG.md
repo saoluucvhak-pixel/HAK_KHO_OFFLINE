@@ -1,6 +1,7 @@
 # CHANGELOG
 
-## Chưa phát hành
+## 3.8.9 (Đối chiếu liên kho nhanh hơn)
+Nâng cấp trực tiếp từ 3.8.8, không đổi cấu trúc dữ liệu.
 - **Đối chiếu liên kho:** ghép phiếu xuất với phiếu nhập bằng bảng tra thay vì quét lại toàn bộ danh sách cho từng phiếu, nên không chậm dần khi nhiều phiếu. Kết quả không đổi.
 
 ## 3.8.8 (Electron và kiểm thử bộ cài Windows)
