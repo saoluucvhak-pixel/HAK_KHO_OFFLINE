@@ -1,5 +1,9 @@
 # CHANGELOG
 
+## 3.8.10 (Di chuyển thư mục bản portable)
+Nâng cấp trực tiếp từ 3.8.9, không đổi cấu trúc dữ liệu.
+- **Bản portable:** di chuyển cả thư mục sang chỗ khác thì lần mở sau tự nhận dữ liệu trong thư mục `KhoDamKeo_DuLieu` cạnh tệp chạy, không còn báo "Không tìm thấy thư mục dữ liệu". Chỉ tự nhận khi thư mục cũ không còn và đúng mã kho của hồ sơ. Nếu là bản chép, kho khác hoặc thư mục dữ liệu chọn riêng trong Cài đặt thì giữ cách hỏi như cũ và không tạo kho trống. Bản cài đặt không đổi.
+
 ## 3.8.9 (Đối chiếu liên kho nhanh hơn)
 Nâng cấp trực tiếp từ 3.8.8, không đổi cấu trúc dữ liệu.
 - **Đối chiếu liên kho:** ghép phiếu xuất với phiếu nhập bằng bảng tra thay vì quét lại toàn bộ danh sách cho từng phiếu, nên không chậm dần khi nhiều phiếu. Kết quả không đổi.
