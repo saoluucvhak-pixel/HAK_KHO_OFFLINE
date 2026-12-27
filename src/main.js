@@ -11,6 +11,7 @@ const { CompanyRegistry } = require('./company-registry');
 const { acquireDataLock } = require('./process-lock');
 const { preflightDatabase } = require('./preflight');
 const { TaskRegistry } = require('./task-registry');
+const PortableMove = require('./portable-di-chuyen');
 const SL = require('./saoluu');
 const License = require('./license');
 const Launcher = require('./license/launcher');
@@ -683,6 +684,15 @@ app.whenReady().then(async () => {
     app.quit();
     return;
   }
+  // Bản portable bị di chuyển CẢ thư mục (A → B): registry còn trỏ A\KhoDamKeo_DuLieu đã mất. Chỉ gắn lại sang thư mục cạnh exe
+  // khi kho ở đó đúng databaseId của hồ sơ; thư mục cũ còn (bản chép), cài thường, thư mục tự chọn hay kho khác → giữ nguyên, hỏi như cũ.
+  let portableGanLai = null;
+  try {
+    const sPortable = PATHS.readSettings(app.getPath('userData'));
+    const kq = await PortableMove.ganLaiThuMucPortable({ registry, hoSo: activeCompany, portableDir: process.env.PORTABLE_EXECUTABLE_DIR,
+      thuMucTuChon: !!(sPortable.duLieuDir && String(sPortable.duLieuDir).trim()) });
+    if (kq.hoSo) { activeCompany = kq.hoSo; portableGanLai = kq; }
+  } catch (e) { ghiLoi(e); }
   const targetDir = dataDir();
   // Hồ sơ đã từng mở được dữ liệu (registry có daCoDuLieuLuc) mà thư mục dữ liệu không còn (bị đổi tên / di chuyển / ổ ngoài chưa cắm):
   // không tạo lại thư mục và kho trống. Trước đây acquireDataLock tạo lại thư mục, preflight coi là "cài mới" và phần mềm mở kho
@@ -793,6 +803,9 @@ app.whenReady().then(async () => {
   }
   if (activeCompany.databaseId !== dbId) {
     activeCompany = registry.updateCompany(activeCompany.companyId, { databaseId: dbId });
+  }
+  if (portableGanLai) {
+    try { store.appendAudit({ at: new Date().toLocaleString('vi-VN'), action: 'DATA_DIR_RELOCATED_PORTABLE', id: null, detail: `Bản portable đã được di chuyển: thư mục dữ liệu ${portableGanLai.tu} → ${portableGanLai.den} (cùng databaseId).` }); } catch (e) { ghiLoi(e); }
   }
   ganTaiKhoanVoiKho();
   // sao lưu lỗi (đĩa đầy, thư mục bị khóa…) phải báo cho người dùng, không im lặng
