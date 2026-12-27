@@ -47,11 +47,13 @@
     "cross-spawn": "^7.1.2",
     "tar": "^8.1.5",
     "app-builder-lib": {
-      "minimatch": "^11.0.11"
+      "minimatch": "^11.0.11",
+      "semver@7": "7.8.6"
     },
     "@electron/universal": {
       "minimatch": "^11.0.11"
-    }
+    },
+    "semver@^7": "7.8.6"
   },
   "build": {
     "afterPack": "scripts/afterPack.js",
