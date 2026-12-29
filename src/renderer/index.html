@@ -4000,8 +4000,11 @@ function snapshotUndo() { const o = {}; UNDO_KEYS.forEach(k => (o[k] = S[k] === 
 function doUndo() {
   if (dangGhiPhieuCan) return;
   if (XEM_LT) return toast('Đang xem tệp lưu trữ (chỉ xem) – không hoàn tác được.');
-  const u = undo.pop(); if (!u) return toast('Không còn thao tác để hoàn tác.');
-  Object.assign(S, JSON.parse(u)); log('HOAN_TAC', null, 'Hoàn tác thao tác gần nhất'); save(); render(); toast('Đã hoàn tác.');
+  const u = undo[undo.length - 1]; if (!u) return toast('Không còn thao tác để hoàn tác.');
+  const o = JSON.parse(u), lam = () => { if (undo[undo.length - 1] !== u) return; undo.pop(); Object.assign(S, o); log('HOAN_TAC', null, 'Hoàn tác thao tác gần nhất'); save(); render(); toast('Đã hoàn tác.'); };
+  // hoàn tác lần khóa sổ = mở khóa sổ: chỉ ADMIN (main process cũng chặn khi ghi)
+  if (((o.khoaSo && o.khoaSo.den) || '') < khoaDen()) { chiAdmin('Hoàn tác khóa sổ (mở lại kỳ đã khóa)').then(ok => { if (ok) lam(); }); return; }
+  lam();
 }
 function log(action, id, detail, extra) { S.log.unshift(Object.assign({ at: nowStr(), action, id, detail }, extra || {}, { _n: ++logSeq })); while (S.log.length > 3000 && !(S.log[S.log.length - 1]._n > logSavedSeq)) S.log.pop(); } // CSDL giữ toàn bộ nhật ký; bộ nhớ chỉ 3.000 dòng mới nhất
 const cfg = () => Object.assign({}, E.DEFAULT_CFG, S.cfg, catalogCfg());
@@ -4290,6 +4293,14 @@ function htOptions(cur, loai, opt) {
 // Mô-đun: core-tien-ich. Build ghép vào app.js tại dấu «MODULE:core-tien-ich» (cùng phạm vi IIFE của app.js, đúng vị trí cũ nên thứ tự nạp không đổi).
 // ================= TIỆN ÍCH GIAO DIỆN =================
 function toastLong(m, level) { const d = document.createElement('div'); d.textContent = (level === 'warn' ? '⚠ ' : '') + m; d.style.cssText = 'border-left:4px solid var(--neg);max-width:520px'; d.title = 'Bấm để đóng'; d.onclick = () => d.remove(); $('#toast').appendChild(d); setTimeout(() => d.remove(), 20000); }
+// Thao tác chỉ ADMIN (mở khóa sổ, xóa toàn bộ, dọn phiếu đã xóa): hỏi vai trò từ main trước khi đổi dữ liệu trong bộ nhớ.
+// Main process vẫn tự chặn khi ghi; hỏi trước để thao tác bị từ chối không nằm lại trong bộ nhớ và làm hỏng các lần lưu sau.
+async function chiAdmin(viec) {
+  if (!NATIVE || !window.native.accountIsAdmin) return true;
+  let ok = false; try { ok = await window.native.accountIsAdmin(); } catch (e) { ok = false; }
+  if (!ok) toastLong(`${viec}: cần đăng nhập bằng tài khoản Quản trị (ADMIN). Tài khoản nhập liệu / chỉ xem không làm được thao tác này.`, 'warn');
+  return !!ok;
+}
 function toast(m) { const d = document.createElement('div'); d.textContent = m; $('#toast').appendChild(d); setTimeout(() => d.remove(), 4200); }
 // Esc / đóng hộp thoại không qua nút = bấm nút Hủy (nút có nhãn Hủy / Đóng / Bỏ qua / Không có hàm xử lý). Trước đây Esc làm
 // lời hứa của confirmReason và các hộp thoại chờ trả lời không bao giờ kết thúc (nút gọi đứng im, lần bấm sau bị chặn).
@@ -8794,10 +8805,11 @@ VIEWS['cai-dat'] = {
     { const lr = $('#lic_renew'); if (lr) lr.onclick = () => modal('Cập nhật giấy phép', '<p>Ứng dụng sẽ khởi động lại và mở màn kích hoạt: gửi mã yêu cầu mới cho HAK, rồi nhập mã phản hồi và nạp file <code>.haksetup</code> mới.</p><p>Giấy phép phải cấp đúng công ty (cùng mã số thuế) của dữ liệu trên máy. Đóng màn kích hoạt để giữ giấy phép hiện tại.</p>', [{ label: 'Hủy' }, { label: 'Khởi động lại để cập nhật', cls: 'pri', fn: async () => { await saveNow(); await window.native.licenseRenew(); } }]); }
     $('#co_save').onclick = () => { const khoa = licInfo && licInfo.enforced && licInfo.company; S.company = Object.assign({}, S.company); CO_FIELDS.forEach(([k]) => { if (khoa && CO_LICENSED.includes(k)) return; S.company[k] = $('#co_' + k).value.trim(); }); log('CAU_HINH', null, 'Thông tin đơn vị'); save(); brand(); render(); toast('Đã lưu thông tin đơn vị.'); };
     { const ct = $('#c_tinhlai'); if (ct) ct.onclick = () => tinhLaiChenhLech(); }
-    { const cx = $('#c_donxoa'); if (cx) cx.onclick = async () => { const giuChot = p => p.chotKho && /^Chốt kho:/.test(p.deletedReason || ''), n = S.phieu.filter(p => p.deleted && !giuChot(p)).length; if (!n) return toast('Không có phiếu đã xóa cần dọn.'); const r = await confirmReason('Dọn phiếu đã xóa', `Xóa hẳn ${n} phiếu đã xóa (xóa mềm) khỏi dữ liệu – không khôi phục lại được từ trong phần mềm (nhật ký thao tác vẫn giữ). Nên sao lưu ra file trước. Lý do:`); if (!r) return; S.phieu = S.phieu.filter(p => !p.deleted || giuChot(p)); log('DON_PHIEU_XOA', null, `Xóa hẳn ${n} phiếu đã xóa: ${r}`); dataVer++; resolvedCache = null; issuesCache = null; save(); render(); toast(`Đã dọn ${n} phiếu đã xóa.`); }; }
+    { const cx = $('#c_donxoa'); if (cx) cx.onclick = async () => { if (!(await chiAdmin('Dọn phiếu đã xóa'))) return; const giuChot = p => p.chotKho && /^Chốt kho:/.test(p.deletedReason || ''), n = S.phieu.filter(p => p.deleted && !giuChot(p)).length; if (!n) return toast('Không có phiếu đã xóa cần dọn.'); const r = await confirmReason('Dọn phiếu đã xóa', `Xóa hẳn ${n} phiếu đã xóa (xóa mềm) khỏi dữ liệu – không khôi phục lại được từ trong phần mềm (nhật ký thao tác vẫn giữ). Nên sao lưu ra file trước. Lý do:`); if (!r) return; S.phieu = S.phieu.filter(p => !p.deleted || giuChot(p)); log('DON_PHIEU_XOA', null, `Xóa hẳn ${n} phiếu đã xóa: ${r}`); dataVer++; resolvedCache = null; issuesCache = null; save(); render(); toast(`Đã dọn ${n} phiếu đã xóa.`); }; }
     $('#c_fifo').onclick = () => convertFifo();
     if (NATIVE) loadNativePanel();
     $('#c_reset').onclick = async () => {
+      if (!(await chiAdmin('Xóa toàn bộ dữ liệu'))) return;
       const r = await confirmReason('Xóa toàn bộ dữ liệu', 'Thao tác không hoàn tác được. Gõ lý do để xác nhận:'); if (!r) return;
       // Xóa số liệu nghiệp vụ; giữ thông tin đơn vị và mẫu phiếu cân (cấu hình trạm cân) để không phải khai báo lại
       S = { phieu: [], tieuHao: [], kiemKe: [], snapshots: [], log: [], reviewed: {}, cfg: {}, source: null, theme: S.theme, canXe: [], canMap: {},
@@ -10417,7 +10429,7 @@ VIEWS['danh-gia'] = {
       modal('Khóa sổ', `<p>Khóa sổ đến hết ngày <b>${dVN(den)}</b>. Sau khi khóa, mọi phiếu ngày ≤ ${dVN(den)} chỉ xem được.</p>${canhCT}<p class="muted">Nên làm sau khi đã cân đối kho định kỳ, bù trừ mượn và in báo cáo tháng.</p>`, [{ label: 'Hủy' }, { label: 'Khóa sổ', cls: 'pri', fn: () => {
         snapshotUndo(); const ks = S.khoaSo || { den: '', lichSu: [] }; ks.lichSu = ks.lichSu || []; ks.lichSu.push({ loai: 'KHOA', tu: ks.den || '', den, nguoi: curUser(), luc: nowStr() }); const nCD = ksCoDinh(den); ks.den = den; ks.coDinh = true; S.khoaSo = ks;
         log('KHOA_SO', null, `Khóa sổ đến ${den}${nCD ? `; cố định độ khô ${nCD} phiếu tự tính` : ''}`); save(); render(); toast(`Đã khóa sổ đến ${dVN(den)}${nCD ? ` – cố định độ khô ${nCD} phiếu tự tính` : ''}.`); } }]); };
-    const mb = $('#ks_mo'); if (mb) mb.onclick = () => modal('Mở khóa sổ', `<div class="form"><label for="ks_den">Khóa lại đến ngày</label><input type="date" id="ks_den" value=""><label></label><span class="muted">Để trống = mở toàn bộ. Chỉ chọn được ngày trước ngày khóa hiện tại (${dVN(khoaDen())}).</span><label for="ks_ld">Lý do mở khóa</label><input id="ks_ld" placeholder="Bắt buộc"></div>`, [{ label: 'Hủy' }, { label: 'Mở khóa', cls: 'danger', fn: d => {
+    const mb = $('#ks_mo'); if (mb) mb.onclick = async () => (await chiAdmin('Mở khóa sổ')) && modal('Mở khóa sổ', `<div class="form"><label for="ks_den">Khóa lại đến ngày</label><input type="date" id="ks_den" value=""><label></label><span class="muted">Để trống = mở toàn bộ. Chỉ chọn được ngày trước ngày khóa hiện tại (${dVN(khoaDen())}).</span><label for="ks_ld">Lý do mở khóa</label><input id="ks_ld" placeholder="Bắt buộc"></div>`, [{ label: 'Hủy' }, { label: 'Mở khóa', cls: 'danger', fn: d => {
       const den = d.querySelector('#ks_den').value, ld = d.querySelector('#ks_ld').value.trim();
       if (!ld) { toast('Phải ghi lý do mở khóa.'); return false; } if (den && den >= khoaDen()) { toast('Ngày khóa mới phải trước ngày khóa hiện tại.'); return false; }
       { const lt = (S.luuTru || []).slice().sort((a, b) => b.ngayDong.localeCompare(a.ngayDong))[0]; // kỳ của lô đã lưu trữ phải luôn khóa: phiếu đã tách ra tệp, tổng theo tháng đã chốt

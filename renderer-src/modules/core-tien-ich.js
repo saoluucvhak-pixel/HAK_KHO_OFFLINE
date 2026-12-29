@@ -1,6 +1,14 @@
 // Mô-đun: core-tien-ich. Build ghép vào app.js tại dấu «MODULE:core-tien-ich» (cùng phạm vi IIFE của app.js, đúng vị trí cũ nên thứ tự nạp không đổi).
 // ================= TIỆN ÍCH GIAO DIỆN =================
 function toastLong(m, level) { const d = document.createElement('div'); d.textContent = (level === 'warn' ? '⚠ ' : '') + m; d.style.cssText = 'border-left:4px solid var(--neg);max-width:520px'; d.title = 'Bấm để đóng'; d.onclick = () => d.remove(); $('#toast').appendChild(d); setTimeout(() => d.remove(), 20000); }
+// Thao tác chỉ ADMIN (mở khóa sổ, xóa toàn bộ, dọn phiếu đã xóa): hỏi vai trò từ main trước khi đổi dữ liệu trong bộ nhớ.
+// Main process vẫn tự chặn khi ghi; hỏi trước để thao tác bị từ chối không nằm lại trong bộ nhớ và làm hỏng các lần lưu sau.
+async function chiAdmin(viec) {
+  if (!NATIVE || !window.native.accountIsAdmin) return true;
+  let ok = false; try { ok = await window.native.accountIsAdmin(); } catch (e) { ok = false; }
+  if (!ok) toastLong(`${viec}: cần đăng nhập bằng tài khoản Quản trị (ADMIN). Tài khoản nhập liệu / chỉ xem không làm được thao tác này.`, 'warn');
+  return !!ok;
+}
 function toast(m) { const d = document.createElement('div'); d.textContent = m; $('#toast').appendChild(d); setTimeout(() => d.remove(), 4200); }
 // Esc / đóng hộp thoại không qua nút = bấm nút Hủy (nút có nhãn Hủy / Đóng / Bỏ qua / Không có hàm xử lý). Trước đây Esc làm
 // lời hứa của confirmReason và các hộp thoại chờ trả lời không bao giờ kết thúc (nút gọi đứng im, lần bấm sau bị chặn).

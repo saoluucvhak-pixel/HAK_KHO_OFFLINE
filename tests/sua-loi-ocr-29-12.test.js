@@ -3,12 +3,14 @@
 //  1. XSS từ file phiếu mượn của đối tác (ngày không phải ISO đi qua dVN vào innerHTML)
 //  2. XSS từ file "Nhập dữ liệu trao đổi" (id phiếu / phiếu cân, mã kho in thẳng vào thuộc tính HTML)
 //  3. Nhập dữ liệu trao đổi không so mã số thuế (gộp được phiếu của công ty khác)
+//  4. Vai trò ENTRY mở khóa sổ / xóa toàn bộ / xóa hẳn phiếu đã xóa: chặn ở main process theo vai trò
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const E = require('../renderer-src/engine.js');
+const QG = require('../src/quyen-ghi.js');
 
 const ROOT = path.join(__dirname, '..');
 const SRC = require('../scripts/build-renderer.js').assembleApp(path.join(ROOT, 'renderer-src')).replace(/\r\n/g, '\n');
@@ -102,4 +104,55 @@ test('[OCR 29/12 Trung bình] Nhập dữ liệu trao đổi: khác mã số thu
   assert.deepEqual(ct3({ company: { mst: '123' } }), {}, 'máy chưa có MST: không so được, không chặn');
   const imp = cut('async function importExchange(', '\n}\n');
   assert.ok(imp.indexOf('ct.chan) return toastLong') > 0 && imp.indexOf('ct.chan') < imp.indexOf('S.phieu.push'));
+});
+
+test('[OCR 29/12 Trung bình] Quyền ghi: mở khóa sổ, xóa hẳn phiếu đã xóa, xóa toàn bộ phiếu là thao tác chỉ ADMIN', () => {
+  const daXoa = new Set(['d1', 'd2']);
+  const cur = { khoaSoDen: '2026-11-30', soPhieu: 5, laPhieuDaXoa: id => daXoa.has(id) };
+  // mở khóa sổ
+  assert.match(QG.lyDoCanAdminDelta({ meta: { khoaSo: { den: '2026-10-31' } } }, cur), /Mở khóa sổ/);
+  assert.match(QG.lyDoCanAdminDelta({ meta: { khoaSo: { den: '' } } }, cur), /Mở khóa toàn bộ/);
+  assert.match(QG.lyDoCanAdminDelta({ meta: { khoaSo: null } }, cur), /Mở khóa toàn bộ/);
+  assert.match(QG.lyDoCanAdminSave({ khoaSo: null, phieu: [] }, cur), /Mở khóa/);
+  // khóa sổ tiếp (tiến ngày) và ghi phiếu thường vẫn là việc của nhập liệu
+  assert.equal(QG.lyDoCanAdminDelta({ meta: { khoaSo: { den: '2026-12-31' } } }, cur), null);
+  assert.equal(QG.lyDoCanAdminDelta({ meta: { khoaSo: { den: '2026-11-30', coDinh: true } } }, cur), null);
+  assert.equal(QG.lyDoCanAdminDelta({ meta: { khoaSo: { den: '2026-10-31' } } }, { khoaSoDen: '', soPhieu: 0, laPhieuDaXoa: () => false }), null);
+  assert.equal(QG.lyDoCanAdminDelta({ tables: { phieu: { upsert: [{ id: 'a' }], del: [] } } }, cur), null);
+  assert.equal(QG.lyDoCanAdminDelta({ tables: { phieu: { upsert: [], del: ['a1'] } } }, cur), null, 'hoàn tác phiếu vừa thêm');
+  assert.equal(QG.lyDoCanAdminDelta({ tables: { phieu: { upsert: [], del: ['a1', 'd1'] } } }, cur), null, 'tách lô gồm cả phiếu đang dùng');
+  // dọn phiếu đã xóa / xóa toàn bộ
+  assert.match(QG.lyDoCanAdminDelta({ tables: { phieu: { upsert: [], del: ['d1', 'd2'] } } }, cur), /Xóa hẳn 2 phiếu đã xóa/);
+  assert.match(QG.lyDoCanAdminDelta({ tables: { phieu: { upsert: [], del: ['a1', 'a2', 'a3', 'd1', 'd2'] } } }, cur), /Xóa toàn bộ 5 phiếu/);
+  assert.equal(QG.lyDoCanAdminDelta({ tables: { phieu: { upsert: [{ id: 'n1' }], del: ['a1', 'a2', 'a3', 'd1', 'd2'] } } }, cur), null, 'thay toàn bộ bằng phiếu mới (nhập kho cũ) không bị coi là xóa toàn bộ');
+});
+
+test('[OCR 29/12 Trung bình] main.js kiểm vai trò trước khi ghi; giao diện hỏi vai trò trước thao tác chỉ ADMIN', () => {
+  const main = fs.readFileSync(path.join(ROOT, 'src/main.js'), 'utf8').replace(/\r\n/g, '\n'), pre = fs.readFileSync(path.join(ROOT, 'src/preload.js'), 'utf8');
+  const h = ch => { const i = main.indexOf(`ipcMain.handle('${ch}'`); return main.slice(i, main.indexOf('\n});', i)); };
+  assert.ok(/chkAdminNeuCan\(store\.lyDoCanAdminDelta\(dl\)\);\s*return store\.applyDelta\(dl\)/.test(h('state:delta')), 'state:delta');
+  assert.ok(/chkAdminNeuCan\(store\.lyDoCanAdminSave\(st\)\);\s*return store\.save\(st\)/.test(h('state:save')), 'state:save');
+  assert.match(main, /const chkAdminNeuCan = lyDo => \{\s*if \(lyDo && !account\.isAdmin\(\)\)/);
+  assert.ok(main.includes("ipcMain.handle('account:isAdmin'") && pre.includes("'account:isAdmin'"));
+  assert.match(cut("$('#c_reset').onclick", '};\n'), /chiAdmin\('Xóa toàn bộ dữ liệu'\)/);
+  assert.match(SRC, /cx\.onclick = async \(\) => \{ if \(!\(await chiAdmin\('Dọn phiếu đã xóa'\)\)\) return;/);
+  assert.match(SRC, /mb\.onclick = async \(\) => \(await chiAdmin\('Mở khóa sổ'\)\) && modal\('Mở khóa sổ'/);
+  assert.match(cut('function doUndo(', '\nfunction log('), /< khoaDen\(\)\) \{ chiAdmin\(/);
+});
+
+let Store = null; try { require.resolve('sql.js'); ({ Store } = require('../src/db.js')); } catch (e) { Store = null; }
+test('[OCR 29/12 Trung bình] Store: lý do cần ADMIN đọc đúng ngày khóa sổ và phiếu xóa mềm trong CSDL', { skip: !Store && 'chưa cài sql.js' }, async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'qg-'));
+  try {
+    const st = new Store(dir); await st.open();
+    st.save({ phieu: [{ id: 'a', loai: 'TT', ngay: '2026-10-01', kho: 'K', mt: 1 }, { id: 'b', loai: 'TT', ngay: '2026-10-02', kho: 'K', mt: 1, deleted: true }, { id: 'c', loai: 'XK', ngay: '2026-10-03', kho: 'K', mt: 1 }],
+      canXe: [], tieuHao: [], kiemKe: [], snapshots: [], log: [], khoaSo: { den: '2026-10-31', lichSu: [] } });
+    assert.match(st.lyDoCanAdminDelta({ meta: { khoaSo: { den: '2026-09-30' } } }), /Mở khóa sổ/);
+    assert.equal(st.lyDoCanAdminDelta({ meta: { khoaSo: { den: '2026-11-30' } } }), null);
+    assert.match(st.lyDoCanAdminDelta({ tables: { phieu: { upsert: [], del: ['b'] } } }), /Xóa hẳn 1 phiếu đã xóa/);
+    assert.equal(st.lyDoCanAdminDelta({ tables: { phieu: { upsert: [], del: ['a'] } } }), null);
+    assert.match(st.lyDoCanAdminDelta({ tables: { phieu: { upsert: [], del: ['a', 'b', 'c'] } } }), /Xóa toàn bộ 3 phiếu/);
+    assert.match(st.lyDoCanAdminSave({ khoaSo: { den: '' } }), /Mở khóa toàn bộ/);
+    assert.equal(st.lyDoCanAdminSave({ khoaSo: { den: '2026-10-31' } }), null);
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });

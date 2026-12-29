@@ -2,6 +2,7 @@
 const { contextBridge, ipcRenderer } = require('electron');
 contextBridge.exposeInMainWorld('native', {
   accountStatus: () => ipcRenderer.invoke('account:status'),
+  accountIsAdmin: () => ipcRenderer.invoke('account:isAdmin'),
   accountLogin: (username, password) => ipcRenderer.invoke('account:login', username, password),
   accountEnable: (username, password) => ipcRenderer.invoke('account:enable', username, password),
   accountSingle: (username, password) => ipcRenderer.invoke('account:single', username, password),
