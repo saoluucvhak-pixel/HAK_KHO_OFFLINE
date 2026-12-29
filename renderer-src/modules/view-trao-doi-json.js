@@ -3,7 +3,7 @@
 // ---------- Kiểm dữ liệu lấy từ tệp ngoài (trao đổi JSON, phiếu mượn của đối tác) ----------
 // Các mã này bình thường do app tự sinh nên nhiều chỗ in thẳng vào HTML; tệp ngoài thì không được tin: không nhận ký tự HTML / điều khiển.
 function maAnToan(v) { return typeof v === 'string' && v.length > 0 && v.length <= 120 && !/[<>"'`&\\\s\u0000-\u001f\u007f]/.test(v); }   // mã phiếu / phiếu cân
-function chuoiAnToan(v) { return v == null || v === '' || (typeof v === 'string' && v.length <= 200 && !/[<>"'`&\\\u0000-\u001f\u007f]/.test(v)); }   // mã kho, lô, hình thức, trạm
+function chuoiAnToan(v) { return v == null || v === '' || (typeof v === 'number' && isFinite(v)) || (typeof v === 'string' && v.length <= 200 && !/[<>"'`&\\\u0000-\u001f\u007f]/.test(v)); }   // mã kho, lô, hình thức, trạm
 function ngayHopLe(v) { return typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && E.toISO(v) === v; }   // ngày ISO có thật
 const soHopLe = v => v == null || (typeof v === 'number' && isFinite(v));   // số hữu hạn hoặc để trống (null)
 const laObj = o => !!o && typeof o === 'object' && !Array.isArray(o);

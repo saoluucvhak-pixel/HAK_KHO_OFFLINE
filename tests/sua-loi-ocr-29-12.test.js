@@ -58,6 +58,7 @@ test('[OCR 29/12 Cao] Nhập dữ liệu trao đổi: từ chối cả tệp khi
   const { kiemTraoDoi, maAnToan } = kiem();
   assert.deepEqual(kiemTraoDoi({ phieu: [phieuTot], canXe: [{ id: 'CAN-m1-0_abc', ngay: '2026-12-01', tram: 'TRẠM 1', phieuIds: ['TT-m1abc-k2j3h'], can1: 1000, can2: 200, kl: 800 }], danhMuc: { kho: [{ ma: 'ĐN' }], hinhThuc: [{ ma: 'MUA' }] }, tieuHao: [{ thang: '122026', dot: 'L1', tyLe: 0.02 }] }), []);
   assert.ok(maAnToan('DCAM-ĐN-N'), 'mã có chữ tiếng Việt do app sinh vẫn hợp lệ');
+  assert.deepEqual(kiemTraoDoi({ phieu: [Object.assign({}, phieuTot, { dot: 3 })] }), [], 'mã lô dạng số (dữ liệu cũ) vẫn nhận');
   const sai = [
     { phieu: [Object.assign({}, phieuTot, { id: XSS })] },
     { phieu: [Object.assign({}, phieuTot, { id: 'x"><img src=x onerror=1>' })] },
