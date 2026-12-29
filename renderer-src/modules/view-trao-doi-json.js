@@ -1,5 +1,47 @@
 // Mô-đun: view-trao-doi-json. Build ghép vào app.js tại dấu «MODULE:view-trao-doi-json» (cùng phạm vi IIFE của app.js, đúng vị trí cũ nên thứ tự nạp không đổi).
 // ---------- Trao đổi dữ liệu JSON ----------
+// ---------- Kiểm dữ liệu lấy từ tệp ngoài (trao đổi JSON, phiếu mượn của đối tác) ----------
+// Các mã này bình thường do app tự sinh nên nhiều chỗ in thẳng vào HTML; tệp ngoài thì không được tin: không nhận ký tự HTML / điều khiển.
+function maAnToan(v) { return typeof v === 'string' && v.length > 0 && v.length <= 120 && !/[<>"'`&\\\s\u0000-\u001f\u007f]/.test(v); }   // mã phiếu / phiếu cân
+function chuoiAnToan(v) { return v == null || v === '' || (typeof v === 'string' && v.length <= 200 && !/[<>"'`&\\\u0000-\u001f\u007f]/.test(v)); }   // mã kho, lô, hình thức, trạm
+function ngayHopLe(v) { return typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && E.toISO(v) === v; }   // ngày ISO có thật
+const soHopLe = v => v == null || (typeof v === 'number' && isFinite(v));   // số hữu hạn hoặc để trống (null)
+const laObj = o => !!o && typeof o === 'object' && !Array.isArray(o);
+/** Tệp trao đổi: trả danh sách lỗi (rỗng = hợp lệ). Sai một dòng là từ chối cả tệp, không gộp một phần. */
+function kiemTraoDoi(j) {
+  const loi = [], bao = (cho, ly) => { if (loi.length < 8) loi.push(`${cho}: ${ly}`); };
+  const ds = (v, ten) => { if (v != null && !Array.isArray(v)) { bao(ten, 'không phải danh sách'); return []; } return v || []; };
+  ds(j.phieu, 'phieu').forEach((p, i) => {
+    const o = `Phiếu thứ ${i + 1}`; if (!laObj(p)) return bao(o, 'không hợp lệ');
+    if (!maAnToan(p.id)) bao(o, 'mã phiếu (id) có ký tự không hợp lệ');
+    if (!ngayHopLe(p.ngay)) bao(o, 'ngày không phải yyyy-mm-dd hợp lệ');
+    if (!['TT', 'SX', 'XK'].includes(p.loai)) bao(o, 'loại phiếu không phải TT / SX / XK');
+    ['kho', 'dot', 'hinhThuc', 'doiTac'].forEach(k => { if (!chuoiAnToan(p[k])) bao(o, `${k} có ký tự không hợp lệ`); });
+    ['mt', 'bdmt', 'doKho', 'klGo', 'dkThucTe'].forEach(k => { if (!soHopLe(p[k])) bao(o, `${k} không phải số`); });
+    if (p.pairId != null && !maAnToan(p.pairId)) bao(o, 'mã phiếu ghép cặp có ký tự không hợp lệ');
+  });
+  ds(j.canXe, 'canXe').forEach((t, i) => {
+    const o = `Phiếu cân thứ ${i + 1}`; if (!laObj(t)) return bao(o, 'không hợp lệ');
+    if (!maAnToan(t.id)) bao(o, 'mã phiếu cân (id) có ký tự không hợp lệ');
+    ['ngay', 'ngay1', 'ngay2'].forEach(k => { if (t[k] != null && t[k] !== '' && !ngayHopLe(t[k])) bao(o, `${k} không phải ngày yyyy-mm-dd hợp lệ`); });
+    if (!chuoiAnToan(t.tram)) bao(o, 'trạm có ký tự không hợp lệ');
+    if (t.phieuIds != null && !(Array.isArray(t.phieuIds) && t.phieuIds.every(maAnToan))) bao(o, 'danh sách phiếu kho liên kết không hợp lệ');
+    ['can1', 'can2', 'kl'].forEach(k => { if (!soHopLe(t[k])) bao(o, `${k} không phải số`); });
+  });
+  const dm = laObj(j.danhMuc) ? j.danhMuc : {};
+  ['kho', 'hinhThuc'].forEach(n => ds(dm[n], 'danhMuc.' + n).forEach((k, i) => { if (!laObj(k) || !k.ma || !chuoiAnToan(k.ma)) bao(`Danh mục ${n} thứ ${i + 1}`, 'mã có ký tự không hợp lệ'); }));
+  ds(j.tieuHao, 'tieuHao').forEach((t, i) => { if (!laObj(t) || !chuoiAnToan(t.dot) || !(typeof t.thang === 'number' || chuoiAnToan(t.thang)) || !soHopLe(t.tyLe)) bao(`Tỷ lệ tiêu hao thứ ${i + 1}`, 'tháng / lô / tỷ lệ không hợp lệ'); });
+  return loi;
+}
+/** Công ty của tệp trao đổi so với công ty của máy này (theo giấy phép, không có thì theo cấu hình đơn vị).
+ *  → { chan: thông báo } khi khác MST; { canh: thông báo } khi tệp không ghi MST; {} khi khớp / không so được. */
+function congTyTraoDoi(j) {
+  const lic = licInfo && licInfo.enforced && licInfo.company, mine = (lic && lic.MST) || (S.company && S.company.mst) || '';
+  const co = laObj(j.company) ? j.company : {}, ten = mine && lic ? lic.TenCty : (S.company && S.company.ten) || 'máy này';
+  if (!co.mst) return mine ? { canh: 'Tệp không ghi mã số thuế của đơn vị xuất. Chỉ nhập khi chắc chắn tệp do chính đơn vị mình xuất ra.' } : {};
+  if (mine && mstChuan(co.mst) !== mstChuan(mine)) return { chan: `Tệp trao đổi thuộc "${co.ten || 'không rõ tên'}" (MST ${mstChuan(co.mst)}), còn máy này là "${ten}" (MST ${mstChuan(mine)}). Không gộp phiếu của công ty khác vào sổ kho.` };
+  return {};
+}
 function exportExchange() {
   modal('Xuất dữ liệu trao đổi (JSON)', `<div class="form"><label for="ex_tu">Từ ngày</label><input type="date" id="ex_tu"><label for="ex_den">Đến ngày</label><input type="date" id="ex_den">
     <label for="ex_kho">Kho</label><select id="ex_kho">${khoOptions('', { blank: 'Mọi kho' })}</select></div><p class="muted">Gồm phiếu kho (kể cả phiếu đã hủy để bên nhận cập nhật), phiếu cân, tỷ lệ tiêu hao, danh mục. Bên nhận dùng "Nhập dữ liệu trao đổi" để gộp, không ghi đè dữ liệu khác.</p>`,
@@ -22,6 +64,8 @@ async function importExchange(file) {
   let j; try { j = JSON.parse(await file.text()); } catch (e) { return toast('File không phải JSON hợp lệ.'); }
   if (j.app !== 'kho-dam-keo-hak') return toast('File không phải dữ liệu của phần mềm kho dăm keo.');
   if (j.type !== 'trao-doi' && j.state) return toast('Đây là file sao lưu toàn bộ — dùng "Khôi phục từ file" thay vì nhập trao đổi.');
+  const ct = congTyTraoDoi(j); if (ct.chan) return toastLong(ct.chan, 'warn');
+  const sai = kiemTraoDoi(j); if (sai.length) return toastLong('Không nhập tệp trao đổi: dữ liệu không hợp lệ. ' + sai.join('; ') + (sai.length >= 8 ? '; …' : '') + '.', 'warn');
   const cur = new Map(S.phieu.map(p => [p.id, p]));
   const add = [], upd = [], same = [], older = [];
   (j.phieu || []).forEach(p => { const c0 = cur.get(p.id); if (!c0) add.push(p); else if ((p.version || 1) > (c0.version || 1)) upd.push(p); else if ((p.version || 1) === (c0.version || 1)) same.push(p); else older.push(p); });
@@ -38,7 +82,7 @@ async function importExchange(file) {
   const khoAdd = ((j.danhMuc || {}).kho || []).filter(k => !trungMa(S.danhMuc.kho, k.ma, -1));
   const htAdd = ((j.danhMuc || {}).hinhThuc || []).filter(h => !trungMa(S.danhMuc.hinhThuc, h.ma, -1));
   const thAdd = (j.tieuHao || []).filter(t => !S.tieuHao.some(x => x.thang === t.thang && x.dot === t.dot));
-  modal('Nhập dữ liệu trao đổi', `<p>File xuất lúc ${esc(dtVN(j.exportedAt))}${j.filter && (j.filter.tu || j.filter.den || j.filter.kho) ? ` · lọc ${esc([j.filter.kho, j.filter.tu, j.filter.den].filter(Boolean).join(' · '))}` : ''}.</p>
+  modal('Nhập dữ liệu trao đổi', `${ct.canh ? `<div class="msg warn">${esc(ct.canh)}</div>` : ''}<p>File xuất lúc ${esc(dtVN(j.exportedAt))}${j.filter && (j.filter.tu || j.filter.den || j.filter.kho) ? ` · lọc ${esc([j.filter.kho, j.filter.tu, j.filter.den].filter(Boolean).join(' · '))}` : ''}.</p>
     <table class="g"><tbody><tr><td>Phiếu kho mới</td><td class="num"><b>${add.length}</b></td></tr><tr><td>Phiếu kho có phiên bản mới hơn (cập nhật)</td><td class="num"><b>${upd.length}</b></td></tr><tr><td>Phiếu giống hệt (bỏ qua)</td><td class="num">${same.length}</td></tr><tr><td>Phiếu cũ hơn bản đang có (bỏ qua)</td><td class="num">${older.length}</td></tr>
     ${boKhoa ? `<tr><td>Phiếu thuộc kỳ đã khóa sổ${khoaDen() ? ` (đến ${dVN(khoaDen())})` : ''} / lô đã đóng – bỏ qua</td><td class="num">${boKhoa}</td></tr>` : ''}${trung.length ? `<tr><td>Phiếu <b>trùng nội dung</b> với phiếu đang có (cùng ngày, kho, hình thức, lô, số lượng nhưng khác mã) – mặc định bỏ qua<br><label><input type="checkbox" id="ix_trung"> Vẫn nhập các phiếu này</label></td><td class="num"><b>${trung.length}</b></td></tr>` : ''}
     <tr><td>Phiếu cân mới</td><td class="num"><b>${canAdd.length}</b></td></tr><tr><td>Danh mục kho / hình thức mới</td><td class="num">${khoAdd.length} / ${htAdd.length}</td></tr><tr><td>Tỷ lệ tiêu hao mới</td><td class="num">${thAdd.length}</td></tr></tbody></table>

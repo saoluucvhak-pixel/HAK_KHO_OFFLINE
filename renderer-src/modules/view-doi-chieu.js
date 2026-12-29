@@ -79,6 +79,7 @@ function lkThuModal() {
 function lkChonFileDt() {
   const f = document.createElement('input'); f.type = 'file'; f.accept = '.json,application/json';
   f.onchange = async () => { const file = f.files[0]; if (!file) return; let j; try { j = JSON.parse(await file.text()); if (j.type !== 'phieu-muon' || !Array.isArray(j.phieu)) throw new Error('không phải file phiếu mượn của đối tác (Xuất phiếu mượn)'); } catch (e) { return toast('Không đọc được file: ' + e.message); }
+    const pl = pmLocPhieu(j.phieu); j.phieu = pl.ok; if (pl.bo.length) toastLong(`Bỏ ${pl.bo.length} dòng không hợp lệ trong file đối tác (mã, ngày yyyy-mm-dd, loại TT / XK hoặc MT / BDMT không phải số).`, 'warn');
     LK.dt = j; LK.dtTen = file.name; const tat = String((j.tu || {}).tat || '').toUpperCase(), hs = htMuonList();
     LK.dtHt = (hs.find(h => { const dt = dtOfHt(h.ma); return dt && (String(dt.ma).toUpperCase() === tat || new RegExp('\\b' + tat + '\\b', 'i').test(dt.ten || '')); }) || hs[0] || {}).ma || ''; render(); };
   f.click();
@@ -417,7 +418,7 @@ VIEWS['doi-chieu'] = {
     return `<div class="panel"><header><h2>Chọn hai bản để so sánh</h2><span class="hint">Chốt số liệu tại các thời điểm cần so (VD cuối tuần, trước khi sửa lớn), rồi so hai bản bất kỳ.</span></header>
     <div class="bar-f"><label>Bản trước ${`<select id="dA">${o(DC.a)}</select>`}</label><label>Bản sau <select id="dB">${o(DC.b)}</select></label>
     <button class="btn pri" id="dRun" ${opts.length < 2 ? 'disabled' : ''}>So sánh</button><span style="flex:1"></span><button class="btn" id="dSnap" ${S.phieu.length ? '' : 'disabled'}>Chốt dữ liệu hiện tại</button></div>
-    ${S.snapshots.length ? `<table class="g"><thead><tr><th>Bản chốt</th><th>Thời điểm</th><th>Nguồn</th><th class="num">Số phiếu</th><th class="num">Tồn BDMT</th><th></th></tr></thead><tbody>${S.snapshots.map(s => `<tr><td>${esc(s.ten)}</td><td>${esc(s.createdAt)}</td><td class="muted">${esc(s.source || '')}</td><td class="num">${s.phieu.filter(p => !p.deleted).length}</td><td class="num">${f2(E.sumRows(E.thNxt(E.resolve(s.phieu, s.tieuHao, cfg()).list, s.tieuHao)).clBD)}</td><td><button class="btn sm" data-use="${s.id}">Dùng làm dữ liệu chính</button> <button class="btn sm danger" data-rms="${s.id}">Xóa</button></td></tr>`).join('')}</tbody></table>` : '<div class="empty">Chưa có bản chốt nào. Bấm "Chốt dữ liệu hiện tại" để tạo.</div>'}
+    ${S.snapshots.length ? `<table class="g"><thead><tr><th>Bản chốt</th><th>Thời điểm</th><th>Nguồn</th><th class="num">Số phiếu</th><th class="num">Tồn BDMT</th><th></th></tr></thead><tbody>${S.snapshots.map(s => `<tr><td>${esc(s.ten)}</td><td>${esc(s.createdAt)}</td><td class="muted">${esc(s.source || '')}</td><td class="num">${s.phieu.filter(p => !p.deleted).length}</td><td class="num">${f2(E.sumRows(E.thNxt(E.resolve(s.phieu, s.tieuHao, cfg()).list, s.tieuHao)).clBD)}</td><td><button class="btn sm" data-use="${esc(s.id)}">Dùng làm dữ liệu chính</button> <button class="btn sm danger" data-rms="${esc(s.id)}">Xóa</button></td></tr>`).join('')}</tbody></table>` : '<div class="empty">Chưa có bản chốt nào. Bấm "Chốt dữ liệu hiện tại" để tạo.</div>'}
     </div>${out}`;
   },
   bind() {

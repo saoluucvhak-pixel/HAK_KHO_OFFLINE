@@ -39,7 +39,7 @@ VIEWS['duyet'] = {
     <div class="tw"><table class="g compact"><thead><tr><th>Ngày</th><th>Phiếu</th><th>Kho</th><th>Lô</th><th class="num">MT</th><th class="num">Độ khô</th><th class="num">BDMT</th><th>Lý do / diễn giải</th><th>Người tạo</th><th></th></tr></thead><tbody>
     ${ps.map(p => `<tr><td>${dVN(p.ngay)}</td><td><b>${LOAI[p.loai]}</b> ${esc(p.hinhThuc)}<br><span class="muted">${esc(htTen(p.hinhThuc))}</span></td><td>${esc(p.kho)}</td><td>${esc(p.dot)}</td><td class="num">${f2(p.mt)}</td><td class="num">${f4(p.doKho)}</td><td class="num">${f2(E.effBdmt(p))}</td>
       <td class="wrap">${esc([p.lyDo, p.thamChieu, p.ghiChu].filter(Boolean).join(' · '))}</td><td>${esc(p.createdBy || '')}</td>
-      <td style="white-space:nowrap"><button class="btn sm pri" data-ok="${p.id}">Duyệt</button> <button class="btn sm" data-back="${p.id}">Trả lại</button> <button class="btn sm" data-open="${p.id}">Mở</button></td></tr>`).join('') || '<tr><td colspan="10" class="empty">Không có phiếu chờ duyệt.</td></tr>'}
+      <td style="white-space:nowrap"><button class="btn sm pri" data-ok="${esc(p.id)}">Duyệt</button> <button class="btn sm" data-back="${esc(p.id)}">Trả lại</button> <button class="btn sm" data-open="${esc(p.id)}">Mở</button></td></tr>`).join('') || '<tr><td colspan="10" class="empty">Không có phiếu chờ duyệt.</td></tr>'}
     </tbody></table></div></div>`;
   },
   bind() {
