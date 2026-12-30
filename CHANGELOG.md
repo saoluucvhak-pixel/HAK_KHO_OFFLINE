@@ -1,5 +1,10 @@
 # CHANGELOG
 
+## Chưa phát hành
+- **An toàn khi đọc tệp ngoài:** file phiếu mượn của đối tác và file "Nhập dữ liệu trao đổi" được kiểm từng dòng (mã phiếu / phiếu cân không chứa ký tự HTML, ngày `yyyy-mm-dd` có thật, loại phiếu, mã kho / lô / hình thức, khối lượng là số). Tệp trao đổi sai bị từ chối cả tệp; màn Đối chiếu bỏ dòng sai và báo số dòng bỏ. Mã phiếu in vào giao diện luôn được thoát ký tự; ngày không đúng dạng hiện nguyên văn nhưng không còn chạy được mã.
+- **Nhập dữ liệu trao đổi:** so mã số thuế trong tệp với công ty theo giấy phép (không có giấy phép thì theo thông tin đơn vị). Khác MST thì không nhập; tệp không ghi MST thì hiện cảnh báo trước khi nhập.
+- **Phân quyền:** mở khóa sổ (kể cả hoàn tác lần khóa sổ), dọn phiếu đã xóa và xóa toàn bộ dữ liệu chỉ tài khoản Quản trị (ADMIN) làm được. Main process từ chối khi ghi; giao diện báo ngay khi bấm. Chế độ một người dùng không đổi.
+
 ## 3.8.11 (Vá thư viện công cụ dựng)
 Nâng cấp trực tiếp từ 3.8.10, không đổi cấu trúc dữ liệu, không đổi chức năng.
 - **Công cụ dựng bộ cài:** semver lên 7.8.6 (gốc và trong app-builder-lib), vá lỗi ReDoS GHSA-rfgr-cjwv-66j6. `npm audit` theo package-lock: 0 lỗ hổng. Mã app không đổi.

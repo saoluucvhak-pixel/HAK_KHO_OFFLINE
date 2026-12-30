@@ -3,6 +3,12 @@
 // Đơn vị A xuất phiếu mượn / trả / trao đổi với một đối tác ra file; đối tác nhập file vào app của mình:
 // A nhận (phiếu nhập) → đối tác xuất cho mượn; A trả / giao (phiếu xuất) → đối tác nhập. Số lượng và BDMT theo độ khô giao dịch của A.
 const htMuonList = () => (S.danhMuc.hinhThuc || []).filter(h => ['MUON', 'TRAO_DOI'].includes(h.nhom));
+// Phiếu trong tệp phiếu mượn do đơn vị khác xuất: tệp ngoài, không tin. Chỉ nhận dòng có mã an toàn, ngày yyyy-mm-dd có thật, loại TT / XK, MT và BDMT là số.
+function pmLocPhieu(ds) {
+  const ok = [], bo = [];
+  (Array.isArray(ds) ? ds : []).forEach(s => (laObj(s) && maAnToan(s.id) && ngayHopLe(s.ngay) && (s.loai === 'TT' || s.loai === 'XK') && typeof s.mt === 'number' && isFinite(s.mt) && typeof s.bdmt === 'number' && isFinite(s.bdmt) && chuoiAnToan(s.kho) && chuoiAnToan(s.dot) ? ok : bo).push(s));
+  return { ok, bo };
+}
 function pmPhieuXuat(ht, tu, den) {
   return RP().filter(p => E.isActive(p) && !p.chenhCua && p.hinhThuc === ht && p.loai !== 'SX' && (!tu || p.ngay >= tu) && (!den || p.ngay <= den))
     .sort((a, b) => a.ngay.localeCompare(b.ngay) || String(a.soCT).localeCompare(String(b.soCT)))
@@ -35,7 +41,9 @@ function xuatPhieuMuon() {
 const loTheoNgay = ngay => { const ls = (S.danhMuc.lo || []).filter(l => l.trangThai !== 'DONG' && (l.ngayMo || '') <= ngay).sort((a, b) => (b.ngayMo || '').localeCompare(a.ngayMo || '')); return ls[0] ? ls[0].ma : ((S.danhMuc.lo || []).filter(l => l.trangThai !== 'DONG')[0] || {}).ma || ''; };
 function nhapPhieuMuon() {
   const f = document.createElement('input'); f.type = 'file'; f.accept = '.json,application/json';
-  f.onchange = async () => { const file = f.files[0]; if (!file) return; let j; try { j = JSON.parse(await file.text()); if (j.app !== 'kho-dam-keo-hak' || j.type !== 'phieu-muon') throw new Error('không phải file phiếu mượn của app'); } catch (e) { return toast('Không đọc được file: ' + e.message); } nhapPhieuMuonFile(j, file.name); };
+  f.onchange = async () => { const file = f.files[0]; if (!file) return; let j; try { j = JSON.parse(await file.text()); if (j.app !== 'kho-dam-keo-hak' || j.type !== 'phieu-muon') throw new Error('không phải file phiếu mượn của app'); } catch (e) { return toast('Không đọc được file: ' + e.message); }
+    const pl = pmLocPhieu(j.phieu); if (!Array.isArray(j.phieu) || pl.bo.length) return toastLong(`Không nhập file phiếu mượn: ${Array.isArray(j.phieu) ? pl.bo.length + ' phiếu' : 'danh sách phiếu'} không hợp lệ (mã, ngày yyyy-mm-dd, loại TT / XK hoặc MT / BDMT không phải số). Đề nghị đối tác xuất lại file.`, 'warn');
+    nhapPhieuMuonFile(j, file.name); };
   f.click();
 }
 function pmKeHoach(j, o) {

@@ -5,6 +5,7 @@ const path = require('path');
 const initSqlJs = require('sql.js');
 const SL = require('./saoluu');
 const { ghiNguyenTu, doiTenBen } = require('./ghi-an-toan');
+const QG = require('./quyen-ghi');
 
 const SCHEMA_VERSION = 2;
 const BACKUP_DAILY_KEEP = 60;   // bản sao lưu tự động theo ngày (kho-YYYY-MM-DD.sqlite): 60 ngày gần nhất
@@ -292,6 +293,20 @@ class Store {
     return this.lastSaved.toISOString();
   }
   // ---- Gắn dữ liệu với công ty theo giấy phép HAK (mã số thuế). Khóa meta riêng, không nằm trong META_KEYS nên giao diện không ghi đè.
+  // Thao tác chỉ ADMIN được ghi (mở khóa sổ, xóa hẳn phiếu đã xóa, xóa toàn bộ phiếu): trả lý do hoặc null. main.js kiểm vai trò.
+  _hienTrangQuyen() {
+    let khoaSoDen = '';
+    try { khoaSoDen = QG.denKhoa(JSON.parse(this.getMeta('khoaSo') || 'null')); } catch (e) {}
+    const one = sql => +((this.db.exec(sql)[0] || { values: [[0]] }).values[0][0]);
+    const d = this.db;
+    return {
+      khoaSoDen,
+      soPhieu: one('SELECT COUNT(*) FROM phieu'),
+      laPhieuDaXoa: id => { const q = d.prepare('SELECT COALESCE(deleted, 0) FROM phieu WHERE id = ?'); try { q.bind([id]); return q.step() && !!q.get()[0]; } finally { q.free(); } },
+    };
+  }
+  lyDoCanAdminDelta(dl) { return this.archive ? null : QG.lyDoCanAdminDelta(dl, this._hienTrangQuyen()); }
+  lyDoCanAdminSave(st) { return this.archive ? null : QG.lyDoCanAdminSave(st, this._hienTrangQuyen()); }
   getMeta(key) {
     const st = this.db.prepare('SELECT value FROM meta WHERE key = ?');
     try { st.bind([key]); return st.step() ? st.get()[0] : null; } finally { st.free(); }

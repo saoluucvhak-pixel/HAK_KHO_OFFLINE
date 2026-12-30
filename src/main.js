@@ -70,6 +70,10 @@ const chkAdmin = e => {
   chk(e);
   if (!account.isAdmin()) throw new Error('Thao tác này yêu cầu quyền Quản trị (ADMIN).');
 };
+// Ghi dữ liệu có thao tác chỉ ADMIN được làm (mở khóa sổ, xóa hẳn phiếu đã xóa, xóa toàn bộ phiếu): ENTRY bị từ chối ở đây, không dựa vào giao diện.
+const chkAdminNeuCan = lyDo => {
+  if (lyDo && !account.isAdmin()) throw new Error(`${lyDo}: thao tác này yêu cầu quyền Quản trị (ADMIN).`);
+};
 
 function currentProfileDir() {
   return (activeCompany && activeCompany.profileDir) || app.getPath('userData');
@@ -177,6 +181,7 @@ function buildMenu() {
 // ---------- IPC ----------
 const isObj = o => !!o && typeof o === 'object' && !Array.isArray(o);
 ipcMain.handle('account:status', e => { checkSender(e); return account.status(); });
+ipcMain.handle('account:isAdmin', e => { checkSender(e); return account.isAdmin(); });   // giao diện hỏi trước thao tác chỉ ADMIN; main vẫn chặn khi ghi
 ipcMain.handle('account:login', (e, username, password) => { checkSender(e); return account.login(username, password); });
 ipcMain.handle('account:enable', (e, username, password) => { checkSender(e); return account.enable(username, password); });
 ipcMain.handle('account:single', (e, username, password) => { checkSender(e); return account.useSingle(username, password); });
@@ -307,6 +312,7 @@ ipcMain.handle('state:save', (e, st) => {
   if (!isObj(st)) throw new Error('Yêu cầu không hợp lệ');
   const gen = taskRegistry.getGeneration();
   taskRegistry.assertContext(gen);
+  chkAdminNeuCan(store.lyDoCanAdminSave(st));
   return store.save(st);
 });
 ipcMain.handle('state:delta', (e, dl) => {
@@ -314,6 +320,7 @@ ipcMain.handle('state:delta', (e, dl) => {
   if (!isObj(dl)) throw new Error('Yêu cầu không hợp lệ');
   const gen = taskRegistry.getGeneration();
   taskRegistry.assertContext(gen);
+  chkAdminNeuCan(store.lyDoCanAdminDelta(dl));
   return store.applyDelta(dl);
 });
 // Sao lưu thủ công tạo tệp và xoay vòng (xóa bản cũ) nên tài khoản chỉ xem không được gọi; KHÔNG chặn khi giấy phép hết hạn (vẫn phải sao lưu được dữ liệu).

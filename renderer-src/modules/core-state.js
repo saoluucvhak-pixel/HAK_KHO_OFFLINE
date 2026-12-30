@@ -174,8 +174,11 @@ function snapshotUndo() { const o = {}; UNDO_KEYS.forEach(k => (o[k] = S[k] === 
 function doUndo() {
   if (dangGhiPhieuCan) return;
   if (XEM_LT) return toast('Đang xem tệp lưu trữ (chỉ xem) – không hoàn tác được.');
-  const u = undo.pop(); if (!u) return toast('Không còn thao tác để hoàn tác.');
-  Object.assign(S, JSON.parse(u)); log('HOAN_TAC', null, 'Hoàn tác thao tác gần nhất'); save(); render(); toast('Đã hoàn tác.');
+  const u = undo[undo.length - 1]; if (!u) return toast('Không còn thao tác để hoàn tác.');
+  const o = JSON.parse(u), lam = () => { if (undo[undo.length - 1] !== u) return; undo.pop(); Object.assign(S, o); log('HOAN_TAC', null, 'Hoàn tác thao tác gần nhất'); save(); render(); toast('Đã hoàn tác.'); };
+  // hoàn tác lần khóa sổ = mở khóa sổ: chỉ ADMIN (main process cũng chặn khi ghi)
+  if (((o.khoaSo && o.khoaSo.den) || '') < khoaDen()) { chiAdmin('Hoàn tác khóa sổ (mở lại kỳ đã khóa)').then(ok => { if (ok) lam(); }); return; }
+  lam();
 }
 function log(action, id, detail, extra) { S.log.unshift(Object.assign({ at: nowStr(), action, id, detail }, extra || {}, { _n: ++logSeq })); while (S.log.length > 3000 && !(S.log[S.log.length - 1]._n > logSavedSeq)) S.log.pop(); } // CSDL giữ toàn bộ nhật ký; bộ nhớ chỉ 3.000 dòng mới nhất
 const cfg = () => Object.assign({}, E.DEFAULT_CFG, S.cfg, catalogCfg());

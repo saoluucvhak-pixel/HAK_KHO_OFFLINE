@@ -21,7 +21,7 @@ VIEWS['kiem-ke'] = {
         <label for="k_gc">Diễn giải</label><textarea id="k_gc" rows="2"></textarea>
         <div class="full"><button class="btn pri" id="k_save">Lưu biên bản</button></div></div></div></div></div>
       <div class="panel"><header><h2>Các lần kiểm kê</h2></header><table class="g"><thead><tr><th>Ngày</th><th>Kho</th><th class="num">BDMT</th><th class="num">MT</th><th>Người kiểm kê</th><th>Diễn giải</th><th></th></tr></thead><tbody>
-      ${S.kiemKe.slice().sort((a, b) => b.ngay.localeCompare(a.ngay)).map(k => `<tr><td>${dVN(k.ngay)}</td><td>${esc(k.kho)}</td><td class="num">${f2(k.bdmt)}</td><td class="num">${f2(k.mt)}</td><td>${esc(k.nguoi)}</td><td class="wrap">${esc(k.ghiChu)}</td><td><button class="btn sm danger" data-kk="${k.id}">Xóa</button></td></tr>`).join('') || '<tr><td colspan="7" class="empty">Chưa có biên bản nào.</td></tr>'}
+      ${S.kiemKe.slice().sort((a, b) => b.ngay.localeCompare(a.ngay)).map(k => `<tr><td>${dVN(k.ngay)}</td><td>${esc(k.kho)}</td><td class="num">${f2(k.bdmt)}</td><td class="num">${f2(k.mt)}</td><td>${esc(k.nguoi)}</td><td class="wrap">${esc(k.ghiChu)}</td><td><button class="btn sm danger" data-kk="${esc(k.id)}">Xóa</button></td></tr>`).join('') || '<tr><td colspan="7" class="empty">Chưa có biên bản nào.</td></tr>'}
       </tbody></table></div>`;
   },
   bind() {
